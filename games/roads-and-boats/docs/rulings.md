@@ -28,7 +28,7 @@ The rules are Splotter's third-edition rulebook and the rulebook of &Cetera. Whe
 - **Polders** take no wall between two of them, nor between one and the sea. The tiles beside a polder are shore while it is dry as well (1374853).
 - **Trains** also take a docked boat to another shore of its own tile (3646757). The fare lay there, or on the transporter, before the movement phase: nothing that anybody moved this turn pays it.
 - **Exhibitions** that are too small, not better than earlier ones, or the second by the same player at that home, are wasted, and the caravan with them. A caravan that is unloaded at a home opens there too.
-- **Planes** load like any other transporter, except in the production phase: also once they have moved, which the rulebook rules out (1372384), and during the wonder phase (1373547). They may drop goods anywhere on land, and geese may leave on the way.
+- **Planes** load like any other transporter, except in the production phase: also once they have moved, which the rulebook rules out (1372384), and during the wonder phase (1373547). They may drop goods anywhere on land, on either bank of a river, and geese may leave on the way. What a plane has dropped is there for the player's other transporters at once, but they cannot move it any more this turn (1573919).
 - **Pearl fisheries** can be built on every tile that is sea by then, so on pastures that have drowned, and not on a sea that has dried up.
 - **Jumpstart** with three or more players uses the variant in which the players fill the lots.
 
@@ -56,12 +56,15 @@ These are departures, made so that a game can be played by people who are not at
 
 1. **Asking for a new order.** The rulebook lets every player ask before each phase (Determining the sequence of play). Here a player can ask until they do their first thing in a phase. After that they have let the order of that phase stand, and they can also say so at once. A phase that is skipped for a player, and bricks that only one player could lay, give no chance to ask.
 2. **Phases with nothing in them** end by themselves: production when a player has nothing to make, load or hand over that could matter to anyone, movement without transporters, and building when nothing can be built and nothing worth points can be loaded.
-3. **Planes** are only offered places where they can land. The designer lets one crash that finds none (1371842).
+3. **Planes** cannot stay in the air: a player ends their movement only once their planes have landed. The designer lets one crash that finds no place to land (1371842).
 4. **Trading** happens after the building phase and before the bricks of the wonder; &Cetera has it during the wonder phase. An offer stands until it is answered, and offers that are still open when their player is done lapse.
 
 ## Our readings
 
 1. **Playing at the same time.** Everybody plays each phase at once. A player is held up only on tiles that somebody ahead of them in the order could still reach in the same or an earlier phase, and on tiles of anyone who could still ask for a new order. Moving a transporter without geese holds nobody up, unless somebody still produces there or it leaves geese at sea to the others. A player who builds from a docked boat also waits for whoever could still wall that coast off from the sea. Whoever is held up may choose to wait, and is called back once a player they waited for is out of the way.
+
+    Around one screen (hotseat), and in an exploration, nothing is done at the same time. One player after another does the whole of a phase, in the order of play, before anybody begins the next one. Only a question goes out of turn: an offer to exchange or to trade is answered at once, and the owner of a manager says whether the manager works before the first player at the same factories produces. Then the turn goes back to whose it was.
+
 2. **Exchanges** are asked for and accepted. An open question lapses when either transporter leaves or the goods are gone, and it keeps nobody from playing on. What a transporter has brought reaches nobody who is to move before it, so that player has to finish moving first (FAQ, Exchanging goods in the movement phase).
 3. **Factories that go on by themselves.** When the last player beside a factory ends their production phase, it makes what it still can from the goods on its tile. Boards are used before trunks where either will do. Two geese and paper left lying together are spent as well, on research nobody gets.
 4. **Jumpstart** bids may start at 0.

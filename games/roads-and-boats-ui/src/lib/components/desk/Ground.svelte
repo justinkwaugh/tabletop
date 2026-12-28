@@ -4,17 +4,19 @@
     import { groundArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    // What stands tall at the right reaches into the sky, and takes `tall` pixels of it.
+    // What stands tall at one end reaches into the sky, and takes `tall` pixels of it.
     let {
         tile,
         label,
         tall,
+        tallAt = 'right',
         sky,
         children
     }: {
         tile?: TileId
         label: string
         tall?: number
+        tallAt?: 'left' | 'right'
         sky?: Snippet
         children?: Snippet
     } = $props()
@@ -54,6 +56,7 @@
     class:rb-plot={!session.compact}
     class:cardboard={art === undefined}
     class:tall={tall !== undefined}
+    class:left={tallAt === 'left'}
     style:--hand={tall === undefined ? undefined : `${tall}px`}
     aria-label={label}
 >
@@ -137,11 +140,16 @@
         padding-right: var(--hand, 8px);
     }
 
+    .strip.left .sky {
+        padding-right: 8px;
+        padding-left: var(--hand);
+    }
+
     .strip .earth {
         display: flex;
         flex-direction: column;
         min-height: var(--rb-strip-least, 118px);
-        max-height: var(--rb-ground-most, min(46cqh, 260px));
+        max-height: var(--rb-ground-most, min(56cqh, 330px));
     }
 
     /* With nothing in the sky, the slips above stay clear of the horizon. */

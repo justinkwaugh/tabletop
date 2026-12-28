@@ -1,36 +1,17 @@
 <script lang="ts">
     import { TRANSPORTER_NAMES, type TransporterKind } from '@tabletop/roads-and-boats'
-    import { SILHOUETTES } from '$lib/pieces/silhouettes.js'
+    import { fleetView } from '$lib/pieces/fleetView.js'
 
     let {
         kind,
         fill,
-        width = 30,
-        halo = false
-    }: {
-        kind: TransporterKind
-        fill: string
-        width?: number
-        halo?: boolean
-    } = $props()
+        width = 30
+    }: { kind: TransporterKind; fill: string; width?: number } = $props()
 
-    const shape = $derived(SILHOUETTES[kind])
-    const unit = $derived(shape.width / width)
-    const height = $derived((shape.height * width) / shape.width)
-    const deep = $derived(Math.max(2, Math.min(5, width / 16)) * unit)
+    const { shape, unit, deep, frame } = $derived(fleetView(kind, width))
 </script>
 
-<svg
-    width={width + 5}
-    height={height + 5}
-    viewBox="{-1.2 * unit} {-1.2 * unit} {shape.width + 5 * unit} {shape.height + 5 * unit}"
-    role="img"
-    aria-label={TRANSPORTER_NAMES[kind]}
->
-    {#if halo}
-        <path class="rim" d={shape.path} stroke-width={15 * unit}></path>
-        <path class="white" d={shape.path} stroke-width={10 * unit}></path>
-    {/if}
+<svg {...frame} role="img" aria-label={TRANSPORTER_NAMES[kind]}>
     <path
         class="side"
         transform="translate({deep} {deep})"
@@ -56,14 +37,5 @@
 
     .side {
         fill: color-mix(in srgb, var(--fill) 58%, var(--rb-ink));
-    }
-
-    .rim,
-    .white {
-        fill: none;
-    }
-
-    .white {
-        stroke: #fff;
     }
 </style>

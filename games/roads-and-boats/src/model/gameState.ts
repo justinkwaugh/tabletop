@@ -116,6 +116,8 @@ export const RoadsAndBoatsGameState = Type.Evaluate(
             players: Type.Array(RoadsAndBoatsPlayerState),
             machineState: Type.Enum(MachineState),
             modules: Type.Array(Type.Enum(Module)),
+            // Set where one screen is shared: nobody plays until everybody ahead of them is done.
+            oneAtATime: Type.Optional(Type.Literal(true)),
             turn: Type.Integer(),
             map: Type.String(),
             // Only for a map that was made for this game. The designers' maps are known by name.
@@ -133,6 +135,8 @@ export const RoadsAndBoatsGameState = Type.Evaluate(
             sinking: Type.Optional(Type.Array(Type.String())),
             // Who may still give up boats that a sea left behind as it dried up, first to last.
             stranded: Type.Optional(Type.Array(Type.String())),
+            // Who may still trade, first to last.
+            trading: Type.Optional(Type.Array(Type.String())),
             temple: Type.Array(Type.String()),
             calls: Type.Array(OrderCall),
             setting: Type.Optional(OrderSetting),
@@ -179,6 +183,7 @@ export class HydratedRoadsAndBoatsGameState
     declare result?: GameResult
     declare winningPlayerIds: string[]
     declare modules: Module[]
+    declare oneAtATime?: true
     declare turn: number
     declare map: string
     declare layout?: MapLayout
@@ -192,6 +197,7 @@ export class HydratedRoadsAndBoatsGameState
     declare wonder: (string | null)[]
     declare sinking?: string[]
     declare stranded?: string[]
+    declare trading?: string[]
     declare temple: string[]
     declare calls: OrderCall[]
     declare setting?: OrderSetting
@@ -212,6 +218,10 @@ export class HydratedRoadsAndBoatsGameState
 
     get solo(): boolean {
         return this.players.length === 1
+    }
+
+    get playsTogether(): boolean {
+        return !this.solo && !this.oneAtATime
     }
 
     plays(module: Module): boolean {
@@ -347,13 +357,5 @@ export class HydratedRoadsAndBoatsGameState
         if (stacks.length === 0) delete this.ground[place]
         else this.ground[place] = stacks
         return taken
-    }
-
-    setActive(playerId: string) {
-        if (!this.activePlayerIds.includes(playerId)) this.activePlayerIds.push(playerId)
-    }
-
-    setIdle(playerId: string) {
-        this.activePlayerIds = this.activePlayerIds.filter((id) => id !== playerId)
     }
 }

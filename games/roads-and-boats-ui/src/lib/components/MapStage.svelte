@@ -20,6 +20,8 @@
     let isHeld = $state(false)
 
     const OPENING_SCALE = 0.75
+    // The whole map stays in place. This much closer, any tile can come to the middle.
+    const CLOSER = 1.06
     const whole = $derived(mapBox(session.land))
 
     function inView(tiles: readonly TileId[], margin: number) {
@@ -67,17 +69,38 @@
     })
 
     // The map stays where the player put it. It moves only for a new question about tiles that lie
-    // out of sight, or behind the ground at its lower edge.
-    let shown: { decision?: string; question?: string; covered: number } = { covered: 0 }
+    // out of sight, or behind the ground at its lower edge. A tile that was not pressed on the map
+    // comes to its middle.
+    type Shown = {
+        decision?: string
+        question?: string
+        covered: number
+        sought: number
+        middle?: TileId
+        closer?: number
+    }
+    let shown: Shown = { covered: 0, sought: 0 }
     const follow: Attachment<HTMLElement> = (node) => {
         const { compact, decision, focus, stripCover: covered, isViewingHistory } = session
         const mode = session.chosen('mode')?.kind
-        if (!scaler || !compact || isViewingHistory) return
+        const { choosing, sought } = map
+        if (!scaler || isViewingHistory) return
         untrack(() => {
             const before = shown
-            const question = focus && [focus, mode, map.choosing].join()
-            shown = { decision, question, covered }
-            if (before.decision === undefined && matter.length > 0) {
+            const question = focus && [focus, mode, choosing, sought].join()
+            const isSame = question === before.question
+            const middle = map.touched === focus ? undefined : focus
+            const closer =
+                compact && middle !== undefined && scaler?.isZoomedOut()
+                    ? scaler.viewScale() * CLOSER
+                    : undefined
+            const view = isSame
+                ? { middle: before.middle, closer: before.closer }
+                : { middle, closer }
+            shown = { decision, question, covered, sought, ...view }
+            if (!compact) {
+                if (focus !== undefined && sought !== before.sought) reveal(node, [focus])
+            } else if (before.decision === undefined && matter.length > 0) {
                 scaler?.focusRect(overStrip(matter, 10, covered / OPENING_SCALE), {
                     maxScale: OPENING_SCALE
                 })
@@ -93,10 +116,13 @@
     // As many of the tiles as the map has room for, in their order.
     function reveal(node: HTMLElement, tiles: readonly TileId[]) {
         if (!scaler || tiles.length === 0) return
-        const scale = scaler.viewScale()
+        const { closer } = shown
+        const scale = closer ?? scaler.viewScale()
         const covered = shown.covered / scale
+        const around = (count: number, least = 0) =>
+            evenly(overStrip(tiles.slice(0, count), 12, covered), least)
         const fits = (count: number) => {
-            const box = overStrip(tiles.slice(0, count), 12, covered)
+            const box = around(count)
             return (
                 box.width * scale <= node.clientWidth - 12 &&
                 box.height * scale <= node.clientHeight - 12
@@ -104,16 +130,37 @@
         }
         let count = 1
         while (count < tiles.length && fits(count + 1)) count += 1
-        scaler.revealRect(overStrip(tiles.slice(0, count), 12, covered), {
-            animate: true,
-            padding: 6
-        })
+        const box = around(count, node.clientWidth / scale)
+        if (closer === undefined) return scaler.revealRect(box, { animate: true, padding: 6 })
+        const height = node.clientHeight / scale
+        const middle = (whole.height * MAP_SCALE - height) / 2
+        const top = Math.max(Math.min(middle, box.y), box.y + box.height - height)
+        scaler.focusRect(
+            { ...box, y: top, height },
+            { maxScale: closer, padding: 0, animate: true }
+        )
+    }
+
+    // As wide on both sides of the tile that belongs in the middle.
+    function evenly(box: ReturnType<typeof inView>, least: number) {
+        if (shown.middle === undefined) return box
+        const { x, width } = inView([shown.middle], 0)
+        const middle = x + width / 2
+        const half = Math.max(middle - box.x, box.x + box.width - middle, least / 2)
+        return { ...box, x: middle - half, width: half * 2 }
     }
 
     // With room below the tiles for the ground that covers the lower edge of the map.
     function overStrip(tiles: readonly TileId[], margin: number, covered: number) {
         const box = inView(tiles, margin)
         return { ...box, height: box.height + covered }
+    }
+
+    const setStage: Attachment<HTMLElement> = (node) => {
+        map.stage = node
+        return () => {
+            if (map.stage === node) map.stage = undefined
+        }
     }
 
     // The buttons over the map give way while it is dragged or pinched.
@@ -158,10 +205,11 @@
         overpan="both"
         maxScale={3}
         maxFitScale={1.6}
+        onManualViewChange={() => (shown = { ...shown, middle: undefined, closer: undefined })}
     >
         <MapBoard />
         {#snippet overlay()}
-            <div class="over">
+            <div class="over" {@attach setStage}>
                 <div class="corner left" class:gone={isHeld}>
                     {#if session.compact}
                         <MapControls

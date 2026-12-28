@@ -1,5 +1,6 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import AidButton from '../aid/AidButton.svelte'
     import Name from '../ui/Name.svelte'
     import PhaseStamp from './PhaseStamp.svelte'
     import PhaseTrack from './PhaseTrack.svelte'
@@ -42,6 +43,7 @@
         {@render say()}
         <span class="when">{session.inSetup ? 'Setup' : `Turn ${session.gameState.turn}`}</span>
         <UndoRedo />
+        <AidButton />
     {/if}
 </header>
 

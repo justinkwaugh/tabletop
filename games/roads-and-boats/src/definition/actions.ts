@@ -18,6 +18,8 @@ export enum ActionType {
     MoveGoods = 'moveGoods',
     Move = 'move',
     Fly = 'fly',
+    DropGoods = 'dropGoods',
+    LandPlane = 'landPlane',
     TakeTrain = 'takeTrain',
     Board = 'board',
     Unload = 'unload',

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Good, countIn } from '@tabletop/roads-and-boats'
     import type { Standing } from '$lib/map/arrangement.js'
     import { looseArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -10,6 +11,7 @@
     const session = getGameSession()
 
     const piece = $derived(stand.transporters[0])
+    const geese = $derived(countIn(piece.flock ?? [], Good.Goose))
     const fill = $derived(session.colorOf(piece.playerId))
     const { width, height, pieceX, pieceY, carried, behind, deck } = $derived(
         standLayout(piece, stand.transporters.length)
@@ -17,6 +19,19 @@
 </script>
 
 <g transform="translate({stand.at.x.toFixed(1)} {stand.at.y.toFixed(1)}) scale({stand.scale})">
+    {#if stand.aloft}<ellipse class="shadow" cx="0" cy="92" rx="56" ry="17"></ellipse>{/if}
+    {#each { length: Math.min(geese, 3) } as _, index (index)}
+        <image
+            href={looseArt(Good.Goose)}
+            x={-width / 2 - 40 - index * 24}
+            y={-8 + index * 20}
+            width="50"
+            height="50"
+        ></image>
+    {/each}
+    {#if geese > 1}
+        <text class="load" x={-width / 2 + 14} y="54">{geese}</text>
+    {/if}
     {#each behind as { x, y } (x)}
         <PieceShape kind={piece.kind} {fill} {x} {y} />
     {/each}
@@ -45,6 +60,11 @@
         stroke: #1d1713;
         stroke-linejoin: round;
         paint-order: stroke;
+    }
+
+    .shadow {
+        fill: #1d1713;
+        opacity: 0.34;
     }
 
     .load {

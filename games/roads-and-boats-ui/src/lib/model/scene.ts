@@ -55,13 +55,12 @@ function sceneOn(session: RoadsAndBoatsGameSession, tile: TileId): Scene {
     const { production, construction } = session
     const { job } = production
     if (production.open && job?.tile === tile) return { kind: 'job', job }
-    const builds = construction.here.length + construction.wished.length > 0
-    return { kind: builds ? 'building' : 'tile', tile }
+    return { kind: construction.here.length > 0 ? 'building' : 'tile', tile }
 }
 
 function sceneOfPhase(session: RoadsAndBoatsGameSession): Scene | undefined {
-    const { wonder, flood, drought } = session
-    if (session.acting && session.machineState === MachineState.Trading) return { kind: 'trade' }
+    const { wonder, flood, drought, trade } = session
+    if (trade.open) return { kind: 'trade' }
     if (wonder.open) return { kind: 'wonder' }
     if (flood.open || drought.open) return { kind: 'flood' }
     if (session.working === Phase.Wonder) return { kind: 'order', slots: [], phase: Phase.Wonder }

@@ -10,7 +10,16 @@ import {
     UseManager,
     LeaveManager
 } from '../actions/production.js'
-import { MoveGoods, Move, Fly, TakeTrain, Board, Unload } from '../actions/transport.js'
+import {
+    MoveGoods,
+    Move,
+    Fly,
+    DropGoods,
+    LandPlane,
+    TakeTrain,
+    Board,
+    Unload
+} from '../actions/transport.js'
 import {
     Build,
     DigShaft,
@@ -64,6 +73,8 @@ export const RoadsAndBoatsApiActions = {
     [ActionType.MoveGoods]: MoveGoods,
     [ActionType.Move]: Move,
     [ActionType.Fly]: Fly,
+    [ActionType.DropGoods]: DropGoods,
+    [ActionType.LandPlane]: LandPlane,
     [ActionType.TakeTrain]: TakeTrain,
     [ActionType.Board]: Board,
     [ActionType.Unload]: Unload,

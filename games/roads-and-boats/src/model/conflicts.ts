@@ -13,13 +13,20 @@ import { PHASES, Phase, phaseRank } from './phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from './playerState.js'
 import { trainStops } from './rails.js'
 import { acrossSide, type TileId } from './tiles.js'
-import { distinctPositions, positionOf, type Position, type Transporter } from './transporter.js'
+import {
+    distinctPositions,
+    isAloft,
+    positionOf,
+    type Position,
+    type Transporter
+} from './transporter.js'
 
 type State = HydratedRoadsAndBoatsGameState
 type Player = HydratedRoadsAndBoatsPlayerState
 
 function tilesReached(state: State, land: Land, transporter: Transporter): TileId[] {
-    if (transporter.kind === TransporterKind.Plane && transporter.trip === undefined) {
+    const { kind, trip } = transporter
+    if (isAloft(transporter) || (kind === TransporterKind.Plane && trip === undefined)) {
         return land.tiles.map(({ id }) => id)
     }
     return [
@@ -139,7 +146,7 @@ export function blockers(
     tiles: Iterable<TileId>,
     land: Land = state.land()
 ): string[] {
-    if (state.solo) return []
+    if (!state.playsTogether) return []
     return waitingFor(claimsAgainst(state, playerId, land), tiles)
 }
 

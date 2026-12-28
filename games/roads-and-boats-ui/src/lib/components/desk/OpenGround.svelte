@@ -1,28 +1,20 @@
 <script lang="ts">
-    import { tileOf, type TileId } from '@tabletop/roads-and-boats'
+    import type { TileId } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { TERRAIN_NAMES, buildingName } from '$lib/words/landWords.js'
+    import { riversOf } from '$lib/model/shores.js'
+    import { groundName } from '$lib/words/landWords.js'
     import Icon from '../ui/Icon.svelte'
-    import Home from '../ui/Home.svelte'
-    import Banks from './Banks.svelte'
     import Ground from './Ground.svelte'
     import Houses from './Houses.svelte'
-    import Others from './Others.svelte'
+    import OnTile from './OnTile.svelte'
     import Sign from './Sign.svelte'
+    import TileSign from './TileSign.svelte'
 
     let { tile }: { tile: TileId } = $props()
 
     const session = getGameSession()
 
-    const buildings = $derived(session.gameState.buildingsOn(tile))
-    const title = $derived(
-        buildings.length > 0
-            ? buildings.map(({ type }) => buildingName(type)).join(' and ')
-            : TERRAIN_NAMES[session.land.terrain(tile)]
-    )
-    const host = $derived(
-        session.gameState.players.find(({ home }) => home !== undefined && tileOf(home) === tile)
-    )
+    const title = $derived(groundName(session.gameState, session.land, tile))
     const isEmpty = $derived(
         session.gameState.goodsOn(tile).length + session.gameState.transportersOn(tile).length === 0
     )
@@ -31,9 +23,7 @@
 <Ground {tile} label={title}>
     {#snippet sky()}
         <Houses {tile} />
-        <Sign
-            >{title}{#if host}<Home playerId={host.playerId} size={23} />{/if}</Sign
-        >
+        <TileSign {tile} />
         {#if session.canLookAway}
             <button
                 type="button"
@@ -43,54 +33,45 @@
             >
         {/if}
     {/snippet}
-    <div class="open">
-        {#if isEmpty}<span class="empty"><Sign>Nothing here</Sign></span>{:else}
-            <Banks {tile} />
-        {/if}
-        <div class="crowd"><Others {tile} large /></div>
-    </div>
+    {#if isEmpty}
+        <div class="empty">
+            {#if riversOf(session.land, tile).length > 0}<div class="land">
+                    <OnTile {tile} />
+                </div>{/if}
+            <Sign>Nothing here</Sign>
+        </div>
+    {:else}<OnTile {tile} />{/if}
 </Ground>
 
 <style>
-    .open {
-        display: flex;
-        align-items: center;
-        min-height: var(--rb-strip-least, 118px);
+    .empty > :global(*) {
+        position: relative;
+        grid-area: 1 / 1;
     }
 
-    .crowd {
+    .land {
         display: flex;
-        flex: none;
-        align-items: flex-end;
-        gap: 10px;
-        max-width: 62%;
-        padding: 6px 9px 8px;
-        overflow: auto hidden;
-        scrollbar-width: none;
+        place-self: stretch;
     }
 
     .empty {
-        margin: auto;
-        padding-top: 18px;
+        display: grid;
+        place-items: center;
+        min-height: var(--rb-strip-least, 118px);
+    }
+
+    :global(.sky:has(> .east)) .rb-button {
+        margin-left: 8px;
     }
 
     .rb-button {
         min-width: 44px;
+        order: 2;
         margin-left: auto;
         padding: 0;
     }
 
-    :global(.rb-plot) .open {
-        flex-direction: column;
-        align-items: stretch;
+    :global(.rb-plot) .empty {
         flex: 1 0 auto;
-    }
-
-    :global(.rb-plot) .crowd {
-        flex-wrap: wrap;
-        max-width: none;
-        margin-top: auto;
-        padding: 10px 12px 16px;
-        overflow: visible;
     }
 </style>

@@ -3,6 +3,7 @@ import {
     Board,
     Fly,
     Good,
+    LandPlane,
     Move,
     Phase,
     TRANSPORTERS,
@@ -11,40 +12,37 @@ import {
     boardProblem,
     canStillMove,
     countIn,
-    dropPlaces,
     faresFor,
-    flightProblem,
     flockPlaces,
     geeseThatMustFollow,
     groundOfTrip,
     hasMoved,
+    isAloft,
     isShowAt,
     joinedBanks,
     landingPlaces,
+    landingProblemOn,
     mayFly,
-    mergeGoods,
     tileOf,
     trainStops,
     unloadOptions,
     waysOf,
     willingGeese,
-    type Drop,
     type Fare,
-    type Goods,
     type PlaceId,
     type Position,
     type Transporter
 } from '@tabletop/roads-and-boats'
-import { byGood, lessGoods } from './worth.js'
+import { byGood } from './worth.js'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
 import type { Crossing } from './stagedSelection.js'
 
 export enum Travel {
     Drive = 'drive',
     Fly = 'fly',
+    Land = 'land',
     Train = 'train',
     Unload = 'unload',
-    Drop = 'drop',
     Settle = 'settle'
 }
 
@@ -130,10 +128,9 @@ export class MovementDesk {
 
     geeseRange: { min: number; max: number } = $derived.by(() => {
         const { gameState, land } = this.session
-        if (!this.hand) return { min: 0, max: 0 }
-        const dropped = countIn(this.dropped, Good.Goose) - countIn(this.hand.cargo, Good.Goose)
+        if (!this.hand || isAloft(this.hand)) return { min: 0, max: 0 }
         return {
-            min: Math.max(geeseThatMustFollow(gameState, this.hand, land), dropped),
+            min: geeseThatMustFollow(gameState, this.hand, land),
             max: willingGeese(gameState, this.hand, land)
         }
     })
@@ -147,32 +144,36 @@ export class MovementDesk {
         if (geese === 0) this.session.revise('landing', undefined)
     }
 
-    drops: readonly Drop[] = $derived.by(() => this.session.chosen('drops') ?? [])
-    private dropped: Goods = $derived.by(() => mergeGoods(...this.drops.map(({ goods }) => goods)))
-    dropping: Good | undefined = $derived.by(() => {
-        const mode = this.session.chosen('mode')
-        return mode?.kind === 'drop' ? mode.good : undefined
-    })
+    // In the air until the player lands it: the phase does not end before.
+    aloft: Transporter | undefined = $derived.by(() =>
+        this.session.working === Phase.Movement ? this.session.cargo.fleet.find(isAloft) : undefined
+    )
     isPlane: boolean = $derived.by(() => this.hand !== undefined && mayFly(this.hand))
-    toDrop: Goods = $derived.by(() => {
-        if (!this.hand || !this.isPlane) return []
-        const aboard = mergeGoods(
-            this.hand.cargo,
-            this.geese > 0 ? [{ good: Good.Goose, count: this.geese }] : []
-        )
-        return lessGoods(aboard, this.dropped)
-    })
+    isFlying: boolean = $derived.by(() => this.hand !== undefined && isAloft(this.hand))
+    flock: number = $derived.by(() => countIn(this.hand?.flock ?? [], Good.Goose))
+    // With nothing to leave on the way it lands wherever the player sends it.
+    isLaden: boolean = $derived.by(
+        () => this.hand !== undefined && this.hand.cargo.length + this.geese + this.flock > 0
+    )
+    landingProblem: string | undefined = $derived.by(() =>
+        this.hand ? landingProblemOn(this.session.gameState, tileOf(this.hand.place)) : undefined
+    )
 
-    chooseDrop(good: Good) {
-        this.session.revise('mode', this.dropping === good ? undefined : { kind: 'drop', good })
-    }
+    // By road a plane gets to places where it cannot land.
+    canTaxi: boolean = $derived.by(
+        () =>
+            this.isPlane &&
+            !this.isFlying &&
+            this.drives.some(
+                ({ at }) => landingProblemOn(this.session.gameState, tileOf(at.place)) !== undefined
+            )
+    )
+    isTaxiing: boolean = $derived.by(
+        () => this.canTaxi && this.session.chosen('mode')?.kind === 'taxi'
+    )
 
-    private dropAt(place: PlaceId) {
-        const { dropping, session } = this
-        if (dropping === undefined) return
-        const goods = [{ good: dropping, count: 1 }]
-        session.push('drops', [...this.drops, { place, goods }])
-        if (!this.toDrop.some(({ good }) => good === dropping)) session.revise('mode', undefined)
+    toggleTaxi() {
+        this.session.revise('mode', this.isTaxiing ? undefined : { kind: 'taxi' })
     }
 
     destinations: Destination[] = $derived.by(() => {
@@ -191,10 +192,7 @@ export class MovementDesk {
             )
         }
         if (this.byTrain) return this.trains
-        if (this.dropping !== undefined) {
-            return dropPlaces(land).map((place) => this.straightTo(Travel.Drop, { place }))
-        }
-        if (this.isPlane) return this.flights
+        if (this.isPlane && !this.isTaxiing) return this.flights
         return this.session.cargo.rests ? [] : this.drives
     })
 
@@ -217,23 +215,18 @@ export class MovementDesk {
     private flights: Destination[] = $derived.by(() => {
         const { hand } = this
         const { gameState, land } = this.session
-        const me = this.session.me?.playerId
-        if (!hand || !this.isPlane || me === undefined) return []
-        const { geese, drops } = this
-        const flights = landingPlaces(gameState, land)
-            .filter(
-                (to) =>
-                    flightProblem(
-                        gameState,
-                        me,
-                        { transporterId: hand.id, to, drops, geese },
-                        land
-                    ) === undefined
-            )
-            .map((place) => this.straightTo(Travel.Fly, { place }))
-        if (drops.length > 0) return flights
-        const flown = new Set(flights.map(({ at }) => at.place))
-        return [...flights, ...this.drives.filter(({ at }) => !flown.has(at.place))]
+        if (!hand) return []
+        const landings = landingPlaces(gameState, land)
+        const here = tileOf(hand.place)
+        if (!this.isLaden) {
+            return landings
+                .filter((place) => this.isFlying || tileOf(place) !== here)
+                .map((place) => this.straightTo(Travel.Land, { place }))
+        }
+        const landable = new Set(landings.map(tileOf))
+        return land.tiles
+            .filter(({ id }) => id !== here && (land.isDry(id) || landable.has(id)))
+            .map(({ id }) => this.straightTo(Travel.Fly, { place: land.banks(id)[0] }))
     })
 
     private crossingTo({ travel, at }: Destination, mover: Transporter): Crossing {
@@ -249,7 +242,7 @@ export class MovementDesk {
                 ? { uncontested: ashore, quiet: [] }
                 : { uncontested: [], quiet: ashore }
         }
-        return { uncontested: tiles, quiet: [] }
+        return { uncontested: this.isFlying ? tiles.slice(1) : tiles, quiet: [] }
     }
 
     isHeldUp(target: Destination): boolean {
@@ -263,7 +256,6 @@ export class MovementDesk {
             session.choose('held', this.crossingTo(target, mover))
             return
         }
-        if (target.travel === Travel.Drop) return this.dropAt(target.at.place)
         if (target.travel === Travel.Unload) return this.unload(target.at)
         if (!hand) return
         if (target.travel === Travel.Settle) return this.settle(target.at.place)
@@ -274,9 +266,15 @@ export class MovementDesk {
         await this.travel(target)
     }
 
+    // On the bank that the player chose for its goods.
+    async land() {
+        const place = this.session.cargo.ground
+        if (place !== undefined) await this.goTo(this.straightTo(Travel.Land, { place }))
+    }
+
     private needsBank({ at, travel }: Destination): boolean {
         const { gameState, land } = this.session
-        if (this.geese === 0 || travel === Travel.Fly) return false
+        if (this.geese === 0 || travel === Travel.Fly || travel === Travel.Land) return false
         const [first, ...others] = flockPlaces(gameState, at, land)
         return others.some((place) => !joinedBanks(gameState, first, land).includes(place))
     }
@@ -304,12 +302,12 @@ export class MovementDesk {
         const afterwards = { tile: tileOf(at.place), hand: transporterId }
         if (travel === Travel.Fly) {
             await session.submit(
-                session.createPlayerAction(Fly, {
-                    transporterId,
-                    to: at.place,
-                    drops: this.drops.map(({ place, goods }) => ({ place, goods: [...goods] })),
-                    geese
-                }),
+                session.createPlayerAction(Fly, { transporterId, to: tileOf(at.place), geese }),
+                afterwards
+            )
+        } else if (travel === Travel.Land) {
+            await session.submit(
+                session.createPlayerAction(LandPlane, { transporterId, to: at.place }),
                 afterwards
             )
         } else if (travel === Travel.Train) {

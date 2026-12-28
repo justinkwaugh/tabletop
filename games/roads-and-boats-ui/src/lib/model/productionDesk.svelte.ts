@@ -1,4 +1,5 @@
 import {
+    ActionType,
     BreedDonkeys,
     LeaveManager,
     MakeTransporter,
@@ -8,10 +9,12 @@ import {
     UpgradeFactory,
     UseManager,
     asIngredients,
+    batchesLeft,
     crewAt,
     fleetRecipe,
     isPlaceHolder,
     leavingSites,
+    loadProblem,
     mustUnload,
     openSubjects,
     produceProblem,
@@ -92,9 +95,13 @@ export class ProductionDesk {
     )
 
     jobs: Job[] = $derived.by(() => {
-        const { toAnnounce } = this.session.order
-        return this.everyJob.filter(
-            ({ kind, tile }) => kind === 'manager' || !toAnnounce.includes(tile)
+        const { session } = this
+        const { toAnnounce } = session.order
+        const isOnlyAsked = !session.canAct(ActionType.Produce)
+        return this.everyJob.filter(({ kind, tile }) =>
+            kind === 'manager'
+                ? !isOnlyAsked || toAnnounce.includes(tile)
+                : !isOnlyAsked && !toAnnounce.includes(tile)
         )
     })
     private everyJob: Job[] = $derived.by(() => {
@@ -170,6 +177,19 @@ export class ProductionDesk {
                 crewAt(gameState, me, place, land).length > 0
         )
     })
+    // Every building there has made all it can in a turn, whatever goods are left.
+    isSpent(tile: TileId): boolean {
+        const { gameState } = this.session
+        const buildings = gameState.buildingsOn(tile)
+        return (
+            buildings.length > 0 &&
+            buildings.every(
+                (building) =>
+                    this.finished.includes(building) && batchesLeft(gameState, building) < 1
+            )
+        )
+    }
+
     // In the order the buildings stand in, so that nothing moves in the row while the player works.
     stations: Station[] = $derived.by(() => {
         const { buildings } = this.session.gameState
@@ -242,14 +262,6 @@ export class ProductionDesk {
     }
 
     recipe: GoodsRecipe | undefined = $derived.by(() => this.offer?.recipe)
-    times: number = $derived.by(() =>
-        Math.min(this.offer?.times ?? 1, this.session.chosen('times') ?? Infinity)
-    )
-
-    setTimes(times: number) {
-        this.session.revise('times', times)
-    }
-
     private ingredients = $derived.by(() => {
         const { job } = this
         if (isJob(job, 'fleet')) return fleetRecipe(job.building)?.inputs ?? []
@@ -258,9 +270,7 @@ export class ProductionDesk {
         }
         return this.recipe?.inputs ?? []
     })
-    private batches: number = $derived.by(() => (isJob(this.job, 'goods') ? this.times : 1))
-
-    ways: Way[] = $derived.by(() => waysToPay(this.sources, this.ingredients, this.batches))
+    ways: Way[] = $derived.by(() => waysToPay(this.sources, this.ingredients))
     way: Way | undefined = $derived.by(
         () => this.ways.find(({ key }) => key === this.session.chosen('way')) ?? this.ways.at(0)
     )
@@ -270,10 +280,10 @@ export class ProductionDesk {
     }
 
     private orderFor({ payment }: Way) {
-        const { job, me, offer, times } = this
+        const { job, me, offer } = this
         if (!isJob(job, 'goods') || !offer || me === undefined) return undefined
         const { good } = offer.recipe.output
-        return { playerId: me, buildingId: job.building.id, good, times, payment }
+        return { playerId: me, buildingId: job.building.id, good, payment }
     }
 
     private outletsFor(way: Way): HolderId[] {
@@ -290,37 +300,86 @@ export class ProductionDesk {
         ...new Set(this.ways.flatMap((way) => this.outletsFor(way)))
     ])
 
-    private wantedOutlet: HolderId | undefined = $derived.by(() =>
-        this.outlets.find((outlet) => outlet === this.session.chosen('to'))
+    // Stays chosen for the next batches of the same factory.
+    private readonly lastOutlet = new Kept<{ job: string; to: HolderId }>(
+        () => this.session.decision
     )
+    private chosenOutlet: HolderId | undefined = $derived.by(() => {
+        const last = this.lastOutlet.value
+        const chosen =
+            this.session.chosen('to') ?? (last?.job === this.job?.key ? last?.to : undefined)
+        return this.outlets.find((outlet) => outlet === chosen)
+    })
 
-    outletOf(way: Way): HolderId | undefined {
-        const { session, job, wantedOutlet } = this
-        const open = this.outletsFor(way)
-        if (wantedOutlet !== undefined) return open.find((outlet) => outlet === wantedOutlet)
-        if (!job) return undefined
-        const shared = session.gameState
-            .transportersOn(job.tile)
-            .some(({ playerId }) => playerId !== this.me)
-        return (shared ? open.find((outlet) => !isPlaceHolder(outlet)) : undefined) ?? open[0]
+    // One place for every way to pay, since it is shown once for all of them. Without a choice the
+    // goods are loaded, where the most of these ways leave room for them.
+    outlet: HolderId | undefined = $derived.by(() => {
+        const { chosenOutlet, outlets } = this
+        if (chosenOutlet !== undefined) return chosenOutlet
+        const loaders = outlets.filter((outlet) => !isPlaceHolder(outlet))
+        const [roomiest] = loaders.toSorted((a, b) => this.waysOnto(b) - this.waysOnto(a))
+        return roomiest ?? outlets.at(0)
+    })
+
+    private waysOnto(loader: HolderId): number {
+        const { recipe, session, ways } = this
+        if (!recipe) return 0
+        const transporter = session.gameState.transporter(loader)
+        return ways.filter(({ payment }) => {
+            const paid = payment.find(({ from }) => from === loader)?.goods
+            return loadProblem(session.gameState, transporter, [recipe.output], paid) === undefined
+        }).length
     }
-    outlet: HolderId | undefined = $derived.by(
-        () => this.wantedOutlet ?? (this.way && this.outletOf(this.way))
-    )
+
+    spills: boolean = $derived.by(() => {
+        const { outlet, outlets, ways } = this
+        if (outlet === undefined || isPlaceHolder(outlet)) return false
+        return outlets.some(isPlaceHolder) && this.waysOnto(outlet) < ways.length
+    })
+
+    // The ground takes what has no room where the rest goes.
+    outletOf(way: Way): HolderId | undefined {
+        const open = this.outletsFor(way)
+        return open.find((outlet) => outlet === this.outlet) ?? open.find(isPlaceHolder)
+    }
 
     putInto(outlet: HolderId) {
         this.session.revise('to', outlet)
     }
 
+    private making: { readonly way: string; presses: number } | undefined
+
+    // A second press while the first is still being shown counts, but never for another factory.
     async produce(way: Way) {
-        const { session, job } = this
+        const { job, making } = this
+        if (making) {
+            if (making.way === way.key) making.presses += 1
+            return
+        }
+        if (!isJob(job, 'goods')) return
+        const now = (this.making = { way: way.key, presses: 1 })
+        try {
+            for (; now.presses > 0; now.presses -= 1) {
+                const next = this.ways.find(({ key }) => key === way.key)
+                const to = next && this.outletOf(next)
+                if (this.job?.key !== job.key || !next || to === undefined) return
+                await this.makeOnce(job, next, to)
+                await this.session.waitForVisibleTransitionSettled()
+            }
+        } finally {
+            this.making = undefined
+        }
+    }
+
+    private async makeOnce(job: Job, way: Way, to: HolderId) {
+        const { session, chosenOutlet } = this
         const order = this.orderFor(way)
-        const to = this.outletOf(way)
-        if (!job || !order || to === undefined || this.ahead.length > 0) return
-        const { buildingId, good, times, payment } = order
+        if (!order || this.ahead.length > 0) return
+        const { buildingId, good, payment } = order
+        if (chosenOutlet !== undefined) this.lastOutlet.keep({ job: job.key, to: chosenOutlet })
         await this.submitFor(
             job,
-            session.createPlayerAction(Produce, { buildingId, good, times, payment, to })
+            session.createPlayerAction(Produce, { buildingId, good, payment, to })
         )
     }
 

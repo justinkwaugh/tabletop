@@ -15,6 +15,6 @@
     {size}
     verb="Load"
     can={cargo.canLoad(from, good)}
-    onpress={() => cargo.load(from, [{ good, count: 1 }])}
-    onhold={() => cargo.load(from, cargo.loadOf(from, [{ good, count }]))}
+    onpress={() => cargo.loadOne(from, good)}
+    onhold={() => cargo.loadMost(from, good)}
 />

@@ -2,7 +2,9 @@
     import {
         BUILDING_TYPES,
         BuildingType,
+        IRRIGATION_BRICK,
         MIXTURES,
+        Terrain,
         WorkKind,
         goodsOf,
         type Mixture,
@@ -18,11 +20,13 @@
     import Holder from '../ui/Holder.svelte'
     import Price from '../ui/Price.svelte'
     import Segments from '../ui/Segments.svelte'
+    import Bench from './Bench.svelte'
     import BuildCard from './BuildCard.svelte'
     import Ground from './Ground.svelte'
     import Houses from './Houses.svelte'
-    import Others from './Others.svelte'
+    import OnTile from './OnTile.svelte'
     import Sign from './Sign.svelte'
+    import TileSign from './TileSign.svelte'
 
     let { tile }: { tile: TileId } = $props()
 
@@ -40,14 +44,6 @@
         [WorkKind.Strengthening]: { name: 'Strengthen', label: 'Strengthen' },
         [WorkKind.Bombing]: { name: 'Bomb', label: 'Bomb' }
     }
-    const cards = $derived(
-        [
-            ...construction.plans.map((plan) => ({ building: plan.building, plan })),
-            ...construction.wished.map((building) => ({ building, plan: undefined }))
-        ].toSorted(
-            (a, b) => BUILDING_TYPES.indexOf(a.building) - BUILDING_TYPES.indexOf(b.building)
-        )
-    )
     const asks = $derived(construction.mixtures.length + construction.schools.length > 0)
 
     const oreOf = (mixture: Mixture) => goodsOf(MIXTURES[mixture].ore)
@@ -58,20 +54,26 @@
 <Ground {tile} label="Building">
     {#snippet sky()}
         <Houses {tile} />
-        {#if construction.payers.length > 1}
-            <Segments
-                label="Pay from"
-                options={construction.payers}
-                chosen={construction.payer}
-                name={(holder) => holderName(session.gameState, holder)}
-                onchoose={(payer) => construction.payFrom(payer)}
-                >{#snippet children(holder)}<Holder {holder} width={32} laden />{/snippet}</Segments
-            >
-        {/if}
-        <span class="gap"></span>
-        <Others {tile} />
+        <TileSign {tile} />
     {/snippet}
-    <div class="build">
+    <OnTile {tile} small />
+    <Bench>
+        {#snippet options()}
+            {#if construction.payers.length > 1}
+                <Segments
+                    label="Pay from"
+                    options={construction.payers}
+                    chosen={construction.payer}
+                    name={(holder) => holderName(session.gameState, holder)}
+                    onchoose={(payer) => construction.payFrom(payer)}
+                    >{#snippet children(holder)}<Holder
+                            {holder}
+                            width={32}
+                            laden={construction.payers.length > 2}
+                        />{/snippet}</Segments
+                >
+            {/if}
+        {/snippet}
         {#if asks}
             <div class="kinds">
                 {#each construction.mixtures as mixture (mixture)}
@@ -104,12 +106,12 @@
                             aria-pressed={construction.lineKind === kind &&
                                 construction.lines.length > 0}
                             onclick={() => construction.showLines(kind)}
-                            >{LINES[kind]}{#if price}<Price cost={[price]} size={19} />{/if}</button
+                            >{LINES[kind]}{#if price}<Price cost={[price]} size={17} />{/if}</button
                         >
                     {/each}
                 </div>
             {/if}
-            {#if cards.length + construction.repairs.length > 0}
+            {#if construction.plans.length + construction.repairs.length > 0}
                 <div class="cards">
                     {#each construction.repairs as work (`${work.kind} ${work.buildingId}`)}
                         {@const building = session.gameState.building(work.buildingId).type}
@@ -123,67 +125,50 @@
                             onpress={() => construction.repair(work)}
                         />
                     {/each}
-                    {#each cards as { building, plan } (building)}
+                    {#each construction.plans as plan (plan.building)}
                         <BuildCard
-                            {building}
-                            pale={plan === undefined}
-                            chosen={plan
-                                ? construction.project === building
-                                : construction.wish === building}
-                            onpress={() =>
-                                plan
-                                    ? construction.choosePlan(plan)
-                                    : construction.wishFor(building)}
+                            building={plan.building}
+                            chosen={construction.project === plan.building}
+                            onpress={() => construction.choosePlan(plan)}
                         />
                     {/each}
                 </div>
-            {:else}
+            {:else if session.land.terrain(tile) === Terrain.Desert}
                 <span class="none"
                     ><Sign
-                        >{session.gameState.buildingsOn(tile).length > 0
-                            ? 'There is no room for another building'
-                            : 'Nothing can be built on this tile'}</Sign
+                        >A desert takes only roads and walls{session.gameState.irrigated
+                            ? ''
+                            : ` until brick ${IRRIGATION_BRICK}`}</Sign
                     ></span
                 >
+            {:else if session.gameState.buildingsOn(tile).length > 0}
+                <span class="none"><Sign>There is no room for another building</Sign></span>
             {/if}
         {/if}
-    </div>
+    </Bench>
 </Ground>
 
 <style>
-    .build {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        gap: 8px;
-        min-height: var(--rb-strip-least, 118px);
-        padding: 13px 0 8px;
-    }
-
-    .gap {
-        flex: 1;
-        margin-left: -6px;
-        align-self: stretch;
-        pointer-events: none;
-    }
-
     .lines,
     .cards,
     .kinds {
         display: flex;
         flex: none;
         gap: 6px;
-        padding: 0 9px;
     }
 
     .lines button {
-        flex: 1;
-        gap: 6px;
+        flex: 1 1 auto;
+        gap: 4px;
+        min-width: min-content;
         min-height: 42px;
-        padding: 0 6px;
+        padding: 0 4px;
+        font-size: 15.5px;
     }
 
     .cards {
+        margin-inline: -9px;
+        padding-inline: 9px;
         overflow-x: auto;
         scrollbar-width: none;
     }
@@ -207,22 +192,21 @@
         align-self: center;
     }
 
-    :global(.rb-plot) .build {
-        justify-content: flex-start;
-        padding: 14px 0;
-    }
-
     :global(.rb-plot) .lines {
         flex-wrap: wrap;
     }
 
     :global(.rb-plot) .lines button {
         flex: 1 0 42%;
+        gap: 6px;
+        font-size: 16.5px;
     }
 
     :global(.rb-plot) .cards {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
+        margin: 0;
+        padding: 0;
         overflow: visible;
     }
 </style>

@@ -51,7 +51,12 @@ export function buildingRoom(land: Land, tile: TileId): number {
     return land.tile(tile).terrain === Terrain.City ? 2 : 1
 }
 
-function siteProblem(state: State, land: Land, tile: TileId, site: Site): string | undefined {
+export function siteProblem(
+    state: State,
+    land: Land,
+    tile: TileId,
+    site: Site
+): string | undefined {
     const terrain = land.terrain(tile)
     if (site === Site.Sea) return terrain === Terrain.Sea ? undefined : 'It is built at sea'
     // Oil lies where the sea always was, whether it dries up or other land sinks (splotter.nl, Aral

@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
     DESK,
+    PHONE,
     SIDEWAYS,
     expectNoErrors,
     map,
+    mapAtRest,
     openScenario,
     pressTile,
     settle,
@@ -89,7 +91,7 @@ test('a transporter that has arrived goes on only when asked', async ({ page }) 
 test('a press where somebody comes first explains itself, and changes no choice', async ({
     page
 }) => {
-    await openScenario(page, 'Wait for others')
+    await openScenario(page, 'Online wait for others')
     const pressHeldUp = () =>
         page.evaluate(() => {
             const session = window.roadsSession
@@ -127,42 +129,109 @@ test('nobody is waited for once they are done', async ({ page }) => {
     expect(await page.evaluate(() => window.roadsSession.chosen('held'))).toBeUndefined()
 })
 
-test('Undo takes back one drop at a time, and gives the plane back once it has flown', async ({
-    page
-}) => {
-    await openScenario(page, 'Fly a plane')
-    await page.getByRole('button', { name: /^Choose the plane/ }).click()
-    const drops = () => page.evaluate(() => window.roadsSession.movement.drops.length)
-    const dropAt = async (index: number) => {
-        await page.evaluate(
-            (at) =>
-                void window.roadsSession.movement.goTo(
-                    window.roadsSession.movement.destinations[at]
-                ),
-            index
-        )
-    }
-    await page.getByRole('button', { name: /^Drop gold/ }).click()
-    await dropAt(0)
-    await dropAt(4)
-    await page.getByRole('button', { name: /^Drop stone/ }).click()
-    await dropAt(7)
-    expect(await drops()).toBe(3)
-    for (const left of [2, 1]) {
-        await press(page, 'Undo')
-        expect(await drops()).toBe(left)
-    }
-    await page.evaluate(() => {
-        const session = window.roadsSession
-        session.revise('mode', undefined)
-        void session.movement.goTo(session.movement.destinations[0])
+for (const [screen, use] of Object.entries({ desktop: DESK, phone: PHONE })) {
+    test.describe(`a flight on a ${screen}`, () => {
+        test.use(use)
+
+        const plane = (page: Page) =>
+            page.evaluate(() => {
+                const [{ place, cargo, flock }] = window.roadsSession.gameState.transporters.filter(
+                    ({ kind }) => kind === 'plane'
+                )
+                return {
+                    place,
+                    goods: cargo.map(({ good, count }) => `${count} ${good}`),
+                    geese: flock?.reduce((sum, { count }) => sum + count, 0)
+                }
+            })
+        const lying = (page: Page, place: string) =>
+            page.evaluate(
+                (at) =>
+                    window.roadsSession.gameState
+                        .goodsAt(at)
+                        .map(({ good, count }) => `${count} ${good}`),
+                place
+            )
+        const choosePlane = (page: Page) =>
+            page
+                .getByRole('button', { name: /^Choose the plane/ })
+                .filter({ visible: true })
+                .click()
+
+        async function drop(page: Page, name: string) {
+            await page.getByRole('button', { name, exact: true }).first().click()
+            await settle(page)
+        }
+
+        async function takeOff(page: Page) {
+            await openScenario(page, 'Fly a plane')
+            await choosePlane(page)
+            await press(page, 'Geese that fly along: more')
+            await mapAtRest(page)
+            await pressTile(page, '3,5')
+            await settle(page)
+        }
+
+        test('drops goods as it goes, and a stray press loses none of it', async ({ page }) => {
+            await takeOff(page)
+            await expect(
+                page.getByText('Choose what to drop here, land, or fly to another tile.')
+            ).toBeVisible()
+            await expect(page.getByRole('button', { name: /^Done/ })).toBeDisabled()
+            await expect(page.getByRole('button', { name: /^Choose the plane/ })).toBeInViewport({
+                ratio: 1
+            })
+            await page.getByRole('button', { name: /^Drop and land on the north/ }).click()
+            await drop(page, 'Drop gold')
+            expect(await lying(page, '3,5/0')).toEqual(['1 gold'])
+            await page.getByRole('button', { name: /^Drop and land on the southwest/ }).click()
+            await drop(page, 'Drop stone')
+            expect(await lying(page, '3,5/1')).toEqual(['1 stone'])
+
+            await page.getByRole('button', { name: 'Deselect the plane' }).click()
+            await expect(page.getByText('Your plane is still in the air.')).toBeVisible()
+            await choosePlane(page)
+            expect(await plane(page)).toEqual({ place: '3,5/0', goods: ['1 gold'], geese: 1 })
+
+            await mapAtRest(page)
+            await pressTile(page, '3,4')
+            await settle(page)
+            expect(await plane(page)).toEqual({ place: '3,4/0', goods: ['1 gold'], geese: 1 })
+            await press(page, 'Land here')
+            expect(await plane(page)).toEqual({ place: '3,4/0', goods: ['1 gold'] })
+            expect(await lying(page, '3,4/0')).toEqual(['1 goose'])
+            await expect(page.getByRole('button', { name: /^Done/ })).toBeEnabled()
+        })
+
+        test('Undo takes back one step of it at a time', async ({ page }) => {
+            await takeOff(page)
+            await drop(page, 'Drop gold')
+            await drop(page, 'Drop stone')
+            for (const goods of [
+                ['1 gold', '1 stone'],
+                ['2 gold', '1 stone']
+            ]) {
+                await press(page, 'Undo')
+                const { goods: left, geese } = await plane(page)
+                expect(left.toSorted()).toEqual(goods.toSorted())
+                expect(geese).toBe(1)
+            }
+            await press(page, 'Undo')
+            expect((await plane(page)).place).toBe('2,4/0')
+            expect(await handOf(page)).toBeDefined()
+        })
+
+        test('a transporter below can load at once what was dropped', async ({ page }) => {
+            await takeOff(page)
+            await page.getByRole('button', { name: /^Drop and land on the north/ }).click()
+            await drop(page, 'Drop gold')
+            await page.getByRole('button', { name: 'Choose your donkey' }).click()
+            await press(page, 'Load gold')
+            expect(await lying(page, '3,5/0')).toEqual([])
+            await expect(page.getByRole('button', { name: 'Unload gold' })).toBeVisible()
+        })
     })
-    await settle(page)
-    const plane = await handOf(page)
-    await press(page, 'Undo')
-    expect(await handOf(page)).toBe(plane)
-    await expect(page.getByText('Choose where the plane lands.')).toBeVisible()
-})
+}
 
 test('gives up the boats that a dried up sea leaves on land', async ({ page }) => {
     await openScenario(page, 'Give up boats')
@@ -220,6 +289,7 @@ for (const [screen, use] of Object.entries({ desktop: DESK, 'phone held sideways
                 await expect
                     .poll(async () => (await map(page).boundingBox())?.height)
                     .toBeLessThan(use.viewport.height)
+                await mapAtRest(page)
                 const scene = () => page.evaluate(() => window.roadsSession.scene?.kind)
                 const before = await scene()
                 const ends = {

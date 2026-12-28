@@ -13,7 +13,7 @@ export function simultaneousGroupId(
     state: HydratedRoadsAndBoatsGameState,
     type: ActionType
 ): string | undefined {
-    if (ANSWERS.includes(type)) return undefined
+    if (state.oneAtATime || ANSWERS.includes(type)) return undefined
     switch (state.machineState) {
         case MachineState.FiringPlants:
             return `plants-${state.turn + 1}`

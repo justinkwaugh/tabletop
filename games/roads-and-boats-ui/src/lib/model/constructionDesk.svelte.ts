@@ -1,5 +1,4 @@
 import {
-    BUILDINGS,
     BUILDING_TYPES,
     BombBuilding,
     BreakWall,
@@ -16,16 +15,13 @@ import {
     WorkKind,
     asIngredients,
     buildersAt,
-    buildingProblem,
     groundOfWork,
     knownMixtures,
     openSchoolSites,
     sourcesAt,
     tileOf,
-    totalIn,
     worksFrom,
     type GoodAmount,
-    type Goods,
     type HolderId,
     type Mixture,
     type PlaceId,
@@ -36,7 +32,6 @@ import {
 } from '@tabletop/roads-and-boats'
 import { Kept } from './kept.svelte.js'
 import { isPayerOpen, payersFor, paymentFrom } from './payers.js'
-import { lessGoods } from './worth.js'
 import type { RoadsAndBoatsGameSession, Submission } from './session.svelte.js'
 
 export type WorkOf<Kind extends WorkKind> = Extract<Work, { kind: Kind }>
@@ -188,48 +183,11 @@ export class ConstructionDesk {
         })
     )
 
-    private sitesFor(building: BuildingType): PlaceId[] {
-        const { me } = this
-        const { gameState, land, focus } = this.session
-        if (me === undefined || focus === undefined) return []
-        return land
-            .banks(focus)
-            .filter((place) => buildingProblem(gameState, me, building, place, land) === undefined)
-    }
-
-    // Allowed here, but there are not enough goods for it.
-    wished: BuildingType[] = $derived.by(() => {
-        if (!this.open) return []
-        const planned = this.plans.map(({ building }) => building)
-        return BUILDING_TYPES.filter(
-            (building) => !planned.includes(building) && this.sitesFor(building).length > 0
-        )
-    })
-
     project: BuildingType | undefined = $derived.by(() => {
         const mode = this.session.chosen('mode')
         if (mode?.kind !== 'project') return undefined
         return this.plans.find(({ building }) => building === mode.building)?.building
     })
-    wish: BuildingType | undefined = $derived.by(() => {
-        const mode = this.session.chosen('mode')
-        if (mode?.kind !== 'wish') return undefined
-        return this.wished.find((building) => building === mode.building)
-    })
-
-    wishFor(building: BuildingType) {
-        this.session.choose('mode', this.wish === building ? undefined : { kind: 'wish', building })
-    }
-
-    missingFor(building: BuildingType): Goods {
-        const lacks = this.sitesFor(building).map((place) =>
-            lessGoods(
-                BUILDINGS[building].cost,
-                this.sourcesFor(place).flatMap(({ goods }) => goods)
-            )
-        )
-        return lacks.toSorted((a, b) => totalIn(a) - totalIn(b)).at(0) ?? []
-    }
 
     private plan: Plan | undefined = $derived.by(() =>
         this.plans.find(({ building }) => building === this.project)

@@ -4,7 +4,7 @@ import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { isFillingLots } from '../model/auction.js'
 import type { HydratedRoadsAndBoatsGameState } from '../model/gameState.js'
-import { isAsked, isAtWork, settingOf } from '../model/order.js'
+import { isAnnouncing, isAsked, isAtWork, settingOf } from '../model/order.js'
 import { Phase } from '../model/phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from '../model/playerState.js'
 import {
@@ -78,6 +78,8 @@ const IN_PHASE: Record<Phase, readonly ActionType[]> = {
     [Phase.Movement]: [
         ActionType.Move,
         ActionType.Fly,
+        ActionType.DropGoods,
+        ActionType.LandPlane,
         ActionType.TakeTrain,
         ActionType.Unload,
         ...ANYWHERE
@@ -101,16 +103,19 @@ const IN_MODULE: Partial<Record<ActionType, Module>> = {
     [ActionType.UseManager]: Module.Management,
     [ActionType.LeaveManager]: Module.Management,
     [ActionType.Fly]: Module.Planes,
+    [ActionType.DropGoods]: Module.Planes,
+    [ActionType.LandPlane]: Module.Planes,
     [ActionType.BuildPowerLine]: Module.Electricity,
     [ActionType.Strengthen]: Module.Bombs,
     [ActionType.BombBuilding]: Module.Bombs
 }
 
-const WITH_OTHERS: readonly ActionType[] = [ActionType.Wait, ActionType.OfferExchange]
+const ABOUT_MANAGERS: readonly ActionType[] = [ActionType.UseManager, ActionType.LeaveManager]
 
 function isInGame(state: HydratedRoadsAndBoatsGameState, type: ActionType): boolean {
     if (type === ActionType.TakeTrain) return state.rails.length > 0
-    if (WITH_OTHERS.includes(type)) return !state.solo
+    if (type === ActionType.Wait) return state.playsTogether
+    if (type === ActionType.OfferExchange) return !state.solo
     const module = IN_MODULE[type]
     return module === undefined || state.plays(module)
 }
@@ -130,6 +135,8 @@ export class WorkingStateHandler extends RoadsAndBoatsStateHandler {
         player: HydratedRoadsAndBoatsPlayerState,
         state: HydratedRoadsAndBoatsGameState
     ): ActionType[] {
+        if (isAsked(state, player) && state.oneAtATime) return [...ANSWERS]
+        if (isAnnouncing(state, player)) return [...ABOUT_MANAGERS]
         const asked = state.exchanges.some(({ fromId }) => fromId === player.playerId)
         const working = isAtWork(state, player)
         return [
@@ -170,6 +177,17 @@ export class TradingStateHandler extends RoadsAndBoatsStateHandler {
         ActionType.MoveGoods,
         ActionType.FinishTrading
     ]
+
+    protected override available(
+        { playerId }: HydratedRoadsAndBoatsPlayerState,
+        { oneAtATime, offers }: HydratedRoadsAndBoatsGameState
+    ): ActionType[] {
+        if (!oneAtATime) return [...this.accepts]
+        const answers = [ActionType.AcceptTrade, ActionType.DeclineTrade]
+        return offers.some(({ toId }) => toId === playerId)
+            ? answers
+            : this.accepts.filter((type) => !answers.includes(type))
+    }
 
     onAction(_action: HydratedAction, context: RoadsAndBoatsContext): MachineState {
         return continueTrading(context)

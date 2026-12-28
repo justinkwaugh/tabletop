@@ -24,7 +24,6 @@ function sharedPit() {
             type: ActionType.Produce,
             buildingId,
             good: Good.Stone,
-            times: 1,
             payment: [from('0,0/0', { clay: 1 })],
             to: '0,0/0'
         })
@@ -66,7 +65,6 @@ describe('a new manager', () => {
             type: ActionType.Produce,
             buildingId: school,
             good: Good.Manager,
-            times: 1,
             payment: [from(wagon, { gold: 1 })],
             to: wagon
         })

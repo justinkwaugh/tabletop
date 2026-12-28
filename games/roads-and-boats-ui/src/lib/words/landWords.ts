@@ -86,6 +86,17 @@ export function theBuilding(type: BuildingType): string {
     return `the ${BUILDINGS[type].name.toLowerCase()}`
 }
 
+// What a tile is called: by its buildings, or by its land.
+export function groundName(
+    state: HydratedRoadsAndBoatsGameState,
+    land: Land,
+    tile: TileId
+): string {
+    const [one, ...others] = state.buildingsOn(tile).map(({ type }) => buildingName(type))
+    if (one === undefined) return TERRAIN_NAMES[land.terrain(tile)]
+    return [one, ...others.map((name) => name.toLowerCase())].join(' and ')
+}
+
 export function transporterWords({ kind, cargo }: Transporter): string {
     const load = cargo.length > 0 ? ` with ${goodsWords(plain(cargo))}` : ''
     return `${TRANSPORTER_NAMES[kind]}${load}`

@@ -51,9 +51,10 @@ export class HydratedOfferTrade extends HydratableAction<typeof OfferTrade> impl
         assertNoProblem(bargainProblem(state, bargain))
         const id = state.getPlayerState(this.playerId).nextOfferId()
         state.offers.push({ id, ...bargain })
-        if (state.activePlayerIds.includes(this.toId)) return
+        const { trading = [], oneAtATime } = state
+        if (oneAtATime || trading.includes(this.toId)) return
         // What the other player does next depends on the offer, so Undo cannot pass it.
-        state.setActive(this.toId)
+        state.trading = [...trading, this.toId]
         this.simultaneousGroupId = undefined
     }
 }
@@ -208,6 +209,6 @@ export class HydratedFinishTrading
     apply(state: HydratedRoadsAndBoatsGameState) {
         actingPlayer(state, this.playerId, MachineState.Trading)
         state.offers = state.offers.filter(({ toId }) => toId !== this.playerId)
-        state.setIdle(this.playerId)
+        state.trading = state.trading?.filter((playerId) => playerId !== this.playerId)
     }
 }

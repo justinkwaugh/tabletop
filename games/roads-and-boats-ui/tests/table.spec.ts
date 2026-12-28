@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import {
     DESK,
     PHONE,
@@ -23,6 +23,7 @@ const PROMPTS = {
     Movement: /a transporter to move/i,
     Building: /a road or bridge on the map/i,
     Trade: /whom to trade with/i,
+    'Answer a trade': /accept the offer/i,
     'Lay bricks': /goods to pay/i,
     'End of game': /won the game/i,
     'Send out a caravan': /unload the donkey/i,
@@ -33,6 +34,19 @@ const PROMPTS = {
     'Save goods': /a transporter to save goods with/i,
     'Give up boats': /boats to give up/i,
     'Every module': /nothing left to produce/i
+}
+
+// Works off the Production position, and tells in how many presses.
+async function makeEverything(page: Page): Promise<number> {
+    const presses = ['2 boards', '2 boards', '2 boards', '1 coin']
+    for (const goods of presses) {
+        await page
+            .getByRole('button', { name: `Make ${goods}` })
+            .first()
+            .click()
+        await settle(page)
+    }
+    return presses.length
 }
 
 for (const { screen, use } of [
@@ -58,6 +72,9 @@ for (const { screen, use } of [
         test('a raft where a river forks is unloaded on any of three banks', async ({ page }) => {
             await openScenario(page, 'Movement')
             await page.getByRole('button', { name: 'Choose the raft' }).click()
+            if (screen === 'a phone') {
+                await page.getByRole('button', { name: 'The whole map' }).click()
+            }
             await pressTile(page, '1,2')
             await settle(page)
             const bank = (name: string) =>
@@ -68,14 +85,17 @@ for (const { screen, use } of [
                 if (!box) throw Error(`No button for the ${name} bank`)
                 return box
             }
-            const [west, north, south] = [
-                await boxOf('northwest'),
-                await boxOf('northeast'),
-                await boxOf('southeast')
-            ]
-            expect(west.x + west.width).toBeLessThan(north.x)
-            expect(north.x).toBeCloseTo(south.x, 0)
-            expect(north.y + north.height).toBeLessThan(south.y)
+            // The banks take their places while the tile comes up.
+            await expect(async () => {
+                const [west, north, south] = [
+                    await boxOf('northwest'),
+                    await boxOf('northeast'),
+                    await boxOf('southeast')
+                ]
+                expect(west.x + west.width).toBeLessThan(north.x)
+                expect(north.x).toBeCloseTo(south.x, 0)
+                expect(north.y + north.height).toBeLessThan(south.y)
+            }).toPass()
 
             const lying = () =>
                 page.evaluate(() => {
@@ -111,13 +131,7 @@ for (const { screen, use } of [
 
         test('goes on to the next factory once one is done', async ({ page }) => {
             await openScenario(page, 'Production')
-            for (const goods of ['2 boards', '1 coin']) {
-                await page
-                    .getByRole('button', { name: `Make ${goods}` })
-                    .first()
-                    .click()
-                await settle(page)
-            }
+            await makeEverything(page)
             await expect(page.getByText('You have nothing left to produce.')).toBeVisible()
         })
     })
@@ -133,6 +147,47 @@ test.describe('on a phone', () => {
             const frame = await page.locator('div.frame').boundingBox()
             expect(frame?.height, name).toBeGreaterThan(height * 0.62)
         }
+    })
+
+    test('a tile chosen under the map comes to its middle, one pressed on the map stays put', async ({
+        page
+    }) => {
+        // How far the chosen tile lies from the middle of the screen, once the map rests.
+        const offset = async () => {
+            const frame = page.locator('svg.map .frame-core')
+            let last = NaN
+            await expect
+                .poll(
+                    async () => {
+                        const box = await frame.boundingBox()
+                        const before = last
+                        last = box ? box.x + box.width / 2 - PHONE.viewport.width / 2 : NaN
+                        return last - before
+                    },
+                    { intervals: [250] }
+                )
+                .toBe(0)
+            return Math.abs(last)
+        }
+        for (const [name, cells] of [
+            ['Movement', 6],
+            ['Production', 2]
+        ] as const) {
+            await openScenario(page, name)
+            const row = page.locator('.foot .row').getByRole('button')
+            await expect(row).toHaveCount(cells)
+            for (let index = cells - 1; index >= 0; index--) {
+                await row.nth(index).tap()
+                expect(await offset(), `${name} ${index}`).toBeLessThan(3)
+            }
+        }
+        const place = () => map(page).boundingBox()
+        await openScenario(page, 'Movement')
+        const before = await place()
+        await pressTile(page, '1,4')
+        await expect(page.locator('.sheet')).toHaveCount(1)
+        await settle(page)
+        expect((await place())?.x).toBe(before?.x)
     })
 
     test('loads and unloads by the goods on the ground and aboard', async ({ page }) => {
@@ -237,7 +292,7 @@ test.describe('on a phone', () => {
         await expect(head).toContainText('Turn 5')
         await expect(head).toContainText('Production')
         const before = await height()
-        for (const phase of ['Production', 'Wonder', 'Building']) {
+        for (const phase of ['Wonder', 'Building']) {
             await back.tap()
             await expect(head).toContainText('History')
             await expect(head).toContainText(phase)
@@ -338,20 +393,14 @@ test('Restart turn takes everything back, and Redo brings it back', async ({ pag
     const madeSoFar = () =>
         page.evaluate(() => JSON.stringify(window.roadsSession.gameState.ground))
     const before = await madeSoFar()
-    for (const goods of ['2 boards', '1 coin']) {
-        await page
-            .getByRole('button', { name: `Make ${goods}` })
-            .first()
-            .click()
-        await settle(page)
-    }
+    const presses = await makeEverything(page)
     const after = await madeSoFar()
     const restart = page.getByRole('button', { name: 'Restart turn', exact: true })
     await restart.click()
     await restart.last().click()
     await expect.poll(madeSoFar).toBe(before)
     await settle(page)
-    for (let step = 0; step < 2; step++) {
+    for (let step = 0; step < presses; step++) {
         await page.getByRole('button', { name: 'Redo', exact: true }).click()
         await settle(page)
     }

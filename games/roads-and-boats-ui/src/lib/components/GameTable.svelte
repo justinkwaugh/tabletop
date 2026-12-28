@@ -21,6 +21,7 @@
     import cardboard from '$lib/images/cardboard.webp'
     import { RoadsAndBoatsGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
+    import PlayerAid from './aid/PlayerAid.svelte'
     import Desk from './desk/Desk.svelte'
     import Slips from './desk/Slips.svelte'
     import Foot from './foot/Foot.svelte'
@@ -161,6 +162,7 @@
             </div>
         {/snippet}
     </DefaultTableLayout>
+    <PlayerAid />
 </div>
 
 <style>
@@ -206,7 +208,7 @@
         flex: 1;
         grid-template:
             'top top' auto
-            'map column' minmax(0, 1fr) / minmax(0, 1fr) 320px;
+            'map column' minmax(0, 1fr) / minmax(0, 1fr) clamp(360px, 33%, 400px);
         min-width: 0;
         min-height: 0;
     }
@@ -233,7 +235,6 @@
         display: flex;
         flex-direction: column;
         grid-area: column;
-        width: 320px;
         height: 100%;
         min-height: 0;
         border-left: 2.5px solid var(--rb-ink);
@@ -241,11 +242,11 @@
         background: var(--rb-cardboard);
     }
 
-    .sideways .rb-column {
-        width: auto;
+    /* In full screen no grid gives it a width. */
+    .rb-column.free {
+        width: 380px;
     }
 
-    /* In full screen no grid gives it a width. */
     .sideways .rb-column.free {
         width: min(50vw, 372px);
     }

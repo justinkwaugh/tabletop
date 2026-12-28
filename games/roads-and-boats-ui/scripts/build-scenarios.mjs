@@ -5,7 +5,15 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scenarioJson } from '@tabletop/common'
 import { startingPositionFile } from '@tabletop/common/testing'
-import { MEDIUM_LIMITS, Medium, TRANSPORTER_LIMIT, mediumOf } from '@tabletop/roads-and-boats'
+import {
+    BUILDINGS,
+    MEDIUM_LIMITS,
+    Medium,
+    TRANSPORTER_LIMIT,
+    mediumOf,
+    siteProblem,
+    tileOf
+} from '@tabletop/roads-and-boats'
 import { POSITIONS } from './positions.mjs'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'scenarios')
@@ -47,10 +55,21 @@ function checkFleets(slug, state) {
     }
 }
 
+// A school takes its site, so it would stand in its own way.
+function checkSites(slug, state) {
+    const land = state.land()
+    for (const { type, place, school } of state.buildings) {
+        const { site } = BUILDINGS[type]
+        const problem = school ? undefined : siteProblem(state, land, tileOf(place), site)
+        if (problem) throw Error(`${type} on ${place} in ${slug}: ${problem}`)
+    }
+}
+
 for (const [slug, build] of Object.entries(POSITIONS)) {
     if (only.length > 0 && !only.includes(slug)) continue
     const table = build()
     checkFleets(slug, table.hydrated)
+    if (table.arranged) checkSites(slug, table.hydrated)
     const game = {
         ...table.game,
         players: table.game.players.map((player, seat) => ({ ...player, name: NAMES[seat] }))

@@ -21,13 +21,15 @@
         travelerKey,
         wallKey
     } from '$lib/animators/boardChange.js'
+    import { homeKey, SHOW_KEYS, signKey } from '$lib/animators/exhibition.js'
     import type { Standing } from '$lib/map/arrangement.js'
     import { visualClientRect } from '@tabletop/frontend-components'
-    import { tileOf } from '@tabletop/roads-and-boats'
+    import { holdsShows, isCaravan, showsAt, tileOf } from '@tabletop/roads-and-boats'
     import { siteOf } from '$lib/map/anatomy.js'
-    import { TILE_WIDTH, hexPath, homeSpot, type Point } from '$lib/map/geometry.js'
+    import { TILE_WIDTH, hexPath, homeSpot, signSpot, type Point } from '$lib/map/geometry.js'
     import { dockPlank } from '$lib/map/ways.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import ArtShow from './ArtShow.svelte'
     import BuildingPiece from './BuildingPiece.svelte'
     import GoodsPile from './GoodsPile.svelte'
     import HomeMark from './HomeMark.svelte'
@@ -36,6 +38,7 @@
     import MapMarks from './MapMarks.svelte'
     import MapTargets from './MapTargets.svelte'
     import MapWays from './MapWays.svelte'
+    import ShowSign from './ShowSign.svelte'
     import TransporterStand from './TransporterStand.svelte'
     import WallBar from './WallBar.svelte'
 
@@ -56,9 +59,12 @@
     const homes = $derived(
         gameState.players.flatMap(({ playerId, home }) => {
             if (home === undefined) return []
-            return [{ playerId, ...homeSpot(tileOf(home)) }]
+            return [{ playerId, tile: tileOf(home) }]
         })
     )
+    const signed = $derived(holdsShows(gameState) ? homes : [])
+    const { exhibition } = $derived(animator)
+    const isTouring = $derived(cargo.hand !== undefined && isCaravan(cargo.hand))
     const { piles } = $derived(map.arrangement)
     const underWay = $derived(new Set(animator.travelers.map(({ id }) => id)))
     const standing = $derived(
@@ -105,6 +111,7 @@
 <svg
     bind:this={svg}
     class="map"
+    class:open={exhibition}
     width={box.width * MAP_SCALE}
     height={box.height * MAP_SCALE}
     viewBox="{box.x} {box.y} {box.width} {box.height}"
@@ -137,8 +144,20 @@
             <BuildingPiece {building} x={at.x} y={at.y} {size} />
         </g>
     {/each}
-    {#each homes as { playerId, x, y } (playerId)}
-        <HomeMark fill={session.colorOf(playerId)} {x} {y} />
+    {#each homes as { playerId, tile } (playerId)}
+        <g {@attach animator.piece(homeKey(playerId))}>
+            <HomeMark fill={session.colorOf(playerId)} {...homeSpot(tile)} />
+        </g>
+    {/each}
+    {#each signed as { playerId, tile } (playerId)}
+        <g {@attach animator.piece(signKey(playerId))}>
+            <ShowSign shows={showsAt(gameState, playerId)} {...signSpot(tile)} large={isTouring} />
+        </g>
+        {#if exhibition?.hostId === playerId}
+            <g {@attach animator.piece(SHOW_KEYS.sign)}>
+                <ShowSign shows={exhibition.before} {...signSpot(tile)} large={isTouring} />
+            </g>
+        {/if}
     {/each}
     {#each standing as stand (stand.key)}
         <g {@attach animator.piece(standKey(stand))}>
@@ -157,6 +176,7 @@
     {#each animator.travelers as { id, stand } (id)}
         <g {@attach animator.piece(travelerKey(id))}><TransporterStand {stand} /></g>
     {/each}
+    {#if exhibition}<ArtShow {exhibition} />{/if}
     {#if !animator.presenting}<MapTargets />{/if}
     <path class="tiles" d={tiles}></path>
 </svg>
@@ -169,6 +189,11 @@
         user-select: none;
         -webkit-user-select: none;
         pointer-events: none;
+    }
+
+    /* A home at the edge of the map has its exhibition beyond it. */
+    .open {
+        overflow: visible;
     }
 
     .tiles {

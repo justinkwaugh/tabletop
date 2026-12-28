@@ -12,6 +12,7 @@
     import { joined } from '$lib/words/goodWords.js'
     import Fleet from '../ui/Fleet.svelte'
     import GoodsRow from '../ui/GoodsRow.svelte'
+    import Home from '../ui/Home.svelte'
 
     let { deed, fill }: { deed: Deed; fill: string } = $props()
 
@@ -25,6 +26,7 @@
 
     const GOING: Record<Way, readonly [verb: string, to: string]> = {
         way: ['moved', 'to'],
+        above: ['flew', 'over'],
         air: ['flew', 'to'],
         rail: ['moved', 'by train to'],
         refuge: ['fled with', 'to']
@@ -40,11 +42,10 @@
     <img class="building" src={buildingArt({ type })} alt={buildingName(type)} />
 {/snippet}
 
-{#snippet opened({ counts, works }: ShowReport)}
-    <span
-        >and held an exhibition of {works}
-        {works === 1 ? 'work' : 'works'} of art{counts ? '' : ', which did not count'}</span
-    >
+{#snippet opened({ hostId, counts, works }: ShowReport)}
+    <span>and held an exhibition of {works} {works === 1 ? 'work' : 'works'} of art at</span>
+    <Home playerId={hostId} size={22} />
+    {#if !counts}<span>that did not count</span>{/if}
 {/snippet}
 
 <span class="deed">
@@ -75,6 +76,8 @@
             <GoodsRow goods={deed.unloaded} />{/if}
     {:else if deed.kind === 'handed'}
         moved <GoodsRow goods={deed.goods} /> to another transporter
+    {:else if deed.kind === 'dropped'}
+        dropped <GoodsRow goods={deed.goods} /> from the air
     {:else if deed.kind === 'trip'}
         {@const [verb, to] = GOING[deed.by]}
         {verb}

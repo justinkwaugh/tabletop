@@ -62,7 +62,7 @@
         flex: 1;
         flex-wrap: wrap;
         align-content: center;
-        gap: 12px 13px;
+        gap: 14px 13px;
         min-width: 0;
         padding: 5px;
     }

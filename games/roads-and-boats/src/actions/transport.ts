@@ -9,17 +9,25 @@ import { Terrain } from '../components/terrain.js'
 import { MOST_STEPS, TransporterKind, isBoat } from '../components/transporters.js'
 import { MachineState } from '../definition/states.js'
 import { board, boardProblem, unload, unloadProblem } from '../model/carrying.js'
-import { Drop, flightProblem, fly, tilesOfFlight } from '../model/flight.js'
+import {
+    dropGoods,
+    dropProblem,
+    flightProblem,
+    fly,
+    landPlane,
+    landProblem
+} from '../model/flight.js'
 import { isEndangered, sinks } from '../model/flood.js'
 import { groundOfTrip, journeyProblem, takeJourney } from '../model/journey.js'
 import { PlaceId, tileOf } from '../model/land.js'
-import { HolderId, MOST_PARTS, isPlaceHolder } from '../model/payment.js'
+import { HolderId, isPlaceHolder } from '../model/payment.js'
 import { Phase } from '../model/phases.js'
 import { Fare, rideTrain, trainProblem } from '../model/rails.js'
 import { ShowReport, holdShow, isShowAt } from '../model/shows.js'
 import { plain } from '../model/stacks.js'
+import { TileId } from '../model/tiles.js'
 import { transfer, transferProblem } from '../model/transfer.js'
-import { Position, type Transporter } from '../model/transporter.js'
+import { Position, isAloft, type Transporter } from '../model/transporter.js'
 import {
     PlayerAction,
     actingPlayer,
@@ -35,13 +43,13 @@ export function tripDetails(
     transporter: Transporter,
     to: PlaceId
 ) {
-    const { id, kind, place, cargo } = transporter
+    const { id, kind, place, cargo, flock = [] } = transporter
     const passenger = state.passengerOf(id)
     return {
         kind,
         from: place,
         ground: state.land().terrain(tileOf(to)),
-        load: plain(cargo),
+        load: plain([...cargo, ...flock]),
         ...(passenger ? { passenger: passenger.kind } : {})
     }
 }
@@ -199,8 +207,7 @@ export const Fly = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.Fly),
             transporterId: Type.String(),
-            to: PlaceId,
-            drops: Type.Array(Drop, { maxItems: MOST_PARTS }),
+            to: TileId,
             geese: Type.Integer({ minimum: 0 }),
             metadata: Type.Optional(TripDetails)
         })
@@ -217,8 +224,7 @@ export class HydratedFly extends HydratableAction<typeof Fly> implements Fly {
     declare type: ActionType.Fly
     declare playerId: string
     declare transporterId: string
-    declare to: PlaceId
-    declare drops: Drop[]
+    declare to: TileId
     declare geese: number
     declare metadata?: TripDetails
 
@@ -229,10 +235,91 @@ export class HydratedFly extends HydratableAction<typeof Fly> implements Fly {
     apply(state: HydratedRoadsAndBoatsGameState) {
         actInPhase(state, this.playerId, Phase.Movement)
         assertNoProblem(flightProblem(state, this.playerId, this))
-        assertUncontested(state, this.playerId, tilesOfFlight(state, this))
         const plane = state.transporter(this.transporterId)
-        this.metadata = tripDetails(state, plane, this.to)
+        if (!isAloft(plane)) assertUncontested(state, this.playerId, [tileOf(plane.place)])
+        this.metadata = tripDetails(state, plane, state.land().banks(this.to)[0])
         fly(state, this)
+    }
+}
+
+export type DropGoods = Type.Static<typeof DropGoods>
+export const DropGoods = Type.Evaluate(
+    Type.Intersect([
+        PlayerAction,
+        Type.Object({
+            type: Type.Literal(ActionType.DropGoods),
+            transporterId: Type.String(),
+            to: PlaceId,
+            goods: Goods,
+            geese: Type.Integer({ minimum: 0 })
+        })
+    ])
+)
+
+const DropGoodsValidator = Compile(DropGoods)
+
+export function isDropGoods(action?: GameAction): action is DropGoods {
+    return action?.type === ActionType.DropGoods
+}
+
+export class HydratedDropGoods extends HydratableAction<typeof DropGoods> implements DropGoods {
+    declare type: ActionType.DropGoods
+    declare playerId: string
+    declare transporterId: string
+    declare to: PlaceId
+    declare goods: Goods
+    declare geese: number
+
+    constructor(data: DropGoods) {
+        super(data, DropGoodsValidator)
+    }
+
+    apply(state: HydratedRoadsAndBoatsGameState) {
+        actInPhase(state, this.playerId, Phase.Movement)
+        assertNoProblem(dropProblem(state, this.playerId, this))
+        assertUncontested(state, this.playerId, [tileOf(this.to)])
+        dropGoods(state, this)
+    }
+}
+
+export type LandPlane = Type.Static<typeof LandPlane>
+export const LandPlane = Type.Evaluate(
+    Type.Intersect([
+        PlayerAction,
+        Type.Object({
+            type: Type.Literal(ActionType.LandPlane),
+            transporterId: Type.String(),
+            to: PlaceId,
+            metadata: Type.Optional(TripDetails)
+        })
+    ])
+)
+
+const LandPlaneValidator = Compile(LandPlane)
+
+export function isLandPlane(action?: GameAction): action is LandPlane {
+    return action?.type === ActionType.LandPlane
+}
+
+export class HydratedLandPlane extends HydratableAction<typeof LandPlane> implements LandPlane {
+    declare type: ActionType.LandPlane
+    declare playerId: string
+    declare transporterId: string
+    declare to: PlaceId
+    declare metadata?: TripDetails
+
+    constructor(data: LandPlane) {
+        super(data, LandPlaneValidator)
+    }
+
+    apply(state: HydratedRoadsAndBoatsGameState) {
+        actInPhase(state, this.playerId, Phase.Movement)
+        assertNoProblem(landProblem(state, this.playerId, this))
+        const plane = state.transporter(this.transporterId)
+        const start = isAloft(plane) ? [] : [tileOf(plane.place)]
+        assertUncontested(state, this.playerId, [...start, tileOf(this.to)])
+        this.metadata = tripDetails(state, plane, this.to)
+        landPlane(state, this)
     }
 }
 

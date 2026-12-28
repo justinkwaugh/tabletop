@@ -86,6 +86,18 @@ export function map(page: Page) {
     return page.locator('svg.map')
 }
 
+// Waits until the map no longer glides or zooms.
+export async function mapAtRest(page: Page) {
+    const rests = () =>
+        map(page).evaluate(async (svg) => {
+            const place = () => JSON.stringify(svg.getBoundingClientRect())
+            const before = place()
+            await new Promise((resolve) => setTimeout(resolve, 100))
+            return place() === before
+        })
+    await expect.poll(rests).toBe(true)
+}
+
 export async function pressAt(page: Page, x: number, y: number) {
     if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await page.touchscreen.tap(x, y)
     else await page.mouse.click(x, y)
@@ -93,6 +105,7 @@ export async function pressAt(page: Page, x: number, y: number) {
 
 // Presses a tile where the board draws it, off its middle by so many units of the board.
 export async function pressTile(page: Page, tile: TileId, dx = 0, dy = 0) {
+    await mapAtRest(page)
     const [q, r] = tile.split(',').map(Number)
     const at = await map(page).evaluate(
         (svg, { q, r, dx, dy }) => {
@@ -101,12 +114,13 @@ export async function pressTile(page: Page, tile: TileId, dx = 0, dy = 0) {
             const box = svg.viewBox.baseVal
             const scale = shown.width / box.width
             const width = 356
-            const x = width * (q + r / 2) + dx
-            const y = (width / Math.sqrt(3)) * 1.5 * r + dy
-            return { x: shown.left + (x - box.x) * scale, y: shown.top + (y - box.y) * scale }
+            const x = shown.left + (width * (q + r / 2) + dx - box.x) * scale
+            const y = shown.top + ((width / Math.sqrt(3)) * 1.5 * r + dy - box.y) * scale
+            return { x, y, isInSight: svg.contains(document.elementFromPoint(x, y)) }
         },
         { q, r, dx, dy }
     )
+    expect(at.isInSight, `Tile ${tile} is in sight`).toBe(true)
     await pressAt(page, at.x, at.y)
 }
 

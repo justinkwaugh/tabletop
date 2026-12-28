@@ -25,6 +25,8 @@ export type Transfer = {
     readonly goods: Goods
 }
 
+const BUSY = 'A transporter that carries another, is carried or flies cannot trade'
+
 function holderProblem(
     state: State,
     actor: Transporter,
@@ -36,7 +38,7 @@ function holderProblem(
     }
     const other = state.transporter(holder)
     if (other.playerId !== actor.playerId) return 'That is not your transporter'
-    if (!isHandsFree(state, other)) return 'A transporter that is carried or carries cannot trade'
+    if (!isHandsFree(state, other)) return BUSY
     return other.id === actor.id || meet(state, actor, other, land)
         ? undefined
         : 'Those transporters do not meet'
@@ -76,7 +78,7 @@ export function transferProblem(
     if (from === to) return 'The goods are there already'
     const actor = state.transporter(transporterId)
     if (actor.playerId !== playerId) return 'That is not your transporter'
-    if (!isHandsFree(state, actor)) return 'A transporter that is carried or carries cannot trade'
+    if (!isHandsFree(state, actor)) return BUSY
     const problem = holderProblem(state, actor, from, land) ?? holderProblem(state, actor, to, land)
     if (problem) return problem
     if (!holds(contentsOf(state, from), goods)) return 'Those goods are not there'

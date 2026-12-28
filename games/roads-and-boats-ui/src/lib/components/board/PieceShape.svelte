@@ -18,6 +18,8 @@
         held?: boolean
     } = $props()
 
+    const SIDE = { x: 5, y: 6 }
+
     const shape = $derived(SILHOUETTES[kind])
     const wide = $derived(width ?? shape.onBoard)
     const scale = $derived(wide / shape.width)
@@ -29,13 +31,24 @@
     })
 </script>
 
+{#snippet ring(name: string, across: number)}
+    {#each [0, 0.5, 1] as part (part)}
+        <path
+            class={name}
+            transform={at(SIDE.x * part, SIDE.y * part)}
+            d={shape.path}
+            stroke-width={across / scale}
+        ></path>
+    {/each}
+{/snippet}
+
 {#if held}
-    <path class="halo" transform={at(2, 2)} d={shape.path} stroke-width={26 / scale}></path>
-    <path class="glow" transform={at(2, 2)} d={shape.path} stroke-width={16 / scale}></path>
+    {@render ring('halo', 25)}
+    {@render ring('glow', 15)}
 {/if}
 <path
     class="side"
-    transform={at(5, 6)}
+    transform={at(SIDE.x, SIDE.y)}
     d={shape.path}
     stroke-width={3.4 / scale}
     style:--fill={fill}

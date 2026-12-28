@@ -15,7 +15,7 @@
 </script>
 
 <script lang="ts">
-    import { countIn, totalIn } from '@tabletop/roads-and-boats'
+    import { countIn } from '@tabletop/roads-and-boats'
     import { byWorth } from '$lib/model/worth.js'
     import Holder from '../ui/Holder.svelte'
     import Home from '../ui/Home.svelte'
@@ -60,8 +60,9 @@
                 <div class="given">
                     <Crate
                         goods={given}
-                        slots={Math.max(2, totalIn(given))}
+                        slots={2}
                         size={36}
+                        counted
                         verb="Take back"
                         onpress={back}
                     />
@@ -121,7 +122,7 @@
     .stock {
         display: flex;
         flex: 1;
-        gap: 12px;
+        gap: 14px 12px;
         min-width: 0;
         padding: 5px 9px 9px 5px;
         overflow-x: auto;
@@ -130,7 +131,6 @@
 
     .given {
         flex: none;
-        max-width: 41%;
     }
 
     .none {
@@ -162,7 +162,6 @@
     }
 
     :global(.rb-plot) .given {
-        max-width: none;
         margin: 0 4px 0 auto;
     }
 </style>

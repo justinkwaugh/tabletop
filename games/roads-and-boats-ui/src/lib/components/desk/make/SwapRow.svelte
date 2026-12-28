@@ -31,11 +31,6 @@
         align-items: center;
         justify-content: center;
         gap: 12px;
-        padding: 14px 0;
-    }
-
-    span {
-        color: #fff;
     }
 
     button {
@@ -48,6 +43,11 @@
         height: 48px;
         border: 2px solid var(--rb-ink);
         border-radius: 3px;
+    }
+
+    .swap button :global(img) {
+        width: 40px;
+        height: 40px;
     }
 
     :global(.rb-plot) .swap {

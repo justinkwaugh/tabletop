@@ -5,6 +5,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { atTile } from '$lib/words/landWords.js'
     import Fleet from '../ui/Fleet.svelte'
+    import { inView } from './inView.js'
 
     let { tile, chosen }: { tile: TileId; chosen: boolean } = $props()
 
@@ -18,10 +19,14 @@
 <button
     type="button"
     aria-pressed={chosen}
+    {@attach inView(chosen)}
     aria-label={label}
     title={label}
     style:background-image="url({hexArt(anatomyOf(session.land, tile).art.name)})"
-    onclick={() => session.lookAt(chosen ? undefined : tile)}
+    onclick={() => {
+        session.map.seek()
+        session.lookAt(chosen ? undefined : tile)
+    }}
 >
     {#if building}<img src={buildingArt(building)} alt="" />{/if}
     {#if builder}<span class:beside={building}

@@ -8,16 +8,29 @@ import {
     Phase,
     Subject,
     addStacks,
-    addTransporter
+    addTransporter,
+    playersToAct
 } from '@tabletop/roads-and-boats'
 import { Table } from '@tabletop/roads-and-boats/testing'
 import { BLUE, RED, TOWNS, YELLOW, country, wayOver } from './country.mjs'
+import { cities, polders } from './lowlands.mjs'
 
 const { Production, Building } = Phase
 
-function playedTo(done, { seed = 12, count = 3, config = {} } = {}) {
-    const table = new Table(count, seed, config)
+function playedTo(done, { seed = 12, count = 3, config = {}, online = false } = {}) {
+    const table = new Table(count, seed, config, undefined, !online)
     return table.playBotUntil(done, new Prng({ seed, invocations: 0 }))
+}
+
+// Played as an online game, and changed by hand from there.
+function broughtTo(done, setup, change = () => {}) {
+    const table = playedTo(done, { ...setup, online: true })
+    table.arranged = true
+    table.edit((state) => {
+        state.oneAtATime = true
+        change(state)
+    })
+    return table
 }
 
 const atTurn =
@@ -34,10 +47,8 @@ function after(table, ...moves) {
 
 // Everybody done with a phase, and content with the order of play of the next.
 function doneWith(table, phase) {
-    for (const playerId of [...table.state.activePlayerIds]) {
-        if (table.player(playerId).phase === phase) {
-            table.act(playerId, { type: ActionType.EndPhase, phase })
-        }
+    while (table.player(table.active).phase === phase) {
+        table.act(table.active, { type: ActionType.EndPhase, phase })
     }
     return letStand(table)
 }
@@ -83,8 +94,26 @@ const donkeyAt = (tile, town) => ({
     [tile]: { ...town, crew: [[RED, 'donkey', town.load ?? {}]] }
 })
 
+const trading = (order) =>
+    doneWith(
+        country({
+            config: { [Module.Trade]: true },
+            phase: Building,
+            order,
+            towns: {
+                '1,1': { ...TOWNS['1,1'], goods: { boards: 3, gold: 2, fuel: 1 } },
+                '-1,5': { ...TOWNS['-1,5'], goods: { trunks: 3, stone: 2 } }
+            }
+        }),
+        Building
+    )
+
 const basic = {
-    production: () => country({ phase: Production }),
+    production: () =>
+        country({
+            phase: Production,
+            towns: { '0,4': { ...TOWNS['0,4'], goods: { boards: 2, trunks: 4 } } }
+        }),
     movement: () => country(),
     building: () => country({ phase: Building }),
     'first-turn': () => playedTo(atTurn(1)),
@@ -96,14 +125,13 @@ const basic = {
 
 const inTurn = {
     'call-for-order': () => country({ phase: Production, acceptsOrder: false }),
-    'let-order-stand': () =>
+    'online-let-order-stand': () =>
         after(
             country({
+                online: true,
                 phase: Building,
                 acceptsOrder: false,
-                change: (state) => {
-                    state.turnManager.turnOrder = [YELLOW, BLUE, RED]
-                }
+                order: [YELLOW, BLUE, RED]
             }),
             [YELLOW, ActionType.Wait]
         ),
@@ -115,8 +143,9 @@ const inTurn = {
         return table
     },
     'ask-for-an-exchange': () => country({ phase: Building, towns: { '0,3': QUARRY } }),
-    'exchange-in-order': () =>
+    'online-exchange-in-order': () =>
         country({
+            online: true,
             change: (state) => {
                 const isThere = ({ playerId, place }) =>
                     playerId === YELLOW && place.startsWith('1,4/')
@@ -124,7 +153,7 @@ const inTurn = {
             }
         }),
     'answer-an-exchange': () => {
-        const table = country({ phase: Building })
+        const table = country({ phase: Building, order: [YELLOW, RED, BLUE] })
         const own = standingAt(table, '1,4', YELLOW)
         const other = standingAt(table, '1,4', RED)
         return after(table, [
@@ -153,16 +182,17 @@ const inTurn = {
                 }
             }
         }),
-    'wait-for-others': () =>
+    'online-wait-for-others': () =>
         country({
+            online: true,
             change: (state) => (state.getPlayerState(YELLOW).phase = Production)
         }),
     'keep-place-at-temple': () =>
-        after(country({ acceptsOrder: false }), [BLUE, ActionType.CallForOrder]),
+        after(country({ acceptsOrder: false }), [RED, ActionType.CallForOrder]),
     'choose-place-in-order': () =>
         after(
             country({ acceptsOrder: false }),
-            [BLUE, ActionType.CallForOrder],
+            [RED, ActionType.CallForOrder],
             [YELLOW, ActionType.AnswerPrayer, { stays: false }],
             [BLUE, ActionType.AnswerPrayer, { stays: false }]
         ),
@@ -366,24 +396,13 @@ const modules = {
                 '1,0': { building: 'quarry', goods: { stone: 3 } }
             }
         }),
-    trade: () => {
-        const table = doneWith(
-            country({
-                config: { [Module.Trade]: true },
-                phase: Building,
-                towns: {
-                    '1,1': { ...TOWNS['1,1'], goods: { boards: 3, gold: 2, fuel: 1 } },
-                    '-1,5': { ...TOWNS['-1,5'], goods: { trunks: 3, stone: 2 } }
-                }
-            }),
-            Building
-        )
-        return after(table, [
+    trade: () => trading([RED, BLUE, YELLOW]),
+    'answer-a-trade': () =>
+        after(trading([BLUE, RED, YELLOW]), [
             BLUE,
             ActionType.OfferTrade,
             { toId: RED, give: [{ good: 'gold', count: 1 }], take: [{ good: 'stone', count: 2 }] }
-        ])
-    },
+        ]),
     'make-art': () =>
         country({
             config: { [Module.Art]: true },
@@ -421,6 +440,12 @@ const modules = {
             config: { [Module.Art]: true },
             towns: {
                 '1,2': { crew: [[RED, 'caravan', { carving: 1, ring: 1, sketch: 1, pottery: 1 }]] }
+            },
+            change: (state) => {
+                state.shows = [
+                    { hostId: BLUE, playerId: YELLOW, works: 3 },
+                    { hostId: YELLOW, playerId: RED, works: 3 }
+                ]
             }
         }),
     'fish-pearls': () =>
@@ -451,7 +476,9 @@ const modules = {
                     building: 'airport',
                     goods: { goose: 2, gold: 1 },
                     crew: [[RED, 'plane', { gold: 2, stone: 1 }]]
-                }
+                },
+                '0,4': { ...TOWNS['0,4'], crew: [] },
+                '3,5': { crew: [[RED, 'donkey', {}]] }
             }
         }),
     'take-the-train': () =>
@@ -488,17 +515,13 @@ const modules = {
         playedTo(({ state }) => state.lots.some(({ bidderId }) => bidderId !== undefined), {
             config: { [Module.Jumpstart]: true }
         }),
-    'dried-up-sea': () => {
-        const table = playedTo(atTurn(6), { seed: 9, config: { map: 'aral' } })
-        table.arranged = true
-        table.edit((state) => {
+    'dried-up-sea': () =>
+        broughtTo(atTurn(6), { seed: 9, config: { map: 'aral' } }, (state) => {
             state.wonder = Array.from({ length: 45 }, (_, at) => [RED, null, BLUE][(at * at) % 3])
-        })
-        return table
-    },
+            state.activePlayerIds = playersToAct(state)
+        }),
     'give-up-boats': () => {
-        const table = playedTo(atTurn(6), { seed: 9, config: { map: 'aral' } })
-        table.edit((state) => {
+        const table = broughtTo(atTurn(6), { seed: 9, config: { map: 'aral' } }, (state) => {
             state.turnManager.turnOrder = [RED, BLUE, YELLOW]
             state.wonder = Array.from({ length: 44 }, (_, at) => [RED, null, BLUE][(at * at) % 3])
             for (const { playerId, phase } of state.players) {
@@ -511,39 +534,33 @@ const modules = {
             ])
             addTransporter(state, RED, 'rowboat', { place: '1,3/0' })
             addTransporter(state, BLUE, 'steamer', { place: '2,2/0' })
+            state.activePlayerIds = playersToAct(state)
         })
-        table.arranged = true
         return until(table, MachineState.GivingUpBoats)
     },
-    'leave-the-pastures': () => {
-        const table = playedTo(atStep(MachineState.Fleeing), {
-            seed: 29,
-            config: { map: 'atlantis' }
-        })
-        table.arranged = true
-        return table
-    },
-    'save-goods': () => {
-        const table = playedTo(atStep(MachineState.Fleeing), {
-            seed: 29,
-            config: { map: 'atlantis' }
-        })
-        table.edit((state) => {
-            state.getPlayerState(RED).home = '-1,2/0'
-            const isRed = ({ playerId }) => playerId === RED
-            state.transporters = state.transporters.filter((one) => !isRed(one))
-            state.sinking = [RED]
-            state.activePlayerIds = [RED]
-            const raft = addTransporter(state, RED, 'raft', { place: '1,1/r0' })
-            addStacks(raft.cargo, [{ good: 'clay', count: 1 }])
-            state.ground['1,1/0'] = [
-                { good: 'boards', count: 2 },
-                { good: 'gold', count: 1 }
-            ]
-        })
-        table.arranged = true
-        return table
-    },
+    'leave-the-pastures': () =>
+        broughtTo(atStep(MachineState.Fleeing), { seed: 29, config: { map: 'atlantis' } }),
+    'save-goods': () =>
+        broughtTo(
+            atStep(MachineState.Fleeing),
+            { seed: 29, config: { map: 'atlantis' } },
+            (state) => {
+                state.getPlayerState(RED).home = '-1,2/0'
+                const isRed = ({ playerId }) => playerId === RED
+                state.transporters = state.transporters.filter((one) => !isRed(one))
+                state.sinking = [RED]
+                state.activePlayerIds = [RED]
+                const raft = addTransporter(state, RED, 'raft', { place: '1,1/r0' })
+                addStacks(raft.cargo, [{ good: 'clay', count: 1 }])
+                state.ground['1,1/0'] = [
+                    { good: 'boards', count: 2 },
+                    { good: 'gold', count: 1 }
+                ]
+            }
+        ),
+    polders: () => polders(),
+    'flood-the-polders': () => doneWith(polders({ phase: Building }), Building),
+    'river-cities': () => cities(),
     'every-module': () =>
         playedTo(atTurn(8), {
             seed: 21,

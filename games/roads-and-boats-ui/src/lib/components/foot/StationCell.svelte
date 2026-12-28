@@ -6,6 +6,7 @@
     import { buildingName } from '$lib/words/landWords.js'
     import Fleet from '../ui/Fleet.svelte'
     import Icon from '../ui/Icon.svelte'
+    import { inView } from './inView.js'
 
     let { station, chosen }: { station: Station; chosen: boolean } = $props()
 
@@ -31,9 +32,13 @@
     type="button"
     class:done={job === undefined}
     aria-pressed={chosen}
+    {@attach inView(chosen)}
     aria-label={label}
     title={label}
-    onclick={() => production.goTo(station)}
+    onclick={() => {
+        session.map.seek()
+        production.goTo(station)
+    }}
 >
     {#if building}
         <img src={buildingArt(building)} alt="" />

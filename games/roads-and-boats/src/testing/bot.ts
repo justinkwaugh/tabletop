@@ -17,7 +17,7 @@ import {
     worksFrom,
     type Work
 } from '../model/construction.js'
-import { exchangeProblem, partnersOf } from '../model/exchange.js'
+import { exchangeProblem, exchangeWaitsFor, partnersOf } from '../model/exchange.js'
 import { strandedBoats } from '../model/drought.js'
 import { isEndangered, newHomes, refuges, rescuersOf, sinks } from '../model/flood.js'
 import { tileOf, type Land, type PlaceId } from '../model/land.js'
@@ -26,18 +26,18 @@ import { leavingSites, mustUnload } from '../model/fleet.js'
 import { homePlaces } from '../model/homes.js'
 import { managersToAnnounce } from '../model/managers.js'
 import { geeseThatMustFollow, waysOf, willingGeese } from '../model/movement.js'
-import { freeSlots, settingOf } from '../model/order.js'
+import { freeSlots, isAnnouncing, settingOf } from '../model/order.js'
 import { Phase } from '../model/phases.js'
 import { trainStops, faresFor } from '../model/rails.js'
 import { plain } from '../model/stacks.js'
 import type { TileId } from '../model/tiles.js'
 import { loadableFrom } from '../model/transfer.js'
-import { hasMoved, isCaravan, roomOn, type Transporter } from '../model/transporter.js'
+import { hasMoved, isAloft, isCaravan, roomOn, type Transporter } from '../model/transporter.js'
 import { fuelFor } from '../model/turn.js'
 import { brickCost, canBuyBrick } from '../model/wonder.js'
 import { sourcesAt, joinPayment, suggestPayment, type Payment } from '../model/payment.js'
 import { bargainProblem, goodsToTrade } from '../model/trade.js'
-import { landingPlaces } from '../model/flight.js'
+import { landingPlaces, mayTakeOff } from '../model/flight.js'
 import { boardProblem, unloadOptions } from '../model/carrying.js'
 
 export type BotMove = { type: ActionType } & Record<string, unknown>
@@ -128,7 +128,7 @@ function workMove(state: State, playerId: string, random: Prng): BotMove {
         const type = accepted ? ActionType.AcceptExchange : ActionType.DeclineExchange
         return { type, exchangeId: asked.id }
     }
-    if (!state.solo && !player.acceptsOrder) {
+    if (!state.solo && !player.acceptsOrder && !isAnnouncing(state, player)) {
         if (random.randInt(12) === 0) return { type: ActionType.CallForOrder }
         if (player.phase === Phase.Wonder) return { type: ActionType.LetOrderStand }
     }
@@ -183,6 +183,7 @@ function exchangeMove(
             ({ transporterId, otherId }) => transporterId === own.id && otherId === other.id
         )
         if (open || exchangeProblem(state, terms, land) !== undefined) continue
+        if (exchangeWaitsFor(state, terms).length > 0) continue
         return {
             type: ActionType.OfferExchange,
             transporterId: own.id,
@@ -231,13 +232,12 @@ function productionMove(
         const payment = suggestPayment(sourcesAt(state, playerId, building.place, land), inputs)
         const boat = state
             .transportersOn(tileOf(building.place))
-            .find((transporter) => transporter.playerId === playerId)
+            .find((one) => one.playerId === playerId && one.kind !== TransporterKind.Plane)
         const to = output.good === Good.Pearl ? boat?.id : building.place
         add([tileOf(building.place)], {
             type: ActionType.Produce,
             buildingId: building.id,
             good: output.good,
-            times: 1,
             payment,
             to
         })
@@ -286,12 +286,40 @@ function movementMove(
     land: Land,
     random: Prng
 ): BotMove | undefined {
+    const plane = state.transportersOf(playerId).find(isAloft)
+    if (plane) return flightMove(state, plane, land, random)
     const fleet = state.transportersOf(playerId).filter((transporter) => !hasMoved(transporter))
     for (const transporter of fleet) {
         const move = tripMove(state, transporter, land, random)
         if (move) return move
     }
     return undefined
+}
+
+function flightMove(state: State, plane: Transporter, land: Land, random: Prng): BotMove {
+    const { id: transporterId, playerId, place, cargo, flock = [] } = plane
+    const [good] = cargo
+    const geese = totalIn(flock)
+    const isOverLand = !land.isSea(tileOf(place)) && isOpen(state, playerId, [tileOf(place)], land)
+    if (isOverLand && good && random.randInt(2) === 0) {
+        const goods = [{ good: good.good, count: 1 }]
+        return { type: ActionType.DropGoods, transporterId, to: place, goods, geese: 0 }
+    }
+    if (isOverLand && geese > 0 && random.randInt(2) === 0) {
+        return { type: ActionType.DropGoods, transporterId, to: place, goods: [], geese }
+    }
+    if (random.randInt(4) === 0) {
+        const to = pick(land.neighbors(tileOf(place)), random)
+        return { type: ActionType.Fly, transporterId, to, geese: 0 }
+    }
+    const open = openLandings(state, playerId, land)
+    return open.length > 0
+        ? { type: ActionType.LandPlane, transporterId, to: pick(open, random) }
+        : { type: ActionType.Wait }
+}
+
+function openLandings(state: State, playerId: string, land: Land): PlaceId[] {
+    return landingPlaces(state, land).filter((to) => isOpen(state, playerId, [tileOf(to)], land))
 }
 
 function tripMove(
@@ -320,16 +348,19 @@ function tripMove(
             }
         }
     }
-    if (transporter.kind === TransporterKind.Plane && transporter.trip === undefined) {
-        const to = pick(landingPlaces(state, land), random)
-        const [cargo] = transporter.cargo
-        const ground = isBoatPlace(land, to) ? [] : [to]
-        if (!isOpen(state, playerId, [...here, tileOf(to)], land)) return undefined
-        const drops =
-            cargo && cargo.good !== Good.Goose && ground.length > 0
-                ? [{ place: to, goods: [{ good: cargo.good, count: 1 }] }]
-                : []
-        return { type: ActionType.Fly, transporterId: id, to, drops, geese: 0 }
+    if (mayTakeOff(transporter)) {
+        const open = openLandings(state, playerId, land)
+        if (open.length === 0 || !isOpen(state, playerId, here, land)) return undefined
+        const geese = willingGeese(state, transporter, land)
+        const isBare = transporter.cargo.length === 0 && geese === 0
+        return isBare
+            ? { type: ActionType.LandPlane, transporterId: id, to: pick(open, random) }
+            : {
+                  type: ActionType.Fly,
+                  transporterId: id,
+                  to: pick(land.tiles, random).id,
+                  geese
+              }
     }
     const stops = trainStops(state, transporter, land)
     const [fare] = faresFor(state, transporter, land)
@@ -346,10 +377,6 @@ function tripMove(
         }
     }
     return stepMove(state, transporter, land, random)
-}
-
-function isBoatPlace(land: Land, place: PlaceId): boolean {
-    return land.isSea(tileOf(place)) || land.isRiver(place)
 }
 
 function stepMove(

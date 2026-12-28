@@ -17,32 +17,32 @@ describe('the ways to pay', () => {
     it('are one when all goods lie in one place', () => {
         const ground = holder('0,0/0', [Good.Stone, 2])
         const stone = asIngredients([{ good: Good.Stone, count: 1 }])
-        expect(paid([ground], stone, 1)).toEqual([[['0,0/0', Good.Stone]]])
+        expect(paid([ground], stone)).toEqual([[['0,0/0', Good.Stone]]])
     })
 
     it('are one for each holder that can pay', () => {
         const sources = [holder('0,0/0', [Good.Stone, 1]), holder('ann:1', [Good.Stone, 1])]
         const stone = asIngredients([{ good: Good.Stone, count: 1 }])
-        expect(paid(sources, stone, 1)).toEqual([[['0,0/0', Good.Stone]], [['ann:1', Good.Stone]]])
+        expect(paid(sources, stone)).toEqual([[['0,0/0', Good.Stone]], [['ann:1', Good.Stone]]])
         expect(isPayerOpen(sources, stone)).toBe(true)
     })
 
     it('are one when it takes all there is, whoever pays first', () => {
         const sources = [holder('0,0/0', [Good.Stone, 1]), holder('ann:1', [Good.Stone, 1])]
         const stone = asIngredients([{ good: Good.Stone, count: 2 }])
-        expect(waysToPay(sources, stone, 1)).toHaveLength(1)
+        expect(waysToPay(sources, stone)).toHaveLength(1)
         expect(isPayerOpen(sources, stone)).toBe(false)
     })
 
     it('are one for each kind of wood', () => {
         const sources = [holder('0,0/0', [Good.Trunks, 2], [Good.Boards, 2])]
-        const ways = paid(sources, wood(2), 1)
+        const ways = paid(sources, wood(2))
         expect(ways).toHaveLength(2)
         expect(ways).toContainEqual([['0,0/0', Good.Trunks]])
         expect(ways).toContainEqual([['0,0/0', Good.Boards]])
     })
 
     it('are none without the goods', () => {
-        expect(waysToPay([holder('0,0/0', [Good.Boards, 1])], wood(2), 1)).toEqual([])
+        expect(waysToPay([holder('0,0/0', [Good.Boards, 1])], wood(2))).toEqual([])
     })
 })

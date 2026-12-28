@@ -22,7 +22,7 @@
 <Ground {tile} label="Power plant">
     {#snippet sky()}
         <Houses {tile} />
-        <Sign>Doubles producers on its power lines</Sign>
+        <Sign>Power plant <small>doubles producers on its power lines</small></Sign>
     {/snippet}
     <div class="fuels">
         {#each fuels as fuel (`${fuel.from} ${fuel.good}`)}
@@ -42,6 +42,12 @@
 </Ground>
 
 <style>
+    small {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--rb-quiet);
+    }
+
     .fuels {
         display: flex;
         flex-wrap: wrap;

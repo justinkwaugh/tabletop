@@ -1,7 +1,12 @@
 import {
     ActionType,
+    DropGoods,
     MachineState,
     MoveGoods,
+    contentsOf,
+    countIn,
+    dropProblem,
+    isAloft,
     isCaravan,
     isHandsFree,
     isPlaceHolder,
@@ -25,6 +30,13 @@ import {
 import { Kept } from './kept.svelte.js'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
 import type { Shore } from './shores.js'
+
+type Move = {
+    readonly from: HolderId
+    readonly to: HolderId
+    readonly goods: Goods
+    readonly geese?: number
+}
 
 export class CargoDesk {
     constructor(private readonly session: RoadsAndBoatsGameSession) {}
@@ -96,6 +108,7 @@ export class CargoDesk {
         const { gameState, land } = this.session
         const { hand } = this
         if (!hand) return []
+        if (isAloft(hand)) return [...land.banks(tileOf(hand.place))]
         return reachablePlaces(gameState, hand.place, land).filter((place) => !land.isRiver(place))
     })
     ground: PlaceId | undefined = $derived.by(() => {
@@ -105,8 +118,8 @@ export class CargoDesk {
         return this.banks.find((place) => place === wanted) ?? this.banks.at(0)
     })
 
-    reaches({ places }: Shore): boolean {
-        return places.some((place) => this.banks.includes(place))
+    reaches({ place }: Shore): boolean {
+        return this.banks.includes(place)
     }
 
     standOn(bank: PlaceId) {
@@ -129,14 +142,19 @@ export class CargoDesk {
             : []
     )
 
-    private canMove(from: HolderId, to: HolderId, goods: Goods): boolean {
+    private canMove({ from, to, goods, geese = 0 }: Move): boolean {
         const { session, hand } = this
         if (!this.open || !hand || !session.me) return false
+        const { gameState, land } = session
         const overGround = isPlaceHolder(from) || isPlaceHolder(to)
         if (overGround && this.ahead.length > 0) return false
         const { playerId } = session.me
+        if (isAloft(hand)) {
+            const falling = { transporterId: hand.id, to, goods, geese }
+            return from === hand.id && dropProblem(gameState, playerId, falling, land) === undefined
+        }
         const move = { playerId, transporterId: hand.id, from, to, goods }
-        return transferProblem(session.gameState, move, session.land) === undefined
+        return transferProblem(gameState, move, land) === undefined
     }
 
     canLoad(from: HolderId, good: Good): boolean {
@@ -144,7 +162,7 @@ export class CargoDesk {
         return (
             hand !== undefined &&
             hand.id !== from &&
-            this.canMove(from, hand.id, [{ good, count: 1 }])
+            this.canMove({ from, to: hand.id, goods: [{ good, count: 1 }] })
         )
     }
 
@@ -153,8 +171,24 @@ export class CargoDesk {
         return (
             hand !== undefined &&
             ground !== undefined &&
-            this.canMove(hand.id, ground, [{ good, count: 1 }])
+            this.canMove({ from: hand.id, to: ground, goods: [{ good, count: 1 }] })
         )
+    }
+
+    // Of the geese that fly along with a plane.
+    canLeaveGoose: boolean = $derived.by(() => {
+        const { hand } = this
+        const move = hand && this.leaving(hand)
+        return move !== undefined && this.canMove(move)
+    })
+
+    leaveGoose() {
+        return this.press((hand) => this.leaving(hand))
+    }
+
+    private leaving({ id }: Transporter): Move | undefined {
+        const { ground } = this
+        return ground === undefined ? undefined : { from: id, to: ground, goods: [], geese: 1 }
     }
 
     // The player's other transporters that it can take goods from.
@@ -165,7 +199,7 @@ export class CargoDesk {
         return loadableFrom(gameState, hand, land).filter(({ holder }) => !isPlaceHolder(holder))
     })
 
-    loadOf(from: HolderId, goods: Goods): Goods {
+    private loadOf(from: HolderId, goods: Goods): Goods {
         const { hand } = this
         if (!hand) return []
         let room = roomOn(hand)
@@ -180,14 +214,15 @@ export class CargoDesk {
         return load
     }
 
-    async load(from: HolderId, goods: Goods) {
-        const { hand } = this
-        if (hand) await this.move(from, hand.id, goods)
+    loadOne(from: HolderId, good: Good) {
+        return this.press(({ id }) => ({ from, to: id, goods: [{ good, count: 1 }] }))
     }
 
-    async putDown(goods: Goods) {
-        const { hand, ground } = this
-        if (hand && ground !== undefined) await this.move(hand.id, ground, goods)
+    loadMost(from: HolderId, good: Good) {
+        return this.press(({ id }) => {
+            const count = countIn(plain(contentsOf(this.session.gameState, from)), good)
+            return { from, to: id, goods: this.loadOf(from, [{ good, count }]) }
+        })
     }
 
     private within: { from: PlaceId; goods: Goods }[] = $derived.by(() =>
@@ -208,8 +243,8 @@ export class CargoDesk {
             : undefined
     })
 
-    async loadAll() {
-        if (this.wholeLoad) await this.load(this.wholeLoad.from, this.wholeLoad.goods)
+    loadAll() {
+        return this.press(({ id }) => this.wholeLoad && { ...this.wholeLoad, to: id })
     }
 
     private aboard: Goods = $derived.by(() =>
@@ -223,16 +258,63 @@ export class CargoDesk {
             this.within.some(({ goods }) => goods.length > 0)
     )
 
-    async putAllDown() {
-        await this.putDown(this.aboard)
+    putDownOne(good: Good) {
+        return this.press((hand) => this.unloading(hand, [{ good, count: 1 }]))
     }
 
-    private async move(from: HolderId, to: HolderId, goods: Goods) {
-        const { session, hand } = this
-        if (!hand || goods.length === 0 || !this.canMove(from, to, goods)) return
-        await session.submit(
-            session.createPlayerAction(MoveGoods, { transporterId: hand.id, from, to, goods }),
-            { tile: session.focus, hand: hand.id, shore: this.ground }
+    putDownMost(good: Good) {
+        return this.press((hand) =>
+            this.unloading(
+                hand,
+                this.aboard.filter((amount) => amount.good === good)
+            )
         )
+    }
+
+    putAllDown() {
+        return this.press((hand) => this.unloading(hand, this.aboard))
+    }
+
+    private unloading({ id }: Transporter, goods: Goods): Move | undefined {
+        const { ground } = this
+        return ground === undefined ? undefined : { from: id, to: ground, goods }
+    }
+
+    private presses: ((hand: Transporter) => Move | undefined)[] | undefined
+
+    // Presses that come while a move is still being shown count too: each waits for the one before
+    // it, and does what can still be done by then.
+    private async press(moveOf: (hand: Transporter) => Move | undefined) {
+        const { session, hand } = this
+        if (this.presses) {
+            this.presses.push(moveOf)
+            return
+        }
+        if (!hand || session.busy) return
+        const presses = (this.presses = [moveOf])
+        try {
+            for (const next of presses) {
+                if (this.hand?.id !== hand.id) return
+                await this.move(this.hand, next(this.hand))
+                await session.waitForVisibleTransitionSettled()
+            }
+        } finally {
+            this.presses = undefined
+        }
+    }
+
+    private async move(hand: Transporter, move: Move | undefined) {
+        const { session } = this
+        if (!move || !this.canMove(move)) return
+        const { from, to, goods, geese = 0 } = move
+        const transporterId = hand.id
+        const action = isAloft(hand)
+            ? session.createPlayerAction(DropGoods, { transporterId, to, goods, geese })
+            : session.createPlayerAction(MoveGoods, { transporterId, from, to, goods })
+        await session.submit(action, {
+            tile: session.focus,
+            hand: transporterId,
+            shore: this.ground
+        })
     }
 }

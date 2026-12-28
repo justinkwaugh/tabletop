@@ -1,5 +1,4 @@
 import {
-    BuildingType,
     MachineState,
     Phase,
     TRANSPORTER_NAMES,
@@ -14,7 +13,7 @@ import { LineKind } from '$lib/model/constructionDesk.svelte.js'
 import { Travel } from '$lib/model/movementDesk.svelte.js'
 import { isJob } from '$lib/model/productionDesk.svelte.js'
 import type { RoadsAndBoatsGameSession } from '$lib/model/session.svelte.js'
-import { goodName, goodsWords, joined } from './goodWords.js'
+import { goodName, joined } from './goodWords.js'
 import { PHASE_VERBS, PHASE_WORDS, aBuilding, aTransporter, theBuilding } from './landWords.js'
 
 type Session = RoadsAndBoatsGameSession
@@ -39,7 +38,9 @@ export function promptFor(session: Session): string {
                 ? 'Choose whether to stay at the temple.'
                 : 'Choose your place in the order of play.'
         case MachineState.Trading:
-            return 'Choose whom to trade with and what to offer.'
+            return session.trade.open
+                ? 'Choose whom to trade with and what to offer.'
+                : 'Choose whether to accept the offer.'
         case MachineState.BuildingWonder:
             return wonder.missing > 0
                 ? `Choose ${wonder.missing} more to pay for a brick.`
@@ -149,9 +150,8 @@ function moving(session: Session): string {
         return `Choose where to unload the ${TRANSPORTER_NAMES[movement.rider.kind]}.`
     }
     if (session.chosen('landing')) return 'Choose the river bank where the geese go ashore.'
-    if (movement.dropping !== undefined) {
-        return `Choose where to drop the ${goodName(movement.dropping)}.`
-    }
+    if (movement.isFlying) return flying(session)
+    if (!hand && movement.aloft) return 'Your plane is still in the air. Choose it to land it.'
     if (!hand) {
         return movement.movers.length === 0
             ? 'You have nothing left to move.'
@@ -170,10 +170,29 @@ function moving(session: Session): string {
             : `The ${piece} cannot go any farther.`
     }
     if (movement.byTrain) return `Choose the station where the ${piece} gets off.`
+    if (movement.isTaxiing) return 'Choose where the plane taxis to.'
     if (destinations.some(({ travel }) => travel === Travel.Fly)) {
-        return `Choose where the ${piece} lands.`
+        return 'Choose the tile that the plane flies to first.'
+    }
+    if (destinations.some(({ travel }) => travel === Travel.Land)) {
+        return 'Choose where the plane lands.'
     }
     return `Choose where the ${piece} goes${hasMoved(hand) ? ' next' : ''}.`
+}
+
+function flying({ movement, cargo }: Session): string {
+    const canLand = movement.landingProblem === undefined
+    if (!movement.isLaden) {
+        return `Choose where the plane lands${canLand ? ', here or on another tile' : ''}.`
+    }
+    if (cargo.ahead.length > 0) {
+        return 'Players ahead of you could still come here. Choose another tile, or wait.'
+    }
+    const drops = cargo.canUnload || cargo.canLeaveGoose
+    if (!drops) return `Choose another tile to fly to${canLand ? ', or land here' : ''}.`
+    return canLand
+        ? 'Choose what to drop here, land, or fly to another tile.'
+        : 'Choose what to drop here, or another tile to fly to.'
 }
 
 function building(session: Session): string {
@@ -186,7 +205,6 @@ function building(session: Session): string {
         if (construction.mixtures.length > 0) return 'Choose the ore for the mine.'
         return 'Choose which business school to build.'
     }
-    if (construction.wish) return wishing(construction, construction.wish)
     if (works.length === 0) return 'You cannot build anything more with these goods.'
     if (construction.here.length === 0) {
         return focus !== undefined && construction.buildersOn(focus).length > 0
@@ -208,10 +226,6 @@ function lineWords({ lines }: Session['construction'], kind: LineKind): string {
     const kinds = new Set(lines.map((work) => work.kind))
     if (!kinds.has(WorkKind.Bridge)) return 'a road on the map'
     return kinds.has(WorkKind.Road) ? 'a road or bridge on the map' : 'a bridge on the map'
-}
-
-function wishing(construction: Session['construction'], building: BuildingType): string {
-    return `You still need ${goodsWords(construction.missingFor(building))} for ${aBuilding(building)}.`
 }
 
 const DECISIONS: Partial<Record<MachineState, string>> = {

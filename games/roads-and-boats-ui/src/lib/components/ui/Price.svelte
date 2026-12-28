@@ -15,6 +15,7 @@
 <style>
     .price {
         display: inline-flex;
+        flex: none;
         gap: calc(var(--size) * 0.3);
         font: 900 var(--size) / 1 var(--rb-cut);
     }
@@ -27,6 +28,7 @@
 
     img {
         width: var(--size);
+        max-width: none;
         height: var(--size);
         border: 1px solid var(--rb-ink);
         border-radius: 2px;

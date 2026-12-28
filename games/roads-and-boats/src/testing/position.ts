@@ -23,6 +23,7 @@ export type Spot = {
     readonly rails?: readonly LaneId[]
     readonly phase?: Phase
     readonly config?: GameConfig
+    readonly hotseat?: boolean
 }
 
 // A table in the middle of a turn on a small map, the seats in the order of play.
@@ -30,16 +31,23 @@ export class Position {
     readonly table: Table
 
     constructor(
-        { rows, homes = [], rails = [], phase = Phase.Movement, config = {} }: Spot,
+        {
+            rows,
+            homes = [],
+            rails = [],
+            phase = Phase.Movement,
+            config = {},
+            hotseat = false
+        }: Spot,
         seats = 2
     ) {
-        this.table = new Table(seats, 11, config)
+        this.table = new Table(seats, 11, config, SEATS.slice(0, seats), hotseat)
         this.table.edit((state) => {
             state.layout = { tiles: tilesOf({ rows }), rails: [...rails] }
             state.machineState = MachineState.Working
             state.turn = 1
             state.lots = []
-            state.activePlayerIds = SEATS.slice(0, seats)
+            state.activePlayerIds = SEATS.slice(0, hotseat ? 1 : seats)
             for (const [index, player] of state.inOrder().entries()) {
                 player.startTurn(phase)
                 player.acceptsOrder = true

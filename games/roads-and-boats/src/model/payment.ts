@@ -92,16 +92,15 @@ export function asIngredients(cost: readonly GoodAmount[]): Ingredient[] {
 
 export function meetsIngredients(
     goods: readonly GoodAmount[],
-    ingredients: readonly Ingredient[],
-    times = 1
+    ingredients: readonly Ingredient[]
 ): boolean {
-    const needed = ingredients.reduce((sum, { count }) => sum + count * times, 0)
+    const needed = ingredients.reduce((sum, { count }) => sum + count, 0)
     return (
         totalIn(goods) === needed &&
         ingredients.every(
             (ingredient) =>
                 ingredient.goods.reduce((sum, good) => sum + countIn(goods, good), 0) ===
-                ingredient.count * times
+                ingredient.count
         )
     )
 }

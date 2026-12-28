@@ -24,12 +24,18 @@ export const engine = new GameEngine(Definition.runtime)
 export const masterSeed = '0123456789abcdef0123456789abcdef'
 export const SEATS = ['ann', 'ben', 'cleo', 'dirk', 'emma', 'finn'] as const
 
-export function createGame(count: number, seed = 11, config: GameConfig = {}): Game {
+export function createGame(
+    count: number,
+    seed = 11,
+    config: GameConfig = {},
+    hotseat = false
+): Game {
     return Definition.runtime.initializer.initializeGame(
         {
             id: 'roads-and-boats-test',
             typeId: Definition.info.id,
             ownerId: 'owner',
+            hotseat,
             seed,
             config,
             players: SEATS.slice(0, count).map((id) => ({
@@ -54,9 +60,13 @@ export class Table {
         count: number,
         seed = 11,
         config: GameConfig = {},
-        order: readonly string[] = SEATS.slice(0, count)
+        order: readonly string[] = SEATS.slice(0, count),
+        hotseat = false
     ) {
-        this.game = { ...createGame(count, seed, config), protectedInformation: true }
+        this.game = {
+            ...createGame(count, seed, config, hotseat),
+            protectedInformation: true
+        }
         this.state = engine.startGame(this.game, {
             masterSeed: seed.toString(16).padStart(32, '0'),
             ...(count > 1 ? { startingPositions: { playerIds: [...order] } } : {})

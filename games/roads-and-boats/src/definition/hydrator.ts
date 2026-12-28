@@ -34,6 +34,10 @@ import {
     isMove,
     HydratedFly,
     isFly,
+    HydratedDropGoods,
+    isDropGoods,
+    HydratedLandPlane,
+    isLandPlane,
     HydratedTakeTrain,
     isTakeTrain,
     HydratedBoard,
@@ -165,6 +169,10 @@ export class RoadsAndBoatsHydrator implements GameHydrator<
                 return new HydratedMove(data)
             case isFly(data):
                 return new HydratedFly(data)
+            case isDropGoods(data):
+                return new HydratedDropGoods(data)
+            case isLandPlane(data):
+                return new HydratedLandPlane(data)
             case isTakeTrain(data):
                 return new HydratedTakeTrain(data)
             case isBoard(data):

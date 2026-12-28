@@ -190,17 +190,40 @@ describe('a turn told', () => {
 
     it('tells what a plane dropped apart from what it landed with', () => {
         const [gold, stone] = [Good.Gold, Good.Stone].map((good) => ({ good, count: 1 }))
-        const flight = recordedAction(ActionType.Fly, 'ann', {
-            ...travel,
-            to: '3,0/0',
-            drops: [
-                { place: '1,0/0', goods: [gold] },
-                { place: '2,0/0', goods: [stone] }
-            ],
-            metadata: { ...travel.metadata, load: [{ ...gold, count: 2 }, stone] }
+        const { transporterId } = travel
+        const goose = { good: Good.Goose, count: 1 }
+        const [laden, unladen] = [
+            [{ ...gold, count: 2 }, stone],
+            [gold, goose]
+        ].map((load) => ({ ...travel.metadata, load }))
+        const drop = (goods: object[], geese = 0) =>
+            recordedAction(ActionType.DropGoods, 'ann', {
+                transporterId,
+                to: '1,0/0',
+                goods,
+                geese
+            })
+        const flight = [
+            recordedAction(ActionType.Fly, 'ann', {
+                transporterId,
+                to: '1,0',
+                geese: 2,
+                metadata: laden
+            }),
+            drop([gold]),
+            drop([], 1),
+            drop([stone])
+        ]
+        const dropped = [stone, gold, goose]
+        const isFlight = { kind: 'trip', load: [gold, goose], dropped }
+        expect(historyEntries(flight)).toMatchObject([{ deeds: [{ ...isFlight, by: 'above' }] }])
+        const landing = recordedAction(ActionType.LandPlane, 'ann', {
+            transporterId,
+            to: '1,0/0',
+            metadata: unladen
         })
-        expect(historyEntries([flight])).toMatchObject([
-            { deeds: [{ kind: 'trip', by: 'air', load: [gold], dropped: [stone, gold] }] }
+        expect(historyEntries([...flight, landing])).toMatchObject([
+            { deeds: [{ ...isFlight, by: 'air' }] }
         ])
     })
 

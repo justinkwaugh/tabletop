@@ -11,7 +11,6 @@
         label = name,
         cost = BUILDINGS[building].cost,
         chosen,
-        pale = false,
         onpress
     }: {
         building: BuildingType
@@ -19,16 +18,14 @@
         label?: string
         cost?: Goods
         chosen: boolean
-        pale?: boolean
         onpress: () => void
     } = $props()
 </script>
 
 <button
     type="button"
-    class:pale
     aria-pressed={chosen}
-    aria-label="{label}, for {goodsWords(cost)}{pale ? ', not enough goods' : ''}"
+    aria-label="{label}, for {goodsWords(cost)}"
     onclick={onpress}
 >
     <span class="art"><img src={buildingArt({ type: building })} alt="" /></span>
@@ -62,12 +59,6 @@
         outline-offset: -5px;
     }
 
-    .pale {
-        border-color: #8d806c;
-        color: #6f6353;
-        background: var(--rb-board);
-    }
-
     .art {
         display: grid;
         place-items: center;
@@ -81,10 +72,6 @@
         height: 100%;
         border: 1.5px solid var(--rb-ink);
         border-radius: 3px;
-    }
-
-    .pale img {
-        opacity: 0.55;
     }
 
     .name {

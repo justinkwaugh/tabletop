@@ -1,8 +1,9 @@
 import { assert, assertExists } from '@tabletop/common'
 import { Module } from '../components/modules.js'
 import type { HydratedRoadsAndBoatsGameState, OrderCall, OrderSetting } from './gameState.js'
-import type { Land } from './land.js'
-import { Phase, phaseRank } from './phases.js'
+import { tileOf, type Land } from './land.js'
+import { managersToAnnounce } from './managers.js'
+import { PHASES, Phase, phaseRank } from './phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from './playerState.js'
 import { canTrade } from './trade.js'
 import { canBuyBrick } from './wonder.js'
@@ -101,12 +102,52 @@ export function isPaused(state: State, playerId: string): boolean {
     return state.calls.some(({ phase }) => rank >= phaseRank(phase))
 }
 
-export function isAtWork(state: State, player: Player): boolean {
+function hasWork(state: State, player: Player): boolean {
     const { playerId, phase, waitingFor, acceptsOrder } = player
-    if (waitingFor.length > 0 || isPaused(state, playerId)) return false
+    if ((state.playsTogether && waitingFor.length > 0) || isPaused(state, playerId)) return false
     return phase !== Phase.Wonder || (!acceptsOrder && hasStakeInWonder(state, player))
+}
+
+// The first in the order of play, in the earliest phase that is still being played.
+export function firstToPlay(state: State): Player | undefined {
+    const ready = state.inOrder().filter((player) => hasWork(state, player))
+    return PHASES.flatMap((phase) => ready.filter((player) => player.phase === phase)).at(0)
+}
+
+// Whose manager could work where the first player produces has to say so before that player starts.
+function ownerToAnnounce(state: State, first: Player): Player | undefined {
+    if (first.phase !== Phase.Production) return undefined
+    const tiles = state.transportersOf(first.playerId).map(({ place }) => tileOf(place))
+    const owners = managersToAnnounce(state)
+        .filter(({ tile }) => tiles.includes(tile))
+        .map(({ playerId }) => playerId)
+    if (owners.includes(first.playerId)) return undefined
+    return state.inOrder().find(({ playerId }) => owners.includes(playerId))
+}
+
+export function isAnnouncing(state: State, { playerId }: Player): boolean {
+    if (!state.oneAtATime) return false
+    const first = firstToPlay(state)
+    return first !== undefined && ownerToAnnounce(state, first)?.playerId === playerId
+}
+
+export function isAtWork(state: State, player: Player): boolean {
+    if (!state.oneAtATime) return hasWork(state, player)
+    const first = firstToPlay(state)
+    if (first === undefined) return false
+    return (ownerToAnnounce(state, first) ?? first).playerId === player.playerId
 }
 
 export function isAsked(state: State, { playerId }: Player): boolean {
     return state.exchanges.some(({ toId }) => toId === playerId)
+}
+
+export function playersToAct(state: State): string[] {
+    const players = state.inOrder()
+    const asked = players.filter((player) => isAsked(state, player))
+    const acting =
+        state.oneAtATime && asked.length > 0
+            ? asked.slice(0, 1)
+            : players.filter((player) => asked.includes(player) || isAtWork(state, player))
+    return acting.map(({ playerId }) => playerId)
 }

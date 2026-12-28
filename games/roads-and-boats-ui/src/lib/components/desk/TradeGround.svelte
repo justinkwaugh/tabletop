@@ -12,16 +12,6 @@
     const me = $derived(session.me?.playerId)
     const sidesOf = ({ toId, give, take }: Dealing): Side[] => [
         {
-            key: 'take',
-            title: 'You ask for',
-            home: toId,
-            stock: trade.stockOf(toId),
-            given: take,
-            verb: 'Ask for',
-            add: (good) => trade.add('take', good),
-            back: (good) => trade.takeBack('take', good)
-        },
-        {
             key: 'give',
             title: 'You offer',
             home: me,
@@ -30,6 +20,16 @@
             verb: 'Offer',
             add: (good) => trade.add('give', good),
             back: (good) => trade.takeBack('give', good)
+        },
+        {
+            key: 'take',
+            title: 'You ask for',
+            home: toId,
+            stock: trade.stockOf(toId),
+            given: take,
+            verb: 'Ask for',
+            add: (good) => trade.add('take', good),
+            back: (good) => trade.takeBack('take', good)
         }
     ]
     const sides: Side[] = $derived(trade.dealing ? sidesOf(trade.dealing) : [])

@@ -27,6 +27,12 @@ export function goodName(good: Good, count = 1): string {
     return NAMES[good][count === 1 ? 0 : 1]
 }
 
+// Boards go somewhere, stone goes there.
+export function goodsGo(good: Good): string {
+    const [one, many] = NAMES[good]
+    return `${many} ${one === many ? 'goes' : 'go'}`
+}
+
 export function countedGood(good: Good, count: number): string {
     return `${count} ${goodName(good, count)}`
 }

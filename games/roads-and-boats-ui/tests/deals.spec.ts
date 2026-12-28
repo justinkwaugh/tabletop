@@ -38,8 +38,37 @@ for (const [screen, use] of Object.entries({ desktop: DESK, phone: PHONE })) {
             expect(await offers(page)).toBe(0)
         })
 
+        test('has what the player offers above what they ask for', async ({ page }) => {
+            const lines = page.locator('.party small')
+            await openScenario(page, 'Trade')
+            await expect(lines).toHaveText(['You offer', 'You ask for'])
+            await openScenario(page, 'Ask for an exchange')
+            await page.evaluate(() => window.roadsSession.lookAt('1,4'))
+            await page.getByRole('button', { name: /^Exchange with/ }).click()
+            await expect(lines).toHaveText(['You offer', 'You ask for'])
+        })
+
+        test('counts the goods of a kind in one place, on both sides of a trade', async ({
+            page
+        }) => {
+            await openScenario(page, 'Trade')
+            const press = (name: string) => page.getByRole('button', { name, exact: true }).click()
+            const trays = page.locator('.party .crate')
+            const tray = await trays.first().boundingBox()
+            for (const left of [5, 4, 3]) await press(`Offer trunk, ${left} here`)
+            await press('Ask for gold, 2 here')
+            await press('Ask for gold')
+            await expect(trays.first().getByRole('button')).toHaveCount(1)
+            await expect(trays.first().getByRole('button')).toHaveText('3')
+            await expect(trays.last().getByRole('button')).toHaveText('2')
+            expect(await trays.first().boundingBox()).toEqual(tray)
+            await press('Take back trunk, 3 here')
+            await expect(trays.first().getByRole('button')).toHaveText('2')
+            await expect(page.getByRole('button', { name: 'Offer trunk, 3 here' })).toBeVisible()
+        })
+
         test('says who has to finish before an exchange', async ({ page }) => {
-            await openScenario(page, 'Exchange in order')
+            await openScenario(page, 'Online exchange in order')
             await page.evaluate(() => window.roadsSession.lookAt('1,4'))
             await page.getByRole('button', { name: /^Exchange with/ }).click()
             await page

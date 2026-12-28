@@ -57,6 +57,7 @@ export class RoadsAndBoatsGameInitializer
             activePlayerIds: turnOrder.slice(0, 1),
             turnManager,
             modules,
+            ...(game.hotseat && !solo ? { oneAtATime: true as const } : {}),
             turn: 0,
             ...map,
             roads: [],

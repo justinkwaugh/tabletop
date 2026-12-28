@@ -66,10 +66,10 @@ type Told = (where: Where) => string
 
 const TRAVEL_WORDS: Record<Travel, Told> = {
     [Travel.Drive]: ({ to }) => `Go to ${to}`,
-    [Travel.Fly]: ({ to }) => `Fly to ${to}`,
+    [Travel.Fly]: ({ to }) => `Fly over ${to}`,
+    [Travel.Land]: ({ at }) => `Land ${at}`,
     [Travel.Train]: ({ to }) => `Take the train to ${to}`,
     [Travel.Unload]: ({ at }) => `Unload ${at}`,
-    [Travel.Drop]: ({ at }) => `Drop it ${at}`,
     [Travel.Settle]: ({ at }) => `Geese go ashore ${at}`
 }
 
@@ -83,6 +83,9 @@ const LINE_WORDS: Record<LineWork['kind'], string> = {
 
 export class MapDesk {
     constructor(private readonly session: RoadsAndBoatsGameSession) {}
+
+    // Where the map is seen, for what has to fit there.
+    stage: HTMLElement | undefined
 
     // Runs ahead of the session's state while pieces move, so they are seen to arrive.
     pieces: HydratedRoadsAndBoatsGameState = $derived.by(() => this.session.gameState)
@@ -135,11 +138,21 @@ export class MapDesk {
             tile: tileOf(place),
             place,
             at: this.spotOf(target.at),
-            words: this.wordsFor(TRAVEL_WORDS[target.travel], place, target.cost),
+            words:
+                target.travel === Travel.Fly
+                    ? this.flightWords(tileOf(place))
+                    : this.wordsFor(TRAVEL_WORDS[target.travel], place, target.cost),
             cost: target.cost,
             waits: movement.isHeldUp(target),
             press: () => void movement.goTo(target)
         }
+    }
+
+    // Over a tile, not over one bank of its river.
+    private flightWords(tile: TileId): string {
+        const { gameState, land } = this.session
+        const to = tileWords(gameState, land, tile, this.source)
+        return TRAVEL_WORDS[Travel.Fly]({ to, at: to })
     }
 
     private spotAt(at: Position, told: Told, press: () => void): Spot {
@@ -300,19 +313,36 @@ export class MapDesk {
 
     readonly closeUp = new Kept<{ readonly tile: TileId }>(() => this.session.decision)
 
+    // The tile of the last press on the map, which the player has under the finger already.
+    touched: TileId | undefined
+    // How often a tile was chosen beside the map, where the player may not know where it lies.
+    sought: number = $state(0)
+
+    seek() {
+        this.touched = undefined
+        this.sought += 1
+    }
+
     pressed(point: Point, tileOnScreen: number, by: keyof typeof PRECISE) {
         const precise = tileOnScreen >= PRECISE[by]
+        const tile = this.tileAt(point)
+        this.touched = tile
         const line = this.spotNear(
             this.lines.map(({ spot }) => spot),
             point
         )
         if (line) return line.press()
         const spot = precise ? this.spotNear(this.spots, point) : undefined
-        if (spot) return spot.press()
+        if (spot) {
+            this.touched = spot.tile
+            return spot.press()
+        }
         const piece = precise ? this.pieceAt(point) : undefined
-        if (piece) return this.pressPiece(piece)
-        const tile = this.tileAt(point)
-        if (tile === undefined) return
+        if (piece) {
+            this.touched = tileOf(piece.place)
+            return this.pressPiece(piece)
+        }
+        if (tile === undefined || this.choosesBank(tile, point)) return
         const mark = this.marks.find((candidate) => candidate.tile === tile)
         if (!mark || mark.spots.length === 0) return this.pressTile(tile)
         if (mark.spots.length === 1) return mark.spots[0].press()
@@ -321,6 +351,18 @@ export class MapDesk {
             return
         }
         this.closestIn(mark, tile, point)?.press()
+    }
+
+    // Under a plane in the air a press says on which bank its goods fall. It never puts it away.
+    private choosesBank(tile: TileId, point: Point): boolean {
+        const { cargo, movement, land } = this.session
+        if (!movement.isFlying || !movement.isLaden || !cargo.hand) return false
+        if (tileOf(cargo.hand.place) !== tile) return false
+        const bank = placeAt(anatomyOf(land, tile), point)
+        if (bank !== undefined && bank !== cargo.ground && cargo.banks.includes(bank)) {
+            cargo.standOn(bank)
+        }
+        return true
     }
 
     private pressPiece(piece: Transporter) {
@@ -348,12 +390,15 @@ export class MapDesk {
     }
 
     private pieceAt(point: Point): Transporter | undefined {
-        const { me, acting, cargo } = this.session
+        const { me, acting, cargo, movement } = this.session
         if (!acting || !me) return undefined
+        const flying = movement.isFlying ? cargo.hand : undefined
         const closest = this.closest(
             this.arrangement.standing.filter(
                 (stand) =>
-                    stand.transporters[0].playerId === me.playerId && this.isPressed(stand, point)
+                    stand.transporters[0].playerId === me.playerId &&
+                    stand.transporters[0].id !== flying?.id &&
+                    this.isPressed(stand, point)
             ),
             point
         )

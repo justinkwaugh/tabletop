@@ -7,7 +7,6 @@ import {
 } from '@tabletop/frontend-components'
 import type {
     BuildingType,
-    Drop,
     Fare,
     Good,
     Goods,
@@ -21,9 +20,8 @@ import type {
 export type Mode =
     | { readonly kind: 'train' }
     | { readonly kind: 'home' }
-    | { readonly kind: 'drop'; readonly good: Good }
+    | { readonly kind: 'taxi' }
     | { readonly kind: 'project'; readonly building: BuildingType }
-    | { readonly kind: 'wish'; readonly building: BuildingType }
     | { readonly kind: 'shaft'; readonly buildingId: string }
 
 // Where a press led: the tiles nobody may still come to first, and those where nobody may still
@@ -48,7 +46,6 @@ export type SelectionValues = {
     geese: number
     landing: Position
     recipe: Good
-    times: number
     payer: HolderId
     to: HolderId
     donkey: string
@@ -56,7 +53,6 @@ export type SelectionValues = {
     leaveAt: Position
     way: string
     fare: Fare
-    drops: Drop[]
     offering: Goods
     dealing: Dealing
     asking: Asking
@@ -79,14 +75,12 @@ export const STAGES = [
     'geese',
     'landing',
     'recipe',
-    'times',
     'to',
     'donkey',
     'retired',
     'leaveAt',
     'way',
     'fare',
-    'drops',
     'offering',
     'dealing',
     'asking',

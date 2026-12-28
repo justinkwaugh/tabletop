@@ -1,6 +1,8 @@
 import { assertExists } from '@tabletop/common'
 import {
     edgeSides,
+    holdsShows,
+    isAloft,
     plain,
     tileOf,
     type Good,
@@ -22,6 +24,7 @@ import {
     edgeMiddle,
     homeSpot,
     sideAngle,
+    signSpot,
     sideMiddle,
     tileCenter,
     type Point
@@ -47,6 +50,7 @@ export type Standing = {
     readonly at: Point
     readonly scale: number
     readonly dock?: Side
+    readonly aloft?: true
 }
 
 type Company = Pick<Standing, 'key' | 'transporters' | 'rider'>
@@ -74,6 +78,7 @@ export const THING = 100
 const PILE: Body = { width: 82, height: 80 }
 const HEAP: Body = { width: 100, height: 96 }
 const HOME: Body = { width: 66, height: 66 }
+const SIGN: Body = { width: 58, height: 74 }
 
 const SCALES = [1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52]
 const REMEMBERED = 12
@@ -126,7 +131,8 @@ function companyOf(state: State, transporters: readonly Transporter[]): Company[
 
 function standingAt(state: State, place: PlaceId, dock?: Side): Company[] {
     const there = state.transporters.filter(
-        (one) => one.place === place && one.dock === dock && one.aboard === undefined
+        (one) =>
+            one.place === place && one.dock === dock && one.aboard === undefined && !isAloft(one)
     )
     return companyOf(
         state,
@@ -320,6 +326,20 @@ export function dockSpot(land: Land, place: PlaceId, dock: Side): Point {
     return add(middle, alongSide(dock, bankShift(land, place, dock) * 52))
 }
 
+// Planes in the air take no room on the ground. They hang over it, larger, one behind the other.
+const ALOFT = { rise: 46, beside: 84, scale: 1.18 }
+
+function aloftIn(state: State): Standing[] {
+    const known = new Map<TileId, number>()
+    return state.transporters.filter(isAloft).map((plane) => {
+        const tile = tileOf(plane.place)
+        const before = known.get(tile) ?? 0
+        known.set(tile, before + 1)
+        const at = add(tileCenter(tile), { x: before * ALOFT.beside, y: -ALOFT.rise })
+        return { key: plane.id, transporters: [plane], at, scale: ALOFT.scale, aloft: true }
+    })
+}
+
 const BESIDE_DOCK = 62
 // Along the side, and away from it: whoever comes later lies beside, then behind.
 const BERTHS = [
@@ -381,7 +401,11 @@ function builtOn(state: State, land: Land, ground: Ground): Piece[] {
             }
         })
     const isHome = state.players.some(({ home }) => home !== undefined && tileOf(home) === id)
-    return isHome ? [...buildings, { at: homeSpot(id), body: HOME }] : buildings
+    return [
+        ...buildings,
+        ...(isHome ? [{ at: homeSpot(id), body: HOME }] : []),
+        ...(isHome && holdsShows(state) ? [{ at: signSpot(id), body: SIGN }] : [])
+    ]
 }
 
 function roadsTo(state: State, land: Land, place: PlaceId): Point[][] {
@@ -501,7 +525,7 @@ export function arrange(state: State, land: Land, before?: Arrangement): Arrange
     const downward = (a: { at: Point }, b: { at: Point }) => a.at.y - b.at.y
     return {
         piles: piles.toSorted(downward),
-        standing: standing.toSorted(downward),
+        standing: [...standing.toSorted(downward), ...aloftIn(state)],
         settings,
         past: remembered(settings, before?.past)
     }

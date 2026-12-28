@@ -7,7 +7,7 @@
 <div class="manager">
     <p>
         With your manager, the factories here can make twice as much this turn.
-        {#if production.othersWait}The other players here are waiting for you to decide.{/if}
+        {#if production.othersWait}The other players here have to know first.{/if}
     </p>
     <div class="answers">
         {#if production.othersWait}
@@ -25,18 +25,13 @@
     .manager {
         display: grid;
         gap: 8px;
-        padding: 6px 0;
     }
 
     p {
         margin: 0;
-        padding: 7px 10px;
-        border: 2px solid var(--rb-ink);
-        border-radius: 4px;
         font-size: 16px;
         font-weight: 700;
         line-height: 1.15;
-        background: var(--rb-paper);
     }
 
     .answers {

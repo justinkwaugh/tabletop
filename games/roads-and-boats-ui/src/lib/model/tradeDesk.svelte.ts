@@ -1,5 +1,6 @@
 import {
     AcceptTrade,
+    ActionType,
     DeclineTrade,
     FinishTrading,
     MachineState,
@@ -24,9 +25,7 @@ type Side = 'give' | 'take'
 export class TradeDesk {
     constructor(private readonly session: RoadsAndBoatsGameSession) {}
 
-    open: boolean = $derived.by(
-        () => this.session.acting && this.session.machineState === MachineState.Trading
-    )
+    open: boolean = $derived.by(() => this.session.canAct(ActionType.OfferTrade))
     partners: string[] = $derived.by(() => {
         const { gameState, me, land } = this.session
         if (this.session.machineState !== MachineState.Trading) return []
@@ -89,12 +88,16 @@ export class TradeDesk {
     offers: readonly TradeOffer[] = $derived.by(() => this.session.gameState.offers)
 
     canAccept(offer: TradeOffer): boolean {
-        return this.open && bargainProblem(this.session.gameState, offer) === undefined
+        const { session } = this
+        return (
+            session.canAct(ActionType.AcceptTrade) &&
+            bargainProblem(session.gameState, offer) === undefined
+        )
     }
 
     async answer({ id: offerId }: TradeOffer, accepts: boolean) {
         const { session } = this
-        if (!this.open) return
+        if (!session.canAct(ActionType.DeclineTrade)) return
         await this.submit(
             session.createPlayerAction(accepts ? AcceptTrade : DeclineTrade, { offerId })
         )

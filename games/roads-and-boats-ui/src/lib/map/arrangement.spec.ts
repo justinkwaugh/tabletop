@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import {
     Good,
+    TransporterKind,
+    addTransporter,
     tileOf,
     type HydratedRoadsAndBoatsGameState,
     type PlaceId
@@ -110,20 +112,25 @@ describe('where things stand on the map', () => {
     })
 
     it('leaves the other of two alike where it stands when one is loaded, and unloaded', () => {
-        const before = scenario('every-module')
-        const [loads, waits] = before.transporters.filter(({ place, playerId }) => {
-            return place === '3,1/0' && playerId === 'ann'
-        })
+        const place = '2,7/0'
+        const withTwo = () => {
+            const state = scenario('movement')
+            const { id } = addTransporter(state, 'cleo', TransporterKind.Wagon, { place })
+            const other = addTransporter(state, 'cleo', TransporterKind.Wagon, { place })
+            return { state, loads: id, waits: other.id }
+        }
+        const { state: before, loads, waits } = withTwo()
         const drawn = arrange(before, before.land())
-        const spot = spotsAt(drawn, '3,1/0').get(waits.id)
-        const after = scenario('every-module')
-        after.transporter(loads.id).cargo = [{ good: Good.Boards, count: 1 }]
+        const spot = spotsAt(drawn, place).get(waits)
+        expect(spot).toBeDefined()
+        const { state: after } = withTwo()
+        after.transporter(loads).cargo = [{ good: Good.Boards, count: 1 }]
         const next = arrange(after, after.land(), drawn)
-        const spots = spotsAt(next, '3,1/0')
-        expect(spots.get(waits.id)).toEqual(spot)
-        expect(spots.get(loads.id)).not.toEqual(spot)
-        const again = spotsAt(arrange(before, before.land(), next), '3,1/0')
-        expect([again.get(loads.id), again.get(waits.id)]).toEqual([spot, spot])
+        const spots = spotsAt(next, place)
+        expect(spots.get(waits)).toEqual(spot)
+        expect(spots.get(loads)).not.toEqual(spot)
+        const again = spotsAt(arrange(before, before.land(), next), place)
+        expect([again.get(loads), again.get(waits)]).toEqual([spot, spot])
     })
 
     it.each(names)('%s: who stays when another leaves does not move', (name) => {

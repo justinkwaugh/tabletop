@@ -47,28 +47,24 @@ function woodsFor(sources: readonly Source[], ingredients: readonly Ingredient[]
 export function paymentFrom(
     sources: readonly Source[],
     ingredients: readonly Ingredient[],
-    { times = 1, payer, wood }: { times?: number; payer?: HolderId; wood?: Good } = {}
+    { payer, wood }: { payer?: HolderId; wood?: Good } = {}
 ): Payment | undefined {
-    return suggestPayment(payerFirst(sources, payer), preferring(ingredients, wood), times)
+    return suggestPayment(payerFirst(sources, payer), preferring(ingredients, wood))
 }
 
 // One of the ways to pay for something, by whose goods go first and by what kind of wood.
 export type Way = { readonly key: string; readonly payment: Payment }
 
-export function waysToPay(
-    sources: readonly Source[],
-    ingredients: readonly Ingredient[],
-    times: number
-): Way[] {
+export function waysToPay(sources: readonly Source[], ingredients: readonly Ingredient[]): Way[] {
     const woods = woodsFor(sources, ingredients)
     const ways = payersFor(sources, ingredients).flatMap((payer) =>
         (woods.length > 0 ? woods : [undefined]).flatMap((wood) => {
-            const payment = paymentFrom(sources, ingredients, { times, payer, wood })
+            const payment = paymentFrom(sources, ingredients, { payer, wood })
             return payment ? [{ key: keyOf(payment), payment }] : []
         })
     )
     if (ways.length === 0) {
-        const payment = paymentFrom(sources, ingredients, { times })
+        const payment = paymentFrom(sources, ingredients)
         return payment ? [{ key: keyOf(payment), payment }] : []
     }
     return ways.filter(({ key }, index) => ways.findIndex((way) => way.key === key) === index)
@@ -86,11 +82,10 @@ function keyOf(payment: Payment): string {
 
 export function isPayerOpen(
     sources: readonly Source[],
-    ingredients: readonly Ingredient[],
-    times = 1
+    ingredients: readonly Ingredient[]
 ): boolean {
     const payers = payersFor(sources, ingredients)
     if (payers.length < 2) return false
-    const payments = payers.map((payer) => paymentFrom(sources, ingredients, { times, payer }))
+    const payments = payers.map((payer) => paymentFrom(sources, ingredients, { payer }))
     return new Set(payments.map((payment) => payment && keyOf(payment))).size > 1
 }

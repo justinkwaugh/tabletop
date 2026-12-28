@@ -24,6 +24,7 @@ import {
     type RoadsAndBoatsProjectedState,
     type TileId
 } from '@tabletop/roads-and-boats'
+import type { AidTab } from '$lib/aid/tabs.js'
 import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
 import { turnYield, type Yielded } from '$lib/history/turnYield.js'
 import { haltsHistory, sinceLastHalt } from '$lib/history/historyStops.js'
@@ -175,7 +176,7 @@ export class RoadsAndBoatsGameSession extends GameSession<
         this.animator = new BoardAnimator(this, this.map)
     }
 
-    // Everybody works at the same time; what others do leaves this player's own choices alone.
+    // What others do at the same time leaves this player's own choices alone.
     protected override keepsLocalSelections({ kind }: PresentedTransition): boolean {
         return kind === 'undo'
             ? !this.isUndoing
@@ -313,6 +314,9 @@ export class RoadsAndBoatsGameSession extends GameSession<
         this.isNarrow = width !== undefined && width < 780
     }
 
+    isAidOpen: boolean = $state(false)
+    aidTab: AidTab = $state('buildings')
+
     onStrip: boolean = $derived(this.compact && !this.sideways)
     mapFills: boolean = $state(false)
     // Elsewhere the history buttons stand above the table or in the side column.
@@ -358,7 +362,7 @@ export class RoadsAndBoatsGameSession extends GameSession<
     }
 
     private claims: Claims | undefined = $derived(
-        this.working !== undefined && this.me && !this.gameState.solo
+        this.working !== undefined && this.me && this.gameState.playsTogether
             ? claimsAgainst(this.gameState, this.me.playerId, this.land)
             : undefined
     )
@@ -394,7 +398,9 @@ export class RoadsAndBoatsGameSession extends GameSession<
 
     protected override undoableActions(options: { stopAtReveal: boolean }): GameAction[] {
         const actions = super.undoableActions(options)
-        if (this.me === undefined || this.machineState !== MachineState.Working) return actions
+        const isTogether =
+            this.machineState === MachineState.Working && this.gameState.playsTogether
+        if (this.me === undefined || !isTogether) return actions
         const { game, state, perspective } = this.actionTarget
         return undoReach(
             { runtime: this.runtime, game, state, perspective },

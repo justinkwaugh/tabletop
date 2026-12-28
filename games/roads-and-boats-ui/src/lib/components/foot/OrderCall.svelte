@@ -27,8 +27,13 @@
     <div bind:this={popover} {id} popover="auto" class="asks">
         <h2>Order of play</h2>
         <p>
-            Everyone plays at the same time. If it matters to you who goes first, you can ask for a
-            new order of play, as long as you have not done anything in the {phase} phase.
+            {#if session.gameState.playsTogether}
+                Everyone plays at the same time. If it matters to you who goes first, you can ask
+                for a new order of play, as long as you have not done anything in the {phase} phase.
+            {:else}
+                If it matters to anyone who goes first, you can ask for a new order of play now,
+                before {session.getPlayerName(session.me?.playerId)} does anything in the {phase} phase.
+            {/if}
         </p>
         <button type="button" class="rb-button" onclick={call}>Ask for a new order</button>
     </div>

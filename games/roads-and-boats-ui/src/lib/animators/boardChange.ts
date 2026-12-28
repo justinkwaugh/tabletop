@@ -1,4 +1,8 @@
-import type { HydratedRoadsAndBoatsGameState, Transporter } from '@tabletop/roads-and-boats'
+import {
+    isAloft,
+    type HydratedRoadsAndBoatsGameState,
+    type Transporter
+} from '@tabletop/roads-and-boats'
 import type { Arrangement, Pile, Standing } from '$lib/map/arrangement.js'
 import { distance, type Point } from '$lib/map/geometry.js'
 
@@ -43,7 +47,12 @@ function standOf({ standing }: Arrangement, { id, aboard }: Transporter): Standi
 }
 
 function differs(a: Transporter, b: Transporter): boolean {
-    return a.place !== b.place || a.dock !== b.dock || a.aboard !== b.aboard
+    return (
+        a.place !== b.place ||
+        a.dock !== b.dock ||
+        a.aboard !== b.aboard ||
+        isAloft(a) !== isAloft(b)
+    )
 }
 
 function alone(transporter: Transporter, stand: Standing, state: State): Standing {
@@ -53,6 +62,7 @@ function alone(transporter: Transporter, stand: Standing, state: State): Standin
         transporters: [transporter],
         at: stand.at,
         scale: stand.scale,
+        ...(stand.aloft ? { aloft: stand.aloft } : {}),
         ...(rider ? { rider } : {})
     }
 }

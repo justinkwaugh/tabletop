@@ -8,9 +8,11 @@ import sharp from 'sharp'
 
 const IMAGES = fileURLToPath(new URL('../src/lib/images/', import.meta.url))
 
-// The part of a hex between its two upright sides, and the lawn inside the moat of the city.
-const MIDDLE = { left: 2, top: 106, width: 352, height: 200 }
-const LAWN = { left: 84, top: 108, width: 190, height: 190 }
+const SIZE = { width: 352, height: 200 }
+
+// The part of a hex between its two upright sides, and the lawn between the towers of the city.
+const MIDDLE = { left: 2, top: 106, ...SIZE }
+const LAWN = { left: 72, top: 142, width: 208, height: 118 }
 
 const GROUNDS = {
     woods: { hex: 'woods-01', contrast: 0.62 },
@@ -27,6 +29,7 @@ const GROUNDS = {
 async function paint(name, { hex, contrast, part = MIDDLE }) {
     const middle = await sharp(`${IMAGES}hexes/${hex}.webp`)
         .extract(part)
+        .resize(SIZE)
         .removeAlpha()
         .png()
         .toBuffer()
@@ -38,7 +41,7 @@ async function paint(name, { hex, contrast, part = MIDDLE }) {
         )
         .toBuffer()
     const across = await sharp(calm).flop().toBuffer()
-    const { width, height } = part
+    const { width, height } = SIZE
     const row = await sharp({
         create: { width: width * 2, height, channels: 3, background: '#000' }
     })

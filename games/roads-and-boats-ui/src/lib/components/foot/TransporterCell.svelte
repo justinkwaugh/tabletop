@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { plain, tileOf, type Transporter } from '@tabletop/roads-and-boats'
+    import { isAloft, plain, tileOf, type Transporter } from '@tabletop/roads-and-boats'
     import { groundArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { goodArt } from '$lib/images/art.js'
@@ -7,6 +7,7 @@
     import { atTile, transporterWords } from '$lib/words/landWords.js'
     import Fleet from '../ui/Fleet.svelte'
     import Icon from '../ui/Icon.svelte'
+    import { inView } from './inView.js'
 
     let {
         transporter,
@@ -39,19 +40,26 @@
     type="button"
     class:done
     aria-pressed={chosen}
+    {@attach inView(chosen)}
     aria-label="{verb} the {transporterWords(transporter)} {atTile(
         session.gameState,
         session.land,
         tile
-    )}{done ? ', done moving' : ''}"
+    )}{done ? ', done moving' : isAloft(transporter) ? ', in the air' : ''}"
     style:background-image="url({groundArt(terrain, session.land.isSea(tile))})"
-    onclick={onpress}
+    onclick={() => {
+        session.map.seek()
+        onpress()
+    }}
 >
     <Fleet kind={transporter.kind} fill={session.colorOf(transporter.playerId)} width={33} />
     <span class="load">
         {#each load as good, index (index)}<img src={goodArt(good)} alt="" />{/each}
     </span>
     {#if done}<span class="mark"><Icon name="check" size={12} weight={4.4} /></span>
+    {:else if isAloft(transporter)}<span class="mark"
+            ><Icon name="up" size={12} weight={4.4} /></span
+        >
     {:else if steps !== undefined}<span class="mark">{steps}</span>{/if}
 </button>
 

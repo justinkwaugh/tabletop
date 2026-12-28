@@ -4,6 +4,7 @@
 
     let {
         label,
+        title,
         value,
         min,
         max = Infinity,
@@ -12,6 +13,8 @@
         children
     }: {
         label: string
+        // What stands before it, for all to read.
+        title?: string
         value: number
         min: number
         max?: number
@@ -22,6 +25,7 @@
 </script>
 
 <div class="stepper" role="group" aria-label={label}>
+    {#if title}<span class="title" aria-hidden="true">{title}</span>{/if}
     <button
         type="button"
         aria-label="{label}: fewer"
@@ -29,7 +33,8 @@
         onclick={() => onchange(value - step)}><Icon name="minus" size={19} weight={3.2} /></button
     >
     <span class="value" aria-live="polite"
-        >{#if children}{@render children()}{/if}<b>{value}</b></span
+        >{#if children}{@render children()}{/if}<b>{value}</b>{#if title}<small>of {max}</small
+            >{/if}</span
     >
     <button
         type="button"
@@ -78,6 +83,25 @@
         font-size: 15px;
         font-weight: 700;
         white-space: nowrap;
+    }
+
+    .title {
+        align-self: center;
+        padding: 0 8px;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1;
+        white-space: nowrap;
+    }
+
+    .title + button {
+        border-left: 2px solid var(--rb-ink);
+    }
+
+    small {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--rb-quiet);
     }
 
     b {

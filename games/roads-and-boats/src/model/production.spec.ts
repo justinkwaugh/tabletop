@@ -38,12 +38,11 @@ describe('factories', () => {
         const position = new Position(FIELD).drop('0,0/0', { [Good.Trunks]: trunks })
         const buildingId = position.building(BuildingType.Sawmill, '0,0/0')
         const donkey = position.transporter('ann', Kind.Donkey, '0,0/0')
-        const saw = (times: number, to = '0,0/0', payment = [from('0,0/0', { trunks: times })]) =>
+        const saw = (to = '0,0/0', payment = [from('0,0/0', { trunks: 1 })]) =>
             position.table.act('ann', {
                 type: ActionType.Produce,
                 buildingId,
                 good: Good.Boards,
-                times,
                 payment,
                 to
             })
@@ -52,19 +51,23 @@ describe('factories', () => {
 
     it('saws two boards from a trunk, three times a turn', () => {
         const { position, saw } = sawmill(5)
-        saw(1)
+        saw()
         expect(position.on('0,0/0')).toEqual({ boards: 2, trunks: 4 })
-        expect(() => saw(3)).toThrow('no more this turn')
-        saw(2)
+        saw()
+        saw()
         expect(position.on('0,0/0')).toEqual({ boards: 6, trunks: 2 })
-        expect(() => saw(1)).toThrow()
+        expect(() => saw()).toThrow('no more this turn')
     })
 
     it('loads what it makes, and puts down what does not fit', () => {
         const { position, donkey, saw } = sawmill(2)
-        saw(2, donkey)
-        expect(position.cargo(donkey)).toEqual({ boards: 2 })
-        expect(position.on('0,0/0')).toEqual({ boards: 2 })
+        position.edit((state) => {
+            state.transporter(donkey).cargo = [{ good: Good.Clay, count: 1 }]
+        })
+        saw(donkey)
+        expect(position.cargo(donkey)).toEqual({ clay: 1, boards: 1 })
+        expect(position.on('0,0/0')).toEqual({ boards: 1, trunks: 1 })
+        expect(() => saw(donkey)).toThrow()
     })
 
     it('uses what transporters carry', () => {
@@ -72,7 +75,7 @@ describe('factories', () => {
         position.edit((state) => {
             state.transporter(donkey).cargo = [{ good: Good.Trunks, count: 1 }]
         })
-        saw(1, donkey, [from(donkey, { trunks: 1 })])
+        saw(donkey, [from(donkey, { trunks: 1 })])
         expect(position.cargo(donkey)).toEqual({ boards: 2 })
     })
 
@@ -84,7 +87,6 @@ describe('factories', () => {
             type: ActionType.Produce,
             buildingId,
             good: Good.Paper,
-            times: 1,
             payment: [from('0,0/0', { boards: 1, trunks: 1 })],
             to: '0,0/0'
         })
@@ -123,7 +125,7 @@ describe('factories', () => {
     it('puts nothing but art on a caravan, and one of each', () => {
         const { position, saw } = sawmill(1)
         const caravan = position.transporter('ann', Kind.Caravan, '0,0/0')
-        expect(() => saw(1, caravan)).toThrow('only art')
+        expect(() => saw(caravan)).toThrow('only art')
     })
 
     it('leaves no pearls at a fishery', () => {
@@ -136,7 +138,6 @@ describe('factories', () => {
                 type: ActionType.Produce,
                 buildingId,
                 good: Good.Pearl,
-                times: 1,
                 payment: [from(raft, { stone: 1 })],
                 to
             })
@@ -502,7 +503,6 @@ describe('managers', () => {
                 type: ActionType.Produce,
                 buildingId: mint,
                 good: Good.Coins,
-                times: 1,
                 payment: [from('0,0/0', { gold: 2 }), from(wagon, { fuel: 1 })],
                 to: wagon
             })

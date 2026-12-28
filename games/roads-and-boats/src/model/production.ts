@@ -56,7 +56,6 @@ export type ProduceOrder = {
     readonly playerId: string
     readonly buildingId: string
     readonly good: Good
-    readonly times: number
     readonly payment: Payment
     readonly to: HolderId
 }
@@ -71,12 +70,10 @@ export function produceProblem(
     if (recipe === undefined) return 'That building does not make goods'
     const crew = crewAt(state, order.playerId, building.place, land)
     if (crew.length === 0) return 'You have no transporter there'
-    if (order.times < 1 || order.times > batchesLeft(state, building)) {
-        return 'The factory can make no more this turn'
-    }
+    if (batchesLeft(state, building) < 1) return 'The factory can make no more this turn'
     const problem = paymentProblem(state, order.playerId, building.place, order.payment, land)
     if (problem) return problem
-    if (!meetsIngredients(paidGoods(order.payment), recipe.inputs, order.times)) {
+    if (!meetsIngredients(paidGoods(order.payment), recipe.inputs)) {
         return 'Those are not the goods it needs'
     }
     if (isPlaceHolder(order.to)) {
@@ -91,12 +88,12 @@ export function produceProblem(
     // What does not fit is put on the tile, but nothing can lie at a pearl fishery (designer, forum
     // thread 3676629).
     const all = building.type === BuildingType.PearlFishery || isCaravan(loader)
-    const made = outputOf(recipe, order.times)
+    const made = outputOf(recipe)
     const least = all ? made : [{ good: recipe.output.good, count: 1 }]
     return loadProblem(state, loader, least, paid)
 }
 
-function outputOf({ output }: GoodsRecipe, times: number): Goods {
+function outputOf({ output }: GoodsRecipe, times = 1): Goods {
     return [{ good: output.good, count: output.count * times }]
 }
 
@@ -104,9 +101,9 @@ export function produce(state: State, order: ProduceOrder): Goods {
     const building = state.building(order.buildingId)
     const recipe = recipeFor(building, order.good)
     assertExists(recipe, 'That building does not make goods')
-    const made = outputOf(recipe, order.times)
+    const made = outputOf(recipe)
     pay(state, order.payment)
-    building.batchesMade += order.times
+    building.batchesMade += 1
     unload(state, newStacks(made), order.to, building.place)
     return made
 }

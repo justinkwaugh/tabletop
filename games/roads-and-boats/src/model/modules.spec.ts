@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isFly, isMove, isTakeTrain, isUnload } from '../actions/transport.js'
+import { isLandPlane, isMove, isTakeTrain, isUnload } from '../actions/transport.js'
 import { BuildingType } from '../components/buildings.js'
 import { Good, goodsOf } from '../components/goods.js'
 import { Module } from '../components/modules.js'
@@ -8,9 +8,9 @@ import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { Position } from '../testing/position.js'
 import { Table } from '../testing/table.js'
-import { landingPlaces } from './flight.js'
 import { Phase } from './phases.js'
 import { faresFor, trainStops } from './rails.js'
+import { holdsShows, showNeeds, worksNeeded } from './shows.js'
 
 describe('trains', () => {
     function railway(steam = 'p p s p') {
@@ -96,32 +96,127 @@ describe('trains', () => {
 
 describe('planes', () => {
     const config = { [Module.Planes]: true }
+    const [A, RIVER, SEA] = ['0,0/0', '2,0', '5,0/0']
 
-    it('drops goods on the way and lands away from buildings and geese', () => {
-        const position = new Position({ rows: [[0, 'p s p p p s']], config }).drop('4,0/0', {
-            goose: 1
-        })
+    function airfield(cargo: Partial<Record<Good, number>> = { gold: 2 }) {
+        const position = new Position({ rows: [[0, 'p s p14 p p s']], config })
         position.building(BuildingType.Sawmill, '3,0/0')
-        const airport = position.building(BuildingType.Airport, '0,0/0')
-        const plane = position.transporter('ann', Kind.Plane, '0,0/0', { cargo: { gold: 2 } })
-        expect(airport).toBeDefined()
-        expect(landingPlaces(position.state)).toEqual(['0,0/0', '1,0/0', '2,0/0', '5,0/0'])
-        const flight = (to: string, dropAt: string, gold = 1) => ({
-            type: ActionType.Fly,
-            transporterId: plane,
-            to,
-            drops: [{ place: dropAt, goods: goodsOf({ gold }) }],
-            geese: 0
-        })
-        expect(() => position.table.act('ann', flight('3,0/0', '4,0/0'))).toThrow('building')
-        expect(() => position.table.act('ann', flight('4,0/0', '3,0/0'))).toThrow('geese')
-        expect(() => position.table.act('ann', flight('2,0/0', '1,0/0'))).toThrow('on land')
-        expect(() => position.table.act('ann', flight('2,0/0', '3,0/0', 3))).toThrow('not carry')
-        position.table.act('ann', flight('2,0/0', '3,0/0'))
-        expect(position.on('3,0/0')).toEqual({ gold: 1 })
-        expect(position.cargo(plane)).toEqual({ gold: 1 })
-        expect(position.table.last(isFly).metadata).toMatchObject({ from: '0,0/0' })
-        expect(() => position.table.act('ann', flight('1,0/0', '3,0/0'))).toThrow('this turn')
+        const plane = position.transporter('ann', Kind.Plane, A, { cargo })
+        const act = (type: ActionType, rest: Record<string, unknown>) =>
+            position.table.act('ann', { type, transporterId: plane, ...rest })
+        return {
+            position,
+            plane: () => position.find(plane),
+            fly: (to: string, geese = 0) => act(ActionType.Fly, { to, geese }),
+            drop: (to: string, counts: Partial<Record<Good, number>>, geese = 0) =>
+                act(ActionType.DropGoods, { to, goods: goodsOf(counts), geese }),
+            land: (to: string) => act(ActionType.LandPlane, { to })
+        }
+    }
+
+    it('flies from tile to tile, drops goods on either bank and lands where it can', () => {
+        const { position, plane, fly, drop, land } = airfield()
+        position.drop('4,0/0', { goose: 1 })
+        expect(() => drop(A, { gold: 1 })).toThrow('in the air')
+        fly('3,0')
+        expect(() => fly('3,0')).toThrow('already')
+        expect(() => land('3,0/0')).toThrow('building')
+        expect(() => drop(A, { gold: 1 })).toThrow('not over')
+        expect(() => drop('3,0/0', { gold: 3 })).toThrow('not carry')
+        expect(() => drop('3,0/0', {})).toThrow('Choose')
+        fly(RIVER)
+        const [west, east] = position.state.land().banks(RIVER)
+        drop(west, { gold: 1 })
+        drop(east, { gold: 1 })
+        expect([position.on(west), position.on(east)]).toEqual([{ gold: 1 }, { gold: 1 }])
+        expect(() => land('4,0/0')).toThrow('geese')
+        expect(() => land(`${RIVER}/r0`)).toThrow('cannot land there')
+        land(east)
+        expect(plane()).toMatchObject({ place: east, trip: { steps: 1, ended: true } })
+        expect(plane().flock).toBeUndefined()
+        expect(position.table.last(isLandPlane).metadata).toMatchObject({ from: west })
+        expect(() => fly('3,0')).toThrow('this turn')
+    })
+
+    it('drops nothing at sea, where it may land with all it carries', () => {
+        const { position, plane, fly, drop, land } = airfield()
+        fly('5,0')
+        expect(() => drop(SEA, { gold: 1 })).toThrow('on land')
+        land(SEA)
+        expect(position.cargo(plane().id)).toEqual({ gold: 2 })
+    })
+
+    it('lands at once with nothing to drop', () => {
+        const { plane, land } = airfield({})
+        land('2,0/0')
+        expect(plane()).toMatchObject({ place: '2,0/0', trip: { ended: true } })
+    })
+
+    it('takes geese along that can leave on the way', () => {
+        const { position, plane, fly, drop, land } = airfield({ goose: 1 })
+        position.drop(A, { goose: 3 })
+        expect(() => fly('3,0', 4)).toThrow('not that many')
+        fly('3,0', 2)
+        expect(position.on(A)).toEqual({ goose: 1 })
+        expect(() => fly('4,0', 1)).toThrow('takes off')
+        expect(() => drop('3,0/0', {}, 3)).toThrow('not carry')
+        drop('3,0/0', {}, 1)
+        expect(position.on('3,0/0')).toEqual({ goose: 1 })
+        expect(() => land(A)).toThrow('geese')
+        fly('4,0')
+        drop('4,0/0', { goose: 1 })
+        expect(() => land('4,0/0')).toThrow('geese')
+        land('2,0/0')
+        expect(position.on('2,0/0')).toEqual({ goose: 1 })
+        expect(position.cargo(plane().id)).toEqual({})
+    })
+
+    it('leaves what it drops to the player’s own transporters at once, but not to be moved', () => {
+        const { position, plane, fly, drop } = airfield()
+        const donkey = position.transporter('ann', Kind.Donkey, '3,0/0')
+        fly('3,0')
+        const load = (from: string) =>
+            position.table.act('ann', {
+                type: ActionType.MoveGoods,
+                transporterId: donkey,
+                from,
+                to: donkey,
+                goods: goodsOf({ gold: 1 })
+            })
+        expect(() => load(plane().id)).toThrow('flies')
+        drop('3,0/0', { gold: 1 })
+        load('3,0/0')
+        expect(position.cargo(donkey)).toEqual({ gold: 1 })
+        expect(() =>
+            position.table.act('ann', {
+                type: ActionType.Move,
+                transporterId: donkey,
+                path: [{ place: '4,0/0' }],
+                geese: 0
+            })
+        ).toThrow('finished its trip')
+    })
+
+    it('has to land before the phase ends, and keeps the others waiting until then', () => {
+        const { position, fly, land } = airfield()
+        const donkey = position.transporter('ben', Kind.Donkey, '4,0/0')
+        position.drop('4,0/0', { clay: 1 })
+        const end = { type: ActionType.EndPhase, phase: Phase.Movement }
+        const load = () =>
+            position.table.act('ben', {
+                type: ActionType.MoveGoods,
+                transporterId: donkey,
+                from: '4,0/0',
+                to: donkey,
+                goods: goodsOf({ clay: 1 })
+            })
+        fly('3,0')
+        expect(() => position.table.act('ann', end)).toThrow('land first')
+        expect(load).toThrow('ahead of you')
+        land('2,0/0')
+        load()
+        position.table.act('ann', end)
+        expect(position.cargo(donkey)).toEqual({ clay: 1 })
     })
 })
 
@@ -170,6 +265,26 @@ describe('exhibitions', () => {
         const earlier = [{ hostId: 'ben', playerId: 'cleo', works: 3 }]
         expect(show(three, earlier).state.shows).toEqual(earlier)
         expect(show(three, earlier).state.transporters).toEqual([])
+    })
+
+    it('needs three works at first, one more after each, and none fit after five', () => {
+        const after = (...sizes: number[]) => worksNeeded(sizes.map((works) => ({ works })))
+        expect([after(), after(3), after(3, 4), after(4), after(5)]).toEqual([
+            3,
+            4,
+            5,
+            5,
+            undefined
+        ])
+    })
+
+    it('is possible once for a player at each home of another', () => {
+        const { state } = show(three)
+        expect(showNeeds(state, 'ben', 'ann')).toBeUndefined()
+        expect(showNeeds(state, 'ben', 'cleo')).toBe(4)
+        expect(showNeeds(state, 'ann', 'ben')).toBe(3)
+        expect(showNeeds(state, 'ann', 'ann')).toBeUndefined()
+        expect(holdsShows(state)).toBe(true)
     })
 
     it('opens where a caravan is put down as well', () => {

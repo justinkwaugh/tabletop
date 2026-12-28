@@ -9,6 +9,7 @@ import {
     simultaneousGroupId,
     HydratedRoadsAndBoatsGameState
 } from '@tabletop/roads-and-boats'
+import { playedTogether } from '../../testing/playedTogether.js'
 import { scenarioFile } from '../../testing/scenarios.js'
 import { undoReach } from './undoReach.js'
 
@@ -20,6 +21,7 @@ const PASTURE = '2,7/0'
 function reachAfter(...steps: Step[]) {
     const engine = new GameEngine(RoadsAndBoatsRuntime)
     const { game, state: opening } = scenarioFile('movement')
+    playedTogether(opening)
     let state = opening
     const actions: GameAction[] = []
     for (const [index, step] of steps.entries()) {

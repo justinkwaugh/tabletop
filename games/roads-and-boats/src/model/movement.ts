@@ -6,6 +6,7 @@ import type { HydratedRoadsAndBoatsGameState } from './gameState.js'
 import { tileOf, type Land, type Lane, type PlaceId } from './land.js'
 import { SIDES, edgeId, oppositeSide, type EdgeId, type Side, type TileId } from './tiles.js'
 import {
+    isAloft,
     movedByFellow,
     positionOf,
     samePosition,
@@ -216,7 +217,10 @@ export function geeseThatMustFollow(
     if (land.terrain(tile) !== Terrain.Sea || hasRig(state, transporter.place)) return 0
     const staying = state
         .transportersOn(tile)
-        .some(({ id, aboard }) => id !== transporter.id && aboard !== transporter.id)
+        .some(
+            (other) =>
+                other.id !== transporter.id && other.aboard !== transporter.id && !isAloft(other)
+        )
     return staying ? 0 : countIn(geeseAt(state, `${tile}/0`), Good.Goose)
 }
 

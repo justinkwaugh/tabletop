@@ -2,6 +2,7 @@
     import { Good, type Building, type TileId } from '@tabletop/roads-and-boats'
     import { buildingArt, goodArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { shoresOf } from '$lib/model/shores.js'
     import { buildingName, buildingNote } from '$lib/words/landWords.js'
     import Icon from '../ui/Icon.svelte'
 
@@ -11,6 +12,13 @@
     const { production } = session
 
     const buildings = $derived(session.gameState.buildingsOn(tile))
+    const shores = $derived(shoresOf(session.gameState, session.land, tile))
+
+    // It stands over its own bank: one in the west before the title, one in the east after it.
+    function isEast({ place }: Building): boolean {
+        const bank = shores.findIndex((shore) => shore.place === place)
+        return bank > 0 && bank * 2 >= shores.length - 1
+    }
 
     function jobAt({ id }: Building) {
         return production.jobs.find((job) => 'building' in job && job.building.id === id)
@@ -26,7 +34,7 @@
 
 {#each buildings as building (building.id)}
     {@const job = jobAt(building)}
-    <span class="house">
+    <span class="house" class:east={isEast(building)}>
         {#if job && session.cargo.hand}
             <button
                 type="button"
@@ -39,7 +47,7 @@
         {#if building.strengthened}<span class="strong"><Icon name="check" size={13} /></span>{/if}
     </span>
     {#if building.ore}
-        <span class="ore">
+        <span class="ore" class:east={isEast(building)}>
             <img src={goodArt(Good.Gold)} alt="gold" />{building.ore.gold}
             <img src={goodArt(Good.Iron)} alt="iron" />{building.ore.iron}
         </span>
@@ -50,6 +58,14 @@
     .house {
         position: relative;
         flex: none;
+    }
+
+    .east {
+        order: 1;
+    }
+
+    .house.east {
+        margin-left: auto;
     }
 
     .house img {
@@ -89,8 +105,10 @@
         left: -6px;
     }
 
+    /* After the name of the building. */
     .ore {
         display: flex;
+        order: 1;
         align-items: center;
         gap: 4px;
         height: 32px;

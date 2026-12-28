@@ -3,7 +3,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { ORDINALS } from '$lib/words/actionWords.js'
     import { PHASE_WORDS } from '$lib/words/landWords.js'
-    import Name from '../ui/Name.svelte'
+    import PlaceDisc from '../ui/PlaceDisc.svelte'
     import Ground from './Ground.svelte'
 
     // Everybody sees who took which place, not only the player who chooses.
@@ -12,19 +12,24 @@
     const session = getGameSession()
     const { order } = session
     const isSet = $derived(session.machineState === MachineState.SettingOrder)
+    const taken = (playerId: string, slot: number) =>
+        `${session.getPlayerName(playerId)} plays ${ORDINALS[slot]}`
 </script>
 
 <Ground label="Order of play">
     <div class="setting">
-        <h2>Order of play for {PHASE_WORDS[phase]}</h2>
         {#if !isSet}
+            <h2>Order of play for {PHASE_WORDS[phase]}</h2>
             <p>
                 Players lay bricks in this order. If you ask for a new one, each player chooses a
                 place again.
             </p>
             <ol class="now">
                 {#each session.gameState.inOrder() as { playerId }, place (playerId)}
-                    <li><b>{place + 1}</b> <Name {playerId} /></li>
+                    <li>
+                        <PlaceDisc place={place + 1} {playerId} size={28} />
+                        <b>{session.getPlayerName(playerId)}</b>
+                    </li>
                 {/each}
             </ol>
         {/if}
@@ -43,18 +48,26 @@
             </div>
         {/if}
         {#if isSet && !(order.praying && slots.every((taken) => taken === null))}
-            <ol>
+            <ol class="places">
                 {#each slots as playerId, slot (slot)}
                     <li>
-                        <b>{slot + 1}</b>
-                        {#if playerId}<Name {playerId} />
+                        {#if playerId}
+                            <span
+                                role="img"
+                                aria-label={taken(playerId, slot)}
+                                title={taken(playerId, slot)}
+                                ><PlaceDisc place={slot + 1} {playerId} /></span
+                            >
                         {:else if order.slots.includes(slot)}
                             <button
                                 type="button"
-                                class="rb-button"
-                                onclick={() => order.takeSlot(slot)}>Play {ORDINALS[slot]}</button
+                                aria-label="Play {ORDINALS[slot]}"
+                                onclick={() => order.takeSlot(slot)}
+                                ><PlaceDisc place={slot + 1} /></button
                             >
-                        {:else}<span class="free">Free</span>{/if}
+                        {:else}
+                            <span class="closed"><PlaceDisc place={slot + 1} /></span>
+                        {/if}
                     </li>
                 {/each}
             </ol>
@@ -93,47 +106,70 @@
     }
 
     ol {
-        display: grid;
-        grid-template-rows: repeat(var(--rows, 3), auto);
-        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-        gap: 6px 10px;
+        display: flex;
         margin: 0;
         padding: 0;
         list-style: none;
     }
 
-    li {
-        display: flex;
-        align-items: center;
+    .places {
         gap: 8px;
+        justify-content: center;
+        padding: 3px 0 4px;
+    }
+
+    .places:not(:has(> :nth-child(5))) {
+        gap: 18px;
+    }
+
+    .places li {
+        flex: 0 1 52px;
         min-width: 0;
-        min-height: 44px;
-        font-size: 16px;
     }
 
-    li b {
-        flex: none;
-        width: 16px;
-        font: 900 21px/1 var(--rb-cut);
-        text-align: center;
+    .places :is(button, span) {
+        display: block;
+        border-radius: 50%;
     }
 
-    li button {
-        flex: 1;
+    button:not(.rb-button) {
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: var(--rb-ink);
+        box-shadow: 2.5px 3px 0 var(--rb-ink);
+        touch-action: manipulation;
+    }
+
+    button:not(.rb-button):active {
+        translate: 0 1px;
+    }
+
+    button:not(.rb-button):focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 1px;
+    }
+
+    .closed {
+        opacity: 0.55;
     }
 
     .now {
-        display: flex;
         flex-wrap: wrap;
-        gap: 7px 14px;
+        gap: 7px 16px;
     }
 
     .now li {
-        gap: 4px;
-        min-height: 0;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        min-width: 0;
+        font-size: 16px;
     }
 
-    .free {
-        color: var(--rb-quiet);
+    .now b {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 </style>

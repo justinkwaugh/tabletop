@@ -12,9 +12,11 @@ import {
     isBuildWall,
     isBuyBrick,
     isDigShaft,
+    isDropGoods,
     isFlee,
     isGiveUpBoats,
     isFly,
+    isLandPlane,
     isLeaveManager,
     isMakeTransporter,
     isMove,
@@ -42,7 +44,7 @@ import {
 import { lessGoods } from '$lib/model/worth.js'
 
 export type Line = 'road' | 'bridge' | 'powerLine' | 'wall' | 'gap'
-export type Way = 'way' | 'air' | 'rail' | 'refuge'
+export type Way = 'way' | 'above' | 'air' | 'rail' | 'refuge'
 
 export type Trip = {
     readonly kind: 'trip'
@@ -79,6 +81,7 @@ export type Deed =
           readonly unloaded: Goods
       }
     | { readonly kind: 'handed'; readonly goods: Goods }
+    | { readonly kind: 'dropped'; readonly transporterId: string; readonly goods: Goods }
     | Trip
     | {
           readonly kind: 'aboard' | 'ashore'
@@ -134,9 +137,12 @@ function moving(action: GameAction): Deed | undefined {
         return end ? tripOf({ ...action, to: end.place }, 'way', action.path.length) : undefined
     }
     if (isFly(action)) {
-        const dropped = mergeGoods(...action.drops.map(({ goods }) => goods))
-        const flight = tripOf(action, 'air', 1)
-        return flight && { ...flight, dropped, load: lessGoods(flight.load, dropped) }
+        return tripOf(action, 'above', 1)
+    }
+    if (isLandPlane(action)) return tripOf({ ...action, geese: 0 }, 'air', 1)
+    if (isDropGoods(action)) {
+        const { transporterId, goods, geese } = action
+        return { kind: 'dropped', transporterId, goods: mergeGoods(goods, flockOf(geese)) }
     }
     if (isTakeTrain(action)) return tripOf({ ...action, to: action.to.place }, 'rail', 1)
     if (isFlee(action)) return tripOf({ ...action, to: action.to.place, geese: 0 }, 'refuge', 1)
@@ -154,6 +160,10 @@ function moving(action: GameAction): Deed | undefined {
         return { kind: 'ashore', rider, carrier, show }
     }
     return undefined
+}
+
+function flockOf(geese: number): Goods {
+    return geese > 0 ? [{ good: Good.Goose, count: geese }] : []
 }
 
 function tripOf(
@@ -179,12 +189,11 @@ function tripOf(
 ): Trip | undefined {
     if (!metadata) return undefined
     const { kind: mover, ground, load, passenger, show } = metadata
-    const flock = geese > 0 ? [{ good: Good.Goose, count: geese }] : []
     return {
         kind: 'trip',
         transporterId,
         mover,
-        load: mergeGoods(load, flock),
+        load: mergeGoods(load, flockOf(geese)),
         passenger,
         to,
         ground,
@@ -221,6 +230,7 @@ function isDeed<Kind extends Deed['kind']>(deed: Deed, kind: Kind): deed is Deed
 
 export function withDeed(deeds: readonly Deed[], next: Deed): Deed[] {
     if (isDeed(next, 'trip')) return withTrip(deeds, next)
+    if (isDeed(next, 'dropped')) return withDrop(deeds, next)
     const index = deeds.findLastIndex((deed) => joins(deed, next))
     const isOpen = !isDeed(next, 'cargo') || index === lastBy(deeds, next.transporterId)
     if (index < 0 || !isOpen) return [...deeds, next]
@@ -252,6 +262,18 @@ function withTrip(deeds: readonly Deed[], next: Trip): Deed[] {
     return between.length === 0
         ? deeds.with(index, joined)
         : [...deeds.filter((deed) => deed !== before), joined]
+}
+
+// What a plane drops belongs to its flight.
+function withDrop(deeds: readonly Deed[], next: DeedOf<'dropped'>): Deed[] {
+    const index = lastBy(deeds, next.transporterId)
+    const flight = deeds[index]
+    if (!flight || !isDeed(flight, 'trip')) return [...deeds, next]
+    return deeds.with(index, {
+        ...flight,
+        dropped: mergeGoods(flight.dropped, next.goods),
+        load: lessGoods(flight.load, next.goods)
+    })
 }
 
 function joins(deed: Deed, next: Deed): boolean {

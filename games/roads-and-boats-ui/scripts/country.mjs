@@ -6,6 +6,7 @@ import {
     addStacks,
     addTransporter,
     goodsOf,
+    playersToAct,
     raiseBuilding
 } from '@tabletop/roads-and-boats'
 import { SEATS, Table } from '@tabletop/roads-and-boats/testing'
@@ -144,14 +145,18 @@ const RESEARCH = {
     [BLUE]: [Subject.Rowboats, Subject.Trucks, Subject.OilRigs],
     [YELLOW]: [Subject.NewShafts]
 }
-const LAID = 'n r b n y r n b r n y b n r r n b y n r b n y'.split(' ')
+// Past the irrigation mark, as towns stand on land that was desert.
+const LAID = [
+    'n r b n y r n b r n y b n r r n b y n r b n y',
+    'n r b n r y n b r n y b n r y n b n r n y b n'
+].flatMap((bricks) => bricks.split(' '))
 const LAYERS = { r: RED, b: BLUE, y: YELLOW }
 
 function settle(
     state,
     land,
     tile,
-    { home, building, school, ore, goods = {}, crew = [], boats = [], far }
+    { home, building, second, school, ore, goods = {}, crew = [], boats = [], far }
 ) {
     const [near, other] = land.banks(tile)
     if (home) state.getPlayerState(home).home = near
@@ -159,14 +164,16 @@ function settle(
         const raised = raiseBuilding(state, building, near, { school })
         if (ore) raised.ore = ore
     }
+    if (second) raiseBuilding(state, second, near, {})
     state.drop(near, goodsOf(goods))
-    const add = ([playerId, kind, cargo], place) => {
-        const made = addTransporter(state, playerId, kind, { place })
+    const add = ([playerId, kind, cargo, dock], place) => {
+        const made = addTransporter(state, playerId, kind, { place, dock })
         addStacks(made.cargo, goodsOf(cargo))
         return made
     }
     for (const one of crew) add(one, near)
-    for (const one of boats) add(one, land.waters(tile).at(0)?.id ?? near)
+    for (const one of boats)
+        add(one, one[3] === undefined ? (land.waters(tile).at(0)?.id ?? near) : near)
     if (far) {
         state.drop(other, goodsOf(far.goods))
     }
@@ -178,16 +185,25 @@ export function wayOver(land, [tile, side, bank = 0]) {
     return lane.id
 }
 
-export function country({
+// A position in the middle of a turn, with everything where it is said to be.
+export function settled({
+    map,
+    order,
+    temple = order.toReversed(),
+    towns,
+    roads,
+    bridges,
+    walls = [],
+    research,
+    laid,
+    turn,
     config = {},
-    acceptsOrder = true,
     phase = Phase.Movement,
-    laid = LAID,
-    turn = 14,
-    towns = {},
+    acceptsOrder = true,
+    online = false,
     change = () => {}
-} = {}) {
-    const table = new Table(3, 11, { map: 'mississippi', ...config })
+}) {
+    const table = new Table(order.length, 11, { map, ...config }, order, !online)
     table.arranged = true
     table.edit((state) => {
         state.machineState = MachineState.Working
@@ -195,29 +211,48 @@ export function country({
         state.transporters = []
         state.ground = {}
         state.turn = turn
-        state.temple = [YELLOW, BLUE, RED]
+        state.temple = [...temple]
         state.wonder = laid.map((layer) => LAYERS[layer] ?? null)
-        state.activePlayerIds = SEATS.slice(0, 3)
         for (const player of state.players) {
             player.startTurn(phase)
             player.acceptsOrder = acceptsOrder
-            player.research = RESEARCH[player.playerId]
+            player.research = research[player.playerId]
             player.transportersMade = 5
         }
         const land = state.land()
-        for (const [tile, town] of Object.entries({ ...TOWNS, ...towns })) {
+        for (const [tile, town] of Object.entries(towns)) {
             if (town) settle(state, land, tile, town)
         }
-        state.roads = ROADS.map((road) => wayOver(land, road))
-        state.bridges = BRIDGES.map((tile) => land.bridgeSites(tile)[0].id)
-        state.walls = WALLS.map(([tile, side, ownerId, strength]) => ({
+        state.roads = roads.map((road) => wayOver(land, road))
+        state.bridges = bridges.map((site) =>
+            land.has(site) ? land.bridgeSites(site)[0].id : site
+        )
+        state.walls = walls.map(([tile, side, ownerId, strength]) => ({
             edge: land.lanes(tile).find((lane) => lane.side === side).edge,
             ownerId,
             strength
         }))
         change(state, land)
+        state.activePlayerIds = playersToAct(state)
     })
     return table
+}
+
+export function country({ config, towns, order = [RED, BLUE, YELLOW], ...rest } = {}) {
+    return settled({
+        map: 'mississippi',
+        order,
+        temple: [YELLOW, BLUE, RED],
+        towns: { ...TOWNS, ...towns },
+        roads: ROADS,
+        bridges: BRIDGES,
+        walls: WALLS,
+        research: RESEARCH,
+        laid: LAID,
+        turn: 19,
+        config,
+        ...rest
+    })
 }
 
 export { BLUE, RED, YELLOW, TOWNS }

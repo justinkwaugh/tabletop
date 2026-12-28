@@ -8,36 +8,40 @@
     const session = getGameSession()
     const { scenario, modules } = $derived(session.gameState)
 
-    // The newest first, down to where a turn began.
     const turns = $derived.by(() => {
         const told: { turn?: number; entries: HistoryEntry[] }[] = [{ entries: [] }]
         for (const entry of historyEntries(session.actions)) {
             if (entry.kind === 'turn') told.push({ turn: entry.turn, entries: [] })
-            else told[told.length - 1].entries.unshift(entry)
+            else told[told.length - 1].entries.push(entry)
         }
-        return told.toReversed()
+        return told
     })
 </script>
 
+<!-- Laid out from the bottom, the box opens at the latest entry and stays with it. -->
 <div class="history">
-    {#each turns as { turn, entries } (turn ?? 'setup')}
-        <section>
-            <h3>{turn === undefined ? 'Setup' : `Turn ${turn}`}</h3>
-            {#each entries as entry (entry.id)}
-                <div class="one" in:fade={{ duration: 200 }}><EntryLine {entry} /></div>
-            {/each}
-            {#if turn === undefined}
-                <div class="one">
-                    <div>{scenario ? `Map: ${scenario.name}` : 'A random map'}</div>
-                    {#if modules.length > 0}<div>With {moduleWords(modules)}</div>{/if}
-                </div>
-            {/if}
-        </section>
-    {/each}
+    <div>
+        {#each turns as { turn, entries } (turn ?? 'setup')}
+            <section>
+                <h3>{turn === undefined ? 'Setup' : `Turn ${turn}`}</h3>
+                {#if turn === undefined}
+                    <div class="one">
+                        <div>{scenario ? `Map: ${scenario.name}` : 'A random map'}</div>
+                        {#if modules.length > 0}<div>With {moduleWords(modules)}</div>{/if}
+                    </div>
+                {/if}
+                {#each entries as entry (entry.id)}
+                    <div class="one" in:fade={{ duration: 200 }}><EntryLine {entry} /></div>
+                {/each}
+            </section>
+        {/each}
+    </div>
 </div>
 
 <style>
     .history {
+        display: flex;
+        flex-direction: column-reverse;
         height: 100%;
         min-height: 300px;
         overflow: auto;
@@ -46,6 +50,10 @@
         background: var(--rb-paper);
         scrollbar-width: thin;
         scrollbar-color: var(--rb-board-low) transparent;
+    }
+
+    .history > div {
+        margin-bottom: auto;
     }
 
     h3 {

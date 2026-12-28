@@ -3,7 +3,15 @@ import { Good, Land, SCENARIOS, layoutOf } from '@tabletop/roads-and-boats'
 import { describe, expect, it } from 'vitest'
 import { middleOf } from '$lib/map/anatomy.js'
 import { scenario } from '../../testing/scenarios.js'
-import { shoresOf, sidesOf } from './shores.js'
+import {
+    crossingsOf,
+    outletOf,
+    riversOf,
+    shoresOf,
+    sidesOf,
+    watersBetween,
+    type Shore
+} from './shores.js'
 
 describe('the shores of a tile', () => {
     it('lie from west to east, as on the map', () => {
@@ -12,26 +20,58 @@ describe('the shores of a tile', () => {
         const forked = land.tiles.filter(({ id }) => shoresOf(state, land, id).length > 1)
         expect(forked.length).toBeGreaterThan(5)
         for (const { id } of forked) {
-            const across = shoresOf(state, land, id).map(
-                ({ places: [place] }) => middleOf(land, place).x
-            )
+            const across = shoresOf(state, land, id).map(({ place }) => middleOf(land, place).x)
             expect(across).toEqual(across.toSorted((a, b) => a - b))
         }
     })
 
-    it('are one where a bridge joins two banks, with the goods of both', () => {
+    it('stay apart where a bridge joins them, each with its own goods', () => {
         const state = scenario('movement')
         const land = state.land()
-        const [west, east] = land.banks('0,4')
-        state.ground[west] = [{ good: Good.Clay, count: 2 }]
-        state.ground[east] = [{ good: Good.Stone, count: 1 }]
+        const [one, other] = land.banks('0,4')
+        state.ground[one] = [{ good: Good.Clay, count: 2 }]
+        state.ground[other] = [{ good: Good.Stone, count: 1 }]
         const shores = shoresOf(state, land, '0,4')
-        expect(shores).toHaveLength(1)
-        expect(shores[0].places.toSorted()).toEqual([west, east].toSorted())
-        expect(shores[0].piles.map(({ good, count }) => [good, count]).toSorted()).toEqual([
-            [Good.Clay, 2],
-            [Good.Stone, 1]
-        ])
+        const goods = shores.map(({ place, piles }) => [place, piles.map(({ good }) => good)])
+        expect(new Map(goods.map(([place, piles]) => [place, piles]))).toEqual(
+            new Map([
+                [one, [Good.Clay]],
+                [other, [Good.Stone]]
+            ])
+        )
+        expect(crossingsOf(state, land, sidesOf(shores))).toEqual(['course'])
+        state.bridges = []
+        expect(crossingsOf(state, land, sidesOf(shores))).toEqual([])
+    })
+
+    it('are crossed where their bridges stand on a forked river', () => {
+        const state = scenario('movement')
+        const land = state.land()
+        const { west, east, arm } = sidesOf(shoresOf(state, land, '1,2'))
+        const [parted, across] = arm === 'west' ? [west, east] : [east, west]
+        const crossed = (one: Shore, other: Shore) => {
+            const site = land
+                .bridgeSites('1,2')
+                .find(({ banks }) => [one, other].every(({ place }) => banks.includes(place)))
+            state.bridges = site ? [site.id] : []
+            return crossingsOf(state, land, { west, east })
+        }
+        expect(crossed(parted[0], across[0])).toEqual(['above'])
+        expect(crossed(parted[1], across[0])).toEqual(['below'])
+        expect(crossed(parted[0], parted[1])).toEqual(['arm'])
+    })
+
+    it('know where a river that rises on the tile leaves it', () => {
+        const outlets = SCENARIOS.flatMap((map) => {
+            const land = new Land(layoutOf(map).tiles, { irrigated: false, flooded: false })
+            return land.tiles.flatMap(({ id }) => {
+                const rivers = riversOf(land, id)
+                const outlet = outletOf(land, id)
+                expect(outlet !== undefined).toBe(rivers.some(({ sides }) => sides.length === 1))
+                return outlet ? [`${outlet.isWest} ${outlet.isNorth}`] : []
+            })
+        })
+        expect(new Set(outlets).size).toBe(4)
     })
 
     it('lie on their own side of a forked river on every map, from north to south', () => {
@@ -52,5 +92,26 @@ describe('the shores of a tile', () => {
             })
         })
         expect(new Set(arms)).toEqual(new Set(['west', 'east']))
+    })
+
+    it('have every river of the tile between them, each once', () => {
+        const state = scenario('movement')
+        const counts = SCENARIOS.flatMap((map) => {
+            const land = new Land(layoutOf(map).tiles, { irrigated: false, flooded: false })
+            return land.tiles.flatMap(({ id }) => {
+                const shores = shoresOf(state, land, id)
+                if (shores.length < 2) return []
+                const between = watersBetween(land, id, shores)
+                expect(between).toHaveLength(shores.length - 1)
+                expect(between.flat().toSorted()).toEqual(
+                    land
+                        .waters(id)
+                        .map((water) => water.id)
+                        .toSorted()
+                )
+                return [between.filter((waters) => waters.length > 0).length]
+            })
+        })
+        expect(new Set(counts)).toEqual(new Set([1, 2]))
     })
 })

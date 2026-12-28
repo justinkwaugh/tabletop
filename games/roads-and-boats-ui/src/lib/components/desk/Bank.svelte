@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { Snippet } from 'svelte'
     import { tileOf } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import type { Shore } from '$lib/model/shores.js'
@@ -9,34 +10,47 @@
 
     let {
         shore,
-        choosable,
-        rows = 2
-    }: { shore: Shore; choosable: boolean; rows?: 1 | 2 } = $props()
+        choosable = false,
+        rows = 2,
+        size: wanted,
+        wraps = false,
+        pieces
+    }: {
+        shore: Shore
+        choosable?: boolean
+        rows?: 1 | 2
+        size?: number
+        wraps?: boolean
+        pieces?: Snippet<[Shore]>
+    } = $props()
 
     const session = getGameSession()
-    const { cargo } = session
+    const { cargo, movement } = session
 
-    const size = $derived(session.compact ? 44 : 48)
+    const { place } = $derived(shore)
     const isReached = $derived(cargo.reaches(shore))
-    const place = $derived(
-        shore.places.find((candidate) => cargo.banks.includes(candidate)) ?? shore.places[0]
-    )
-    const isChosen = $derived(shore.places.some((candidate) => candidate === cargo.ground))
+    const size = $derived((isReached ? undefined : wanted) ?? (session.compact ? 44 : 48))
+    const isChosen = $derived(place === cargo.ground)
 </script>
 
-<div class="bank" class:far={cargo.hand !== undefined && !isReached}>
+<div class="bank" class:wraps class:far={cargo.hand !== undefined && !isReached}>
     {#if choosable && isReached}
         <button
             type="button"
             class="here"
             aria-pressed={isChosen}
-            aria-label="Unload on the {bankName(session.land, tileOf(place), place)?.toLowerCase()}"
-            onclick={() => cargo.standOn(place)}>Unload here</button
+            aria-label="{movement.isFlying ? 'Drop and land' : 'Unload'} on the {bankName(
+                session.land,
+                tileOf(place),
+                place
+            )?.toLowerCase()}"
+            onclick={() => cargo.standOn(place)}
+            >{movement.isFlying ? 'This bank' : 'Unload here'}</button
         >
     {/if}
     <div class="lie" class:one={rows === 1}>
         {#each shore.piles as pile (`${pile.place} ${pile.good}`)}
-            {#if cargo.hand}
+            {#if cargo.hand && isReached}
                 <LoadPile from={pile.place} good={pile.good} count={pile.count} {size} />
             {:else}
                 <span class="still" title={goodName(pile.good, pile.count)}
@@ -45,6 +59,7 @@
             {/if}
         {/each}
     </div>
+    {@render pieces?.(shore)}
 </div>
 
 <style>
@@ -68,11 +83,31 @@
         grid-auto-columns: 44px;
         grid-auto-flow: column;
         grid-template-rows: repeat(2, 44px);
-        gap: 12px 13px;
+        gap: 14px 13px;
     }
 
     .lie.one {
         grid-template-rows: 44px;
+    }
+
+    .wraps {
+        flex: 1 1 0;
+        flex-flow: row wrap;
+        align-content: flex-start;
+        justify-content: flex-start;
+        gap: 9px 10px;
+        min-width: 0;
+        padding: 10px 6px 11px 9px;
+    }
+
+    .wraps .lie {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px 10px;
+    }
+
+    .wraps .lie:empty {
+        display: none;
     }
 
     .here {
@@ -96,14 +131,19 @@
     :global(.rb-plot) .bank {
         flex: 1;
         justify-content: flex-start;
-        padding: 14px 12px 8px;
+        padding: 14px 12px 12px;
     }
 
-    :global(.rb-plot) .lie {
+    :global(.rb-plot) .wraps {
+        flex: 1 1 0;
+        padding: 14px 9px 12px 10px;
+    }
+
+    :global(.rb-plot) .bank:not(.wraps) .lie {
         grid-auto-flow: row;
         grid-template-rows: none;
         grid-template-columns: repeat(auto-fill, 48px);
-        gap: 13px 11px;
+        gap: 14px 12px;
         width: 100%;
     }
 </style>

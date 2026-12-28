@@ -27,7 +27,9 @@ export const Transporter = Type.Object({
     aboard: Type.Optional(Type.String()),
     trip: Type.Optional(Trip),
     // Its carrier was given up. It loads nothing until its next movement phase.
-    leftBehind: Type.Optional(Type.Literal(true))
+    leftBehind: Type.Optional(Type.Literal(true)),
+    // The geese that follow a plane in the air. One without a flock is on the ground.
+    flock: Type.Optional(Type.Array(Stack))
 })
 
 export function samePosition(a: Position, b: Position): boolean {
@@ -64,6 +66,10 @@ export function roomOn(transporter: Transporter): number {
 
 export function hasMoved({ trip }: Transporter): boolean {
     return trip !== undefined && trip.steps > 0
+}
+
+export function isAloft({ flock }: Pick<Transporter, 'flock'>): boolean {
+    return flock !== undefined
 }
 
 export function limitOf(kind: TransporterKind): number {

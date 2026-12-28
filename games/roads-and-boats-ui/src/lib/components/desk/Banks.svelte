@@ -1,77 +1,128 @@
 <script lang="ts">
-    import type { TileId } from '@tabletop/roads-and-boats'
+    import type { PlaceId, TileId } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { shoresOf, sidesOf } from '$lib/model/shores.js'
+    import {
+        crossingsOf,
+        outletOf,
+        riversOf,
+        sidesOf,
+        watersBetween,
+        type Outlet,
+        type Shore,
+        type Sides
+    } from '$lib/model/shores.js'
     import Bank from './Bank.svelte'
     import BankSide from './BankSide.svelte'
+    import Fellows from './Fellows.svelte'
+    import Others from './Others.svelte'
     import River from './River.svelte'
 
-    let { tile }: { tile: TileId } = $props()
+    // Every bank with the goods and the pieces on it, and the boats on the water between.
+    let {
+        tile,
+        shores,
+        goods,
+        width,
+        slot
+    }: {
+        tile: TileId
+        shores: readonly Shore[]
+        goods?: number
+        width: number
+        slot: number
+    } = $props()
 
     const session = getGameSession()
-    const { cargo } = session
+    const drawn = $derived({ width, slot, crates: true })
+    const rivers = $derived(riversOf(session.land, tile).map(({ id }) => id))
+    const waters = $derived(watersBetween(session.land, tile, shores))
+    const outlet = $derived(outletOf(session.land, tile))
+    // Where one river parts three banks, two of them lie on the same side of it.
+    const forked = $derived(shores.length > 2 && rivers.length === 1 ? sidesOf(shores) : undefined)
+    let flank = $state(0)
 
-    // On a strip what the piece in hand cannot reach comes last, where it may run off the edge.
-    const shores = $derived.by(() => {
-        const all = shoresOf(session.gameState, session.land, tile)
-        if (!session.compact || !cargo.hand) return all
-        return all.toSorted((a, b) => Number(cargo.reaches(b)) - Number(cargo.reaches(a)))
-    })
-    // In the column three banks do not fit beside each other.
-    const forked = $derived(
-        !session.compact && shores.length > 2 && session.land.waters(tile).length === 1
-            ? sidesOf(shores)
-            : undefined
-    )
-    const choosable = $derived(
-        cargo.open && shores.filter((shore) => cargo.reaches(shore)).length > 1
-    )
+    const crossings = (sides: Pick<Sides, 'west' | 'east'>) =>
+        crossingsOf(session.gameState, session.land, sides)
 </script>
 
-{#if forked}
-    <div class="forked">
-        <div class="course"><River arm={forked.arm} /></div>
-        <BankSide shores={forked.west} {choosable} />
-        <BankSide shores={forked.east} {choosable} />
-    </div>
-{:else}
-    <div class="banks">
-        {#each shores as shore, index (shore.places[0])}
-            {#if index > 0}<River />{/if}
-            <Bank {shore} {choosable} rows={choosable && shore.piles.length < 3 ? 1 : 2} />
+{#snippet boats(places: readonly PlaceId[])}
+    <div class="boats"><Others {tile} {places} {...drawn} /><Fellows {places} /></div>
+{/snippet}
+
+{#snippet spring({ isNorth, isWest }: Outlet)}
+    {#if isWest}<div class="edge"></div>{/if}
+    <River leaves={isNorth ? 'north' : 'south'}>{@render boats(rivers)}</River>
+    {#if !isWest}<div class="edge"></div>{/if}
+{/snippet}
+
+{#snippet bank(shore: Shore)}
+    <Bank {shore} size={goods} wraps>
+        {#snippet pieces({ place })}
+            {@const places = rivers.length > 0 ? [place] : undefined}
+            <Others {tile} {places} {...drawn} /><Fellows {places} />
+        {/snippet}
+    </Bank>
+{/snippet}
+
+<div class="banks" class:large={goods === undefined}>
+    {#if forked}
+        <BankSide {tile} shores={forked.west} {goods} {...drawn} wraps />
+        <River arm={forked.arm} reach={flank} bridges={crossings(forked)}
+            >{@render boats(rivers)}</River
+        >
+        <div class="flank" bind:clientWidth={flank}>
+            <BankSide {tile} shores={forked.east} {goods} {...drawn} wraps />
+        </div>
+    {:else if outlet && shores.length === 1}
+        {#if outlet.isWest}{@render spring(outlet)}{/if}
+        {@render bank(shores[0])}
+        {#if !outlet.isWest}{@render spring(outlet)}{/if}
+    {:else}
+        {#each shores as shore, index (shore.place)}
+            {@const before = shores.slice(index - 1, index)}
+            {#if index > 0}
+                <River bridges={crossings({ west: before, east: [shore] })}
+                    >{@render boats(waters[index - 1])}</River
+                >
+            {/if}
+            {@render bank(shore)}
         {/each}
-    </div>
-{/if}
+    {/if}
+</div>
 
 <style>
     .banks {
         display: flex;
-        flex: 1;
+        flex: 1 0 auto;
         align-items: stretch;
         min-width: 0;
-        overflow: auto hidden;
-        scrollbar-width: none;
     }
 
-    .forked {
-        position: relative;
-        display: grid;
-        flex: none;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 36px;
+    .large {
+        min-height: var(--rb-strip-least, 118px);
     }
 
-    .course {
-        position: absolute;
-        inset: 0;
-        display: grid;
+    .edge {
+        flex: 0.3 1 0;
     }
 
-    .course :global(.river) {
+    .banks :global(.river) {
         width: auto;
+        min-width: 36px;
+        min-height: 0;
     }
 
-    :global(.rb-plot) .banks {
-        flex: none;
+    .flank {
+        display: flex;
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .boats {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px 0 6px;
     }
 </style>

@@ -17,6 +17,13 @@
     <button type="button" aria-label="The whole map" onclick={onwhole}
         ><Icon name="whole" size={21} /></button
     >
+    <button
+        type="button"
+        class="aid"
+        aria-haspopup="dialog"
+        aria-label="Player aid"
+        onclick={() => (session.isAidOpen = true)}>?</button
+    >
 </div>
 
 <style>
@@ -35,6 +42,10 @@
         width: 40px;
         height: 36px;
         touch-action: manipulation;
+    }
+
+    .aid {
+        font: 900 23px/1 var(--rb-cut);
     }
 
     button + button {

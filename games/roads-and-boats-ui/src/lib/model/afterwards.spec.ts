@@ -13,6 +13,8 @@ describe('what is in hand after a Redo', () => {
     it.each([
         ActionType.Move,
         ActionType.Fly,
+        ActionType.DropGoods,
+        ActionType.LandPlane,
         ActionType.TakeTrain,
         ActionType.Unload,
         ActionType.MoveGoods,

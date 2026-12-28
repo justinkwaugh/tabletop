@@ -14,6 +14,8 @@ describe('what an Undo puts back in hand', () => {
         ActionType.Unload,
         ActionType.Flee,
         ActionType.Fly,
+        ActionType.DropGoods,
+        ActionType.LandPlane,
         ActionType.Board
     ])('gives back the transporter of %s', (type) => {
         expect(restaged(did(type))?.hand?.value).toBe('ann:1')

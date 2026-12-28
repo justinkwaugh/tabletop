@@ -17,6 +17,7 @@ import {
 } from '../model/order.js'
 import { Phase } from '../model/phases.js'
 import { Made, Wasted } from '../model/production.js'
+import { isAloft } from '../model/transporter.js'
 import { leavePhase } from '../model/turn.js'
 import { PlayerAction, actingPlayer, actInPhase } from './shared.js'
 
@@ -59,6 +60,7 @@ export class HydratedEndPhase extends HydratableAction<typeof EndPhase> implemen
     apply(state: HydratedRoadsAndBoatsGameState) {
         const player = actInPhase(state, this.playerId, this.phase)
         assert(this.phase !== Phase.Wonder, 'The building phase is the last to end')
+        assert(!state.transportersOf(this.playerId).some(isAloft), 'Your plane has to land first')
         if (this.skipWonder) {
             assert(this.phase === Phase.Building, 'The wonder comes after the building phase')
             player.skipsWonder = true

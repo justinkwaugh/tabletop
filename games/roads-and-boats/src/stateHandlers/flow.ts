@@ -19,11 +19,11 @@ import { nextToSettle } from '../model/homes.js'
 import {
     closeSetting,
     dueCall,
-    isAsked,
-    isAtWork,
+    firstToPlay,
     isPaused,
     nextToChoose,
-    openSetting
+    openSetting,
+    playersToAct
 } from '../model/order.js'
 import { Phase } from '../model/phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from '../model/playerState.js'
@@ -67,7 +67,11 @@ function openTurn(context: RoadsAndBoatsContext): MachineState {
 export function continueFiring(context: RoadsAndBoatsContext): MachineState {
     const { gameState } = context
     const asked = gameState.firing.flatMap((firing) => firing.asked.slice(0, 1))
-    gameState.activePlayerIds = [...new Set(asked)]
+    gameState.activePlayerIds = gameState
+        .inOrder()
+        .map(({ playerId }) => playerId)
+        .filter((playerId) => asked.includes(playerId))
+        .slice(0, gameState.oneAtATime ? 1 : undefined)
     if (asked.length > 0) return MachineState.FiringPlants
     context.addSystemAction(StartTurn, { revealsInfo: true })
     return MachineState.Resolving
@@ -75,7 +79,7 @@ export function continueFiring(context: RoadsAndBoatsContext): MachineState {
 
 export function continueWork(context: RoadsAndBoatsContext): MachineState {
     const { gameState } = context
-    const idle = gameState.players.find((player) => hasNothingToDo(gameState, player))
+    const idle = nextIdle(gameState)
     if (idle) {
         const { playerId, phase } = idle
         gameState.activePlayerIds = [playerId]
@@ -99,11 +103,11 @@ export function continueWork(context: RoadsAndBoatsContext): MachineState {
         : MachineState.Working
 }
 
-function playersToAct(state: State): string[] {
-    return state
-        .inOrder()
-        .filter((player) => isAtWork(state, player) || isAsked(state, player))
-        .map(({ playerId }) => playerId)
+// Whoever plays first can still bring something to do to those who follow.
+function nextIdle(state: State): Player | undefined {
+    const first = firstToPlay(state)
+    const candidates = state.oneAtATime ? (first ? [first] : []) : state.players
+    return candidates.find((player) => hasNothingToDo(state, player))
 }
 
 function hasNothingToDo(state: State, { playerId, phase, acceptsOrder }: Player): boolean {
@@ -135,14 +139,21 @@ export function continueSetting(context: RoadsAndBoatsContext): MachineState {
 
 function openTrading(context: RoadsAndBoatsContext): MachineState {
     const { gameState } = context
-    gameState.activePlayerIds = gameState.plays(Module.Trade) ? traders(gameState) : []
+    gameState.trading = gameState.plays(Module.Trade) ? traders(gameState) : []
     return continueTrading(context)
 }
 
 export function continueTrading(context: RoadsAndBoatsContext): MachineState {
-    if (context.gameState.activePlayerIds.length > 0) return MachineState.Trading
-    context.gameState.offers = []
-    return continueWonder(context)
+    const { gameState } = context
+    const { trading = [], offers, oneAtATime } = gameState
+    if (trading.length === 0) {
+        delete gameState.trading
+        gameState.offers = []
+        return continueWonder(context)
+    }
+    const asked = offers.map(({ toId }) => toId)
+    gameState.activePlayerIds = oneAtATime ? [...asked, ...trading].slice(0, 1) : [...trading]
+    return MachineState.Trading
 }
 
 export function continueWonder(context: RoadsAndBoatsContext): MachineState {

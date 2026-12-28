@@ -21,20 +21,19 @@
 <style>
     .subjects {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
         gap: 6px;
-        padding: 4px 0;
     }
 
     button {
         display: flex;
         align-items: center;
-        gap: 7px;
+        gap: 6px;
         min-height: 48px;
-        padding: 3px 7px 3px 3px;
+        padding: 3px 4px 3px 3px;
         border: 2px solid var(--rb-ink);
         border-radius: 4px;
-        font-size: 15px;
+        font-size: 14px;
         font-weight: 700;
         line-height: 1.05;
         text-align: left;

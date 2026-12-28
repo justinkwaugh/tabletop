@@ -43,7 +43,6 @@
         flex-wrap: wrap;
         justify-content: center;
         gap: 8px;
-        padding: 5px 0 7px;
     }
 
     button {

@@ -144,7 +144,6 @@ export const Produce = Type.Evaluate(
             type: Type.Literal(ActionType.Produce),
             buildingId: Type.String(),
             good: Type.Enum(Good),
-            times: Type.Integer({ minimum: 1 }),
             payment: Payment,
             to: HolderId,
             metadata: Type.Optional(ProduceDetails)
@@ -163,7 +162,6 @@ export class HydratedProduce extends HydratableAction<typeof Produce> implements
     declare playerId: string
     declare buildingId: string
     declare good: Good
-    declare times: number
     declare payment: Payment
     declare to: HolderId
     declare metadata?: ProduceDetails

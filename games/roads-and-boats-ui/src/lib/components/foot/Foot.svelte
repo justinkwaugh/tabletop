@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Phase, hasMoved, tileOf } from '@tabletop/roads-and-boats'
+    import { ActionType, Phase, hasMoved, isAloft, tileOf } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import OrderCall from './OrderCall.svelte'
     import StationCell from './StationCell.svelte'
@@ -29,8 +29,15 @@
 </script>
 
 {#snippet done(words: string, finish: () => void)}
-    <button type="button" class="rb-button done" class:ink={left === 0} onclick={finish}
-        ><span>{words}</span>{#if left > 0}<small>{left} left</small>{/if}</button
+    <button
+        type="button"
+        class="rb-button done"
+        class:ink={left === 0}
+        disabled={movement.aloft !== undefined}
+        onclick={finish}
+        ><span>{words}</span>{#if movement.aloft}<small>Land first</small>{:else if left > 0}<small
+                >{left} left</small
+            >{/if}</button
     >
 {/snippet}
 
@@ -54,7 +61,8 @@
                     <TransporterCell
                         {transporter}
                         chosen={cargo.hand?.id === transporter.id}
-                        done={!movement.canGo(transporter) || movement.stepsLeft(transporter) === 0}
+                        done={!isAloft(transporter) &&
+                            (!movement.canGo(transporter) || movement.stepsLeft(transporter) === 0)}
                         steps={hasMoved(transporter) ? movement.stepsLeft(transporter) : undefined}
                         onpress={() => cargo.toggle(transporter)}
                     />
@@ -119,7 +127,10 @@
                         ><span>Done,<br />no bricks</span></button
                     >
                 {/if}
-                {@render done('Done', () => void order.endPhase())}
+                {#if session.canAct(ActionType.EndPhase)}{@render done(
+                        'Done',
+                        () => void order.endPhase()
+                    )}{/if}
             {:else if drought.open}{@render done(drought.answer, () => void drought.finish())}
             {:else if flood.open}{@render done('Done', () => void flood.finish())}
             {:else if trade.open}{@render done('Done', () => void trade.finish())}
@@ -133,12 +144,14 @@
 </div>
 
 <style>
+    /* One line, until the cells and the buttons do not fit beside each other. */
     .foot {
         display: flex;
         flex: none;
-        flex-direction: column;
-        gap: 8px;
-        padding: 9px 8px;
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 6px 10px;
+        padding: 7px 8px;
         border-top: 2.5px solid var(--rb-ink);
         color: var(--rb-ink);
     }
@@ -148,7 +161,7 @@
         flex-wrap: wrap;
         gap: 7px;
         min-width: 0;
-        padding: 6px 5px 3px 3px;
+        padding: 5px 5px 3px 3px;
     }
 
     .row:empty {
@@ -157,11 +170,13 @@
 
     .ends {
         display: flex;
+        flex: 1 0 auto;
+        justify-content: flex-end;
         gap: 7px;
     }
 
     .ends > :global(:last-child:not([popover])) {
-        flex: 1;
+        flex: 0 1 200px;
     }
 
     .ends span {
@@ -169,19 +184,26 @@
     }
 
     .done {
-        gap: 9px;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 58px;
         font-size: 18px;
     }
 
+    .done span {
+        line-height: 1;
+    }
+
     small {
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 700;
+        line-height: 1;
         color: var(--rb-quiet);
     }
 
     .bar {
-        flex-direction: row;
-        align-items: center;
+        flex-wrap: nowrap;
+        gap: 0;
         height: 60px;
         padding: 0 7px 0 4px;
     }
@@ -224,18 +246,9 @@
     }
 
     .bar .done {
-        flex-direction: column;
-        gap: 2px;
-        min-width: 58px;
+        min-width: 72px;
+        padding-inline: 4px;
         font-size: 17px;
-    }
-
-    .bar .done span {
-        line-height: 1;
-    }
-
-    .bar small {
-        font-size: 13px;
-        line-height: 1;
+        white-space: nowrap;
     }
 </style>

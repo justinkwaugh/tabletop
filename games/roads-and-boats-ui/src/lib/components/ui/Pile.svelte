@@ -60,15 +60,14 @@
 
 <button
     type="button"
-    class:can
-    class:flat
+    class:open={can && flat}
     disabled={!can}
     aria-label="{verb} {goodName(good)}{count > 1 ? `, ${count} here` : ''}"
     onclick={press}
     oncontextmenu={(event) => onhold && event.preventDefault()}
     {@attach holds}
 >
-    <GoodTile {good} {count} {size} {flat} />
+    <GoodTile {good} {count} {size} {flat} ringed={can && !flat} />
 </button>
 
 <style>
@@ -89,26 +88,9 @@
         inset: -5px;
     }
 
-    .can {
-        outline: 3px solid #fff;
-    }
-
-    .can::after {
-        content: '';
-        position: absolute;
-        inset: -4.5px;
-        border: 1.5px solid var(--rb-ink);
-        border-radius: 7px;
-        pointer-events: none;
-    }
-
-    .can.flat {
-        outline-width: 2px;
+    .open {
+        outline: 2px solid #fff;
         outline-offset: -4px;
-    }
-
-    .can.flat::after {
-        display: none;
     }
 
     button:disabled {

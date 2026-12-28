@@ -4,7 +4,7 @@ import { Terrain } from '../components/terrain.js'
 import type { HydratedRoadsAndBoatsGameState } from './gameState.js'
 import { tileOf, type Land, type PlaceId } from './land.js'
 import type { TileId } from './tiles.js'
-import type { Transporter } from './transporter.js'
+import { isAloft, type Transporter } from './transporter.js'
 
 type State = HydratedRoadsAndBoatsGameState
 
@@ -38,7 +38,9 @@ export function isCarrying(state: State, transporter: Transporter): boolean {
 }
 
 export function isHandsFree(state: State, transporter: Transporter): boolean {
-    return transporter.aboard === undefined && !isCarrying(state, transporter)
+    return (
+        transporter.aboard === undefined && !isAloft(transporter) && !isCarrying(state, transporter)
+    )
 }
 
 export function canReach(
