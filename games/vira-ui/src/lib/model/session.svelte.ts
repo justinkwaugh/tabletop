@@ -59,6 +59,7 @@ import {
     type PlaySelection,
     type PlaySelectionValues
 } from './stagedSelection.js'
+import { turnRestart, type TurnRestart } from './turnRestart.js'
 
 type SessionOptions = ConstructorParameters<
     typeof GameSession<ViraProjectedState, HydratedViraGameState>
@@ -295,6 +296,18 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
             !this.isViewingHistory &&
             (this.hasLocalSelection || Boolean(this.undoableAction))
     )
+
+    // Undoes a declarer's whole turn at once, where it is more than the one action Undo takes back.
+    readonly turnRestart: TurnRestart | undefined = $derived(
+        this.canUndo ? turnRestart(this.actions, this.undoableTargets) : undefined
+    )
+
+    async restartTurn() {
+        const target = this.turnRestart?.target
+        if (target !== undefined) {
+            await this.undoCommittedAction(target)
+        }
+    }
 
     canTake(type: ActionType): boolean {
         return this.canAct && this.validActionTypes.includes(type)

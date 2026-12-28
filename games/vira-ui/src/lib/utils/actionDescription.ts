@@ -275,6 +275,21 @@ export function handContextsAt(actions: readonly GameAction[]): HandContext[] {
     })
 }
 
+// Each action's line by its id, told after the actions before it.
+export function actionLines(
+    actions: readonly GameAction[],
+    names: Names,
+    consultable?: ReadonlySet<string>
+): Map<string, ActionLine> {
+    const hands = handContextsAt(actions)
+    return new Map(
+        actions.flatMap((action, index) => {
+            const line = actionLine(action, names, hands[index], consultable)
+            return line === undefined ? [] : [[action.id, line] as const]
+        })
+    )
+}
+
 // The History Step that led to these actions' end: the latest User Action and the System Actions it
 // set off, or a called game's ending, each described in order.
 export function describeStep(

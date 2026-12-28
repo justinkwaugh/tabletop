@@ -447,3 +447,138 @@ test('keeps the bid menu on a phone inside the screen, above the hand', async ({
         expect(menu.y + menu.height).toBeLessThanOrEqual(card.y)
     }).toPass({ timeout: 5000 })
 })
+
+const reversal = (page: Page, name: string) =>
+    page.locator('.header').getByRole('button', { name, exact: true })
+
+// The declarer of Solo 7 upgrades to Solo 8 and names spades: two actions of one turn.
+async function upgradeAndNameSpades(page: Page) {
+    await openScenario(page, 'Upgrading a solo')
+    await bidMenu(page)
+        .getByRole('button', { name: /^Solo 8:/ })
+        .click()
+    await area(page).locator('button', { hasText: 'Upgrade to Solo 8' }).click()
+    await area(page).locator('button', { hasText: 'Spades' }).click()
+    await expect(area(page)).toContainText('Play Solo 8, spades trumps')
+}
+
+test('redoes an undone bid, with Undo and Redo keeping their places', async ({ page }) => {
+    await createGame(page)
+    await expect(reversal(page, 'Undo')).toHaveCount(0)
+    await expect(reversal(page, 'Redo')).toHaveCount(0)
+    await begarInPreference(page).click()
+    await area(page).locator('button', { hasText: 'Bid Begär in Preference' }).click()
+    await expect(area(page)).toContainText('bid Begär in Preference')
+    await expect(reversal(page, 'Redo')).toBeDisabled()
+    await reversal(page, 'Undo').click()
+    await expect(area(page)).toContainText('open the bidding')
+    await expect(reversal(page, 'Undo')).toBeDisabled()
+    await reversal(page, 'Redo').click()
+    await expect(area(page)).toContainText('bid Begär in Preference')
+    await expect(reversal(page, 'Redo')).toBeDisabled()
+})
+
+test('restarts a declarer’s turn after asking, and redoes it from a list of its steps', async ({
+    page
+}) => {
+    await upgradeAndNameSpades(page)
+    await reversal(page, 'Restart turn').click()
+    const question = page.getByRole('dialog', { name: 'Restart turn' })
+    await expect(question).toContainText('last 2 actions')
+    await question.getByRole('button', { name: 'Restart turn' }).click()
+    await expect(area(page)).toContainText('You won the auction with Solo 7')
+    await expect(reversal(page, 'Restart turn')).toHaveCount(0)
+    await reversal(page, 'Redo').click({ button: 'right' })
+    const list = page.getByRole('dialog', { name: 'Redo up to' })
+    await expect(list.locator('li').nth(0)).toContainText('upgraded to Solo 8')
+    await expect(list.locator('li').nth(1)).toContainText('named spades trumps')
+    await list.locator('button.step').nth(1).click()
+    await expect(area(page)).toContainText('Play Solo 8, spades trumps')
+})
+
+test('lists the steps Undo may go back through', async ({ page }) => {
+    await upgradeAndNameSpades(page)
+    await reversal(page, 'Undo').click({ button: 'right' })
+    const list = page.getByRole('dialog', { name: 'Undo up to' })
+    await expect(list.locator('li').nth(0)).toContainText('named spades trumps')
+    await list.locator('button.step').nth(1).click()
+    await expect(area(page)).toContainText('You won the auction with Solo 7')
+})
+
+test('offers undone steps to replay once the declarer has chosen otherwise', async ({ page }) => {
+    await upgradeAndNameSpades(page)
+    await reversal(page, 'Undo').click()
+    await reversal(page, 'Undo').click()
+    await expect(area(page)).toContainText('You won the auction with Solo 7')
+    await bidMenu(page)
+        .getByRole('button', { name: /^Solo 9:/ })
+        .click()
+    await area(page).locator('button', { hasText: 'Upgrade to Solo 9' }).click()
+    await expect(reversal(page, 'Redo')).toHaveCount(0)
+    await reversal(page, 'Replay').click()
+    const list = page.getByRole('dialog', { name: 'Replay up to' })
+    await list.locator('button.step', { hasText: 'named spades trumps' }).click()
+    await expect(area(page)).toContainText('Play Solo 9, spades trumps')
+})
+
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+    // A finger drawn across the screen in steps, as the browser sees a real touch.
+    async function swipe(page: Page, from: [number, number], to: [number, number]) {
+        const touch = await page.context().newCDPSession(page)
+        const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: [number, number]) =>
+            touch.send('Input.dispatchTouchEvent', {
+                type,
+                touchPoints: at ? [{ x: at[0], y: at[1] }] : []
+            })
+        await send('touchStart', from)
+        const steps = 12
+        for (let step = 1; step <= steps; step++) {
+            await send('touchMove', [
+                from[0] + ((to[0] - from[0]) * step) / steps,
+                from[1] + ((to[1] - from[1]) * step) / steps
+            ])
+            await page.waitForTimeout(16)
+        }
+        await send('touchEnd')
+    }
+
+    const scrolled = (page: Page) =>
+        page.locator('.table-scroller').evaluate((scroller) => ({
+            left: Math.round(scroller.scrollLeft),
+            end: scroller.scrollWidth - scroller.clientWidth
+        }))
+
+    test('pages between the table and the players, a swipe each way', async ({ page }) => {
+        await openScenario(page, 'Declarers exchange')
+        const column = page.locator('.game-column')
+        await expect(area(page)).toBeVisible()
+        await expect.poll(async () => (await scrolled(page)).left).toBeGreaterThan(300)
+        // At rest the table has the whole screen.
+        const box = await column.boundingBox()
+        expect(box && Math.round(box.width)).toBe(390)
+        const { end } = await scrolled(page)
+        await swipe(page, [60, 420], [330, 420])
+        // It rests at the row's 8px margin.
+        await expect.poll(async () => (await scrolled(page)).left).toBeLessThanOrEqual(8)
+        await expect(page.locator('.side-column')).toBeInViewport({ ratio: 0.9 })
+        await swipe(page, [300, 500], [40, 500])
+        await expect.poll(async () => (await scrolled(page)).left).toBe(end)
+    })
+
+    test('drags a card onto the table without turning the page', async ({ page }) => {
+        await openScenario(page, 'Petite misar last card')
+        const card = page.locator('.hand .slot').last()
+        await expect(card).toBeVisible()
+        await expect.poll(async () => (await scrolled(page)).left).toBeGreaterThan(300)
+        const { left } = await scrolled(page)
+        const cards = await page.locator('.hand .slot').count()
+        const box = await card.boundingBox()
+        if (!box) throw new Error('The card should show')
+        const from: [number, number] = [box.x + box.width / 2, box.y + box.height / 2]
+        await swipe(page, from, [from[0] + 60, from[1] - 260])
+        await expect(page.locator('.hand .slot')).not.toHaveCount(cards)
+        expect((await scrolled(page)).left).toBe(left)
+    })
+})

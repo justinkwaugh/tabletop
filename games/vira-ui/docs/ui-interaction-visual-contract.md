@@ -8,6 +8,8 @@
 - **Larger screens:** the two other seats sit in the top corners, the table centre strip between them, and the trick in the room above my seat, which stays empty during the auction.
 - **Phones** (640px wide or less): the table is 740 board pixels wide and as tall as the room's shape allows (900 to 1400). The side seats sit below the zoom controls, the centre strip below them across the table; the trick grows into the room above my hand, up to 1.5 times.
 
+- **Columns on a phone** are pages: at rest the table has the whole width, and one swipe turns to the players, history and chat (90% of the width, so the table's edge shows beside them) or back. A card dragged onto the table does not turn the page.
+
 ### Cards
 
 - **Faces** are drawn, not scanned: a French pack (spades, hearts, clubs, diamonds; A K Q J 10 … 2), hearts and diamonds red. A card's tooltip and accessible name are its full name ("Queen of hearts"); a card named in text is a small cream card with its index and suit sign.
@@ -76,7 +78,11 @@
 
 ### Header
 
-- "Hand 3/9", then "Bidding" during the auction, or a chip naming the declarer and contract ("Bert: 8-spel in colour, hearts trumps"). Undo and the gear sit at the right.
+- "Hand 3/9", then "Bidding" during the auction, or a chip naming the declarer and contract ("Bert: 8-spel in colour, hearts trumps"). Undo, Redo, the “?” and the gear sit at the right.
+
+- **Undo and Redo** are drawn together, in place, while either has something to do, the other dimmed; before the first action neither shows. Undo takes back a pick first, then an action. A hold, right-click or down arrow on Undo lists the actions it may go back through, on Redo those it may bring back, each in the history's words. **Replay** takes Redo's place once the player has undone more than one action and then moved another way: it opens the list of the undone steps, those still possible to be played again. The lists and Restart turn's question look as the bid menu does. **Source:** `UndoRedo.svelte`, tested in the harness test.
+- **Room:** the header lays itself out by its own width. Under 1100px Restart turn is its turned-back arrow alone; under 860px, as on tablets and phones, the hand and contract take a second line, clear of the buttons; under 440px everything in it is smaller.
+- **Restart turn** comes just before Undo when the declarer's turn holds two or more actions that may still be undone, as when a solo is upgraded and its trumps named. It asks first, saying how many actions it takes back. The turn runs from the close of the auction until the declarer plays or surrenders; once cards have been drawn or shown in it, it no longer restarts, and bids and cards played are turns of their own. **Source:** `turnRestart.ts`, tested in `turnRestart.spec.ts`.
 
 ### Player panels and score sheet
 

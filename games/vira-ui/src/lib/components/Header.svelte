@@ -6,6 +6,7 @@
     import ContractsReference from './ContractsReference.svelte'
     import ContractTerms from './ContractTerms.svelte'
     import SettingsMenu from './SettingsMenu.svelte'
+    import UndoRedo from './UndoRedo.svelte'
 
     const gameSession = getGameSession()
     const state = $derived(gameSession.gameState)
@@ -19,38 +20,43 @@
     })
 </script>
 
-<div class="header">
-    <div class="who">
-        {#if gameSession.isViewingHistory}
-            History
-        {:else if state.result}
-            End of game
-        {:else if gameSession.isMyTurn}
-            Your turn
-        {:else if turnPlayerId}
-            <PlayerName playerId={turnPlayerId} possessive={true} /> turn
-        {/if}
-    </div>
-    <div class="middle">
-        <span class="deal">Hand {state.dealNumber()}/{state.totalDeals}</span>
-        {#if contract && state.bid}
-            <span class="contract"
-                ><ContractTerms contract={state.bid.contract}>{contract}</ContractTerms></span
-            >
-        {:else if contract}
-            <span class="contract">{contract}</span>
-        {/if}
-    </div>
-    <div class="end">
-        {#if gameSession.canUndo}
-            <button type="button" class="undo" onclick={() => gameSession.undo()}>Undo</button>
-        {/if}
-        <ContractsReference />
-        <SettingsMenu />
+<div class="frame">
+    <div class="header">
+        <div class="who">
+            {#if gameSession.isViewingHistory}
+                History
+            {:else if state.result}
+                End of game
+            {:else if gameSession.isMyTurn}
+                Your turn
+            {:else if turnPlayerId}
+                <PlayerName playerId={turnPlayerId} possessive={true} /> turn
+            {/if}
+        </div>
+        <div class="middle">
+            <span class="deal">Hand {state.dealNumber()}/{state.totalDeals}</span>
+            {#if contract && state.bid}
+                <span class="contract"
+                    ><ContractTerms contract={state.bid.contract}>{contract}</ContractTerms></span
+                >
+            {:else if contract}
+                <span class="contract">{contract}</span>
+            {/if}
+        </div>
+        <div class="end">
+            <UndoRedo />
+            <ContractsReference />
+            <SettingsMenu />
+        </div>
     </div>
 </div>
 
 <style>
+    /* The header lays itself out by its own width, which the side panel takes from the screen's. */
+    .frame {
+        container: header / inline-size;
+    }
+
     .header {
         display: grid;
         grid-template-columns: 1fr auto 1fr;
@@ -93,43 +99,42 @@
         gap: 8px;
     }
 
-    .undo {
-        padding: 4px 14px;
-        border: 1px solid #e8c35a;
-        border-radius: 999px;
-        color: #e8c35a;
-    }
-
-    .undo:hover {
-        background: rgb(232 195 90 / 0.15);
-    }
-
-    /* The hand and contract take a line of their own below, clear of the buttons. */
-    @media (max-width: 640px) {
+    /* Short of room for one row, the hand and contract take a line of their own below, clear of the
+       buttons. */
+    @container header (width < 860px) {
         .header {
             grid-template-columns: 1fr auto;
             height: auto;
+            min-height: 44px;
+            gap: 2px 8px;
+            padding-block: 4px;
+        }
+
+        .who {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .middle {
+            grid-row: 2;
+            grid-column: 1 / -1;
+        }
+    }
+
+    @container header (width < 440px) {
+        .header {
             min-height: 32px;
             gap: 2px 6px;
             padding: 2px 6px;
         }
 
         .who {
-            overflow: hidden;
-            text-overflow: ellipsis;
             font-size: 0.85rem;
         }
 
         .middle {
-            grid-row: 2;
-            grid-column: 1 / -1;
             gap: 8px;
             font-size: 0.72rem;
-        }
-
-        .undo {
-            padding: 2px 10px;
-            font-size: 0.8rem;
         }
     }
 </style>

@@ -9,7 +9,7 @@ export const UiDefinition: GameUiDefinition<ViraProjectedState, HydratedViraGame
     info: {
         ...ViraInfo,
         thumbnailUrl: coverImg,
-        clientCapabilities: gameClientCapabilities()
+        clientCapabilities: gameClientCapabilities({ replay: true })
     },
     runtime: async () => {
         return (await import('./runtime.js')).ViraUiRuntime

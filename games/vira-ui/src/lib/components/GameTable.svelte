@@ -43,7 +43,7 @@
 </script>
 
 <div class="vira-table" aria-busy={gameSession.busy}>
-    <DefaultTableLayout>
+    <DefaultTableLayout phoneColumns={{ sidePeekVw: 0, paged: true, sideWidth: '90vw' }}>
         {#snippet mobileControlsContent()}
             <HistoryControls />
         {/snippet}
@@ -97,5 +97,19 @@
         min-height: 100%;
         background: radial-gradient(ellipse at top, #1f3f58, #0b1a27 70%);
         color: #f1e7cf;
+        /* The Undo and Redo lists and Restart turn's question, as the bid menu looks. */
+        --header-popover-border: 1px solid rgb(232 195 90 / 0.45);
+        --header-popover-radius: 10px;
+        --header-popover-surface: rgb(13 30 45);
+        --header-popover-text: #f1e7cf;
+        --header-popover-dim: rgb(241 231 207 / 0.55);
+        --header-popover-accent: #e8c35a;
+        --header-popover-rule: rgb(232 195 90 / 0.45);
+        --header-popover-row-rule: rgb(241 231 207 / 0.08);
+        --header-popover-hover: rgb(232 195 90 / 0.2);
+        --header-popover-shadow: 0 6px 0 rgb(0 0 0 / 0.35);
+        --header-popover-button-border: 1px solid #e8c35a;
+        --header-popover-solid: #e8c35a;
+        --header-popover-solid-text: #1b1206;
     }
 </style>
