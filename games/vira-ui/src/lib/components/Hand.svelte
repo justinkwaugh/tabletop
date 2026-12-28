@@ -2,13 +2,19 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { dragToPlay } from '$lib/utils/dragToPlay.js'
     import { exposureShifts, handMargins } from '$lib/utils/handSpacing.js'
+    import { handRows } from '$lib/utils/handOrder.js'
+    import { holdTouches } from '$lib/utils/holdTouches.js'
     import Card from './Card.svelte'
 
-    // One row of cards `cardWidth` wide across `width`; they overlap once they no longer fit side by
-    // side, each keeping its left edge and index in view. The card reached with the keyboard, under
-    // the mouse with "Lift card under pointer", or else the card picked to play, opens up past its
-    // index.
-    let { cardWidth = 112, width = 1000 }: { cardWidth?: number; width?: number } = $props()
+    // A row of cards `cardWidth` wide across `width`; they overlap once they no longer fit side by
+    // side, each keeping its left edge and index in view. A hand of more than `rowLimit` cards takes
+    // two rows. The card reached with the keyboard, under the mouse with "Lift card under pointer",
+    // or else the card picked to play, opens up past its index.
+    let {
+        cardWidth = 112,
+        width = 1000,
+        rowLimit
+    }: { cardWidth?: number; width?: number; rowLimit?: number } = $props()
 
     const gameSession = getGameSession()
     const deal = $derived(gameSession.gameState.dealNumber())
@@ -33,14 +39,17 @@
     const exposed = $derived(focused ?? lifted ?? gameSession.pickedCard)
     // The row is laid out closed, so a new state places its cards at once; opening a card only
     // shifts the cards, which slide while the player looks (`gameSession.handMayShift`).
-    const margins = $derived(handMargins(gameSession.myHand.length, cardWidth, width))
-    const shifts = $derived(
-        exposureShifts(
-            gameSession.myHand.length,
-            cardWidth,
-            width,
-            exposed === undefined ? undefined : gameSession.myHand.indexOf(exposed)
-        )
+    const rows = $derived(
+        handRows(gameSession.myHand, rowLimit).map((cards) => ({
+            cards,
+            margins: handMargins(cards.length, cardWidth, width),
+            shifts: exposureShifts(
+                cards.length,
+                cardWidth,
+                width,
+                exposed === undefined ? undefined : cards.indexOf(exposed)
+            )
+        }))
     )
 
     function cardAt(target: EventTarget | null): string | undefined {
@@ -70,43 +79,48 @@
 
 <div class="hand" style:--card-w="{cardWidth}px" {@attach gameSession.cardPlaces.myHand()}>
     <div
-        class="row"
+        class="rows"
         role="group"
         aria-label="Your hand"
         onfocusin={onFocusIn}
         onfocusout={() => (focused = undefined)}
         onpointerover={onPointerOver}
         onpointerleave={() => (hovered = undefined)}
+        {@attach holdTouches(() => gameSession.playableCards.length > 0)}
     >
-        <!-- Keyed by deal too: the last card of a hand, hidden as it was played, may be dealt again. -->
-        {#each gameSession.myHand as cardId, index (`${deal}:${cardId}`)}
-            {@const playable = gameSession.playableCards.includes(cardId)}
-            {@const selectable = isSelectable(cardId)}
-            <div
-                class="slot"
-                class:draggable={playable}
-                class:shifting={gameSession.handMayShift}
-                data-card={cardId}
-                style:margin-left="{margins[index]}px"
-                style:translate="{shifts[index] ?? 0}px 0"
-                {@attach dragToPlay({
-                    enabled: playable,
-                    onDrop: () => gameSession.playCard(cardId)
-                })}
-                {@attach gameSession.cardPlaces.heldCard(cardId)}
-            >
-                <!-- The slot keeps its place under the pointer; only this rises. -->
-                <div class="lift" class:lifted={lifted === cardId}>
-                    <Card
-                        {cardId}
-                        {selectable}
-                        chosen={gameSession.pickedCard === cardId}
-                        marked={!keeping && gameSession.chosenCards.includes(cardId)}
-                        kept={keeping && gameSession.chosenCards.includes(cardId)}
-                        dimmed={choosing && !selectable}
-                        onclick={() => gameSession.clickCard(cardId)}
-                    />
-                </div>
+        {#each rows as { cards, margins, shifts }, row (row)}
+            <div class="row">
+                <!-- Keyed by deal too: the last card of a hand, hidden as it was played, may be dealt again. -->
+                {#each cards as cardId, index (`${deal}:${cardId}`)}
+                    {@const playable = gameSession.playableCards.includes(cardId)}
+                    {@const selectable = isSelectable(cardId)}
+                    <div
+                        class="slot"
+                        class:draggable={playable}
+                        class:shifting={gameSession.handMayShift}
+                        data-card={cardId}
+                        style:margin-left="{margins[index]}px"
+                        style:translate="{shifts[index] ?? 0}px 0"
+                        {@attach dragToPlay({
+                            enabled: playable,
+                            onDrop: () => gameSession.playCard(cardId)
+                        })}
+                        {@attach gameSession.cardPlaces.heldCard(cardId)}
+                    >
+                        <!-- The slot keeps its place under the pointer; only this rises. -->
+                        <div class="lift" class:lifted={lifted === cardId}>
+                            <Card
+                                {cardId}
+                                {selectable}
+                                chosen={gameSession.pickedCard === cardId}
+                                marked={!keeping && gameSession.chosenCards.includes(cardId)}
+                                kept={keeping && gameSession.chosenCards.includes(cardId)}
+                                dimmed={choosing && !selectable}
+                                onclick={() => gameSession.clickCard(cardId)}
+                            />
+                        </div>
+                    </div>
+                {/each}
             </div>
         {/each}
     </div>
@@ -123,6 +137,11 @@
     .row {
         display: flex;
         justify-content: center;
+    }
+
+    /* The upper of two rows keeps its indices in view, even over a card raised in the lower one. */
+    .row + .row {
+        margin-top: calc(var(--card-w) * -0.76);
     }
 
     .slot {

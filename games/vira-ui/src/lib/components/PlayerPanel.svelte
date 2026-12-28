@@ -1,11 +1,9 @@
 <script lang="ts">
-    import { PinnarPerBet } from '@tabletop/vira'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { balanceText, betarText, pinnarText } from '$lib/utils/contractText.js'
+    import { balanceText } from '$lib/utils/contractText.js'
     import { seatStanding } from '$lib/utils/standing.js'
 
-    // A player's chips won or lost, in pinnar and in betar and pinnar, and where they stand in
-    // this hand.
+    // What a player has won or lost, in pinnar, and where they stand in this hand.
     let { playerId }: { playerId: string } = $props()
 
     const gameSession = getGameSession()
@@ -16,16 +14,6 @@
     const active = $derived(state.activePlayerIds.includes(playerId))
     const won = $derived(gameSession.wonTricksOf(playerId))
     const standing = $derived(seatStanding(state, playerId))
-    const chips = $derived.by(() => {
-        const amount = Math.abs(player.balance)
-        const betar = Math.floor(amount / PinnarPerBet)
-        const pinnar = amount % PinnarPerBet
-        const parts = [
-            ...(betar > 0 ? [betarText(betar)] : []),
-            ...(pinnar > 0 || betar === 0 ? [pinnarText(pinnar)] : [])
-        ]
-        return `${player.balance < 0 ? 'down ' : player.balance > 0 ? 'up ' : ''}${parts.join(', ')}`
-    })
 </script>
 
 <div class="panel" class:active>
@@ -38,10 +26,9 @@
         </span>
     </div>
     <div class="body">
-        <div class="score" title={chips}>
+        <div class="score">
             <span class="label">Pinnar</span>
             <span class="value">{balanceText(player.balance)}</span>
-            <span class="chips">{chips}</span>
         </div>
         <div class="hand">
             <span class="standing">{standing?.text ?? ''}</span>
@@ -133,12 +120,6 @@
         font-size: 1.76rem;
         font-weight: 700;
         line-height: 1.6rem;
-    }
-
-    .chips {
-        margin-left: auto;
-        font-size: 0.88rem;
-        opacity: 0.7;
     }
 
     .hand {

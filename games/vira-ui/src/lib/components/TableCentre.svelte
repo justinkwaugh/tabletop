@@ -10,6 +10,9 @@
 
     // What lies in the middle of the table all hand: the Preference card, the stock and the pool,
     // and during play how the declarer stands.
+    // On phones, `stacked`: the Preference card over the stock and pool, to fit between the seats.
+    let { stacked = false }: { stacked?: boolean } = $props()
+
     const gameSession = getGameSession()
     const state = $derived(gameSession.gameState)
     const preference = $derived(suitOf(state.preferenceCard))
@@ -37,7 +40,7 @@
     })
 </script>
 
-<div class="centre">
+<div class="centre" class:stacked>
     <div class="item preference" title="Preference: {suitName(preference)}">
         <div class="card"><Card cardId={state.preferenceCard} /></div>
         <div class="legend">
@@ -85,6 +88,15 @@
         justify-content: center;
         gap: 10px 22px;
         color: #f1e7cf;
+    }
+
+    .stacked {
+        gap: 8px 14px;
+    }
+
+    .stacked .preference {
+        flex-basis: 100%;
+        justify-content: center;
     }
 
     .item {

@@ -21,15 +21,26 @@
     const PortraitWidth = 740
     const portraitHeight = $derived(
         room && room.width > 0 && room.height > 0
-            ? Math.round(Math.min(Math.max((PortraitWidth * room.height) / room.width, 900), 1400))
+            ? Math.round(Math.min(Math.max((PortraitWidth * room.height) / room.width, 830), 1400))
             : 960
     )
     // The trick grows into the room between the table's centre and my hand, up to 1.5 times,
     // keeping 300px below it for my hand.
-    const trickScale = $derived(Math.min(Math.max((portraitHeight - 656) / 280, 1), 1.5))
-
-    // Closing the summary hides it until the next hand ends.
-    let closedDeal: number | undefined = $state()
+    const trickScale = $derived(Math.min(Math.max((portraitHeight - 536) / 280, 1), 1.5))
+    // The side seats start below the zoom controls, which keep their size on screen as the table
+    // shrinks.
+    const ZoomControlsHeight = 40
+    const seatTop = $derived(
+        room && room.width > 0 && room.height > 0
+            ? Math.max(
+                  Math.round(
+                      ZoomControlsHeight /
+                          Math.min(room.width / PortraitWidth, room.height / portraitHeight)
+                  ),
+                  76
+              )
+            : 76
+    )
 
     // A wheel over the summary scrolls it while it has further to scroll that way; otherwise, and
     // for a pinch (ctrl-wheel), the wheel zooms the table as it does anywhere else (playtest: a
@@ -67,6 +78,7 @@
     class:portrait={narrow.current}
     style:--table-h={narrow.current ? `${portraitHeight}px` : undefined}
     style:--trick-scale={narrow.current ? trickScale : undefined}
+    style:--seat-top={narrow.current ? `${seatTop}px` : undefined}
     data-drop-zone
     {@attach gameSession.cardPlaces.board()}
 >
@@ -76,7 +88,7 @@
     <div class="seat right">
         <Seat playerId={seats[2]} />
     </div>
-    <div class="strip"><TableCentre /></div>
+    <div class="strip"><TableCentre stacked={narrow.current} /></div>
     {#if gameSession.shownTurned.length > 0}
         <div class="center"><TurnedCards /></div>
     {:else}
@@ -84,10 +96,10 @@
     {/if}
     <!-- Always mounted, so its wheel listener is added once (docs/phone-rendering.md). -->
     <div class="hand-summary" onwheel={keepWheel}>
-        {#if gameSession.showsHandSummary && gameSession.lastHandResult && gameSession.lastHandResult.record.deal !== closedDeal}
+        {#if gameSession.openSummary}
             <HandSummary
-                result={gameSession.lastHandResult}
-                onclose={() => (closedDeal = gameSession.lastHandResult?.record.deal)}
+                result={gameSession.openSummary}
+                onclose={() => gameSession.closeSummary()}
             />
         {/if}
     </div>
@@ -115,7 +127,11 @@
     <div class="me">
         <div class="my-discards" {@attach gameSession.cardPlaces.myDiscards()}><MyDiscards /></div>
         <div data-drop-edge><Seat playerId={seats[0]} showBacks={false} /></div>
-        <Hand cardWidth={narrow.current ? 132 : 112} width={narrow.current ? 724 : 1000} />
+        <Hand
+            cardWidth={narrow.current ? 132 : 112}
+            width={narrow.current ? 724 : 1000}
+            rowLimit={narrow.current ? 16 : undefined}
+        />
     </div>
 </div>
 
@@ -154,9 +170,12 @@
         right: 40px;
     }
 
-    /* Below the zoom controls, which sit in the top right corner on phones. */
+    /* Below the zoom controls, which sit in the top right corner on phones, and narrow enough to
+       leave the table's centre between them. */
     .portrait .seat {
-        top: 76px;
+        --backs-room: 120px;
+        --open-step: 15px;
+        top: var(--seat-top);
     }
 
     .portrait .left {
@@ -175,10 +194,9 @@
         transform: translateX(-50%);
     }
 
-    /* On phones the strip goes below the seats, across the table. */
     .portrait .strip {
-        top: 226px;
-        width: 700px;
+        top: 20px;
+        width: 260px;
     }
 
     /* Above the hand, so a card played from it flies over the rest. Below the strip,
@@ -194,7 +212,6 @@
     /* Scaled within the transform, after the centring: the separate `scale` property would apply
        after `transform` and scale the centring with it, pulling the trick to the left. */
     .portrait .center {
-        top: 356px;
         transform: translateX(-50%) scale(var(--trick-scale));
         transform-origin: top center;
     }
@@ -221,13 +238,14 @@
         display: none;
     }
 
-    /* On phones it covers the seats, as wide as the table and in larger type to stay readable, and
-       below the zoom controls in the top right corner, which would cover its ×. */
+    /* On phones it covers the seats, as wide as the table and in larger type to stay readable. */
     .portrait .hand-summary {
-        inset: 76px 0 290px;
+        inset: 8px 0 236px;
         --summary-width: 716px;
         --summary-type: 1.45rem;
-        --summary-card: 50px;
+        --summary-card: 60px;
+        --summary-card-gap: -23px;
+        --summary-table-gap: 0.5em;
     }
 
     /* Over the seats and hand, under the hand summary. */

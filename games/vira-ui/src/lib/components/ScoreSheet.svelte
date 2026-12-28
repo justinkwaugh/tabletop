@@ -128,8 +128,8 @@
         <tr class="note">
             <td colspan={columns.length + 3}
                 >{state.pool > 0
-                    ? `In the pool: ${betarText(state.pool)} × ${PinnarPerBet} pinnar = ${pinnarText(state.pool * PinnarPerBet)}`
-                    : `All in pinnar: 1 bet in the pool is ${PinnarPerBet} pinnar`}</td
+                    ? `In the pool: ${pinnarText(state.pool * PinnarPerBet)} (${betarText(state.pool)})`
+                    : 'The pool is empty'}</td
             >
         </tr>
     </tfoot>

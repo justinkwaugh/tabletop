@@ -64,7 +64,7 @@
     {:else if showBacks && player.handCount > 0}
         <!-- Drawn afresh each deal, as a hand's last card leaves its back hidden. -->
         {#key deal}
-            <div class="backs">
+            <div class="backs" style:--gaps={Math.max(player.handCount - 1, 1)}>
                 {#each { length: player.handCount }, index (index)}
                     <div class="back"><CardBack /></div>
                 {/each}
@@ -189,8 +189,9 @@
         display: flex;
     }
 
+    /* Each back shows 10px of the last, or less where a long hand has only `--backs-room`. */
     .back + .back {
-        margin-left: -30px;
+        margin-left: calc(min(10px, var(--backs-room, 1000px) / var(--gaps)) - var(--card-w));
     }
 
     /* A hand laid face up, overlapped so each card's index shows. */
@@ -200,6 +201,6 @@
     }
 
     .open + .open {
-        margin-left: -28px;
+        margin-left: calc(var(--open-step, 18px) - var(--card-w));
     }
 </style>

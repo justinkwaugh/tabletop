@@ -207,7 +207,7 @@
                 {/each}
             </div>
         {:else}
-            Choose a contract to see what it asks and its bids.
+            Choose a contract to see its terms and bids.
         {/if}
     </section>
 </div>

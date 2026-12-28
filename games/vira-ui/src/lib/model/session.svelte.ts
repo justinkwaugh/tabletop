@@ -292,6 +292,19 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
                 this.machineState === MachineState.EndOfGame)
     )
 
+    // Closing the summary hides it until the next hand ends.
+    private closedSummaryDeal: number | undefined = $state()
+
+    readonly openSummary: HandResult | undefined = $derived(
+        this.showsHandSummary && this.lastHandResult?.record.deal !== this.closedSummaryDeal
+            ? this.lastHandResult
+            : undefined
+    )
+
+    closeSummary() {
+        this.closedSummaryDeal = this.lastHandResult?.record.deal
+    }
+
     readonly canUndo = $derived(
         this.isPlayable &&
             !this.isViewingHistory &&

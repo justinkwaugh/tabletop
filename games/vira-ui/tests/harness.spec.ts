@@ -695,6 +695,62 @@ test.describe('on a phone', () => {
         await expect(page.locator('.hand .slot')).not.toHaveCount(cards)
         expect((await scrolled(page)).left).toBe(left)
     })
+
+    test('keeps the table still while a card is dragged sideways along the hand', async ({
+        page
+    }) => {
+        await openScenario(page, 'Early end')
+        const card = page.locator('.hand .slot').first()
+        await expect(card).toBeVisible()
+        await expect.poll(async () => (await scrolled(page)).left).toBeGreaterThan(300)
+        const { left } = await scrolled(page)
+        const box = await card.boundingBox()
+        if (!box) throw new Error('The card should show')
+        const from: [number, number] = [box.x + 15, box.y + 50]
+        await swipe(page, from, [from[0] + 200, from[1] - 30])
+        // Long enough for a page to turn, had it begun to.
+        await page.waitForTimeout(400)
+        expect((await scrolled(page)).left).toBe(left)
+        await expect(card).toBeVisible()
+    })
+
+    test('lays a hand of 26 cards in two rows, each card’s index in view', async ({ page }) => {
+        await openScenario(page, 'Vira with 26 cards')
+        await expect(page.locator('.hand .slot')).toHaveCount(26)
+        await expect(page.locator('.hand .row')).toHaveCount(2)
+        const lefts = await page
+            .locator('.hand .row')
+            .first()
+            .locator('.slot')
+            .evaluateAll((slots) => slots.map((slot) => slot.getBoundingClientRect().left))
+        const steps = lefts.slice(1).map((left, index) => left - lefts[index])
+        // A card's index is a quarter of its width.
+        const box = await page.locator('.hand .slot').first().boundingBox()
+        expect(Math.min(...steps)).toBeGreaterThan((box?.width ?? Infinity) / 4)
+    })
+
+    test('shows a hand’s whole summary on a short phone, the stock in one row', async ({
+        page
+    }) => {
+        await page.setViewportSize({ width: 360, height: 640 })
+        await openScenario(page, 'Ouverte royale')
+        await area(page).getByRole('button', { name: 'Surrender' }).click()
+        await page
+            .getByRole('dialog', { name: 'Surrender' })
+            .getByRole('button', { name: 'Surrender' })
+            .click()
+        const summary = page.locator('.summary')
+        await expect(summary.locator('.stock .card')).toHaveCount(13)
+        const tops = await summary
+            .locator('.stock .card')
+            .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().top))
+        expect(new Set(tops.map(Math.round)).size).toBe(1)
+        expect(await summary.evaluate((node) => node.scrollHeight - node.clientHeight)).toBe(0)
+        // The zoom controls give way to it, and return once it is closed.
+        await expect(page.getByRole('button', { name: 'Zoom in' })).toHaveCount(0)
+        await summary.locator('.close').click()
+        await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible()
+    })
 })
 
 test('adds up to zero on every line of the score sheet, to the pool shared out at the end', async ({
@@ -702,7 +758,7 @@ test('adds up to zero on every line of the score sheet, to the pool shared out a
 }) => {
     await openScenario(page, 'Last deal')
     const sheet = page.getByLabel('Score sheet')
-    await expect(sheet).toContainText('In the pool: 6 betar × 8 pinnar = 48 pinnar')
+    await expect(sheet).toContainText('In the pool: 48 pinnar (6 betar)')
     // The virapulla on the table holds as many, in the three players' colours.
     const chips = page.locator('.pool .chip rect')
     await expect(chips).toHaveCount(6)

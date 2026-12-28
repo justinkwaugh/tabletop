@@ -208,7 +208,7 @@
 
     table {
         width: 100%;
-        margin: 0.8em 0;
+        margin: var(--summary-table-gap, 0.8em) 0;
         border-collapse: collapse;
         table-layout: fixed;
         font-variant-numeric: tabular-nums;
@@ -242,11 +242,17 @@
         gap: 10px;
     }
 
-    /* A whole stock of 13 fits one row, but on phones, where the cards would be too small. */
+    /* A whole stock of 13 fits one row; on phones the cards overlap to stay readable. */
     .cards {
         --card-w: var(--summary-card, 44px);
         display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
+    }
+
+    .cards > :global(*) {
+        flex: none;
+    }
+
+    .cards > :global(* + *) {
+        margin-left: var(--summary-card-gap, 4px);
     }
 </style>

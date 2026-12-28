@@ -43,8 +43,12 @@
     // The room the table is fitted into; a phone table takes its shape.
     let roomWidth = $state(0)
     let roomHeight = $state(0)
-    // On phones the hand spans the table's foot, so the zoom controls go to the free top right.
+    // On phones the hand spans the table's foot, so the zoom controls go to the free top right,
+    // and give way there to a hand's summary, which needs the height and has its × there.
     const narrow = new MediaQuery('max-width: 640px')
+    const controls = $derived(
+        !narrow.current ? 'bottom-left' : session.openSummary ? 'none' : 'top-right'
+    )
     // A large screen fits the table up to this much bigger than its natural size, inside a margin.
     const MaxFitScale = 1.5
 </script>
@@ -81,7 +85,7 @@
             >
                 <ScalingWrapper
                     justify="center"
-                    controls={narrow.current ? 'top-right' : 'bottom-left'}
+                    {controls}
                     maxScale={MaxFitScale}
                     maxFitScale={MaxFitScale}
                     expandable
