@@ -58,7 +58,7 @@
             </div>
         {/if}
         {#if praying}
-            <p class="row-of">At the temple, the closest first:</p>
+            <p class="row-of">Closest to the temple first:</p>
             <ol class="now">
                 {#each session.gameState.temple as playerId (playerId)}
                     <li class:leaves={session.gameState.setting?.leaving.includes(playerId)}>

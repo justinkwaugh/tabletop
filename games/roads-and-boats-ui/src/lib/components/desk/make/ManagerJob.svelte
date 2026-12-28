@@ -8,7 +8,7 @@
 <div class="manager">
     <p>
         With your manager, the factories here can make twice as much this turn.
-        {#if production.othersWait}The other players here have to know first.{/if}
+        {#if production.othersWait}The other players here need to know before they produce.{/if}
     </p>
     <div class="answers" {@attach intoSight}>
         {#if production.othersWait}

@@ -42,7 +42,9 @@ for (const [screen, use] of Object.entries({ desktop: DESK, phone: PHONE })) {
             await expect(done(page)).toContainText('4 left')
             await pressTile(page, '1,2', 60, 110)
             await page.getByRole('button', { name: 'Choose your raft, with 2 clay' }).click()
-            await expect(page.getByText('The raft cannot go any farther.').first()).toBeVisible()
+            await expect(
+                page.getByText('The raft cannot go anywhere from here.').first()
+            ).toBeVisible()
         })
 
         test('a brick floods the polders, and what stood there stays', async ({ page }) => {
@@ -56,7 +58,7 @@ for (const [screen, use] of Object.entries({ desktop: DESK, phone: PHONE })) {
             expect(await rafts(page)).toEqual([stranded, '2,2/0'])
 
             await page.getByRole('button', { name: 'History' }).first().click()
-            await expect(page.getByText('The polders flooded').first()).toBeVisible()
+            await expect(page.getByText('The polders became sea').first()).toBeVisible()
             await page.getByRole('button', { name: 'Undo', exact: true }).click()
             await settle(page)
             await expect.poll(() => seas(page)).toBe(before)

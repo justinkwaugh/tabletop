@@ -27,7 +27,7 @@
                     can={left > 0}
                     onpress={() => wonder.give(good)}
                 />
-            {:else}<Sign>No goods at your home</Sign>{/each}
+            {:else}<Sign>There are no goods at your home</Sign>{/each}
         </div>
         <div class="price">
             <Crate

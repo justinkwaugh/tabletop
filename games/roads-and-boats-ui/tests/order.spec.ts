@@ -62,7 +62,7 @@ for (const [screen, use] of Object.entries({ desktop: DESK, phone: PHONE })) {
             await expect(slip).toContainText(
                 'QuartermasterOdalys plays before you and could come here.'
             )
-            await expect(slip).toContainText('If you wait, you accept the order of play.')
+            await expect(slip).toContainText('If you wait, you can no longer ask for a new order.')
             await expect(page.getByRole('button', { name: /^Sawmill, for/ })).toBeDisabled()
             await expect(button(page, 'Wait')).toBeVisible()
             await button(page, 'New order').click()
@@ -102,7 +102,7 @@ test('a plane that finds no place to land crashes when its owner is done', async
         }
     })
     await expect(
-        page.getByText('There is nowhere to land. Your plane crashes when you are done.')
+        page.getByText('There is nowhere to land. Your plane crashes when you finish moving.')
     ).toBeVisible()
     await page.getByRole('button', { name: /^Done/ }).click()
     await settle(page)
@@ -114,7 +114,7 @@ test('a plane that finds no place to land crashes when its owner is done', async
         )
     expect(await planes()).toBe(0)
     await page.getByRole('tab', { name: 'History' }).click()
-    await expect(page.getByText('with its load, as there was nowhere to land')).toBeVisible()
+    await expect(page.getByText('and its load, as there was nowhere to land')).toBeVisible()
 })
 
 test('an Undo gives back the geese that went along', async ({ page }) => {

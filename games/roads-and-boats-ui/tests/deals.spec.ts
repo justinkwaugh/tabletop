@@ -113,7 +113,7 @@ for (const [screen, use] of Object.entries({ desktop: DESK, phone: PHONE })) {
             await openScenario(page, 'Retire for truck')
             await page.evaluate(() => window.roadsSession.lookAt('0,4'))
             await page.getByRole('button', { name: 'Give up the donkey with 2 geese' }).click()
-            await expect(page.getByText('Choose where to leave its load.')).toBeVisible()
+            await expect(page.getByText('Choose where to leave the donkey’s load.')).toBeVisible()
             const make = page.getByRole('button', { name: /^Make a truck/ })
             await expect(make).toBeDisabled()
             await page.evaluate(() => window.roadsSession.map.spots[1].press())

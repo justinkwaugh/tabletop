@@ -38,17 +38,19 @@
     {#if entry.kind === 'turn'}
         <span>Turn {entry.turn} began</span>
     {:else if entry.kind === 'land'}
-        {#if entry.yields.length > 0 || entry.geese > 0}<div class="line">Produced</div>{/if}
-        <div class="yields">
-            {#each entry.yields as { type, goods } (type)}
-                <span class="yield">{@render building(type)}<GoodsRow {goods} /></span>
-            {/each}
-            {#if entry.geese > 0}
-                <span class="yield"
-                    >hatched <GoodsRow goods={[{ good: Good.Goose, count: entry.geese }]} /></span
-                >
-            {/if}
-        </div>
+        {#if entry.yields.length > 0}
+            <div class="line">Produced</div>
+            <div class="yields">
+                {#each entry.yields as { type, goods } (type)}
+                    <span class="yield">{@render building(type)}<GoodsRow {goods} /></span>
+                {/each}
+            </div>
+        {/if}
+        {#if entry.geese > 0}
+            <div class="line">
+                Hatched <GoodsRow goods={[{ good: Good.Goose, count: entry.geese }]} />
+            </div>
+        {/if}
         {#if entry.burned.length > 0}
             <div class="line">Burned in power plants <GoodsRow goods={entry.burned} /></div>
         {/if}
@@ -111,7 +113,7 @@
                 <Name {playerId} />
                 {verb}
                 <GoodsRow {goods} />
-                {#if verb === 'ferried'}for <Name playerId={fromId} />{/if}
+                {#if verb === 'ferried'}for <Name playerId={fromId} />{:else}from the ground{/if}
             </div>
         {/each}
     {:else if entry.kind === 'wonder'}
@@ -119,7 +121,11 @@
             <div class="line">
                 {#if playerId}<Name {playerId} />{/if}
                 <span class="unit"
-                    >{playerId ? 'laid' : own.length === 1 ? 'A neutral' : 'Neutral'}
+                    >{playerId
+                        ? 'laid'
+                        : own.length === 1
+                          ? 'A neutral brick was laid'
+                          : 'Neutral bricks were laid'}
                     {#each own as brick, at (at)}
                         <span
                             class="brick"
@@ -128,8 +134,7 @@
                                 : '#efe9dc'}
                         ></span>
                     {/each}
-                    {#if !playerId}{own.length === 1 ? 'was' : 'were'} laid{/if}</span
-                >
+                </span>
                 {#if paid.length > 0}<span class="unit">for <GoodsRow goods={paid} /></span>{/if}
             </div>
         {/each}
@@ -139,7 +144,7 @@
             {/each}
         {/if}
         {#if entry.floods !== undefined}
-            <div>The polders {entry.floods ? 'flooded' : 'fell dry'}</div>
+            <div>The polders became {entry.floods ? 'sea' : 'land'}</div>
         {/if}
     {:else if entry.kind === 'flood'}
         {@const { transporters, goods, buildings } = entry.report}
@@ -172,7 +177,10 @@
         <b>The game ended</b>
         {@const wealth = entry.details?.wealth ?? []}
         {#each wealth.toSorted((a, b) => b.total - a.total) as { playerId, total } (playerId)}
-            <div class="line"><Name {playerId} /> {total} points</div>
+            <div class="line">
+                <Name {playerId} /> scored {total}
+                {total === 1 ? 'point' : 'points'}
+            </div>
         {/each}
     {:else}
         <CalledGameDescription action={entry.action} />

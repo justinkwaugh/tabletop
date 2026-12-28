@@ -127,7 +127,8 @@
                 {#each order.reasons as { playerIds, words } (words)}
                     <span class="reason"><Names {playerIds} /> {words}</span>
                 {/each}
-                {#if asksToo}<small class="quiet">If you wait, you accept the order of play.</small
+                {#if asksToo}<small class="quiet"
+                        >If you wait, you can no longer ask for a new order.</small
                     >{/if}
                 {#snippet actions()}
                     {#if order.isHeldElsewhere}
@@ -151,7 +152,7 @@
                             type="button"
                             class="rb-button ink"
                             onclick={() => session.lookAt(order.toAnnounce[0])}
-                            >Go to your manager</button
+                            >Show your manager</button
                         >
                     {/if}
                 {/snippet}

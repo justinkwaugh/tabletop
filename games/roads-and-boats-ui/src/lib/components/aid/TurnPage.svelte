@@ -22,16 +22,18 @@
 
     const RULES: Record<Phase, readonly string[]> = {
         [Phase.Production]: [
-            'Producers and mines work by themselves, and so do factories where nobody has a transporter. Where you have one, turn goods into others, or make transporters. What is left on the ground there is used up at the end.',
-            'Two donkeys of yours that are alone on a pasture can have a third. Two geese that are alone there have a third as well.'
+            'Producers and mines work by themselves, and so do factories on tiles where nobody has a transporter. Where you have a transporter, you can turn goods into other goods or make transporters. When production ends, the factories there use up what you left on the ground.',
+            'Two of your donkeys that are alone on a pasture can breed a third. Two geese that are alone on a pasture always hatch a third.'
         ],
-        [Phase.Movement]: ['Move each of your transporters, and take goods along.'],
+        [Phase.Movement]: [
+            'Move each of your transporters. They can load and unload goods along the way.'
+        ],
         [Phase.Building]: [
             'Build on tiles where you have a transporter, with the goods on it and on the tile. A tile has room for one building.',
             `Until brick ${IRRIGATION_BRICK} is laid, a desert takes only roads and walls. Then all deserts become pastures.`
         ],
         [Phase.Wonder]: [
-            'With a transporter at home, pay for bricks with goods of any kind that are there.',
+            'If you have a transporter at home, you can pay for bricks with any goods that are there.',
             `Your first brick of the turn costs ${FIRST_BRICK_COST.cheap} good, and each one after it 1 more than the last. Once ${CHEAP_BRICKS} bricks are laid, the first costs ${FIRST_BRICK_COST.dear}.`,
             'A neutral brick is laid when everybody is done.'
         ]
@@ -57,7 +59,8 @@
             <p>
                 {#if gameState.oneAtATime}
                     Players take their turns in the order of play. Everybody finishes a phase before
-                    the next one begins. A new order can be asked for before anybody plays a phase.
+                    the next one begins. Anybody can ask for a new order before the first player
+                    starts a phase.
                 {:else}
                     Everybody plays at the same time. Where players could get in each other’s way,
                     the order of play decides who goes first. You can ask for a new order until you
@@ -76,13 +79,13 @@
         <p>Goods count only on your transporters. What lies on the ground is worth nothing.</p>
         {#if gameState.plays(Module.Art)}
             <p>
-                Each work of art on your transporters is worth {ARTWORK_POINTS}, and {ARTWORK_POINTS}
+                Each work of art on your transporters is worth {ARTWORK_POINTS} points, and {ARTWORK_POINTS}
                 more for every exhibition of yours that counted.
             </p>
         {/if}
         <p>
-            Each row of the wonder is worth {ROW_POINTS}. The players share it by how many of its
-            bricks they laid, rounded down. Neutral bricks take no share.
+            Each row of the wonder is worth {ROW_POINTS} points. The players share them by how many of
+            its bricks they laid, rounded down. Neutral bricks take no share.
         </p>
         <h3>End of the game</h3>
         {#if gameState.solo}

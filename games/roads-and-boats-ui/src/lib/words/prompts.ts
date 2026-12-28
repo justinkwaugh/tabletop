@@ -29,24 +29,24 @@ export function promptFor(session: Session): string {
                 : 'Choose a lot and how many points to bid for it.'
         case MachineState.ChoosingHomes:
             return session.map.closeUp.value
-                ? 'Choose the river bank for your home, or another tile.'
-                : 'Choose the tile for your home.'
+                ? 'Choose a river bank for your home, or another tile.'
+                : 'Choose a tile for your home.'
         case MachineState.FiringPlants:
             return plant.plants.length > 1
                 ? 'Choose what to burn in your power plants.'
                 : 'Choose what to burn in your power plant.'
         case MachineState.SettingOrder:
             return order.praying
-                ? 'Choose whether to stay at the temple.'
+                ? 'Choose whether to keep praying at the temple.'
                 : 'Choose your place in the order of play.'
         case MachineState.Trading:
             return session.trade.open
                 ? 'Choose whom to trade with and what to offer.'
-                : 'Choose whether to accept the offer.'
+                : answering(
+                      session.trade.offers.filter(({ toId }) => toId === session.me?.playerId)
+                  )
         case MachineState.BuildingWonder:
-            return wonder.missing > 0
-                ? `Choose ${wonder.missing} more to pay for a brick.`
-                : 'Choose the goods to pay for a brick.'
+            return paying(wonder)
         case MachineState.GivingUpBoats:
             return `The sea has dried up. ${boatsToGiveUp(session)}`
         case MachineState.Fleeing:
@@ -54,6 +54,18 @@ export function promptFor(session: Session): string {
         default:
             return working(session)
     }
+}
+
+function answering(offers: readonly unknown[]): string {
+    return offers.length > 1
+        ? 'Choose which offers to accept.'
+        : 'Choose whether to accept the offer.'
+}
+
+function paying({ missing, cost }: Session['wonder']): string {
+    if (missing <= 0) return 'Choose the goods to pay for a brick.'
+    const goods = `${missing < cost ? 'more ' : ''}${missing === 1 ? 'good' : 'goods'}`
+    return `Choose ${missing} ${goods} to pay for a brick.`
 }
 
 function boatsToGiveUp({ drought }: Session): string {
@@ -64,7 +76,7 @@ function boatsToGiveUp({ drought }: Session): string {
 }
 
 function working(session: Session): string {
-    if (session.working === undefined) return 'Choose whether to accept the offer.'
+    if (session.working === undefined) return answering(session.exchange.toAnswer)
     if (session.order.isAskedFirst) {
         return 'Choose whether to keep the order of play.'
     }
@@ -90,7 +102,7 @@ function fleeing({ flood, cargo }: Session): string {
     if (flood.movingHome) return 'Choose a new place for your home.'
     const { hand } = cargo
     if (hand && flood.refuges.length > 0) {
-        return `Choose where the ${TRANSPORTER_NAMES[hand.kind]} flees to.`
+        return `Choose a safe place for the ${TRANSPORTER_NAMES[hand.kind]}.`
     }
     if (flood.toUnload.length > 0) {
         const pieces = flood.toUnload.map(({ kind }) => `the ${TRANSPORTER_NAMES[kind]}`)
@@ -115,23 +127,25 @@ function producing(session: Session): string {
     const { job, jobs } = production
     if (jobs.length === 0) return 'You have nothing left to produce.'
     if (!job) return 'Choose a tile to produce on.'
-    if (production.leaving.length > 0) return 'Choose where to leave its load.'
+    if (production.retired && production.leaving.length > 0) {
+        return `Choose where to leave the ${TRANSPORTER_NAMES[production.retired.kind]}’s load.`
+    }
     if (production.launching.length > 0) return 'Choose where to launch the boat.'
-    if (production.loaded) return 'Unload the donkey first. A caravan carries only art.'
+    if (production.loaded) return 'Unload the donkey first. A caravan can carry only art.'
     if (production.cannotRetireYet && !production.scraps) {
-        return 'You are at the transporter limit, and others could still come first where yours are.'
+        return 'You are at the transporter limit, but you have to wait before you can give one up.'
     }
     if (production.toRetire && !production.retired && !production.scraps) {
         return 'You are at the transporter limit. Choose one to give up.'
     }
     if (production.ahead.length > 0) return othersFirst(session)
     if (isJob(job, 'goods')) return making(production, theBuilding(job.building.type))
-    if (isJob(job, 'fleet')) return `Choose whether to make ${aTransporter(job.offer.kind)}.`
-    if (isJob(job, 'research')) return 'Choose a subject to research.'
+    if (isJob(job, 'fleet')) return `You can make ${aTransporter(job.offer.kind)} here.`
+    if (isJob(job, 'research')) return 'Choose what to research.'
     if (isJob(job, 'upgrade')) {
-        return `Choose whether to turn ${theBuilding(job.building.type)} into ${aBuilding(job.to)}.`
+        return `You can turn ${theBuilding(job.building.type)} into ${aBuilding(job.to)}.`
     }
-    if (isJob(job, 'breeding')) return 'Choose whether to breed the donkeys.'
+    if (isJob(job, 'breeding')) return 'Your two donkeys can breed a third.'
     return 'Choose whether your manager works here this turn.'
 }
 
@@ -151,9 +165,14 @@ function whoMayCome({ order }: Session): string {
 
 function making({ ways, offers, recipe }: Session['production'], factory: string): string {
     if (offers.length > 1) return `Choose what to make in ${factory}.`
-    if (ways.length > 1 || !recipe) return `Choose the goods to use in ${factory}.`
-    return `Choose whether to make ${goodName(recipe.output.good, 2)}.`
+    if (!recipe) return `Choose the goods to use in ${factory}.`
+    const products = goodName(recipe.output.good, 2)
+    return ways.length > 1
+        ? `Choose the goods to make ${products} from.`
+        : `You can make ${products} here.`
 }
+
+const NOWHERE_TO_LAND = 'There is nowhere to land. Your plane crashes when you finish moving.'
 
 function moving(session: Session): string {
     const { movement, cargo } = session
@@ -161,12 +180,12 @@ function moving(session: Session): string {
     if (movement.rider) {
         return `Choose where to unload the ${TRANSPORTER_NAMES[movement.rider.kind]}.`
     }
-    if (session.chosen('landing')) return 'Choose the river bank where the geese go ashore.'
+    if (session.chosen('landing')) return 'Choose a river bank for the geese to go ashore.'
     if (movement.isFlying) return flying(session)
     if (!hand && movement.aloft) {
         return movement.crashes
-            ? 'There is nowhere to land. Your plane crashes when you are done.'
-            : 'Your plane is still in the air. Choose it to land it.'
+            ? NOWHERE_TO_LAND
+            : 'Your plane is still in the air. Choose it, then where it lands.'
     }
     if (!hand) {
         return movement.movers.length === 0
@@ -186,12 +205,12 @@ function moving(session: Session): string {
         }
         return movement.canTakeTrain
             ? `Choose whether the ${piece} takes the train.`
-            : `The ${piece} cannot go any farther.`
+            : `The ${piece} cannot go ${hasMoved(hand) ? 'any farther' : 'anywhere from here'}.`
     }
-    if (movement.byTrain) return `Choose the station where the ${piece} gets off.`
-    if (movement.isTaxiing) return 'Choose where the plane taxis to.'
+    if (movement.byTrain) return `Choose where the ${piece} gets off the train.`
+    if (movement.isTaxiing) return 'Choose where to taxi the plane.'
     if (destinations.some(({ travel }) => travel === Travel.Fly)) {
-        return 'Choose the tile that the plane flies to first.'
+        return 'Choose the first tile for the plane to fly to.'
     }
     if (destinations.some(({ travel }) => travel === Travel.Land)) {
         return 'Choose where the plane lands.'
@@ -202,7 +221,7 @@ function moving(session: Session): string {
 function flying(session: Session): string {
     const { movement, cargo } = session
     if (movement.crashes && !movement.isLaden) {
-        return 'There is nowhere to land. Your plane crashes when you are done.'
+        return NOWHERE_TO_LAND
     }
     const canLand = movement.landingProblem === undefined
     if (!movement.isLaden) {
@@ -223,8 +242,7 @@ function building(session: Session): string {
     const { project, works } = construction
     if (construction.shaft !== undefined) return 'Choose the ore for the new shaft.'
     if (project !== undefined) {
-        if (construction.banks.length > 0)
-            return `Choose the river bank for ${theBuilding(project)}.`
+        if (construction.banks.length > 0) return `Choose a river bank for ${theBuilding(project)}.`
         if (construction.mixtures.length > 0) return 'Choose the ore for the mine.'
         return 'Choose which business school to build.'
     }
@@ -239,21 +257,21 @@ function building(session: Session): string {
     const { plans, repairs, lineKind } = construction
     const line = lineKind && lineWords(construction, lineKind)
     if (plans.length + repairs.length === 0) return `Choose ${line}.`
-    const what = repairs.length > 0 ? 'what to do here' : 'a building'
+    const what = `what to ${repairs.length > 0 ? 'do' : 'build'} here`
     return line ? `Choose ${what}, or ${line}.` : `Choose ${what}.`
 }
 
 function lineWords({ lines }: Session['construction'], kind: LineKind): string {
-    if (kind === LineKind.PowerLines) return 'a power line on the map'
-    if (kind === LineKind.Walls) return 'a wall on the map'
-    if (kind === LineKind.Demolition) return 'a wall on the map to break'
+    if (kind === LineKind.PowerLines) return 'where to build a power line'
+    if (kind === LineKind.Walls) return 'where to build a wall'
+    if (kind === LineKind.Demolition) return 'which wall to break'
     const kinds = new Set(lines.map((work) => work.kind))
-    if (!kinds.has(WorkKind.Bridge)) return 'a road on the map'
-    return kinds.has(WorkKind.Road) ? 'a road or bridge on the map' : 'a bridge on the map'
+    if (!kinds.has(WorkKind.Bridge)) return 'where to build a road'
+    return `where to build a ${kinds.has(WorkKind.Road) ? 'road or bridge' : 'bridge'}`
 }
 
 const DECISIONS: Partial<Record<MachineState, string>> = {
-    [MachineState.Auctioning]: 'bidding for the lots',
+    [MachineState.Auctioning]: 'bidding on the lots',
     [MachineState.ChoosingHomes]: 'choosing a home',
     [MachineState.FiringPlants]: 'choosing what to burn in the power plants',
     [MachineState.Trading]: 'trading',
@@ -316,7 +334,7 @@ function howFar(state: HydratedRoadsAndBoatsGameState, playerId: string): string
     const left = state
         .transportersOf(playerId)
         .filter((one) => !hasMoved(one) && canStillMove(state, one, land)).length
-    return left === 0 ? undefined : `${left} left to move`
+    return left === 0 ? undefined : `moving, ${left} left`
 }
 
 function workOf(state: HydratedRoadsAndBoatsGameState, playerId: string): string {

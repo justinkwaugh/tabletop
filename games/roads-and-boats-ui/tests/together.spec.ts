@@ -331,10 +331,10 @@ test('quick presses on Make all count, and none reaches the next factory', async
     })
     await page.evaluate(() => window.roadsSession.lookAt('0,4'))
     const ground = page.getByRole('region', { name: 'Sawmill' })
-    await expect(ground.getByText('3 times left')).toBeVisible()
+    await expect(ground.getByText('3 uses left')).toBeVisible()
     await makeFrom(page, 'ground').click()
     await settle(page)
-    await expect(ground.getByText('2 times left')).toBeVisible()
+    await expect(ground.getByText('2 uses left')).toBeVisible()
 
     await makeFrom(page, 'ground').click({ clickCount: 3, delay: 20 })
     // The first two are on the donkey, which is full then.
@@ -388,7 +388,7 @@ test('a factory says how often it can still work, and when it is done for the tu
     await expect(mint.getByText('once a turn')).toBeVisible()
     await makeFrom(page, 'ground').click()
     await settle(page)
-    await expect(page.getByRole('region', { name: 'Sawmill' })).toContainText('3 times left')
+    await expect(page.getByRole('region', { name: 'Sawmill' })).toContainText('3 uses left')
     await page.evaluate(() => window.roadsSession.lookAt('1,4'))
     await expect(mint.getByText('done for this turn')).toBeVisible()
     await expect(mint.getByRole('button', { name: /^Make/ })).toHaveCount(0)
@@ -575,7 +575,7 @@ test('a dry desert says what can be built on it', async ({ page }) => {
     await pressTile(page, '2,4', 120, -90)
     await expect(page.locator('.ground .sky')).toContainText('Desert')
     await expect(page.locator('.ground')).toContainText(
-        `A desert takes only roads and walls until brick ${IRRIGATION_BRICK}`
+        `Only roads and walls can be built in a desert until brick ${IRRIGATION_BRICK}`
     )
     await expect(page.getByRole('button', { name: 'Roads' })).toBeVisible()
     await expect(page.locator('.cards')).toHaveCount(0)

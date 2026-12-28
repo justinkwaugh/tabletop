@@ -14,7 +14,7 @@
     import { buildingArt } from '$lib/images/art.js'
     import { LineKind } from '$lib/model/constructionDesk.svelte.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { oreWords } from '$lib/words/goodWords.js'
+    import { goodsWords } from '$lib/words/goodWords.js'
     import { buildingName, holderName } from '$lib/words/landWords.js'
     import GoodsRow from '../ui/GoodsRow.svelte'
     import Holder from '../ui/Holder.svelte'
@@ -82,7 +82,7 @@
                     <button
                         type="button"
                         class="rb-button"
-                        aria-label={oreWords(oreOf(mixture))}
+                        aria-label={goodsWords(oreOf(mixture))}
                         onclick={() => construction.chooseMixture(mixture)}
                         ><GoodsRow goods={oreOf(mixture)} size={32} /></button
                     >
@@ -141,9 +141,9 @@
             {:else if session.land.terrain(tile) === Terrain.Desert}
                 <span class="none"
                     ><Sign
-                        >A desert takes only roads and walls{session.gameState.irrigated
+                        >Only roads and walls can be built in a desert{session.gameState.irrigated
                             ? ''
-                            : ` until brick ${IRRIGATION_BRICK}`}</Sign
+                            : ` until brick ${IRRIGATION_BRICK} is laid`}</Sign
                     ></span
                 >
             {:else if session.gameState.buildingsOn(tile).length > 0}

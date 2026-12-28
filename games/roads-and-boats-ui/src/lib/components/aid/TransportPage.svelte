@@ -63,19 +63,19 @@
     <ul>
         <li>You can have {TRANSPORTER_LIMIT} transporters, with at most {limits}.</li>
         <li>
-            You can load and unload on every tile along the way. Hold a good down to move all of its
+            You can load and unload on every tile along the way. Hold down a good to move all of its
             kind.
         </li>
-        <li>In one movement phase, only one of your transporters can move the same good.</li>
+        <li>In a movement phase, each good can be moved by only one of your transporters.</li>
         <li>A boat that docks at a sea coast stops there. On a river it can go on.</li>
         <li>
             Goods cannot be left at sea, except on an oil rig. Geese can swim there, as long as a
             transporter is with them.
         </li>
-        <li>Geese can walk along with a transporter, and then take up no room on it.</li>
+        <li>Geese can follow a transporter without taking up any room on it.</li>
         <li>
-            A transporter can carry another one of yours and nothing else. It can be unloaded at the
-            start of a later movement phase, a boat only where there is water.
+            A transporter can carry another one of yours if neither carries anything else. You can
+            unload it at the start of a later movement phase, but a boat only where there is water.
         </li>
         <li>You cannot pass the walls of the other players.</li>
     </ul>

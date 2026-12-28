@@ -51,8 +51,8 @@
     </div>
     <p>
         Your first brick each turn costs {firstBrickCost}
-        {firstBrickCost === 1 ? 'good' : 'goods'}, and each one after that costs 1 more. Each row is
-        worth
+        {firstBrickCost === 1 ? 'good' : 'goods'}, and each one after that costs 1 more than the
+        last. Each row is worth
         {ROW_POINTS} points, divided among the players by how many of its bricks they laid. White bricks
         are neutral.
     </p>

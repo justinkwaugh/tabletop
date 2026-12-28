@@ -37,7 +37,7 @@
         if (!isJob(job, 'goods') && !isJob(job, 'fleet')) return undefined
         if (batchesInAll(session.gameState, job.building) === 1) return 'once a turn'
         const times = production.offer?.times
-        return times && `${times} ${times > 1 ? 'times' : 'time'} left`
+        return times && `${times} ${times > 1 ? 'uses' : 'use'} left`
     })
     const hasGoods = $derived(session.gameState.goodsOn(job.tile).length > 0)
 </script>

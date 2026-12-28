@@ -29,7 +29,7 @@
         <p>
             {#if session.gameState.playsTogether}
                 Everyone plays at the same time. If it matters to you who goes first, you can ask
-                for a new order of play for {phase}, until you do something in that phase.
+                for a new order of play for {phase} until you do something in that phase.
             {:else}
                 If it matters to anyone at the table who goes first, ask for a new order of play for {phase}
                 now, before the first player does something in that phase.

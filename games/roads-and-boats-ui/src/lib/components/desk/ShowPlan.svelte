@@ -19,7 +19,7 @@
     )
 </script>
 
-<div class="plan" role="group" aria-label="Works an exhibition needs">
+<div class="plan" role="group" aria-label="Works needed for an exhibition">
     <span>Works needed</span>
     {#each hosts as { playerId, needed, hasShown, counts } (playerId)}
         <span class="host" class:counts role="group" aria-label={showWords(session, playerId)}>

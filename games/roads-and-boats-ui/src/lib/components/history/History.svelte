@@ -1,6 +1,6 @@
 <script lang="ts">
     import { fade } from 'svelte/transition'
-    import { moduleWords } from '@tabletop/roads-and-boats'
+    import { MODULE_NAMES } from '@tabletop/roads-and-boats'
     import { historyEntries, type HistoryEntry } from '$lib/history/historyEntries.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import EntryLine from './EntryLine.svelte'
@@ -26,8 +26,12 @@
                 <h3>{turn === undefined ? 'Setup' : `Turn ${turn}`}</h3>
                 {#if turn === undefined}
                     <div class="one">
-                        <div>{scenario ? `Map: ${scenario.name}` : 'A random map'}</div>
-                        {#if modules.length > 0}<div>With {moduleWords(modules)}</div>{/if}
+                        <div>{scenario ? `Map: ${scenario.name}` : 'Random map'}</div>
+                        {#if modules.length > 0}<div>
+                                {modules.length === 1 ? 'Module' : 'Modules'}: {modules
+                                    .map((module) => MODULE_NAMES[module])
+                                    .join(', ')}
+                            </div>{/if}
                     </div>
                 {/if}
                 {#each entries as entry (entry.id)}

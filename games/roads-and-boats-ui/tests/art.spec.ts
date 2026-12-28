@@ -82,7 +82,7 @@ for (const [device, size] of [
 
         test('says before the way what an exhibition needs at each home', async ({ page }) => {
             await openScenario(page, 'Show art')
-            const plan = page.getByRole('group', { name: 'Works an exhibition needs' })
+            const plan = page.getByRole('group', { name: 'Works needed for an exhibition' })
             await expect(plan).toHaveCount(0)
             await chooseCaravan(page)
             await expect(plan).toBeInViewport({ ratio: 1 })
@@ -95,9 +95,9 @@ for (const [device, size] of [
                 placeTransporter(state, CARAVAN, { cargo: caravan?.cargo.slice(0, 2) })
             })
             await chooseCaravan(page)
-            await expect(page.getByRole('group', { name: 'Works an exhibition needs' })).toHaveText(
-                /Works needed\s*2\s*of\s*4\s*shown/
-            )
+            await expect(
+                page.getByRole('group', { name: 'Works needed for an exhibition' })
+            ).toHaveText(/Works needed\s*2\s*of\s*4\s*shown/)
         })
     })
 }

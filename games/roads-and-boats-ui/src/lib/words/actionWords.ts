@@ -53,7 +53,7 @@ export function actionWords(action: GameAction): string | undefined {
     if (isDeclineTrade(action)) return 'Declined a trade'
     if (isFinishTrading(action)) return 'Finished trading'
     if (isFinishFleeing(action)) return 'Finished fleeing from the sea'
-    if (isGiveUpBoats(action)) return 'Kept every boat'
-    if (isPassWonder(action)) return 'Stopped laying bricks'
+    if (isGiveUpBoats(action)) return 'Kept all boats'
+    if (isPassWonder(action)) return 'Laid no more bricks'
     return undefined
 }

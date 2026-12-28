@@ -26,7 +26,7 @@ const MODULE_RULES: Record<Module, readonly string[]> = {
     ],
     [Module.Art]: [
         `Each work of art on your transporters is worth ${ARTWORK_POINTS} points at the end, and ${ARTWORK_POINTS} more for every exhibition of yours that counted.`,
-        `Bring an exhibition caravan to another player’s home. The exhibition counts with at least ${SMALLEST_SHOW} works, if it is larger than all before it there, and once for you at each home. The caravan and its works are gone afterward.`,
+        `Bring an exhibition caravan to another player’s home. The exhibition counts if it has at least ${SMALLEST_SHOW} works and more than every one before it there, but only once for you at each home. The caravan and its works are gone afterward.`,
         'The frame beside a home shows how many works the next exhibition there needs, and the colors of the players who have shown there.',
         `A quarry makes marble in place of stone while ${STONES_FOR_MARBLE} stone and no marble are on its tile.`,
         'A pearl fishery keeps nothing: a boat with room for the pearl must be there.'
@@ -46,7 +46,7 @@ const MODULE_RULES: Record<Module, readonly string[]> = {
     ],
     [Module.Bombs]: [
         'With a bomb you can destroy a building on a tile where you could build.',
-        `For ${goodsWords(STRENGTHEN_COST)} you can make a building bomb-proof.`
+        `For ${goodsWords(STRENGTHEN_COST)} you can strengthen a building, and then no bomb can destroy it.`
     ],
     [Module.Jumpstart]: [
         'Players bid points for their starting goods and their place in the order of play. What you bid is taken off your points at the end.'
@@ -87,7 +87,7 @@ export function rulesInPlay(state: HydratedRoadsAndBoatsGameState): ExtraRules[]
                       name: 'Trains',
                       rules: [
                           'A transporter that can reach the railway can take the train to any other tile on it, in place of its move.',
-                          'That costs 1 good of any kind, which was there before the movement phase.'
+                          'The fare is 1 good of any kind that was there before the movement phase.'
                       ]
                   }
               ]
