@@ -71,6 +71,7 @@ const trip = (transporterId: string, details: Partial<Trip> = {}): Trip => ({
     steps: 2,
     by: 'way',
     count: 1,
+    actionIds: [],
     ...details
 })
 
@@ -80,7 +81,8 @@ describe('deeds that belong together', () => {
         transporterId: of,
         place,
         loaded: loaded > 0 ? [{ good: Good.Boards, count: loaded }] : [],
-        unloaded: unloaded > 0 ? [{ good: Good.Boards, count: unloaded }] : []
+        unloaded: unloaded > 0 ? [{ good: Good.Boards, count: unloaded }] : [],
+        actionIds: []
     })
     const drive = trip('wagon')
 
@@ -111,7 +113,12 @@ describe('deeds that belong together', () => {
     })
 
     it('adds up the roads of a phase, and keeps the bridges apart', () => {
-        const line = (kind: 'road' | 'bridge'): Deed => ({ kind: 'line', line: kind, count: 1 })
+        const line = (kind: 'road' | 'bridge'): Deed => ({
+            kind: 'line',
+            line: kind,
+            count: 1,
+            actionIds: []
+        })
         const deeds = [line('road'), line('bridge'), line('road')].reduce<Deed[]>(withDeed, [])
         expect(deeds).toEqual([{ ...line('road'), count: 2 }, line('bridge')])
     })
@@ -138,7 +145,11 @@ describe('trips told together', () => {
     })
 
     it('leave what was done in between in its place', () => {
-        const making: Deed = { kind: 'made', goods: [{ good: Good.Boards, count: 2 }] }
+        const making: Deed = {
+            kind: 'made',
+            goods: [{ good: Good.Boards, count: 2 }],
+            actionIds: []
+        }
         const told = gathered([trip('ann:1'), making, trip('ann:2')])
         expect(told.map(({ kind }) => kind)).toEqual(['trip', 'made'])
     })

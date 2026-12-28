@@ -29,7 +29,7 @@ export function turnYield(
     return hasActed ? undefined : yieldedIn(opening.metadata)
 }
 
-function yieldedIn({ output, unattended, bred }: TurnReport): Yielded {
+export function yieldedIn({ output, unattended, bred }: TurnReport): Yielded {
     const runs = [...output, ...unattended]
     return (place, good) => {
         const made = runs

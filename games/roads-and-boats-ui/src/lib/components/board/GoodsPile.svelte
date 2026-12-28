@@ -1,11 +1,9 @@
 <script lang="ts">
     import { THING, type Pile } from '$lib/map/arrangement.js'
     import { looseArt } from '$lib/images/art.js'
-    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    let { pile }: { pile: Pile } = $props()
-
-    const session = getGameSession()
+    // Of the things that lie here, so many have just been made.
+    let { pile, more = 0 }: { pile: Pile; more?: number } = $props()
 
     // A few things on a heap, the last one in front, each as upright as on the building it is from.
     const HEAPS: readonly (readonly (readonly [x: number, y: number])[])[] = [
@@ -21,7 +19,6 @@
         ]
     ]
     const heap = $derived(HEAPS[Math.min(pile.count, HEAPS.length) - 1])
-    const more = $derived(session.yielded?.(pile.place, pile.good) ?? 0)
 </script>
 
 <g transform="translate({pile.at.x.toFixed(1)} {pile.at.y.toFixed(1)}) scale({pile.scale})">

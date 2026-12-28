@@ -102,7 +102,8 @@ export function hexPath(id: TileId, inset = 0): string {
 
 export function isInside(point: Point, loop: readonly Point[]): boolean {
     let inside = false
-    for (const [index, a] of loop.entries()) {
+    for (let index = 0; index < loop.length; index++) {
+        const a = loop[index]
         const b = loop[(index + 1) % loop.length]
         if (a.y > point.y === b.y > point.y) continue
         if (point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) inside = !inside

@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte'
-    import { tileOf } from '@tabletop/roads-and-boats'
+    import { TRANSPORTER_NAMES, tileOf } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import type { Shore } from '$lib/model/shores.js'
     import { goodName } from '$lib/words/goodWords.js'
@@ -34,13 +34,23 @@
     const name = $derived(bankName(session.land, tileOf(place), place) ?? 'Ground')
     const side = $derived(name.replace(' bank', ''))
     const isAsked = $derived(choosable && isReached)
+    const landing = $derived(movement.unloads.find(({ at }) => at.place === place))
     // Drawn side by side, but one lies above the other on the map.
     const isNamed = $derived(!isAsked && ['North', 'South'].includes(side))
 </script>
 
 <div class="bank" class:wraps class:far={cargo.hand !== undefined && !isReached}>
     {#if isNamed}<div class="name"><small>{side}</small></div>{/if}
-    {#if isAsked}
+    {#if isAsked && landing && cargo.passenger}
+        <button
+            type="button"
+            class="here"
+            aria-label="Unload the {TRANSPORTER_NAMES[
+                cargo.passenger.kind
+            ]} on the {name.toLowerCase()}"
+            onclick={() => movement.goTo(landing)}>Unload {side.toLowerCase()}</button
+        >
+    {:else if isAsked}
         <button
             type="button"
             class="here"

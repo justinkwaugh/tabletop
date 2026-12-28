@@ -6,6 +6,7 @@ import {
     actionCount,
     expectNoErrors,
     map,
+    mapAtRest,
     openScenario,
     pressTile,
     settle,
@@ -268,6 +269,43 @@ test.describe('on a phone', () => {
         await look()
         expect(await flights()).toEqual(['running'])
         await expect(ground).toHaveCount(0)
+    })
+
+    test('the whole map can be moved up until none of it lies behind the ground', async ({
+        page
+    }) => {
+        await openScenario(page, 'Movement')
+        await page.getByRole('button', { name: 'The whole map' }).tap()
+        await mapAtRest(page)
+        const place = async () => {
+            const box = await map(page).boundingBox()
+            return { top: box?.y ?? 0, bottom: (box?.y ?? 0) + (box?.height ?? 0) }
+        }
+        const drag = async (distance: number) => {
+            const { top } = await place()
+            await page.mouse.move(195, top + 230)
+            await page.mouse.down()
+            await page.mouse.move(195, top + 230 + distance, { steps: 5 })
+            await page.mouse.up()
+            await mapAtRest(page)
+        }
+        const whole = await place()
+        await drag(-150)
+        expect(await place()).toEqual(whole)
+
+        await page.getByRole('button', { name: /^Choose the truck/ }).tap()
+        await page.getByRole('button', { name: 'The whole map' }).tap()
+        await mapAtRest(page)
+        const covered = await page.evaluate(() => window.roadsSession.stripCover)
+        const foot = await page.locator('.bottom').boundingBox()
+        const edge = (foot?.y ?? 0) - covered
+        expect(whole.bottom).toBeGreaterThan(edge)
+        await drag(-150)
+        await drag(-150)
+        expect((await place()).bottom).toBeCloseTo(edge, 0)
+
+        await page.evaluate(() => window.roadsSession.lookAt(undefined))
+        await expect.poll(place).toEqual(whole)
     })
 
     test('the ground is there at once for a player who wants little motion', async ({ page }) => {

@@ -34,10 +34,15 @@
         session.gameState.transporters
             .filter(({ place }) => tileOf(place) === tile)
             .filter(({ place }) => !places || places.includes(place))
-            .filter(({ id, aboard }) => !cargo.hand || ![id, aboard].includes(cargo.hand.id))
+            .filter(({ id, aboard }) => aboard === undefined && id !== cargo.hand?.id)
             .filter(({ id }) => !cargo.fellows.some(({ holder }) => holder === id))
             .toSorted((a, b) => Number(isMine(b)) - Number(isMine(a)))
     )
+
+    const riderOf = $derived(({ id }: Transporter) => {
+        const rider = session.gameState.passengerOf(id)
+        return rider?.id === cargo.hand?.id ? undefined : rider
+    })
 
     function isMine({ playerId }: Transporter): boolean {
         return playerId === session.me?.playerId
@@ -45,15 +50,26 @@
 
     function words(one: Transporter): string {
         const whose = isMine(one) ? 'Your' : `${session.getPlayerName(one.playerId)}’s`
-        const load = one.cargo.length > 0 ? `, with ${goodsWords(plain(one.cargo))}` : ''
-        return `${whose} ${TRANSPORTER_NAMES[one.kind]}${load}`
+        const rider = riderOf(one)
+        const cargo = one.cargo.length > 0 ? goodsWords(plain(one.cargo)) : undefined
+        const load = rider ? `a ${TRANSPORTER_NAMES[rider.kind]} on board` : cargo
+        return `${whose} ${TRANSPORTER_NAMES[one.kind]}${load ? `, with ${load}` : ''}`
     }
 </script>
 
 {#snippet figure(one: Transporter)}
     <Fleet kind={one.kind} fill={session.colorOf(one.playerId)} {width} />
-    {#if crates || one.cargo.length > 0}<Bed transporter={one} {slot} />{/if}
-    {#if one.aboard !== undefined}<small>On board</small>{/if}
+    {@const rider = riderOf(one)}
+    {#if crates || rider || one.cargo.length > 0}
+        {#snippet passenger()}
+            {#if rider}<Fleet
+                    kind={rider.kind}
+                    fill={session.colorOf(rider.playerId)}
+                    width={slot * 2}
+                />{/if}
+        {/snippet}
+        <Bed transporter={one} {slot} passenger={rider ? passenger : undefined} />
+    {/if}
     {#if isAloft(one)}<small>In the air</small>{/if}
 {/snippet}
 

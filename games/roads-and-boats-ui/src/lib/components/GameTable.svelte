@@ -28,6 +28,7 @@
     import Head from './head/Head.svelte'
     import Steps from './head/Steps.svelte'
     import History from './history/History.svelte'
+    import MomentSheet from './history/MomentSheet.svelte'
     import MapStage from './MapStage.svelte'
     import PlayersPanel from './PlayersPanel.svelte'
     import SideRail from './SideRail.svelte'
@@ -159,6 +160,7 @@
                     {#if session.onStrip}<div class="bottom">{@render foot()}</div>
                     {:else}{@render column()}{/if}
                 {/if}
+                <MomentSheet />
             </div>
         {/snippet}
     </DefaultTableLayout>

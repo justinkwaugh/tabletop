@@ -46,7 +46,7 @@ import { lessGoods } from '$lib/model/worth.js'
 export type Line = 'road' | 'bridge' | 'powerLine' | 'wall' | 'gap'
 export type Way = 'way' | 'above' | 'air' | 'rail' | 'refuge'
 
-export type Trip = {
+type Journey = {
     readonly kind: 'trip'
     readonly transporterId: string
     readonly mover: TransporterKind
@@ -61,7 +61,7 @@ export type Trip = {
     readonly show?: ShowReport
 }
 
-export type Deed =
+export type Told =
     | { readonly kind: 'made'; readonly goods: Goods }
     | { readonly kind: 'unattended'; readonly goods: Goods }
     | { readonly kind: 'wasted'; readonly goods: Goods }
@@ -82,7 +82,7 @@ export type Deed =
       }
     | { readonly kind: 'handed'; readonly goods: Goods }
     | { readonly kind: 'dropped'; readonly transporterId: string; readonly goods: Goods }
-    | Trip
+    | Journey
     | {
           readonly kind: 'aboard' | 'ashore'
           readonly rider: TransporterKind
@@ -99,13 +99,18 @@ export type Deed =
     | { readonly kind: 'bombed'; readonly destroyed: readonly BuildingType[] }
     | { readonly kind: 'brick'; readonly goods: Goods }
 
+// What is told, and the actions that did it.
+export type Deed = Told & { readonly actionIds: readonly string[] }
+
 export type DeedOf<Kind extends Deed['kind']> = Extract<Deed, { kind: Kind }>
+export type Trip = DeedOf<'trip'>
 
 export function deedOf(action: GameAction): Deed | undefined {
-    return producing(action) ?? moving(action) ?? building(action)
+    const told = producing(action) ?? moving(action) ?? building(action)
+    return told && { ...told, actionIds: [action.id] }
 }
 
-function producing(action: GameAction): Deed | undefined {
+function producing(action: GameAction): Told | undefined {
     if (isProduce(action)) return { kind: 'made', goods: action.metadata?.made ?? [] }
     if (isMakeTransporter(action) && action.metadata) {
         const { kind: made, retired } = action.metadata
@@ -125,7 +130,7 @@ function producing(action: GameAction): Deed | undefined {
     return undefined
 }
 
-function moving(action: GameAction): Deed | undefined {
+function moving(action: GameAction): Told | undefined {
     if (isMoveGoods(action)) {
         const { from, to, goods, transporterId, metadata } = action
         const cargo = { kind: 'cargo', transporterId, place: metadata?.place } as const
@@ -187,7 +192,7 @@ function tripOf(
     },
     by: Way,
     steps: number
-): Trip | undefined {
+): Journey | undefined {
     if (!metadata) return undefined
     const { kind: mover, ground, load, passenger, show } = metadata
     return {
@@ -206,7 +211,7 @@ function tripOf(
     }
 }
 
-function building(action: GameAction): Deed | undefined {
+function building(action: GameAction): Told | undefined {
     if (isBuild(action)) {
         return { kind: 'built', building: action.building, school: action.metadata?.school }
     }
@@ -235,7 +240,12 @@ export function withDeed(deeds: readonly Deed[], next: Deed): Deed[] {
     const index = deeds.findLastIndex((deed) => joins(deed, next))
     const isOpen = !isDeed(next, 'cargo') || index === lastBy(deeds, next.transporterId)
     if (index < 0 || !isOpen) return [...deeds, next]
-    return deeds.with(index, joinedDeed(deeds[index], next))
+    const { actionIds } = together(deeds[index], next)
+    return deeds.with(index, { ...joinedDeed(deeds[index], next), actionIds })
+}
+
+function together(deed: Deed, next: Deed): Pick<Deed, 'actionIds'> {
+    return { actionIds: [...new Set([...deed.actionIds, ...next.actionIds])] }
 }
 
 function lastBy(deeds: readonly Deed[], transporterId: string): number {
@@ -257,6 +267,7 @@ function withTrip(deeds: readonly Deed[], next: Trip): Deed[] {
     }
     const joined = {
         ...next,
+        ...together(before, next),
         steps: before.steps + next.steps,
         dropped: mergeGoods(before.dropped, next.dropped)
     }
@@ -271,6 +282,7 @@ function withDrop(deeds: readonly Deed[], next: DeedOf<'dropped'>): Deed[] {
     if (!flight || !isDeed(flight, 'trip')) return [...deeds, next]
     return deeds.with(index, {
         ...flight,
+        ...together(flight, next),
         dropped: mergeGoods(flight.dropped, next.goods),
         load: lessGoods(flight.load, next.goods)
     })
@@ -321,12 +333,14 @@ export function gathered(deeds: readonly Deed[]): Deed[] {
         if (other && isDeed(other, 'trip') && isDeed(deed, 'trip')) {
             told[index] = {
                 ...other,
+                ...together(other, deed),
                 count: other.count + deed.count,
                 steps: other.steps + deed.steps
             }
         } else if (last && isDeed(last, 'cargo') && isDeed(deed, 'cargo')) {
             told[told.length - 1] = {
                 ...last,
+                ...together(last, deed),
                 loaded: mergeGoods(last.loaded, deed.loaded),
                 unloaded: mergeGoods(last.unloaded, deed.unloaded)
             }
@@ -342,7 +356,7 @@ function goTogether(deed: Deed, next: Deed): boolean {
     return told(deed) === told(next)
 }
 
-export function saysSomething(deed: Deed): boolean {
-    if (isDeed(deed, 'cargo')) return deed.loaded.length + deed.unloaded.length > 0
+export function saysSomething(deed: Told): boolean {
+    if (deed.kind === 'cargo') return deed.loaded.length + deed.unloaded.length > 0
     return !('goods' in deed) || deed.goods.length > 0
 }

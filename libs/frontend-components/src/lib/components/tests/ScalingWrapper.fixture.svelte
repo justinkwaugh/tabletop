@@ -13,6 +13,7 @@
         coverBelowScale,
         renderAtViewScale = false,
         insetTop,
+        coveredBottom,
         controls = 'top-left',
         settings = '',
         panels = false,
@@ -34,6 +35,7 @@
         | 'coverBelowScale'
         | 'renderAtViewScale'
         | 'insetTop'
+        | 'coveredBottom'
     > & {
         controls?: ComponentProps<typeof ScalingWrapper>['controls']
         /** The wrapper's custom properties, as a style. */
@@ -58,6 +60,7 @@
     let boardTaps = $state(0)
     let expanded = $state(false)
     let shown = $state(true)
+    let covered = $state(true)
     let panelPresses = $state(0)
     let dialog: HTMLDialogElement
     let wrapper: ScalingWrapper | undefined = $state()
@@ -99,6 +102,7 @@
                             {coverBelowScale}
                             {renderAtViewScale}
                             {insetTop}
+                            coveredBottom={covered ? coveredBottom : 0}
                         >
                             {#if boardWithPieces}<div
                                     role="presentation"
@@ -155,6 +159,7 @@
         >{panelPresses}</span
     >
     <button data-testid="expand" onclick={() => (expanded = true)}>Expand</button>
+    <button data-testid="uncover" onclick={() => (covered = false)}>Uncover</button>
     <button data-testid="remove" onclick={() => (shown = false)}>Remove</button>
     {#if reveal}<button data-testid="reveal" onclick={() => wrapper?.revealRect(reveal)}
             >Reveal</button

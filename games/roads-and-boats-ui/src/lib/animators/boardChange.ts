@@ -41,7 +41,10 @@ export const bridgeKey = (id: string) => `bridge ${id}`
 export const wallKey = (edge: string) => `wall ${edge}`
 export const brickKey = (index: number) => `brick ${index}`
 
-function standOf({ standing }: Arrangement, { id, aboard }: Transporter): Standing | undefined {
+export function standOf(
+    { standing }: Arrangement,
+    { id, aboard }: Transporter
+): Standing | undefined {
     const wanted = aboard ?? id
     return standing.find(({ transporters }) => transporters.some((one) => one.id === wanted))
 }
@@ -55,7 +58,7 @@ function differs(a: Transporter, b: Transporter): boolean {
     )
 }
 
-function alone(transporter: Transporter, stand: Standing, state: State): Standing {
+export function alone(transporter: Transporter, stand: Standing, state: State): Standing {
     const rider = state.passengerOf(transporter.id)
     return {
         key: transporter.id,

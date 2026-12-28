@@ -215,6 +215,10 @@ function moving(session: Session): string {
     if (destinations.some(({ travel }) => travel === Travel.Land)) {
         return 'Choose where the plane lands.'
     }
+    if (movement.unloads.length > 0 && cargo.passenger) {
+        const passenger = TRANSPORTER_NAMES[cargo.passenger.kind]
+        return `Unload the ${passenger}, or choose where the ${piece} goes.`
+    }
     return `Choose where the ${piece} goes${hasMoved(hand) ? ' next' : ''}.`
 }
 

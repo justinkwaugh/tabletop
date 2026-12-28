@@ -40,14 +40,16 @@ import {
     type StartTurn,
     type TurnReport
 } from '@tabletop/roads-and-boats'
-import { deedOf, saysSomething, withDeed, type Deed } from './deeds.js'
+import { deedOf, saysSomething, withDeed, type Deed, type Told } from './deeds.js'
 
 export type LotBid = { lotId: string; goods: Goods; price: number; playerId: string }
 export type Brick = { playerId: string | null; row: number; paid: Goods }
 export type Fire = { playerId: string; good: Good }
 export type Passed = { playerId: string; verb: 'ferried' | 'took'; goods: Goods }
 
-export type HistoryEntry = { id: string } & (
+// What happened somewhere on the map names the actions that did it: an entry as a whole, or each of
+// its deeds.
+export type HistoryEntry = { id: string; actionIds?: readonly string[] } & (
     | { kind: 'lots'; filledBy: string[]; goods: Goods }
     | { kind: 'auction'; bids: LotBid[] }
     | { kind: 'homes'; playerIds: string[] }
@@ -119,10 +121,18 @@ class Story {
             }
         } else if (isAcceptExchange(action)) {
             if (action.metadata) {
-                this.entries.push({ id, kind: 'deal', ...dealOf(action.metadata.exchange) })
+                const deal = dealOf(action.metadata.exchange)
+                this.entries.push({ id, kind: 'deal', ...deal, actionIds: [id] })
             }
         } else if (isSinkLand(action)) {
-            if (action.metadata) this.entries.push({ id, kind: 'flood', report: action.metadata })
+            if (action.metadata) {
+                this.entries.push({
+                    id,
+                    kind: 'flood',
+                    report: action.metadata,
+                    actionIds: [id]
+                })
+            }
         } else if (isFinishGame(action)) {
             this.entries.push({ id, kind: 'end', details: action.metadata })
         } else if (isCallGameAction(action)) {
@@ -163,6 +173,7 @@ class Story {
         this.entries.push({
             id: `${id} land`,
             kind: 'land',
+            actionIds: [id],
             yields: yieldsOf([...output, ...unattended]),
             geese: bred.length,
             burned: burned.reduce<Goods>((goods, { good }) => addGood(goods, good), []),
@@ -181,9 +192,10 @@ class Story {
             mergeGoods(...runs.map(({ goods }) => goods))
         const made = goodsOf(metadata?.made)
         const wasted = goodsOf(metadata?.wasted)
-        this.addDeed(id, playerId, phase, { kind: 'unattended', goods: made })
-        this.addDeed(id, playerId, phase, { kind: 'wasted', goods: wasted })
-        if (metadata?.crashed) this.addDeed(id, playerId, phase, { kind: 'crashed' })
+        const tell = (told: Told) => this.addDeed(id, playerId, phase, { ...told, actionIds: [id] })
+        tell({ kind: 'unattended', goods: made })
+        tell({ kind: 'wasted', goods: wasted })
+        if (metadata?.crashed) tell({ kind: 'crashed' })
     }
 
     private addDeed(id: string, playerId: string, phase: Phase, deed: Deed) {
@@ -211,6 +223,7 @@ class Story {
         if (!isChooseHome(action)) return false
         const homes = this.open('homes', () => ({ id, kind: 'homes', playerIds: [] }))
         homes.playerIds.push(action.playerId)
+        homes.actionIds = [...(homes.actionIds ?? []), id]
         return true
     }
 

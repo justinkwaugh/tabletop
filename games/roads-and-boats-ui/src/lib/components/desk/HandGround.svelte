@@ -1,5 +1,11 @@
 <script lang="ts">
-    import { capacityOf, tileOf, type PlaceId, type Transporter } from '@tabletop/roads-and-boats'
+    import {
+        TRANSPORTER_NAMES,
+        capacityOf,
+        tileOf,
+        type PlaceId,
+        type Transporter
+    } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import {
         bridgesBetween,
@@ -59,8 +65,13 @@
             near.find(({ place }) => place === hand.place) ?? near.at(0)
         )
     )
+    const isAshoreHere = $derived(
+        movement.unloads.some(({ at }) => near.some(({ place }) => place === at.place))
+    )
+    // Each bank has a button of its own where a boat has the choice.
+    const choosable = $derived(cargo.passenger ? isAshoreHere : cargo.open && near.length > 1)
+    const asksWhere = $derived(sides !== undefined && isAshoreHere)
     const isParted = $derived(north.length + south.length > 0)
-    const choosable = $derived(cargo.open && near.length > 1)
     const around = $derived.by(() => {
         if (rivers.length === 0) return undefined
         return own && !sides ? [own.place] : rivers
@@ -106,17 +117,16 @@
 </script>
 
 {#snippet rider()}
-    {#if passenger}
+    {#if passenger && movement.canPutAshore}
         <button
             type="button"
             class="rider"
-            aria-label="Choose the {transporterWords(passenger)} on board"
-            onclick={() => cargo.take(passenger)}
-            ><Fleet kind={passenger.kind} {fill} width={56} /><Bed
-                transporter={passenger}
-                slot={17}
-            /></button
+            aria-label="Unload the {TRANSPORTER_NAMES[passenger.kind]}"
+            onclick={() => movement.putAshore()}
+            ><Fleet kind={passenger.kind} {fill} width={56} /></button
         >
+    {:else if passenger}
+        <div class="rider"><Fleet kind={passenger.kind} {fill} width={56} /></div>
     {/if}
 {/snippet}
 
@@ -147,6 +157,20 @@
                 ><span>Land here</span><Icon name={arrows.unload} size={18} /></button
             >{/if}
     </div>
+{/snippet}
+
+{#snippet ashore(leaving: Transporter)}
+    {#if !asksWhere && movement.canPutAshore}
+        <div class="all">
+            <button type="button" class="rb-button" onclick={() => movement.putAshore()}
+                >Unload the {TRANSPORTER_NAMES[leaving.kind]}</button
+            >
+        </div>
+    {/if}
+{/snippet}
+
+{#snippet work()}
+    {#if cargo.passenger}{@render ashore(cargo.passenger)}{:else}{@render all()}{/if}
 {/snippet}
 
 {#snippet mine()}
@@ -212,7 +236,7 @@
             </div>
             <BankSide {tile} shores={sides.west} {choosable} />
             <div class="stream">
-                {@render all()}
+                {@render work()}
                 {@render mine()}
             </div>
             <BankSide {tile} shores={sides.east} {choosable} />
@@ -243,7 +267,7 @@
                         {#if own && own.piles.length > 0}<Bank shore={own} />{/if}
                         <Fellows places={around} />
                     </div>
-                    {@render all()}
+                    {@render work()}
                     {@render mine()}
                 </div>
                 {@render next(south)}
@@ -440,10 +464,7 @@
 
     .rider {
         display: flex;
-        align-items: center;
-        gap: 9px;
         padding: 3px 6px;
-        touch-action: manipulation;
     }
 
     .afloat {

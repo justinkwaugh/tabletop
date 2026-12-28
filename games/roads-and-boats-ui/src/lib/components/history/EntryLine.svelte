@@ -2,6 +2,7 @@
     import { CalledGameDescription } from '@tabletop/frontend-components'
     import { Good, mergeGoods, totalIn, type BuildingType } from '@tabletop/roads-and-boats'
     import { gathered } from '$lib/history/deeds.js'
+    import { deedKey } from '$lib/history/lines.js'
     import type { Brick, HistoryEntry } from '$lib/history/historyEntries.js'
     import { buildingArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -16,6 +17,7 @@
     import Name from '../ui/Name.svelte'
     import Names from '../ui/Names.svelte'
     import DeedView from './DeedView.svelte'
+    import OnMap from './OnMap.svelte'
 
     // A brief entry stands in the line over the map, where the reader steps through the game.
     let { entry, brief = false }: { entry: HistoryEntry; brief?: boolean } = $props()
@@ -34,7 +36,7 @@
     <img class="building" src={buildingArt({ type })} alt={buildingName(type)} />
 {/snippet}
 
-<div class="entry" class:brief>
+<div class="entry" class:brief class:opens={entry.kind === 'work' && !brief}>
     {#if entry.kind === 'turn'}
         <span>Turn {entry.turn} began</span>
     {:else if entry.kind === 'land'}
@@ -64,13 +66,26 @@
             </div>
         {/each}
     {:else if entry.kind === 'work'}
-        <div class="line">
-            <Name playerId={entry.playerId} />
-            {#if !brief}<span class="phase">{PHASE_NAMES[entry.phase]}</span>{/if}
-        </div>
+        {@const deeds = gathered(entry.deeds)}
+        {#snippet heading()}
+            <span class="line">
+                <Name playerId={entry.playerId} />
+                {#if !brief}<span class="phase">{PHASE_NAMES[entry.phase]}</span>{/if}
+            </span>
+        {/snippet}
+        {#if brief}{@render heading()}
+        {:else if deeds.length > 1}<OnMap line={entry.id}>{@render heading()}</OnMap>
+        {:else}<div class="alone">{@render heading()}</div>{/if}
         <ul>
-            {#each gathered(entry.deeds) as deed, index (index)}
-                <li><DeedView {deed} fill={session.colorOf(entry.playerId)} /></li>
+            {#each deeds as deed, index (index)}
+                {#snippet told()}<DeedView
+                        {deed}
+                        fill={session.colorOf(entry.playerId)}
+                    />{/snippet}
+                <li>
+                    {#if brief}{@render told()}
+                    {:else}<OnMap line={deedKey(deed)}>{@render told()}</OnMap>{/if}
+                </li>
             {/each}
         </ul>
     {:else if entry.kind === 'order'}
@@ -195,14 +210,17 @@
         min-width: 0;
     }
 
-    .brief,
-    .brief ul {
+    .brief {
         flex-flow: row wrap;
         align-items: center;
     }
 
     .brief ul {
-        gap: 0 12px;
+        display: contents;
+    }
+
+    .brief li {
+        margin-right: 5px;
     }
 
     .brief :is(.line, .yields, .yield) {
@@ -243,6 +261,16 @@
     .phase {
         margin-left: auto;
         color: var(--rb-quiet);
+    }
+
+    .alone {
+        padding: 6px 28px 6px 12px;
+    }
+
+    /* Its lines are buttons, with room of their own. */
+    .opens,
+    .opens ul {
+        gap: 0;
     }
 
     ul,

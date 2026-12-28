@@ -39,6 +39,7 @@ import { FloodDesk } from './floodDesk.svelte.js'
 import { HomeDesk } from './homeDesk.svelte.js'
 import { Kept } from './kept.svelte.js'
 import { MapDesk } from './mapDesk.svelte.js'
+import { MomentDesk } from './momentDesk.svelte.js'
 import { MovementDesk } from './movementDesk.svelte.js'
 import { OrderDesk } from './orderDesk.svelte.js'
 import { PlantDesk } from './plantDesk.svelte.js'
@@ -149,6 +150,7 @@ export class RoadsAndBoatsGameSession extends GameSession<
     readonly order: OrderDesk
     readonly trade: TradeDesk
     readonly map: MapDesk
+    readonly past: MomentDesk
     readonly animator: BoardAnimator
 
     constructor(options: SessionOptions) {
@@ -174,6 +176,7 @@ export class RoadsAndBoatsGameSession extends GameSession<
         this.order = new OrderDesk(this)
         this.trade = new TradeDesk(this)
         this.map = new MapDesk(this)
+        this.past = new MomentDesk(this)
         this.animator = new BoardAnimator(this, this.map)
     }
 
@@ -249,8 +252,10 @@ export class RoadsAndBoatsGameSession extends GameSession<
         }
     }
 
-    override beforeNewState({ kind, actions }: PresentedTransition): void {
+    override beforeNewState(transition: PresentedTransition): void {
         const { incomingGameState: incoming } = this
+        const { kind, actions } = transition
+        if (!this.keepsLocalSelections(transition)) this.past.close()
         if (kind === 'undo' && this.isUndoing) return this.goBack(incoming)
         this.returning = undefined
         if (kind === 'own-action') this.goOn(actions)

@@ -113,6 +113,14 @@
 {#if geeseSwim && cargo.hand}<Sign
         >Geese can swim beside the {TRANSPORTER_NAMES[cargo.hand.kind]}</Sign
     >{/if}
+{#if cargo.passenger && movement.unloads.length === 0}
+    <Sign
+        >The {TRANSPORTER_NAMES[cargo.passenger.kind]}
+        {movement.isStuckHere
+            ? 'cannot be unloaded here'
+            : 'stays on board until your next Movement'}</Sign
+    >
+{/if}
 {#if movement.isFlying && movement.landingProblem}<Sign>{movement.landingProblem}</Sign>{/if}
 
 <style>

@@ -9,13 +9,20 @@
         roadEnds,
         wayPath
     } from '$lib/map/ways.js'
-    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import type { Attachment } from 'svelte/attachments'
     import { bridgeKey } from '$lib/animators/boardChange.js'
     import BridgePlanks from './BridgePlanks.svelte'
     import MapRails from './MapRails.svelte'
 
-    let { gameState, land }: { gameState: HydratedRoadsAndBoatsGameState; land: Land } = $props()
-    const { animator } = getGameSession()
+    let {
+        gameState,
+        land,
+        piece
+    }: {
+        gameState: HydratedRoadsAndBoatsGameState
+        land: Land
+        piece?: (key: string) => Attachment<SVGGElement>
+    } = $props()
 
     const pointsOf = (id: LaneId) => lanePoints(land, land.lane(id))
     const over = $derived(
@@ -42,7 +49,7 @@
     <path class="middle" d={roads}></path>
 {/if}
 {#each gameState.bridges as bridge (bridge)}
-    <g {@attach animator.piece(bridgeKey(bridge))}>
+    <g {@attach piece?.(bridgeKey(bridge))}>
         <BridgePlanks span={bridgeSpan(land, bridge)} />
     </g>
 {/each}

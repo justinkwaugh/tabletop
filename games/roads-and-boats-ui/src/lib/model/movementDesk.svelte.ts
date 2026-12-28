@@ -58,19 +58,26 @@ export type Destination = {
 export class MovementDesk {
     constructor(private readonly session: RoadsAndBoatsGameSession) {}
 
-    private hand: Transporter | undefined = $derived.by(() =>
+    hand: Transporter | undefined = $derived.by(() =>
         this.session.working === Phase.Movement ? this.session.cargo.hand : undefined
     )
 
-    private passengers: Transporter[] = $derived.by(() =>
-        this.session.working === Phase.Movement
-            ? this.session.cargo.fleet.filter(
-                  (transporter) =>
-                      unloadOptions(this.session.gameState, transporter, this.session.land).length >
-                      0
-              )
-            : []
-    )
+    // Its time to go ashore is now, before either moves, but there is no place for it.
+    isStuckHere: boolean = $derived.by(() => {
+        const { cargo, gameState } = this.session
+        const { passenger } = cargo
+        if (!this.hand || passenger?.aboard === undefined || this.unloads.length > 0) return false
+        return [passenger, gameState.transporter(passenger.aboard)].every(({ trip }) => !trip)
+    })
+
+    // Where the passenger can go ashore, whether it or its carrier is in hand.
+    unloads: Destination[] = $derived.by(() => {
+        const { cargo, gameState, land } = this.session
+        if (!this.hand || !cargo.passenger) return []
+        return unloadOptions(gameState, cargo.passenger, land).map((at) =>
+            this.straightTo(Travel.Unload, at)
+        )
+    })
 
     movers: Transporter[] = $derived.by(() => {
         const { working, cargo, gameState, land } = this.session
@@ -91,12 +98,9 @@ export class MovementDesk {
         return trip?.ended ? 0 : TRANSPORTERS[kind].steps - (trip?.steps ?? 0)
     }
 
-    rider: Transporter | undefined = $derived.by(() => {
-        const wanted = this.session.chosen('hand')
-        return this.passengers.find(({ id }) => id === wanted)
-    })
-
-    mover: Transporter | undefined = $derived.by(() => this.rider ?? this.hand)
+    rider: Transporter | undefined = $derived.by(() =>
+        this.unloads.length > 0 && this.hand?.aboard !== undefined ? this.hand : undefined
+    )
 
     canTakeTrain: boolean = $derived.by(
         () =>
@@ -182,12 +186,8 @@ export class MovementDesk {
 
     destinations: Destination[] = $derived.by(() => {
         const { gameState, land } = this.session
-        const { hand, rider } = this
-        if (rider) {
-            return unloadOptions(gameState, rider, land).map((at) =>
-                this.straightTo(Travel.Unload, at)
-            )
-        }
+        const { hand } = this
+        if (this.rider) return this.unloads
         if (!hand) return []
         const landing = this.session.chosen('landing')
         if (landing) {
@@ -233,6 +233,10 @@ export class MovementDesk {
             .map(({ id }) => this.straightTo(Travel.Fly, { place: land.banks(id)[0] }))
     })
 
+    private moverFor({ travel }: Destination): Transporter | undefined {
+        return travel === Travel.Unload ? this.session.cargo.passenger : this.hand
+    }
+
     private crossingTo({ travel, at }: Destination, mover: Transporter): Crossing {
         const { gameState, land } = this.session
         const tiles = [tileOf(mover.place), tileOf(at.place)]
@@ -254,12 +258,14 @@ export class MovementDesk {
     }
 
     isHeldUp(target: Destination): boolean {
-        const { session, mover } = this
+        const { session } = this
+        const mover = this.moverFor(target)
         return mover !== undefined && session.isHeldUp(this.crossingTo(target, mover))
     }
 
     async goTo(target: Destination) {
-        const { session, hand, mover } = this
+        const { session, hand } = this
+        const mover = this.moverFor(target)
         if (mover && this.isHeldUp(target)) {
             session.choose('held', this.crossingTo(target, mover))
             return
@@ -325,12 +331,26 @@ export class MovementDesk {
         await session.submit(trip(), afterwards)
     }
 
+    // With the passenger in hand and more than one place for it, the map asks where.
+    canPutAshore: boolean = $derived.by(() =>
+        this.rider ? this.unloads.length === 1 : this.unloads.length > 0
+    )
+
+    async putAshore() {
+        const { cargo } = this.session
+        const [site, ...others] = this.unloads
+        if (!cargo.passenger || !site) return
+        if (others.length > 0) cargo.take(cargo.passenger)
+        else await this.goTo(site)
+    }
+
     private async unload(at: Position) {
-        const { session, rider } = this
-        if (!rider) return
+        const { session } = this
+        const { passenger } = session.cargo
+        if (!passenger) return
         await session.submit(
-            session.createPlayerAction(Unload, { transporterId: rider.id, at: { ...at } }),
-            { tile: tileOf(at.place), hand: rider.id }
+            session.createPlayerAction(Unload, { transporterId: passenger.id, at: { ...at } }),
+            { tile: tileOf(at.place), hand: passenger.id }
         )
     }
 

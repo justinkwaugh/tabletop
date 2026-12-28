@@ -99,7 +99,7 @@ export class MapDesk {
 
     source: TileId | undefined = $derived.by(() => {
         const { movement, flood, cargo } = this.session
-        const mover = flood.refuges.length > 0 ? cargo.hand : movement.mover
+        const mover = flood.refuges.length > 0 ? cargo.hand : movement.hand
         return mover ? tileOf(mover.place) : undefined
     })
 

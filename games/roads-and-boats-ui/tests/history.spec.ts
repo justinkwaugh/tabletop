@@ -26,15 +26,44 @@ for (const [screen, use] of Object.entries({ desktop: DESK, phone: PHONE })) {
         test('goes from the setup to the latest turn, and opens there', async ({ page }) => {
             await openScenario(page, 'Six players')
             await openHistory(page)
-            const heads = await scroller(page).locator('h3').allTextContents()
             const turn = await page.evaluate(() => window.roadsSession.gameState.turn)
-            expect(heads).toEqual([
+            await expect(scroller(page).locator('h3')).toHaveText([
                 'Setup',
                 ...Array.from({ length: turn }, (_, index) => `Turn ${index + 1}`)
             ])
             await expect(scroller(page).locator('.one').first()).toContainText('Map: ')
             await expect.poll(() => below(page)).toBe(0)
             await expect(scroller(page).locator('.one').last()).toBeInViewport()
+        })
+
+        test('opens a long game with its latest turns, and keeps the place while the rest comes', async ({
+            page
+        }) => {
+            await openScenario(page, 'End of game')
+            await page.getByRole('tab', { name: 'History' }).click()
+            const { drawn, moved, all } = await scroller(page).evaluate(async (box) => {
+                const heads = () => box.querySelectorAll('h3').length
+                const drawn = heads()
+                box.scrollBy(0, -200)
+                const line = [...box.querySelectorAll('.one')].findLast(
+                    (one) => one.getBoundingClientRect().top < box.getBoundingClientRect().bottom
+                )
+                const place = () => line?.getBoundingClientRect().top ?? NaN
+                const before = place()
+                let moved = 0
+                let quiet = 0
+                for (let last = drawn; quiet < 30;) {
+                    await new Promise(requestAnimationFrame)
+                    moved = Math.max(moved, Math.abs(place() - before))
+                    quiet = heads() === last ? quiet + 1 : 0
+                    last = heads()
+                }
+                return { drawn, moved, all: heads() }
+            })
+            const turn = await page.evaluate(() => window.roadsSession.gameState.turn)
+            expect(all).toBe(turn + 1)
+            expect(drawn).toBeLessThan(all)
+            expect(moved).toBeLessThan(1)
         })
     })
 }

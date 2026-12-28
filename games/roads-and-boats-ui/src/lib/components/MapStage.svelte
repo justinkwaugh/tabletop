@@ -5,11 +5,11 @@
     import type { Attachment } from 'svelte/attachments'
     import { MachineState, tileOf, type TileId } from '@tabletop/roads-and-boats'
     import { centeredOn, framed, type Box } from '$lib/map/framing.js'
-    import { TILE_WIDTH, boxOf, distance, tileCenter } from '$lib/map/geometry.js'
+    import { TILE_WIDTH, distance, tileCenter } from '$lib/map/geometry.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import MapControls from './MapControls.svelte'
     import WonderButton from './WonderButton.svelte'
-    import MapBoard, { MAP_SCALE, mapBox } from './board/MapBoard.svelte'
+    import MapBoard, { MAP_SCALE, boxInView, mapBox } from './board/MapBoard.svelte'
     import Strip from './desk/Strip.svelte'
 
     let { head, foot, column }: { head: Snippet; foot: Snippet; column: Snippet } = $props()
@@ -25,15 +25,9 @@
     const CLOSER = 1.06
     const whole = $derived(mapBox(session.land))
 
-    function inView(tiles: readonly TileId[], margin: number): Box {
-        const box = boxOf(tiles, margin)
-        return {
-            x: (box.x - whole.x) * MAP_SCALE,
-            y: (box.y - whole.y) * MAP_SCALE,
-            width: box.width * MAP_SCALE,
-            height: box.height * MAP_SCALE
-        }
-    }
+    const inView = $derived((tiles: readonly TileId[], margin: number): Box =>
+        boxInView(session.land, tiles, margin)
+    )
 
     let broughtClose = map.closeUp.value
     const bringClose: Attachment = () => {
@@ -197,6 +191,7 @@
         expandable
         renderAtViewScale
         overpan="both"
+        coveredBottom={session.stripCover}
         maxScale={3}
         maxFitScale={1.6}
         onManualViewChange={() => (shown = { ...shown, middle: undefined, closer: undefined })}

@@ -1,6 +1,6 @@
 <script lang="ts" module>
-    import type { Land } from '@tabletop/roads-and-boats'
-    import { boxOf } from '$lib/map/geometry.js'
+    import type { Land, TileId } from '@tabletop/roads-and-boats'
+    import { boxOf, type Box } from '$lib/map/geometry.js'
 
     // Layout size of the board against its own units.
     export const MAP_SCALE = 0.42
@@ -10,6 +10,18 @@
             land.tiles.map(({ id }) => id),
             26
         )
+    }
+
+    // Where these tiles lie in the board as laid out.
+    export function boxInView(land: Land, tiles: readonly TileId[], margin: number): Box {
+        const whole = mapBox(land)
+        const box = boxOf(tiles, margin)
+        return {
+            x: (box.x - whole.x) * MAP_SCALE,
+            y: (box.y - whole.y) * MAP_SCALE,
+            width: box.width * MAP_SCALE,
+            height: box.height * MAP_SCALE
+        }
     }
 </script>
 
@@ -24,13 +36,13 @@
     import { homeKey, SHOW_KEYS, signKey } from '$lib/animators/exhibition.js'
     import type { Standing } from '$lib/map/arrangement.js'
     import { visualClientRect } from '@tabletop/frontend-components'
-    import { holdsShows, isCaravan, showsAt, tileOf } from '@tabletop/roads-and-boats'
-    import { siteOf } from '$lib/map/anatomy.js'
+    import { holdsShows, isCaravan, showsAt } from '@tabletop/roads-and-boats'
+    import { homeTiles, sitedBuildings } from '$lib/map/fixtures.js'
     import { TILE_WIDTH, hexPath, homeSpot, signSpot, type Point } from '$lib/map/geometry.js'
-    import { dockPlank } from '$lib/map/ways.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import ArtShow from './ArtShow.svelte'
     import BuildingPiece from './BuildingPiece.svelte'
+    import DockPlank from './DockPlank.svelte'
     import GoodsPile from './GoodsPile.svelte'
     import HomeMark from './HomeMark.svelte'
     import LineGhost from './LineGhost.svelte'
@@ -50,18 +62,8 @@
     const land = $derived(gameState.land())
     const box = $derived(mapBox(land))
 
-    const buildings = $derived(
-        gameState.buildings.map((building) => ({
-            building,
-            ...siteOf(land, building, gameState.buildings)
-        }))
-    )
-    const homes = $derived(
-        gameState.players.flatMap(({ playerId, home }) => {
-            if (home === undefined) return []
-            return [{ playerId, tile: tileOf(home) }]
-        })
-    )
+    const buildings = $derived(sitedBuildings(gameState, land))
+    const homes = $derived(homeTiles(gameState))
     const signed = $derived(holdsShows(gameState) ? homes : [])
     const { exhibition } = $derived(animator)
     const isTouring = $derived(cargo.hand !== undefined && isCaravan(cargo.hand))
@@ -75,8 +77,8 @@
                   return transporters.length > 0 ? [{ ...stand, transporters }] : []
               })
     )
-    const isHeld = $derived(({ transporters }: Standing) =>
-        transporters.some(({ id }) => id === cargo.hand?.id || id === session.movement.rider?.id)
+    const isHeld = $derived(({ transporters, rider }: Standing) =>
+        [...transporters, rider].some((one) => one && one.id === cargo.hand?.id)
     )
 
     const marked = $derived(new Set(map.marks.map(({ tile }) => tile)))
@@ -122,7 +124,7 @@
     {@attach animator.attach}
 >
     <MapGround {land} />
-    <MapWays {gameState} {land} />
+    <MapWays {gameState} {land} piece={(key) => animator.piece(key)} />
     {#if shade}<path class="shade" class:light={!map.choosing} d={shade}></path>{/if}
     {#if !animator.presenting}
         <MapMarks marks={map.marks} />
@@ -161,16 +163,13 @@
     {/each}
     {#each standing as stand (stand.key)}
         <g {@attach animator.piece(standKey(stand))}>
-            {#if stand.dock !== undefined}
-                <path class="plank-edge" d={dockPlank(stand.dock, stand.at)}></path>
-                <path class="plank" d={dockPlank(stand.dock, stand.at)}></path>
-            {/if}
+            <DockPlank {stand} />
             <TransporterStand {stand} held={isHeld(stand)} />
         </g>
     {/each}
     {#each piles as pile (pile.key)}
         <g {@attach animator.piece(pileKey(pile))}>
-            <GoodsPile {pile} />
+            <GoodsPile {pile} more={session.yielded?.(pile.place, pile.good)} />
         </g>
     {/each}
     {#each animator.travelers as { id, stand } (id)}
@@ -226,15 +225,5 @@
     .frame-core {
         stroke: #1d1713;
         stroke-width: 15;
-    }
-
-    .plank-edge {
-        stroke: #1d1713;
-        stroke-width: 20;
-    }
-
-    .plank {
-        stroke: #a9713c;
-        stroke-width: 13;
     }
 </style>

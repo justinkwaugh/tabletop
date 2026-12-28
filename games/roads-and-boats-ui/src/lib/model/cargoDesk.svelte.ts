@@ -71,6 +71,13 @@ export class CargoDesk {
         return this.fleet.find(({ id }) => id === wanted)
     })
 
+    // On board another, or carrying one: neither handles any goods until they part.
+    passenger: Transporter | undefined = $derived.by(() => {
+        const { hand } = this
+        if (!hand) return undefined
+        return hand.aboard === undefined ? this.session.gameState.passengerOf(hand.id) : hand
+    })
+
     // Arrived, and in hand only for its load: it does not go on before the player says so, for the
     // next press on the map may be meant for another.
     rests: boolean = $derived.by(
