@@ -23,7 +23,7 @@
         [GameKind.Spades]: suitLabel(Suit.Spades),
         [GameKind.Hearts]: suitLabel(Suit.Hearts),
         [GameKind.Diamonds]: suitLabel(Suit.Diamonds),
-        [GameKind.Fleischlos]: { text: 'Fleischlos' }
+        [GameKind.Fleischlos]: { text: 'Aces' }
     }
 
     const SoloTitles: Readonly<Record<Solo, string>> = {
@@ -33,7 +33,7 @@
         [GameKind.Spades]: 'Spades are trumps in place of diamonds',
         [GameKind.Hearts]: 'Hearts are trumps in place of diamonds',
         [GameKind.Diamonds]: 'Diamonds are trumps, as in a normal game',
-        [GameKind.Fleischlos]: 'No trumps'
+        [GameKind.Fleischlos]: 'Fleischloser: no trumps'
     }
 
     const Others = [GameKind.Hochzeit, GameKind.Armut, GameKind.NeuGeben] as const
