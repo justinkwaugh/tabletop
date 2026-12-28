@@ -34,6 +34,10 @@ const games = COUNTS.flatMap((count) => {
         }))
     ]
 })
+const auctions = JUMPSTART_PLAYER_COUNTS.map((count) => ({
+    count,
+    config: { map: 'random-scenario', [Module.Jumpstart]: true }
+}))
 
 describe.each(JUMPSTART_PLAYER_COUNTS)('tournaments with $0 players and Jumpstart', (count) => {
     it('fills the lots and bids in the assigned order', () => {
@@ -52,11 +56,9 @@ describe.each(JUMPSTART_PLAYER_COUNTS)('tournaments with $0 players and Jumpstar
     })
 })
 
-describe.each(games)('tournaments with $count players on $config.map', ({ count, config }) => {
-    const seats = SEATS.slice(0, count)
-
-    it('settles and plays in the assigned order', () => {
-        for (const order of rotations(seats)) {
+describe.each(games)('homes with $count players on $config.map', ({ count, config }) => {
+    it('are chosen in the assigned order, which then stands', () => {
+        for (const order of rotations(SEATS.slice(0, count))) {
             const table = new Table(count, 11, config, order)
             expect(table.state.turnManager.turnOrder).toEqual(order)
             const settled: string[] = []
@@ -69,6 +71,10 @@ describe.each(games)('tournaments with $count players on $config.map', ({ count,
             expect(table.state.turnManager.turnOrder).toEqual(order)
         }
     })
+})
+
+describe.each([...games, ...auctions])('tournaments with $count players, $config', (setup) => {
+    const { count, config } = setup
 
     // Nobody is assigned a seat in a game alone.
     it.skipIf(count === 1)('changes nothing else in the seeded setup', () => {
