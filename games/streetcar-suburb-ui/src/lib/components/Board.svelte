@@ -20,40 +20,60 @@
         boxOf
     } from '$lib/board/view.js'
     import {
+        bareSignLook,
+        bedLook,
         boardLook,
         buildingLook,
         buildingShadowLook,
         CUBE,
         cubeLook,
+        cyclistLook,
         DISC_SHADOW,
         discLook,
         houseLook,
         lookSheetOf,
         lookViewOf,
+        pedalSteps,
         PROJECTIONS,
+        puffLook,
+        roofLook,
+        SIGN_SHADOW,
         signLook,
         stackLook,
         stackShadowLook,
-        stackVariant
+        stackVariant,
+        storeyLook,
+        streetcarLook
     } from '$lib/board/looks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded, redrawWhenDecoded } from '$lib/board/decodedImages.svelte.js'
     import { edgeTarget, runs } from '$lib/board/shapes.js'
     import { PIECE_COLORS, ZONE_TINTS, lineColors, shadeOf, transitOf } from '$lib/board/palette.js'
-    import { cyclist } from '$lib/board/cyclist.js'
+    import { headingsOf, type Ride } from '$lib/board/ride.js'
+    import {
+        bedFoot,
+        homeAt,
+        homeFront,
+        raisedBy,
+        SIGN_DUST,
+        TOWER_DUST,
+        towerAt,
+        towerFoot,
+        type PartPose,
+        type Puff
+    } from '$lib/board/construction.js'
     import { recentTurn } from '$lib/history/lastTurn.js'
-    import { DRAWN_TOWER, LOT_CORNER, STREET_HALF, TOWN_SCALE } from '$lib/board/townSizes.js'
+    import { HOUSE, LOT_CORNER, STREET_HALF } from '$lib/board/townSizes.js'
     import {
         BoardAnimator,
         buildingKey,
-        DUST_PUFFS,
         dustKey,
         houseKey,
         partKey,
         shadowKey,
         signKey,
-        tramKey,
+        riderKey,
         zoneKey,
         type Laying
     } from '$lib/animators/boardAnimator.svelte.js'
@@ -93,203 +113,110 @@
     // A stack's count, set ten times larger inside scale(0.1): small text is snapped to whole
     // pixels on phones and drifts off its face.
     const COUNT_SIZE = 0.2 * CELL * 10
-    // The corners of a tower's walls `height` up, as drawn, the back two first.
-    function cornersAt(height: number): Point[] {
-        const { depth, rise } = projection
-        const { halfWidth: x, halfDepth: y } = DRAWN_TOWER
-        const corner = (cx: number, cy: number) => ({
-            x: cx * CELL,
-            y: -(cy * depth + height * rise) * CELL
-        })
-        return [corner(x, y), corner(-x, y), corner(-x, -y), corner(x, -y)]
+    // A part set `up` from where it is drawn, and as far over that and squashed as its pose has it,
+    // from its own foot.
+    function placePart(element: Element | null, part: PartPose, foot: number, up = 0) {
+        const y = foot * (1 - part.stretch) - up - part.lift * projection.rise * CELL
+        const squash = part.stretch === 1 ? '' : ` scale(1 ${round(part.stretch)})`
+        element?.setAttribute('transform', `translate(0 ${round(y)})${squash}`)
+        element?.setAttribute('opacity', String(round(part.opacity)))
     }
-    // Its storey `level` as it stands from its foot to `height` up, with, at the ground, what stands
-    // out before its walls.
-    function storeyOutline(level: number, height: number): string {
-        const [backRight, backLeft] = cornersAt(height)
-        const [, , frontLeft, frontRight] = cornersAt(DRAWN_TOWER.wallsAt(level))
-        const porch = level === 0 ? DRAWN_TOWER.porch * projection.depth * CELL : 0
-        return pathOf([
-            backRight,
-            backLeft,
-            { x: frontLeft.x, y: frontLeft.y + porch },
-            { x: frontRight.x, y: frontRight.y + porch }
-        ])
-    }
-    // A tower `at` storeys up: each storey shows as far up as it is built, under the slab of the
-    // floor going on, which goes as the roof is laid. Its shadow passes from each storey's to the
-    // next's as it rises.
+    // A tower so many seconds into its building. Its shadow passes from each storey's to the next's
+    // as they come down.
     function buildTo(element: SVGGElement, height: number, at: number) {
-        const roof = Math.max(0, at - height) * (DRAWN_TOWER.copingRise + DRAWN_TOWER.crownRise)
+        const work = towerAt(height, at)
         element.querySelectorAll('.storey').forEach((storey, level) => {
-            const built = Math.min(1, at - level)
-            const top = DRAWN_TOWER.wallsAt(level + built) + roof
-            storey.setAttribute('d', built <= 0 ? '' : storeyOutline(level, top))
+            const drawn = towerFoot(Math.min(level, 1), projection)
+            placePart(storey, work.storeys[level], drawn, raisedBy(level, projection))
+        })
+        const roof = element.querySelector('.roof')
+        placePart(roof, work.roof, towerFoot(1, projection), raisedBy(height, projection))
+        element.querySelectorAll('.bed').forEach((bed, index) => {
+            const foot = bedFoot(index, projection)
+            const size = work.beds[index]
+            bed.setAttribute(
+                'transform',
+                `translate(${round(foot.x * (1 - size))} ${round(foot.y * (1 - size))}) scale(${round(size)})`
+            )
         })
         element.querySelectorAll('.shade').forEach((shade, k) => {
-            const storeys = k + 1
-            const passing = storeys < height && at > storeys ? 1 - (at - storeys) : 1
-            const shown = Math.min(passing, at - storeys + 1)
-            shade.setAttribute('opacity', String(round(Math.min(1, Math.max(0, shown)))))
+            const nearest = Math.max(0, 1 - Math.abs(work.shade - k - 1))
+            shade.setAttribute('opacity', String(round(nearest)))
         })
-        const floor = pathOf(cornersAt(DRAWN_TOWER.wallsAt(Math.min(at, height))))
-        for (const part of element.querySelectorAll('.slab path')) part.setAttribute('d', floor)
-        element
-            .querySelector('.slab')
-            ?.setAttribute('opacity', String(at <= 0 ? 0 : round(Math.min(1, height + 1 - at))))
+        element.querySelector('.finished')?.setAttribute('opacity', String(round(work.finish)))
     }
-    // A planned house as it is built once its sign is off the lot: 0 to 1, its timber frame goes up;
-    // 1 to 2, its walls and then its roof close over the frame from the foot up.
-    // From the house's front at its foot to the back of its ridge, in space widths on the ground and
-    // up.
-    const HOME = { front: 0.24, back: 0.2, top: 0.37 }
+    // A house so many seconds into its building, once its sign is off the lot.
     function homeTo(element: SVGGElement, at: number) {
-        const { depth, rise } = projection
-        const share = (from: number) => Math.min(1, Math.max(0, at - from))
-        const foot = HOME.front * depth * CELL
-        const height = foot + (HOME.back * depth + HOME.top * rise) * CELL
-        const cutTo = (clip: string, shown: number) =>
-            element.querySelector(clip)?.setAttribute('y', String(round(foot - height * shown)))
-        cutTo('.frame-cut', share(0))
-        cutTo('.house-cut', share(1))
-        element.querySelector('.frame')?.setAttribute('opacity', at >= 2 ? '0' : '1')
-        const shade = 0.5 * share(0) + 0.5 * share(1)
-        element.querySelector('.shade')?.setAttribute('opacity', String(round(shade)))
+        const work = homeAt(at)
+        const cutTo = (clip: string, y: number) =>
+            element.querySelector(clip)?.setAttribute('y', String(round(y)))
+        const foot = homeFront(-0.03, projection)
+        const back = homeFront(HOUSE.ridge + 0.05, projection) - 0.5 * CELL
+        cutTo('.frame-cut', work.frame <= 0 ? CELL : foot + (back - foot) * work.frame)
+        cutTo(
+            '.walls-cut',
+            work.walls <= 0 ? CELL : homeFront(HOUSE.eaves * work.walls, projection)
+        )
+        if (work.walls >= 1) cutTo('.walls-cut', back)
+        element.querySelector('.frame')?.setAttribute('opacity', work.walls >= 1 ? '0' : '1')
+        placePart(element.querySelector('.roof'), work.roof, homeFront(HOUSE.eaves, projection))
+        element.querySelector('.shade')?.setAttribute('opacity', String(round(work.shade)))
+        // The finished house stands clear of the footing its frame stood on, which goes under it.
+        const shown = Math.min(1, work.finish * 2)
+        element.querySelector('.finished')?.setAttribute('opacity', String(round(shown)))
+        const parts = Math.min(1, 2 - work.finish * 2)
+        element.querySelector('.parts')?.setAttribute('opacity', String(round(parts)))
     }
-    // The dust where a sign's posts come out of the ground, about the foot of each in turn.
-    const DUST = Array.from({ length: DUST_PUFFS }, (_, k) => {
-        const post = k % 2 === 0 ? -0.14 : 0.14
-        const aside = (Math.floor(k / 2) - 0.5) * 0.09
-        return {
-            x: (post + aside) * TOWN_SCALE,
-            y: -0.07 * TOWN_SCALE,
-            r: (0.055 + (k % 3) * 0.012) * TOWN_SCALE
-        }
-    })
 
-    // The streetcar riding a stretch as it is laid, in space widths: a body in the line's colour,
-    // a band of windows, a roof in the line's colour with a pale clerestory down it, and a trolley
-    // pole trailing up from it to the wire. It is drawn from the corner it sets off from, its sides
-    // where they face the viewer.
-    const TRAM = {
-        length: 0.34,
-        width: 0.11,
-        floor: 0.025,
-        waist: 0.075,
-        eaves: 0.135,
-        roof: 0.155,
-        pole: 0.14
+    // Each look the rider of a new stretch takes on its ride: its headings, and at each the steps of
+    // a cyclist's pedals.
+    type RiderLook = { look: string; heading: number; step: number; steps: number }
+    function riderLooks(lay: Laying, ride: Ride): RiderLook[] {
+        const cycles = transitOf(session.colorOf(lay.playerId)) === 'bike'
+        return headingsOf(ride).flatMap((heading) => {
+            const steps = cycles ? pedalSteps(heading) : 1
+            return Array.from({ length: steps }, (_, step) => ({
+                look: cycles ? cyclistLook(heading, step) : streetcarLook(heading),
+                heading,
+                step,
+                steps
+            }))
+        })
     }
-    // Over the streetcar's pole and the cyclist's helmet alike.
-    const RIDE_TOP = 0.4
-    const GLASS = '#3a4856'
-    const CLERESTORY = '#ece6d6'
-    type Face = { points: string; fill: string }
-    // A stretch's directions, along it and across it, and where a point beside its first corner is
-    // drawn, from that corner.
-    function stretchFrame(lay: Laying) {
-        const [a, b] = TOWN.edgeCorners(lay.edge)
-        const from = TOWN.corners[lay.from].at
-        const to = TOWN.corners[lay.from === a ? b : a].at
-        const length = Math.hypot(to.x - from.x, to.y - from.y)
-        const u = { x: (to.x - from.x) / length, y: (to.y - from.y) / length }
-        const n = { x: -u.y, y: u.x }
-        const origin = view.at(from.x, from.y)
-        // A point `along` the way and `across` it, `height` up.
-        const point = (along: number, across: number, height: number) => {
-            const p = view.at(
-                from.x + u.x * along + n.x * across,
-                from.y + u.y * along + n.y * across,
-                height
-            )
-            return { x: p.x - origin.x, y: p.y - origin.y }
-        }
-        return { u, n, point }
-    }
-    function tramShape(lay: Laying): { faces: Face[]; pole: string } {
-        const colors = colorsOf(lay.playerId)
-        const frame = stretchFrame(lay)
-        const { u, n } = frame
-        const point = (along: number, across: number, height: number) => {
-            const p = frame.point(along, across, height)
-            return `${round(p.x)},${round(p.y)}`
-        }
-        const l = TRAM.length / 2
-        const w = TRAM.width / 2
-        const corners = [
-            [l, -w],
-            [l, w],
-            [-l, w],
-            [-l, -w]
-        ]
-        const faces: Face[] = []
-        // The sides between two heights that face the viewer, who looks from where plan y is least.
-        const sides = (bottom: number, top: number, color: string) => {
-            corners.forEach(([a0, c0], k) => {
-                const [a1, c1] = corners[(k + 1) % 4]
-                const outAlong = Math.sign(a0 + a1)
-                const outAcross = Math.sign(c0 + c1)
-                const out = {
-                    x: u.x * outAlong + n.x * outAcross,
-                    y: u.y * outAlong + n.y * outAcross
-                }
-                if (out.y > -0.05) return
-                const facing = Math.min(1, -out.y + 0.25 * out.x)
-                faces.push({
-                    points: [
-                        point(a0, c0, bottom),
-                        point(a1, c1, bottom),
-                        point(a1, c1, top),
-                        point(a0, c0, top)
-                    ].join(' '),
-                    fill: shadeOf(color, faceShade(facing))
-                })
-            })
-        }
-        const top = (along: number, across: number, height: number, fill: string) =>
-            faces.push({
-                points: [
-                    point(-along, -across, height),
-                    point(along, -across, height),
-                    point(along, across, height),
-                    point(-along, across, height)
-                ].join(' '),
-                fill
-            })
-        sides(TRAM.floor, TRAM.waist, colors.line)
-        sides(TRAM.waist, TRAM.eaves, GLASS)
-        sides(TRAM.eaves, TRAM.roof, colors.lane)
-        top(l, w, TRAM.roof, colors.line)
-        top(l * 0.7, w * 0.4, TRAM.roof, CLERESTORY)
-        const pole = `M${point(-l * 0.2, 0, TRAM.roof)} L${point(-l * 1.05, 0, TRAM.roof + TRAM.pole)}`
-        return { faces, pole }
-    }
-    // Room round the streetcar or the cyclist, drawn as nothing: Safari repaints a moving group a
-    // hair short of its edge, and left a sliver of the streetcar's front behind it.
-    const RIDE_ROOM = 0.08
-    function rideRoom(lay: Laying): BoundingBox {
-        const { point } = stretchFrame(lay)
-        const long = TRAM.length / 2 + RIDE_ROOM
-        const wide = TRAM.width / 2 + RIDE_ROOM
-        const corners = [-long, long].flatMap((along) =>
-            [-wide, wide].flatMap((across) =>
-                [-RIDE_ROOM, RIDE_TOP + RIDE_ROOM].map((up) => point(along, across, up))
+    // How far a cyclist goes for each step of the pedals, and how soon a rider is in full view.
+    const PEDALLED = 0.085
+    const RIDER_FADE = 0.16
+    // Room round a piece that moves, drawn as nothing: Safari repaints a moving group a hair short of
+    // its edge, and left a sliver of the streetcar's front behind it.
+    const ROOM = 0.08
+    function roomRound(looks: readonly string[]): BoundingBox {
+        const parts = looks.flatMap((look) => sheet.looks[look] ?? [])
+        return boxOf(
+            parts.flatMap((part) =>
+                [-ROOM, ROOM].map((room) => ({
+                    x: (part.x + (room > 0 ? part.width : 0) + room) * CELL,
+                    y: (part.y + (room > 0 ? part.height : 0) + room) * CELL
+                }))
             )
         )
-        return boxOf(corners)
     }
-    // The streetcar, or the cyclist, `at` along: 0 to 1 riding the stretch with the lane's head, fading in as it sets
-    // off; 1 to 2 stopped at its end, fading away.
-    function tramTo(element: SVGGElement, lay: Laying, at: number) {
-        const [a, b] = TOWN.edgeCorners(lay.edge)
-        const from = view.corner(lay.from)
-        const to = view.corner(lay.from === a ? b : a)
-        const along = Math.min(at, 1)
-        const x = from.x + (to.x - from.x) * along
-        const y = from.y + (to.y - from.y) * along
-        element.setAttribute('transform', `translate(${round(x)} ${round(y)})`)
-        const opacity = at > 1 ? 2 - at : Math.min(1, at / 0.15)
-        element.setAttribute('opacity', String(round(Math.max(0, opacity))))
+    // The rider `distance` along its ride, shown on the leg it is on, between that leg's neighbours.
+    // Past the ride's end it stands there, and goes as `distance` does by one.
+    function riderTo(element: SVGGElement, ride: Ride, leg: number, distance: number) {
+        const along = Math.min(distance, ride.length)
+        const past = distance - along
+        const now = ride.at(along)
+        const shown = now.leg === leg ? Math.min(1, distance / RIDER_FADE) * (1 - past) : 0
+        element.setAttribute('opacity', String(round(Math.max(0, shown))))
+        if (now.leg !== leg) return
+        const at = view.at(now.at.x, now.at.y)
+        element.setAttribute('transform', `translate(${round(at.x)} ${round(at.y)})`)
+        for (const look of element.querySelectorAll<SVGGElement>('.rider-look')) {
+            const { heading, step, steps } = look.dataset
+            const pedalled = Math.floor(along / PEDALLED) % Number(steps)
+            const fits = Number(heading) === now.heading && Number(step) === pedalled
+            look.setAttribute('visibility', fits ? 'visible' : 'hidden')
+        }
     }
     function edgeDepth(edge: EdgeId): number {
         const [a, b] = view.edgeEnds(edge)
@@ -307,7 +234,7 @@
     type Thing =
         | { kind: 'house'; key: string; house: House; cell: Cell; depth: number }
         | { kind: 'building'; key: string; building: Building; cell: Cell; depth: number }
-        | { kind: 'tram'; key: string; lay: Laying; depth: number }
+        | { kind: 'rider'; key: string; lay: Laying; ride: Ride; leg: number; depth: number }
     const things: Thing[] = $derived(
         [
             ...animator.houses.map((house): Thing => ({
@@ -324,14 +251,18 @@
                 cell: building.cell,
                 depth: view.depthOf(building.cell)
             })),
-            ...animator.laying
-                .filter((lay) => lay.tram)
-                .map((lay): Thing => ({
-                    kind: 'tram',
-                    key: tramKey(lay.key),
+            ...animator.laying.flatMap((lay): Thing[] => {
+                const { ride } = lay
+                if (ride === undefined) return []
+                return ride.legs.map((edge, leg) => ({
+                    kind: 'rider',
+                    key: riderKey(lay.key, leg),
                     lay,
-                    depth: edgeDepth(lay.edge)
+                    ride,
+                    leg,
+                    depth: edgeDepth(edge)
                 }))
+            })
         ].toSorted((a, b) => a.depth - b.depth)
     )
 
@@ -555,6 +486,9 @@
     {@const isSettled = settled.has(item.cell)}
     {#if town && animator.settling.has(item.id)}
         {@render homeGoingUp(item)}
+        {@render signPulledUp(item)}
+    {:else if town && animator.clearing.has(item.id)}
+        {@render signPulledUp(item)}
     {:else}
         <LookImage
             {sheet}
@@ -567,28 +501,44 @@
     {/if}
 {/snippet}
 
-<!-- A house the town settles: its sign is pulled up, and its frame goes up and is closed in over
-     its shadow, each shown below a line that rises. The animator moves them. -->
+<!-- A part of a piece that moves by itself. -->
+{#snippet loose(look: string)}
+    {@const room = roomRound([look])}
+    <rect x={room.x} y={room.y} width={room.width} height={room.height} fill="none"></rect>
+    <LookImage {sheet} {look} />
+{/snippet}
+
+<!-- A sign being pulled up, off its shadow. -->
+{#snippet signPulledUp(item: House)}
+    {@const key = signKey(houseKey(item))}
+    <g {@attach animator.node(shadowKey(key))}>{@render loose(SIGN_SHADOW)}</g>
+    <g {@attach animator.node(key)}>{@render loose(bareSignLook(houseColor(item.id)))}</g>
+{/snippet}
+
+<!-- A house being built, over its shadow: its frame, and over it the walls it is boarded with, each
+     shown below a line that rises, and its roof. The animator moves them. -->
 {#snippet homeGoingUp(item: House)}
     {@const color = houseColor(item.id)}
-    {@const key = houseKey(item)}
     {@const clipId = `${uid}-home-${item.id}`}
-    <g {@attach animator.stage(key, homeTo)}>
-        {#each ['frame', 'house'] as part (part)}
+    <g {@attach animator.stage(houseKey(item), homeTo)}>
+        {#each ['frame', 'walls'] as part (part)}
             <clipPath id="{clipId}-{part}">
-                <rect class="{part}-cut" x={-CELL} y={CELL} width={2 * CELL} height={2 * CELL}
+                <rect class="{part}-cut" x={-CELL} y={CELL} width={2 * CELL} height={3 * CELL}
                 ></rect>
             </clipPath>
         {/each}
         <g class="shade" opacity="0"><LookImage {sheet} look={houseLook(color, 'shadow')} /></g>
-        <g class="frame" clip-path="url(#{clipId}-frame)">
-            <LookImage {sheet} look={houseLook(color, 'frame')} />
+        <g class="parts">
+            <g class="frame" clip-path="url(#{clipId}-frame)">
+                <LookImage {sheet} look={houseLook(color, 'frame')} />
+            </g>
+            <g clip-path="url(#{clipId}-walls)">
+                <LookImage {sheet} look={houseLook(color, 'walls')} />
+            </g>
+            <g class="roof" opacity="0">{@render loose(houseLook(color, 'roof'))}</g>
         </g>
-        <g clip-path="url(#{clipId}-house)">
-            <LookImage {sheet} look={houseLook(color, 'bare')} />
-        </g>
+        <g class="finished" opacity="0"><LookImage {sheet} look={houseLook(color, 'bare')} /></g>
     </g>
-    <g {@attach animator.node(signKey(key))}><LookImage {sheet} look={signLook(color)} /></g>
 {/snippet}
 
 <!-- Seen straight down a stack's sides show as thin bands, so its top carries its count. (A town
@@ -633,72 +583,67 @@
     {/each}
 {/snippet}
 
-<!-- A tower going up a storey at a time: over the shadow of each count of storeys in turn, the
-     tower drawn with each count, showing its top storey as far as it is built, and the slab of the
-     floor going on. The animator moves them. -->
+<!-- A tower being built, over the shadow of each count of storeys in turn: its storeys, its roof and
+     the beds of its garden. The animator moves them. -->
 {#snippet construction(item: Building)}
-    {@const clipId = `${uid}-build-${item.id}`}
     <g
         {@attach animator.stage(buildingKey(item), (element, at) =>
             buildTo(element, item.height, at)
         )}
     >
         {#each { length: item.height } as _, level (level)}
-            <clipPath id="{clipId}-{level}"><path class="storey" d=""></path></clipPath>
             <g class="shade" opacity="0">
                 <LookImage {sheet} look={buildingShadowLook(level + 1)} />
             </g>
         {/each}
         {#each { length: item.height } as _, level (level)}
-            <g clip-path="url(#{clipId}-{level})">
-                <LookImage {sheet} look={buildingLook(item.color, level + 1)} />
-            </g>
+            <g class="storey" opacity="0">{@render loose(storeyLook(item.color, level))}</g>
         {/each}
-        <g class="slab" opacity="0">
-            <path class="slab-edge" transform="translate(0 {round(0.03 * projection.rise * CELL)})"
-            ></path>
-            <path class="deck"></path>
+        <g class="roof" opacity="0">
+            {@render loose(roofLook(item.color))}
+            {#each { length: item.height } as _, index (index)}
+                <g class="bed"><LookImage {sheet} look={bedLook(item.color, index)} /></g>
+            {/each}
+        </g>
+        <g class="finished" opacity="0">
+            <LookImage {sheet} look={buildingLook(item.color, item.height)} />
         </g>
     </g>
 {/snippet}
 
-<!-- The puffs of dust a sign pulled up raises. -->
-{#snippet dust(key: string)}
-    {#each DUST as puff, k (k)}
+<!-- Puffs of dust, where a sign is pulled up or a building set down. -->
+{#snippet dust(key: string, puffs: readonly Puff[])}
+    {#each puffs as puff, k (k)}
         <g transform="translate({round(puff.x * CELL)} {round(-puff.y * projection.depth * CELL)})">
-            <g opacity="0" {@attach animator.node(dustKey(key, k))}>
-                <circle r={round(puff.r * CELL)} class="dust"></circle>
-            </g>
+            <g opacity="0" {@attach animator.node(dustKey(key, k))}>{@render loose(puffLook(k))}</g>
         </g>
     {/each}
 {/snippet}
 
 <!-- A streetcar, or a cyclist on a bike path, riding a stretch as it is laid; the animator moves
-     it. -->
-{#snippet tram(lay: Laying)}
-    {@const room = rideRoom(lay)}
+     it, showing the look for where it is. -->
+{#snippet rider(lay: Laying, ride: Ride, leg: number)}
+    {@const looks = riderLooks(lay, ride)}
+    {@const room = roomRound(looks.map(({ look }) => look))}
     <g
-        class="tram"
+        class="rider"
         opacity="0"
-        {@attach animator.stage(tramKey(lay.key), (element, at) => tramTo(element, lay, at))}
+        {@attach animator.stage(riderKey(lay.key, leg), (element, at) =>
+            riderTo(element, ride, leg, at)
+        )}
     >
         <rect x={room.x} y={room.y} width={room.width} height={room.height} fill="none"></rect>
-        {#if transitOf(session.colorOf(lay.playerId)) === 'bike'}
-            {@const rider = cyclist(stretchFrame(lay).point)}
-            <path d={rider.wheels} class="bike wheels"></path>
-            <path d={rider.frame} class="bike frame"></path>
-            <path d={rider.limbs} class="bike limbs"></path>
-            <path d={rider.body} class="bike body-edge"></path>
-            <path d={rider.body} class="bike body" stroke={colorsOf(lay.playerId).light}></path>
-            <circle cx={round(rider.head.x)} cy={round(rider.head.y)} r="1.8" class="helmet"
-            ></circle>
-        {:else}
-            {@const shape = tramShape(lay)}
-            {#each shape.faces as face, k (k)}
-                <polygon points={face.points} fill={face.fill}></polygon>
-            {/each}
-            <path d={shape.pole} class="trolley-pole"></path>
-        {/if}
+        {#each looks as item (item.look)}
+            <g
+                class="rider-look"
+                visibility="hidden"
+                data-heading={item.heading}
+                data-step={item.step}
+                data-steps={item.steps}
+            >
+                <LookImage {sheet} look={item.look} />
+            </g>
+        {/each}
     </g>
 {/snippet}
 
@@ -880,8 +825,8 @@
         {#if ready}
             <g class="pieces" {@attach redrawWhenDecoded(sheet.url)}>
                 {#each things as item (item.key)}
-                    {#if item.kind === 'tram'}
-                        {@render tram(item.lay)}
+                    {#if item.kind === 'rider'}
+                        {@render rider(item.lay, item.ride, item.leg)}
                     {:else}
                         {@const at = view.centre(item.cell)}
                         {@const stacked =
@@ -927,7 +872,9 @@
                                 {@render count(item.building)}
                             {/if}
                             {#if town && item.kind === 'house' && (animator.clearing.has(item.house.id) || animator.settling.has(item.house.id))}
-                                {@render dust(item.key)}
+                                {@render dust(item.key, SIGN_DUST)}
+                            {:else if built}
+                                {@render dust(item.key, TOWER_DUST)}
                             {/if}
                         </g>
                     {/if}
@@ -1042,55 +989,6 @@
         stroke-opacity: 0.45;
     }
 
-    .tram polygon {
-        stroke: #2b2b2b;
-        stroke-width: 0.35;
-        stroke-linejoin: round;
-    }
-
-    .trolley-pole {
-        fill: none;
-        stroke: #2b2b2b;
-        stroke-width: 0.6;
-        stroke-linecap: round;
-    }
-
-    .bike {
-        fill: none;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-    }
-
-    .wheels {
-        stroke: #26272b;
-        stroke-width: 0.95;
-    }
-
-    .frame {
-        stroke: #f4f1e8;
-        stroke-width: 1;
-    }
-
-    .limbs {
-        stroke: #3a3140;
-        stroke-width: 1.2;
-    }
-
-    .body-edge {
-        stroke: #26272b;
-        stroke-width: 3.2;
-    }
-
-    .body {
-        stroke-width: 2.3;
-    }
-
-    .helmet {
-        fill: #f4f1e8;
-        stroke: #26272b;
-        stroke-width: 0.4;
-    }
-
     /* Three dashes to a stretch, with half a gap at each end, so they fall alike from either. */
     .lane-dashes {
         stroke: #f4f1e8;
@@ -1137,19 +1035,6 @@
     }
 
     .slab {
-        pointer-events: none;
-    }
-
-    .deck {
-        fill: #cdc7bb;
-    }
-
-    .slab-edge {
-        fill: #8e877a;
-    }
-
-    .dust {
-        fill: #d8cdb4;
         pointer-events: none;
     }
 

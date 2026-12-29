@@ -5,7 +5,7 @@
 // with a raised bed for each storey, so that the roof alone tells how high the building is.
 import { HouseColor, MAX_HEIGHT } from '@tabletop/streetcar-suburb'
 import { clamp, noise3, type Raster, type Vec } from './noise.js'
-import { CROWN, TOWER, TOWN_SCALE, wallsAt } from '../townSizes.js'
+import { BED, CROWN, TOWER, TOWN_SCALE, wallsAt } from '../townSizes.js'
 import {
     block,
     hit,
@@ -14,13 +14,12 @@ import {
     renderSdf,
     type Field,
     type Hit,
-    type LookLayer,
     type Projection
 } from './sdf.js'
 import { grown, soft, softTexture, TOWN_PAINTS } from './houses.js'
 import { TOWN_LIGHT } from './townLight.js'
 
-const M = { wall: 0, trim: 1, pane: 2, door: 3, leaf: 4, leafDark: 5 } as const
+const M = { wall: 0, trim: 1, pane: 2, door: 3, leaf: 4, leafDark: 5, deck: 6 } as const
 
 const OPENINGS: Record<HouseColor, { pane: string; door: string }> = {
     [HouseColor.Blue]: { pane: '#163a78', door: '#cfe0f7' },
@@ -30,6 +29,7 @@ const OPENINGS: Record<HouseColor, { pane: string; door: string }> = {
 }
 const LEAF = '#5a9e3c'
 const LEAF_DARK = '#47893a'
+const DECK = '#d3b98f'
 
 // Where the front wall stands, the street before it at a lesser y.
 const FRONT = -TOWER.halfDepth
@@ -37,8 +37,6 @@ const FLAT_WINDOW = { at: 0.115, half: 0.062, foot: 0.062, head: 0.2 }
 const SHOP_WINDOW = { x0: -0.2, x1: 0.06, foot: 0.05, head: 0.215, lights: 3 }
 const AWNING = { x0: -0.222, x1: 0.082, top: 0.315, out: 0.06, drop: 0.05, hang: 0.024, stripes: 6 }
 const DOOR = { at: 0.155, half: 0.036, head: 0.17, hood: 0.056 }
-// The beds lie side by side, filling the roof from the left.
-const BED = { pitch: 0.128, halfWidth: 0.059, halfDepth: 0.122 }
 
 type Opening = { x0: number; x1: number; foot: number; head: number }
 
@@ -138,7 +136,8 @@ const moundAt = lumps(5, 0.034)
 const leafAt = lumps(6, 0.013)
 
 // A raised bed in a pale kerb, thick with low leafy planting of two greens.
-function bed(p: Vec, x: number, z: number): Hit {
+function bed(p: Vec, index: number, z: number): Hit {
+    const x = (index - (MAX_HEIGHT - 1) / 2) * BED.pitch
     const { halfWidth, halfDepth } = BED
     const boxed = (inset: number, high: number, round: number) =>
         block(
@@ -154,66 +153,121 @@ function bed(p: Vec, x: number, z: number): Hit {
     const kerb = hit(boxed(0, 0.03, 0.004), M.trim)
     const planting = boxed(0.012, 0.052, 0.014)
     if (planting > 0.03) return nearer(kerb, hit(planting - 0.01, M.leaf))
-    const mound = moundAt(p)
-    const leaf = leafAt(p)
+    // Planted alike however high the roof.
+    const own = { x: p.x, y: p.y, z: p.z - z }
+    const mound = moundAt(own)
+    const leaf = leafAt(own)
     const leaves = planting - 0.006 * mound - 0.0045 * leaf
     return nearer(kerb, hit(leaves, mound + 0.5 * leaf < -0.12 ? M.leafDark : M.leaf))
 }
 
+// How far out of the walls the point lies, in plan.
+function outOf(p: Vec): number {
+    const qx = Math.abs(p.x) - TOWER.halfWidth + TOWER.corner
+    const qy = Math.abs(p.y) - TOWER.halfDepth + TOWER.corner
+    return (
+        Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - TOWER.corner
+    )
+}
+const slab = (p: Vec, out: number, z0: number, z1: number) => Math.max(out, z0 - p.z, p.z - z1)
+
+// What a floor has on the walls from it up: over the street, a band at the floor and the flats'
+// windows; on the ground, the shop and the front door.
+function storeyFront(p: Vec, wall: Hit, level: number): Hit {
+    if (level === 0) return nearer(frontDoor(p, shopWindow(p, wall)), awning(p))
+    const z = wallsAt(level)
+    const banded = nearer(wall, hit(slab(p, outOf(p) - 0.007, z - 0.009, z + 0.009), M.trim))
+    return flatWindow(p, flatWindow(p, banded, -FLAT_WINDOW.at, z), FLAT_WINDOW.at, z)
+}
+
+// A cornice round the top of the walls, and the crown the garden's beds lie inside.
+function roofing(p: Vec, top: number): Hit {
+    const out = outOf(p)
+    const crown = top + CROWN.rise
+    const rim = (reach: number, wide: number, z0: number, z1: number) =>
+        Math.max(slab(p, out - reach, z0, z1), reach - wide - out)
+    const cornice = rim(0.004, 0.026, top - 0.016, top + 0.016)
+    const coping = rim(0.006 - CROWN.in, 0.024, crown - 0.012, crown + 0.006)
+    return nearer(
+        hit(slab(p, out + CROWN.in, top, crown - 0.008), M.wall),
+        hit(Math.min(cornice, coping), M.trim)
+    )
+}
+const bedded = (p: Vec, index: number, top: number) => bed(p, index, top + CROWN.rise - 0.012)
+
 function towerField(height: number): Field {
     const top = wallsAt(height)
-    const crown = top + CROWN.rise
     return (p) => {
-        // How far out of the walls the point lies, in plan.
-        const qx = Math.abs(p.x) - TOWER.halfWidth + TOWER.corner
-        const qy = Math.abs(p.y) - TOWER.halfDepth + TOWER.corner
-        const out =
-            Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) +
-            Math.min(Math.max(qx, qy), 0) -
-            TOWER.corner
-        const slab = (reach: number, z0: number, z1: number) =>
-            Math.max(out - reach, z0 - p.z, p.z - z1)
-        const rim = (reach: number, wide: number, z0: number, z1: number) =>
-            Math.max(slab(reach, z0, z1), reach - wide - out)
-
-        let result = hit(slab(0, 0, top), M.wall)
-        for (let floor = 1; floor < height; floor++) {
-            const z = wallsAt(floor)
-            result = nearer(result, hit(slab(0.007, z - 0.009, z + 0.009), M.trim))
-            result = flatWindow(p, result, -FLAT_WINDOW.at, z)
-            result = flatWindow(p, result, FLAT_WINDOW.at, z)
-        }
-        result = frontDoor(p, shopWindow(p, result))
-        result = nearer(result, awning(p))
-
-        // The roof: a cornice round it, and the crown with the garden's beds inside it.
-        result = nearer(result, hit(rim(0.004, 0.026, top - 0.016, top + 0.016), M.trim))
-        result = nearer(result, hit(slab(-CROWN.in, top, crown - 0.008), M.wall))
-        const coping = rim(0.006 - CROWN.in, 0.024, crown - 0.012, crown + 0.006)
-        result = nearer(result, hit(coping, M.trim))
-        for (let k = 0; k < height; k++) {
-            const x = (k - (MAX_HEIGHT - 1) / 2) * BED.pitch
-            result = nearer(result, bed(p, x, crown - 0.012))
-        }
-        return hit(result.distance * 0.7, result.material)
+        let result = hit(slab(p, outOf(p), 0, top), M.wall)
+        for (let level = height - 1; level >= 0; level--) result = storeyFront(p, result, level)
+        result = nearer(result, roofing(p, top))
+        for (let k = 0; k < height; k++) result = nearer(result, bedded(p, k, top))
+        return result
     }
 }
 
+// A storey by itself as it goes up, open at the top: its walls stand round a boarded floor laid out
+// in rooms.
+const OPEN = { wall: 0.022, deep: 0.04, partition: 0.008 }
+function storeyField(level: number): Field {
+    const [foot, top] = [level === 0 ? 0 : wallsAt(level), wallsAt(level + 1)]
+    return (p) => {
+        const out = outOf(p)
+        const walls = hit(slab(p, out, foot, top), M.wall)
+        const partitions = Math.min(
+            Math.abs(p.x - 0.03) - OPEN.partition,
+            Math.max(Math.abs(p.y + 0.01) - OPEN.partition, 0.03 - p.x),
+            Math.max(Math.abs(p.y - 0.05) - OPEN.partition, p.x - 0.03)
+        )
+        const rooms = Math.max(out + OPEN.wall, top - OPEN.deep - p.z, -partitions)
+        const floor = p.z < top - OPEN.deep + 0.004 && out < -OPEN.wall - 0.002
+        const opened = -rooms > walls.distance ? hit(-rooms, floor ? M.deck : M.trim) : walls
+        return storeyFront(p, opened, level)
+    }
+}
+
+function fieldOf(part: TowerPart): Field {
+    switch (part.kind) {
+        case 'tower':
+        case 'shadow':
+            return towerField(part.height)
+        case 'storey':
+            return storeyField(part.level)
+        case 'roof':
+            return (p) => roofing(p, wallsAt(1))
+        case 'bed':
+            return (p) => bedded(p, part.index, wallsAt(1))
+    }
+}
+
+// A whole tower or its shadow; or what goes into one as it is built: a storey, and the roof and each
+// bed of its garden, drawn as they lie on a tower of one storey.
+export type TowerPart =
+    | { kind: 'tower' | 'shadow'; height: number }
+    | { kind: 'storey'; level: number }
+    | { kind: 'roof' }
+    | { kind: 'bed'; index: number }
+
 export function drawTower(
     color: HouseColor,
-    height: number,
+    part: TowerPart,
     projection: Projection,
     pixels: number,
-    supersample: number | undefined,
-    layer: LookLayer
+    supersample: number | undefined
 ): Raster {
     const paint = TOWN_PAINTS[color]
     const { pane, door } = OPENINGS[color]
+    const height = 'height' in part ? part.height : part.kind === 'storey' ? part.level + 1 : 1
     const top = (wallsAt(height) + CROWN.rise + 0.06) * TOWN_SCALE
     const reach = 0.36 * TOWN_SCALE
+    const own = fieldOf(part)
     return renderSdf({
-        field: grown(towerField(height), TOWN_SCALE),
-        materials: [paint.main, paint.second, pane, door, LEAF, LEAF_DARK].map(soft),
+        // Its reliefs overstate how near they are.
+        field: grown((p) => {
+            const { distance, material } = own(p)
+            return hit(distance * 0.7, material)
+        }, TOWN_SCALE),
+        materials: [paint.main, paint.second, pane, door, LEAF, LEAF_DARK, DECK].map(soft),
         texture: softTexture,
         projection,
         region: lookRegion(projection, TOWN_LIGHT, reach, top),
@@ -222,6 +276,6 @@ export function drawTower(
         reach,
         lighting: TOWN_LIGHT,
         supersample,
-        layer
+        layer: part.kind === 'shadow' ? 'shadow' : 'piece'
     })
 }

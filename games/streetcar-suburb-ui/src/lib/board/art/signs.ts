@@ -8,6 +8,7 @@ import { fractal3, linear, noise3, type Raster, type Vec } from './noise.js'
 import { block, hit, lookRegion, nearer, renderSdf, type Hit, type Projection } from './sdf.js'
 import { grown, soft, TOWN_PAINTS } from './houses.js'
 import { TOWN_LIGHT } from './townLight.js'
+import type { SignPart } from '../looks.js'
 import { TOWN_SCALE } from '../townSizes.js'
 
 const M = { board: 0, rim: 1, post: 2 } as const
@@ -82,6 +83,7 @@ const mottle = fractal3(noise3(41), 3)
 
 export function drawSign(
     color: HouseColor,
+    part: SignPart,
     projection: Projection,
     pixels: number,
     supersample?: number
@@ -109,6 +111,7 @@ export function drawSign(
         top,
         reach,
         lighting: TOWN_LIGHT,
-        supersample
+        supersample,
+        layer: part === 'standing' ? undefined : part === 'shadow' ? 'shadow' : 'piece'
     })
 }

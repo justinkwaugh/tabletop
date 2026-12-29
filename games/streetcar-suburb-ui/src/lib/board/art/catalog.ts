@@ -1,24 +1,37 @@
 // Only the /looks page runs this; the game shows the images it saved (`pnpm run render-looks`).
-import { HOUSE_COLORS, MAX_HEIGHT } from '@tabletop/streetcar-suburb'
+import { HOUSE_COLORS, MAX_HEIGHT, type HouseColor } from '@tabletop/streetcar-suburb'
 import type { Raster } from './noise.js'
 import { drawGround, drawPrintedBoard } from './ground.js'
 import { drawHouse } from './houses.js'
+import { drawCyclist, drawStreetcar } from './riders.js'
 import { drawSign } from './signs.js'
-import { drawTower } from './towers.js'
+import { drawTower, type TowerPart } from './towers.js'
+import { drawPuff } from './dust.js'
 import { drawCube, drawDisc, drawStack } from './abstract.js'
 import {
     boardLook,
     buildingLook,
     buildingShadowLook,
     cubeLook,
+    cyclistLook,
     DISC_SHADOW,
     discLook,
     stackLook,
     stackShadowLook,
     STACK_VARIANTS,
     houseLook,
+    HEADINGS,
     HOUSE_PARTS,
+    pedalSteps,
     signLook,
+    bareSignLook,
+    SIGN_SHADOW,
+    puffLook,
+    PUFFS,
+    storeyLook,
+    roofLook,
+    bedLook,
+    streetcarLook,
     LOOK_STYLES,
     LOOK_VIEWS,
     lookSheetOf,
@@ -46,22 +59,38 @@ export function pieceLooks(): PieceLookDrawing[] {
             sheet,
             draw
         })
+        const tower = (name: string, color: HouseColor, part: TowerPart) =>
+            look(name, town, (supersample) =>
+                drawTower(color, part, projection, PIECE_PIXELS, supersample)
+            )
         return [
-            ...Array.from({ length: MAX_HEIGHT }, (_, k) =>
-                look(buildingShadowLook(k + 1), town, (supersample) =>
-                    drawTower(
-                        HOUSE_COLORS[0],
-                        k + 1,
-                        projection,
-                        PIECE_PIXELS,
-                        supersample,
-                        'shadow'
+            ...Array.from({ length: HEADINGS }, (_, heading) => [
+                look(streetcarLook(heading), town, (supersample) =>
+                    drawStreetcar(heading, projection, PIECE_PIXELS, supersample)
+                ),
+                ...Array.from({ length: pedalSteps(heading) }, (_, step) =>
+                    look(cyclistLook(heading, step), town, (supersample) =>
+                        drawCyclist(heading, step, projection, PIECE_PIXELS, supersample)
                     )
                 )
+            ]).flat(),
+            ...Array.from({ length: PUFFS }, (_, puff) =>
+                look(puffLook(puff), town, (supersample) =>
+                    drawPuff(puff, projection, PIECE_PIXELS, supersample)
+                )
+            ),
+            look(SIGN_SHADOW, town, (supersample) =>
+                drawSign(HOUSE_COLORS[0], 'shadow', projection, PIECE_PIXELS, supersample)
+            ),
+            ...Array.from({ length: MAX_HEIGHT }, (_, k) =>
+                tower(buildingShadowLook(k + 1), HOUSE_COLORS[0], { kind: 'shadow', height: k + 1 })
             ),
             ...HOUSE_COLORS.flatMap((color) => [
                 look(signLook(color), town, (supersample) =>
-                    drawSign(color, projection, PIECE_PIXELS, supersample)
+                    drawSign(color, 'standing', projection, PIECE_PIXELS, supersample)
+                ),
+                look(bareSignLook(color), town, (supersample) =>
+                    drawSign(color, 'bare', projection, PIECE_PIXELS, supersample)
                 ),
                 ...HOUSE_PARTS.map((part) =>
                     look(houseLook(color, part), town, (supersample) =>
@@ -69,9 +98,14 @@ export function pieceLooks(): PieceLookDrawing[] {
                     )
                 ),
                 ...Array.from({ length: MAX_HEIGHT }, (_, k) =>
-                    look(buildingLook(color, k + 1), town, (supersample) =>
-                        drawTower(color, k + 1, projection, PIECE_PIXELS, supersample, 'piece')
-                    )
+                    tower(buildingLook(color, k + 1), color, { kind: 'tower', height: k + 1 })
+                ),
+                ...[0, 1].map((level) =>
+                    tower(storeyLook(color, level), color, { kind: 'storey', level })
+                ),
+                tower(roofLook(color), color, { kind: 'roof' }),
+                ...Array.from({ length: MAX_HEIGHT }, (_, index) =>
+                    tower(bedLook(color, index), color, { kind: 'bed', index })
                 )
             ]),
             look(DISC_SHADOW, abstract, (supersample) =>

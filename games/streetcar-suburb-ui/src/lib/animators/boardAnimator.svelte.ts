@@ -17,6 +17,17 @@ import {
 } from '@tabletop/streetcar-suburb'
 import type { MoveInterrupter, StreetcarGameSession } from '$lib/model/session.svelte.js'
 import { CELL } from '$lib/board/view.js'
+import { rideAlong, type Ride } from '$lib/board/ride.js'
+import {
+    homeTime,
+    SIGN_DUST,
+    TOWER_DUST,
+    TOWER_LANDS,
+    towerRoofed,
+    towerTime,
+    type Puff
+} from '$lib/board/construction.js'
+import { SUN } from '$lib/board/townSizes.js'
 import { poseOf, REST, setPose } from './svgPose.js'
 
 // A page load, a sync or a switch of view shows the board at rest.
@@ -31,8 +42,6 @@ const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
 // Seconds, and heights in space widths.
 const LIVE = {
     lay: 0.32,
-    // In the town a streetcar rides the new stretch as it is laid, a little slower.
-    ride: 0.42,
     // A marker on the printed board, a little slower than a lane.
     draw: 0.42,
     lift: 0.38,
@@ -48,19 +57,19 @@ const LIVE = {
 const DROP = { at: 0.4, height: 0.6, fall: 0.2, hop: 0.1, hopHeight: 0.05, stagger: 0.14 }
 const FLIP = { up: 0.13, down: 0.17, lift: 0.24, hop: 0.1, hopHeight: 0.03 }
 // The town goes to work as one job, its parts overlapping. The taken house was only planned: its
-// sign is worked loose and pulled up, its posts raising a little dust, and so in turn are the signs
-// of the houses the new towers settle. Each tower goes up a storey at a time, a floor's slab rising
-// with the walls; and while it does, those houses are built: a timber frame, then walls and roof
-// closing over it.
-const PULL = { shake: 0.14, sway: 0.03, rise: 0.24, height: 0.42 }
-const DUST = { swell: 0.4, drift: 0.07, stagger: 0.02, opacity: 0.7 }
+// sign is worked loose and pulled up off its shadow, its posts raising a little dust, and so in turn
+// are the signs of the houses the new towers settle. Each tower is put together a storey at a time,
+// and those houses beside it, as `board/construction.ts` has them.
+const PULL = { shake: 0.14, sway: 0.03, rise: 0.26, height: 0.5 }
+const DUST = { swell: 0.12, go: 0.2, rise: 0.05, stagger: 0.015 }
 // A tower starts at `at`, or once the sign is off its lot where the taken house stood there.
-const BUILD = { at: 0.16, cleared: 0.36, stagger: 0.12, storey: 0.22, pause: 0.04, roof: 0.14 }
-// The first house beside a tower is framed `ahead` of the tower's being finished, or as soon as its
+const BUILD = { at: 0.16, cleared: 0.42, stagger: 0.12 }
+// The first house beside a tower is begun `ahead` of the tower's roof being on, or as soon as its
 // sign is gone.
-const HOME = { sign: 0.06, frame: 0.24, close: 0.3, ahead: 0.42, stagger: 0.06 }
-// The streetcar fades in as it sets off and away once it has stopped at the stretch's end.
-const TRAM = { leave: 0.14 }
+const HOME = { sign: 0.06, ahead: 0.42, stagger: 0.06 }
+// In the town a streetcar or a cyclist rides the new stretch as it is laid, at so many space widths
+// a second.
+const RIDE = { speed: 1.35, leave: 0.16 }
 // Steps without an action finish within the 0.2 s actionless budget.
 const QUICK = 0.18
 const MARK_FADE = 0.12
@@ -71,15 +80,16 @@ type Timeline = gsap.core.Timeline
 type Step = TransitionStep<HydratedStreetcarGameState, AnimationContext>
 
 // A stretch of line being laid or taken up, from the corner `from`; `laid` is false while Undo
-// takes it up. In the town a streetcar, or a cyclist on a bike path, rides a
-// stretch laid by a player's action: its `tram`.
+// takes it up. In the town a streetcar, or a cyclist on a bike path, rides a stretch laid by a
+// player's action, in from `behind`, the player's stretch before it.
 export type Laying = {
     key: string
     playerId: string
     edge: EdgeId
     from: CornerId
     laid: boolean
-    tram: boolean
+    behind: EdgeId | undefined
+    ride: Ride | undefined
 }
 
 export function houseKey(house: House): string {
@@ -99,9 +109,9 @@ export function partKey(key: string, part: 'shadow' | 'base' | 'cube', level: nu
     return `${key}:${part}-${level}`
 }
 
-// The streetcar or cyclist riding a stretch being laid.
-export function tramKey(key: string): string {
-    return `${key}:tram`
+// The streetcar or cyclist riding a stretch being laid, on one leg of its ride.
+export function riderKey(key: string, leg: number): string {
+    return `${key}:rider-${leg}`
 }
 
 // A lot's colour on the ground while its house may be taken.
@@ -113,9 +123,6 @@ export function zoneKey(key: string): string {
 export function signKey(key: string): string {
     return `${key}:sign`
 }
-
-// The puffs of dust where a sign is pulled up.
-export const DUST_PUFFS = 4
 
 export function dustKey(key: string, puff: number): string {
     return `${key}:dust-${puff}`
@@ -216,7 +223,7 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     // A piece drawn part way through being made: `drawAt` draws it `at` along, in the piece's own
-    // measure (a tower's storeys, a house's steps from frame to finished).
+    // measure (the seconds into the building of a tower or a house).
     stage(
         key: string,
         drawAt: (element: SVGGElement, at: number) => void
@@ -287,7 +294,10 @@ export class BoardAnimator implements MoveInterrupter {
         const razed = from.board.buildings.filter((building) => !toBuildings.has(building.id))
         const laying = this.layingBetween(from, to).map((lay) => ({
             ...lay,
-            tram: !abstract && !quick && lay.laid
+            ride:
+                !abstract && !quick && lay.laid
+                    ? rideAlong(lay.edge, lay.from, lay.behind)
+                    : undefined
         }))
         // The town's houses and buildings join the board only once its pictures are decoded; a
         // change that comes before then is shown at rest, as the board first appears.
@@ -332,11 +342,12 @@ export class BoardAnimator implements MoveInterrupter {
             timeline.to(node, { opacity: 0, duration: MARK_FADE, ease: 'none' }, 0)
         }
         for (const lay of laying) {
-            const duration = quick ? QUICK : abstract ? LIVE.draw : lay.tram ? LIVE.ride : LIVE.lay
-            this.lay(lay, duration, timeline)
+            const duration = quick ? QUICK : abstract ? LIVE.draw : LIVE.lay
+            if (lay.ride === undefined) this.lay(lay, duration, timeline)
+            else this.ride(lay.key, lay.ride, timeline)
         }
         for (const house of taken) {
-            if (developing) this.pullUp(houseKey(house), houseKey(house), 0, timeline, touched)
+            if (developing) this.pullUp(houseKey(house), 0, timeline, touched)
             else this.lift(houseKey(house), quick, timeline, touched)
         }
         for (const house of returned) this.drop(houseKey(house), timeline, touched)
@@ -347,13 +358,13 @@ export class BoardAnimator implements MoveInterrupter {
             raised.forEach((building, index) => {
                 const begins = BUILD.at + index * BUILD.stagger
                 const from = cleared.has(building.cell) ? Math.max(BUILD.cleared, begins) : begins
-                const done = this.construct(building, from, timeline)
+                const done = this.construct(building, from, timeline, touched)
                 this.stands(building, done, timeline)
                 settledBy.get(building.id)?.forEach((house, k) => {
                     const key = houseKey(house)
                     const wait = k * HOME.stagger
                     const pulled = begins + HOME.sign + wait
-                    this.pullUp(signKey(key), key, pulled, timeline, touched)
+                    this.pullUp(key, pulled, timeline, touched)
                     const clear = pulled + PULL.shake + PULL.rise
                     this.settle(key, Math.max(clear, done - HOME.ahead + wait), timeline)
                 })
@@ -414,6 +425,10 @@ export class BoardAnimator implements MoveInterrupter {
             return [
                 ...laid.map((edge): Laying => {
                     const from = start(edge, laidReach)
+                    // The last the player laid there, before this one.
+                    const behind = [...before, ...laid.slice(0, laid.indexOf(edge))].findLast(
+                        (other) => TOWN.edgeCorners(other).includes(from)
+                    )
                     for (const corner of TOWN.edgeCorners(edge)) laidReach.add(corner)
                     return {
                         key: `lay-${edge}`,
@@ -421,7 +436,8 @@ export class BoardAnimator implements MoveInterrupter {
                         edge,
                         from,
                         laid: true,
-                        tram: false
+                        behind,
+                        ride: undefined
                     }
                 }),
                 ...takenUp.map((edge): Laying => ({
@@ -430,7 +446,8 @@ export class BoardAnimator implements MoveInterrupter {
                     edge,
                     from: start(edge, kept),
                     laid: false,
-                    tram: false
+                    behind: undefined,
+                    ride: undefined
                 }))
             ]
         })
@@ -439,17 +456,7 @@ export class BoardAnimator implements MoveInterrupter {
     private lay(lay: Laying, duration: number, timeline: Timeline) {
         const draw = this.layers.get(lay.key)
         if (draw === undefined) throw Error('A stretch of line is drawn before it is laid')
-        // The streetcar joins the board with the town's pieces, once their pictures are decoded;
-        // before then the lane is laid alone.
-        const ride = lay.tram ? this.stages.get(tramKey(lay.key)) : undefined
-        // The lane runs out from under the streetcar, which keeps to its head.
-        const progress = this.progress(
-            (at) => {
-                draw(Math.min(at, 1))
-                ride?.(at)
-            },
-            lay.laid ? 0 : 1
-        )
+        const progress = this.progress(draw, lay.laid ? 0 : 1)
         timeline.fromTo(
             progress,
             { at: lay.laid ? 0 : 1 },
@@ -461,10 +468,28 @@ export class BoardAnimator implements MoveInterrupter {
             },
             0
         )
-        if (ride !== undefined) {
-            // Past 1, the streetcar has stopped and fades away.
-            timeline.to(progress, { at: 2, duration: TRAM.leave, ease: 'none' }, duration)
-        }
+    }
+
+    // The stretch is laid under the front of the streetcar or cyclist riding it.
+    private ride(key: string, ride: Ride, timeline: Timeline) {
+        const draw = this.layers.get(key)
+        if (draw === undefined) throw Error('A stretch of line is drawn before it is laid')
+        // The rider joins the board with the town's pieces, once their pictures are decoded; before
+        // then the lane is laid alone.
+        const riders = ride.legs.flatMap((_, leg) => this.stages.get(riderKey(key, leg)) ?? [])
+        const progress = this.progress((distance) => {
+            draw(ride.laid(distance))
+            for (const rider of riders) rider(distance)
+        }, 0)
+        const duration = ride.length / RIDE.speed
+        timeline.fromTo(
+            progress,
+            { at: 0 },
+            { at: ride.length, duration, ease: 'sine.out', immediateRender: true },
+            0
+        )
+        // Past its end, the rider has stopped and fades away.
+        timeline.to(progress, { at: ride.length + 1, duration: RIDE.leave, ease: 'none' }, duration)
     }
 
     // A value to tween that draws as it is set.
@@ -748,19 +773,15 @@ export class BoardAnimator implements MoveInterrupter {
         this.fadeShadow(key, 1, 0, 0, QUICK, timeline, touched)
     }
 
-    // A sign is worked loose from side to side, then pulled up and away; `key` is what is drawn,
-    // `lot` the house whose lot raises the dust.
-    private pullUp(
-        key: string,
-        lot: string,
-        at: number,
-        timeline: Timeline,
-        touched: Set<SVGElement>
-    ) {
+    // The sign on the lot of the house `lot` is worked loose from side to side, then pulled up and
+    // away.
+    private pullUp(lot: string, at: number, timeline: Timeline, touched: Set<SVGElement>) {
+        const key = signKey(lot)
         const node = this.nodeOf(key, touched)
         const pose = poseOf(node)
-        this.tweened.add(pose)
-        this.tweened.add(node)
+        const shadow = this.nodeOf(shadowKey(key), touched)
+        const cast = poseOf(shadow)
+        for (const part of [pose, node, cast, shadow]) this.tweened.add(part)
         const sway = PULL.sway * CELL
         const shakes = [sway, -sway, sway * 0.7, -sway * 0.5, 0]
         shakes.forEach((x, k) => {
@@ -768,43 +789,58 @@ export class BoardAnimator implements MoveInterrupter {
             timeline.to(pose, { x, duration: each, ease: 'sine.inOut' }, at + k * each)
         })
         const loose = at + PULL.shake
+        const up = { duration: PULL.rise, ease: 'back.in(1.4)' }
+        timeline.to(pose, { y: -PULL.height * CELL, ...up }, loose)
+        // Its shadow stays on the ground, going from under it as it rises, away from the sun.
+        const run = (PULL.height / SUN.z) * CELL
         timeline.to(
-            pose,
-            { y: -PULL.height * CELL, duration: PULL.rise, ease: 'back.in(1.4)' },
+            cast,
+            { x: -SUN.x * run, y: SUN.y * run * this.session.view.tilt, ...up },
             loose
         )
-        timeline.to(
-            node,
-            { opacity: 0, duration: PULL.rise * 0.4, ease: 'none' },
-            loose + PULL.rise * 0.6
-        )
+        const fade = { opacity: 0, duration: PULL.rise * 0.4, ease: 'none' }
+        timeline.to([node, shadow], fade, loose + PULL.rise * 0.6)
         const zone = this.nodeOf(zoneKey(lot), touched)
         this.tweened.add(zone)
         timeline.to(zone, { opacity: 0, duration: PULL.rise, ease: 'power1.inOut' }, loose)
-        for (let puff = 0; puff < DUST_PUFFS; puff++) {
-            const dust = this.nodeOf(dustKey(lot, puff), touched)
-            const pose = poseOf(dust)
+        this.raiseDust(lot, SIGN_DUST, loose + PULL.rise * 0.45, timeline, touched)
+    }
+
+    // Puffs of dust swell up, drift off and shrink away.
+    private raiseDust(
+        key: string,
+        puffs: readonly Puff[],
+        at: number,
+        timeline: Timeline,
+        touched: Set<SVGElement>
+    ) {
+        puffs.forEach(({ drift, size }, k) => {
+            const node = this.nodeOf(dustKey(key, k), touched)
+            const pose = poseOf(node)
             this.tweened.add(pose)
-            this.tweened.add(dust)
-            const rises = loose + PULL.rise * 0.4 + puff * DUST.stagger
+            this.tweened.add(node)
+            const from = at + k * DUST.stagger
+            timeline.set(node, { opacity: 1 }, from)
             timeline.fromTo(
                 pose,
-                { scale: 0.5, y: 0 },
-                { scale: 1.3, y: -DUST.drift * CELL, duration: DUST.swell, ease: 'power2.out' },
-                rises
-            )
-            timeline.fromTo(
-                dust,
-                { opacity: 0 },
-                { opacity: DUST.opacity, duration: DUST.swell * 0.25, ease: 'power1.out' },
-                rises
+                { scale: 0.2 },
+                { scale: size, duration: DUST.swell, ease: 'power2.out', immediateRender: false },
+                from
             )
             timeline.to(
-                dust,
-                { opacity: 0, duration: DUST.swell * 0.75, ease: 'power1.in' },
-                rises + DUST.swell * 0.25
+                pose,
+                {
+                    x: drift * CELL,
+                    y: -DUST.rise * CELL,
+                    duration: DUST.swell + DUST.go,
+                    ease: 'power1.out'
+                },
+                from
             )
-        }
+            const goes = from + DUST.swell
+            timeline.to(pose, { scale: 0, duration: DUST.go, ease: 'power1.in' }, goes)
+            timeline.set(node, { opacity: 0 }, goes + DUST.go)
+        })
     }
 
     private stageOf(key: string): { at: number } {
@@ -814,31 +850,23 @@ export class BoardAnimator implements MoveInterrupter {
         return this.progress(draw, 0)
     }
 
-    // A tower goes up a storey at a time and its roof is laid; it returns when it is finished.
-    private construct(building: Building, from: number, timeline: Timeline): number {
-        const tower = this.stageOf(buildingKey(building))
-        const each = BUILD.storey + BUILD.pause
-        for (let level = 0; level < building.height; level++) {
-            timeline.to(
-                tower,
-                { at: level + 1, duration: BUILD.storey, ease: 'power1.inOut' },
-                from + level * each
-            )
-        }
-        const roof = from + building.height * each
-        timeline.to(
-            tower,
-            { at: building.height + 1, duration: BUILD.roof, ease: 'power1.out' },
-            roof
-        )
-        return roof + BUILD.roof
+    // Puts a tower together, returning when its roof is on.
+    private construct(
+        building: Building,
+        from: number,
+        timeline: Timeline,
+        touched: Set<SVGElement>
+    ): number {
+        const key = buildingKey(building)
+        const at = towerTime(building.height)
+        timeline.to(this.stageOf(key), { at, duration: at, ease: 'none' }, from)
+        this.raiseDust(key, TOWER_DUST, from + TOWER_LANDS, timeline, touched)
+        return from + towerRoofed(building.height)
     }
 
-    // A house the town settles is built: framed, then closed in.
-    private settle(key: string, at: number, timeline: Timeline) {
-        const home = this.stageOf(key)
-        const closes = at + HOME.frame
-        timeline.to(home, { at: 1, duration: HOME.frame, ease: 'power1.out' }, at)
-        timeline.to(home, { at: 2, duration: HOME.close, ease: 'power1.inOut' }, closes)
+    // A house the town settles is built.
+    private settle(key: string, from: number, timeline: Timeline) {
+        const at = homeTime()
+        timeline.to(this.stageOf(key), { at, duration: at, ease: 'none' }, from)
     }
 }

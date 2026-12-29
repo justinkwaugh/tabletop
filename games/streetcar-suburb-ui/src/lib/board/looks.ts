@@ -35,10 +35,33 @@ export function signLook(color: HouseColor): string {
     return `sign-${color}`
 }
 
+// As it is pulled up, the sign apart from its shadow, which is the same for every colour.
+export type SignPart = 'standing' | 'bare' | 'shadow'
+export const SIGN_SHADOW = 'sign-shadow'
+
+export function bareSignLook(color: HouseColor): string {
+    return `sign-${color}-bare`
+}
+
+// Dust, where a sign comes out of the ground or a building is set down.
+export const PUFFS = 3
+
+export function puffLook(puff: number): string {
+    return `puff-${puff % PUFFS}`
+}
+
 // A settled house, next to a building, is built: it may no longer be taken. The rest show only as
-// it is built: its timber frame, and the house and its shadow, each alone.
-export type HousePart = 'settled' | 'frame' | 'bare' | 'shadow'
-export const HOUSE_PARTS: readonly HousePart[] = ['settled', 'frame', 'bare', 'shadow']
+// it is built: its timber frame, the frame walled in, the roof, and the finished house and its shadow, each
+// alone.
+export type HousePart = 'settled' | 'frame' | 'walls' | 'roof' | 'bare' | 'shadow'
+export const HOUSE_PARTS: readonly HousePart[] = [
+    'settled',
+    'frame',
+    'walls',
+    'roof',
+    'bare',
+    'shadow'
+]
 
 export function houseLook(color: HouseColor, part: HousePart): string {
     return `house-${color}-${part}`
@@ -52,6 +75,48 @@ export function buildingLook(color: HouseColor, height: number): string {
 
 export function buildingShadowLook(height: number): string {
     return `building-shadow-${height}`
+}
+
+// What a tower is built of: the shop on the ground, a storey of flats for each floor over it, the
+// roof, and the beds of its garden. The flats lie as the first floor's, the roof and beds as on a
+// tower of one storey; the board lifts them from there.
+export function storeyLook(color: HouseColor, level: number): string {
+    return `storey-${color}-${Math.min(level, 1)}`
+}
+
+export function roofLook(color: HouseColor): string {
+    return `roof-${color}`
+}
+
+export function bedLook(color: HouseColor, index: number): string {
+    return `bed-${color}-${index}`
+}
+
+// What rides a new stretch of line, at each heading a ride turns through: 0 to the right, turning
+// anticlockwise on the plan. Streets run at every fourth from 30°; a cyclist turning from one to the
+// next holds the pedals still.
+export const HEADINGS = 24
+export const PEDAL_STEPS = 4
+
+export function headingAngle(heading: number): number {
+    return (heading * 2 * Math.PI) / HEADINGS
+}
+
+export function headingOf(angle: number): number {
+    const nearest = Math.round((angle * HEADINGS) / (2 * Math.PI))
+    return ((nearest % HEADINGS) + HEADINGS) % HEADINGS
+}
+
+export function pedalSteps(heading: number): number {
+    return heading % 4 === 2 ? PEDAL_STEPS : 1
+}
+
+export function streetcarLook(heading: number): string {
+    return `streetcar-${heading}`
+}
+
+export function cyclistLook(heading: number, step: number): string {
+    return `cyclist-${heading}-${step % pedalSteps(heading)}`
 }
 
 // The abstract set: a disc, with the house mark cut in while it may be taken, and a stack of cubes,
@@ -90,10 +155,21 @@ export function boardLook(style: BoardStyle, view: LookView): string {
 }
 
 export function townLooks(): string[] {
+    const headings = Array.from({ length: HEADINGS }, (_, heading) => heading)
     return [
+        ...headings.map(streetcarLook),
+        ...headings.flatMap((heading) =>
+            Array.from({ length: pedalSteps(heading) }, (_, step) => cyclistLook(heading, step))
+        ),
+        ...Array.from({ length: PUFFS }, (_, puff) => puffLook(puff)),
+        SIGN_SHADOW,
         ...Array.from({ length: MAX_HEIGHT }, (_, k) => buildingShadowLook(k + 1)),
         ...HOUSE_COLORS.flatMap((color) => [
             signLook(color),
+            bareSignLook(color),
+            ...[0, 1].map((level) => storeyLook(color, level)),
+            roofLook(color),
+            ...Array.from({ length: MAX_HEIGHT }, (_, index) => bedLook(color, index)),
             ...HOUSE_PARTS.map((part) => houseLook(color, part)),
             ...Array.from({ length: MAX_HEIGHT }, (_, k) => buildingLook(color, k + 1))
         ])

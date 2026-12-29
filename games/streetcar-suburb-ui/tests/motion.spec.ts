@@ -105,10 +105,18 @@ for (const [scenario, rider] of [
             .first()
             .press('Enter')
         await page.clock.runFor(200)
-        await expect(page.locator('.tram .wheels')).toHaveCount(rider === 'cyclist' ? 1 : 0)
-        const room = await page.locator('.tram').evaluate((tram) => {
-            const [around, ...drawn] = [...tram.children].flatMap((child) =>
-                child instanceof SVGGraphicsElement ? [child.getBBox({ stroke: true })] : []
+        const riding = page.locator('.rider').last()
+        await expect(riding.locator(`[data-look^="${rider}-"]`).first()).toBeAttached()
+        const room = await riding.evaluate((moving) => {
+            const around = moving.querySelector('rect')!.getBBox()
+            // Each look's own window on its sheet, which getBBox leaves unclipped.
+            const drawn = [...moving.querySelectorAll<SVGSVGElement>('svg[data-look]')].map(
+                (look) => ({
+                    x: look.x.baseVal.value,
+                    y: look.y.baseVal.value,
+                    width: look.width.baseVal.value,
+                    height: look.height.baseVal.value
+                })
             )
             return Math.min(
                 ...drawn.flatMap((box) => [

@@ -1,12 +1,13 @@
 // Only the /looks page runs this; the game shows the images it saved (`pnpm run render-looks`).
 import { normalize } from './noise.js'
 import type { Lighting } from './sdf.js'
+import { SUN } from '../townSizes.js'
 
 // A clear, bright afternoon over the town: the sun high on the left and somewhat in front, so a
 // roof's front slope is lit and its back in shade even seen from above, a blue sky light that
 // keeps the colours clean, and shadows with soft edges, so the town reads as a few calm masses.
 export const TOWN_LIGHT: Lighting = {
-    sun: normalize({ x: -0.6, y: -0.36, z: 0.95 }),
+    sun: normalize(SUN),
     sunColor: [1, 0.96, 0.88],
     sky: [0.5, 0.57, 0.68],
     bounce: [0.26, 0.28, 0.2],
