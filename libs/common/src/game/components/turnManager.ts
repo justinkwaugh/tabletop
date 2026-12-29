@@ -57,9 +57,7 @@ export class HydratedTurnManager extends Hydratable<typeof TurnManager> implemen
     }
 
     currentTurn(): Turn | undefined {
-        return findLast(this.series, (turn) => {
-            return !turn.end
-        })
+        return openTurn(this)
     }
 
     startTurn(playerId?: string, actionIndex: number = 0): Turn {
@@ -173,6 +171,10 @@ export class HydratedTurnManager extends Hydratable<typeof TurnManager> implemen
         }
         return turnOrderIndex
     }
+}
+
+export function openTurn(turnManager: TurnManager): Turn | undefined {
+    return findLast(turnManager.series, (turn) => !turn.end)
 }
 
 export function turnOrderFrom(turnOrder: readonly string[], playerId: string): string[] {

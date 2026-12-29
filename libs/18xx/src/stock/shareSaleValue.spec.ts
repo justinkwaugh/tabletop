@@ -45,9 +45,18 @@ it('limits liquidation by market capacity and presidency without mutating state'
     )
 })
 
-it('keeps priority through passes and advances it after a stock action', () => {
+function stockTurnOf(playerId: string) {
     const state = pricedStockState()
-    state.activePlayerIds = ['casey']
+    state.activePlayerIds = [playerId]
+    state.turnManager.series = [
+        { type: 'turn', playerId: 'blair', start: 0, end: 1 },
+        { type: 'turn', playerId, start: 1 }
+    ]
+    return state
+}
+
+it('keeps priority through passes and advances it after a stock action', () => {
+    const state = stockTurnOf('casey')
     state.stockRound.passedPlayerIds = ['blair']
     expect(priorityOrder(state, rules.round)).toEqual(['blair', 'casey', 'alex'])
     state.stockRound.turn.acted = true
@@ -58,15 +67,25 @@ it('keeps priority through passes and advances it after a stock action', () => {
 })
 
 it('keeps the priority of the turn in progress once a called game has no active player', () => {
-    const state = pricedStockState()
+    const state = stockTurnOf('casey')
     state.activePlayerIds = []
-    state.turnManager.series = [
-        { type: 'turn', playerId: 'blair', start: 0, end: 1 },
-        { type: 'turn', playerId: 'casey', start: 1 }
-    ]
     expect(priorityOrder(state, rules.round)).toEqual(['casey', 'alex', 'blair'])
     state.stockRound.turn.acted = true
     expect(priorityOrder(state, rules.round)).toEqual(['alex', 'blair', 'casey'])
+})
+
+it('keeps the priority of a called game whose players have all passed', () => {
+    const state = pricedStockState()
+    state.activePlayerIds = []
+    state.turnManager.series = [{ type: 'turn', playerId: 'alex', start: 0, end: 1 }]
+    state.stockRound.passedPlayerIds = ['blair', 'casey', 'alex']
+    expect(priorityOrder(state, rules.round)).toEqual(['blair', 'casey', 'alex'])
+})
+
+it('keeps the priority of the turn in progress while another player answers an offer', () => {
+    const state = stockTurnOf('casey')
+    state.activePlayerIds = ['blair']
+    expect(priorityOrder(state, rules.round)).toEqual(['casey', 'alex', 'blair'])
 })
 
 it('uses pass order for titles that award priority by passing', () => {

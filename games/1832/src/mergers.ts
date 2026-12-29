@@ -6,6 +6,7 @@ import {
     HydratableAction,
     assert,
     assertExists,
+    openTurn,
     type HydratedAction,
     type MachineContext
 } from '@tabletop/common'
@@ -72,7 +73,7 @@ export function mergerDecision(state: EighteenThirtyTwoState): Decision | undefi
         assertExists(playerId, 'A proposed partner has a president')
         return { kind: 'answer', playerId, proposal: phase.proposal }
     }
-    const playerId = state.turnManager.series.findLast((turn) => turn.end === undefined)?.playerId
+    const playerId = openTurn(state.turnManager)?.playerId
     return playerId && hasMergerOptions(state, playerId) ? { kind: 'propose', playerId } : undefined
 }
 
