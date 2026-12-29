@@ -11,14 +11,15 @@
         HistoryControls,
         ScalingWrapper
     } from '@tabletop/frontend-components'
-    import { assert } from '@tabletop/common'
+    import { assert, assertExists } from '@tabletop/common'
     import type { KingsValleyGameState, HydratedKingsValleyGameState } from '@tabletop/kings-valley'
     import History from '$lib/components/History.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
+    import PlayerStrip from '$lib/components/PlayerStrip.svelte'
     import Board from '$lib/components/Board.svelte'
-    import Header from '$lib/components/Header.svelte'
     import ActionCard from '$lib/components/ActionCard.svelte'
     import ViewMenu from '$lib/components/ViewMenu.svelte'
+    import Legend from '$lib/components/Legend.svelte'
     import SideRail from '$lib/components/SideRail.svelte'
     import { KingsValleyGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -58,37 +59,50 @@
         foldSide(false)
     }
 
+    // Below 40rem DefaultTableLayout lays its columns side by side past the screen's edge, whole
+    // pages a swipe apart. Held upright, small player cards stand above the game in place of the
+    // players' column showing at its edge, and open it; held sideways the board keeps the height.
+    const uprightPhone = new MediaQuery('(width < 40rem) and (orientation: portrait)')
+    let table: HTMLElement | undefined = $state()
+    function showPlayers() {
+        sideTab = 'players'
+        const columns = table?.querySelector('.table-scroller')
+        assertExists(columns, 'The table lays its columns out in a scroller')
+        columns.scrollTo({ left: 0, behavior: 'smooth' })
+    }
+
     let expanded = $state(false)
 </script>
 
 <!-- Only on a phone held sideways do these stand beside the board, so it takes the column's full height. -->
 {#snippet turnControls()}
     {#if !sideways.current}
-        <Header />
         <ActionCard />
     {/if}
 {/snippet}
 
 {#snippet toggles()}
     <ViewMenu />
+    <Legend />
 {/snippet}
 
 <!-- The menu heads the panel and opens down over it: below the action card there is too little
      room. -->
 {#snippet beside()}
     <div class="beside" class:on-page={!expanded}>
-        <div class="side-toggles flex justify-end">
+        <div class="side-toggles flex justify-end gap-1.5">
             <ViewMenu drop="down" />
-        </div>
-        <div class="beside-header">
-            <Header />
+            <Legend drop="down" />
         </div>
         <ActionCard />
     </div>
 {/snippet}
 
-<div class="kv-table" class:trident={session.boardStyle === 'trident'}>
-    <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>
+<div class="kv-table" class:trident={session.shownStyle === 'trident'} bind:this={table}>
+    <DefaultTableLayout
+        bind:sideFolded={() => sideFolded, foldSide}
+        phoneColumns={{ sidePeekVw: 0, paged: true, sideWidth: '90vw' }}
+    >
         {#snippet mobileControlsContent()}
             <HistoryControls
                 enabledColor="text-(--kv-ink)"
@@ -137,6 +151,9 @@
             </DefaultTabs>
         {/snippet}
         {#snippet gameContent()}
+            {#if uprightPhone.current}
+                <div class="shrink-0"><PlayerStrip onopen={showPlayers} /></div>
+            {/if}
             <div class="shrink-0">
                 {@render turnControls()}
             </div>
@@ -193,15 +210,11 @@
         --kv-table: var(--kv-table-trident);
     }
 
-    /* DefaultTableLayout leaves a tenth of a phone screen showing the sidebar's edge. */
+    /* On a phone the game column is the screen's width, and DefaultTableLayout pads only its
+       right side: padded alike on the left, the board stands in the middle of the screen. */
     @media (width < 40rem) {
-        .kv-table :global(.game-column.game-column) {
-            min-width: calc(100vw - 20px);
-        }
-
-        .kv-table :global(div:has(+ .game-column)) {
-            width: 260px;
-            min-width: 260px;
+        .kv-table :global(.table-scroller .game-column) {
+            padding-inline-start: var(--table-inline-padding);
         }
     }
 
@@ -224,16 +237,6 @@
         margin: 0 8px;
     }
 
-    .beside-header :global(> div) {
-        height: 32px;
-        padding-inline: 4px;
-    }
-
-    .beside-header :global(.header-grid) {
-        font-size: 14px;
-        white-space: nowrap;
-    }
-
     .beside :global(.action-card) {
         width: 100%;
         margin: 0 0 3px;
@@ -241,7 +244,7 @@
 
     .beside :global(.panel.panel) {
         min-height: 0;
-        padding-inline: 8px;
+        padding: 9px 42px 5px;
         font-size: 16px;
     }
 

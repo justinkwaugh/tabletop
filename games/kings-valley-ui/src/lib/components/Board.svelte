@@ -33,6 +33,7 @@
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEETS, type LookSheet } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
+    import { viewPictures } from '$lib/board/viewPictures.js'
     import {
         BoardAnimator,
         pieceKey,
@@ -61,7 +62,7 @@
     const view = $derived(session.view)
     const board = $derived(session.gameState.board)
     const geometry = $derived(view.geometry)
-    const topLook = $derived(boardTopLook(view, session.boardStyle, LOOK_URLS))
+    const topLook = $derived(boardTopLook(view, session.shownStyle, LOOK_URLS))
     const topUrl = $derived(LOOK_URLS[topLook])
     const topBox = $derived(
         !view.flat && `${topLook}-flat` in LOOK_URLS
@@ -73,8 +74,8 @@
             : view.top
     )
     const shadowUrl = $derived(LOOK_URLS[boardShadowLook(view)])
-    const faceColors = $derived(FACE_COLORS[session.boardStyle])
-    const pillar = $derived(pillarKind(session.boardStyle))
+    const faceColors = $derived(FACE_COLORS[session.shownStyle])
+    const pillar = $derived(pillarKind(session.shownStyle))
     const sheet = $derived(LOOK_SHEETS[lookSheetOf(view.pieceSet, view.flat)])
     const tipSheet: LookSheet | undefined = $derived(
         view.flat ? undefined : LOOK_SHEETS[tipSheetOf(view.pieceSet)]
@@ -86,6 +87,11 @@
             void decodeImage(shadowUrl, 'low')
             if (tipSheet !== undefined) void decodeImage(tipSheet.url, 'low')
         })
+    }
+    // A view switched to is drawn once all its pictures are ready, the last one held till then.
+    const loadWanted: Attachment = () => {
+        for (const url of viewPictures(session.wantedView, session.boardStyle))
+            void decodeImage(url)
     }
     const boardReady = $derived(isDecoded(topUrl) && isDecoded(sheet.url))
 
@@ -240,10 +246,10 @@
     }
 
     const groundDust = $derived(
-        session.boardStyle === 'trident' ? ['#c8b28a', '#b59c74'] : ['#dcd8cf', '#c4bfb4']
+        session.shownStyle === 'trident' ? ['#c8b28a', '#b59c74'] : ['#dcd8cf', '#c4bfb4']
     )
 
-    const poofDust = $derived(session.boardStyle === 'trident' ? '#d8d2c4' : '#8f8a80')
+    const poofDust = $derived(session.shownStyle === 'trident' ? '#d8d2c4' : '#8f8a80')
 
     function facingOfPiece(piece: Piece): number {
         return (
@@ -492,6 +498,7 @@
         aria-label="King's Valley board"
         {@attach animator.attach}
         {@attach loadLooks}
+        {@attach loadWanted}
     >
         <defs>
             <!-- Soft shadows as gradients rather than a blur filter: WebKit leaves the pixels of a

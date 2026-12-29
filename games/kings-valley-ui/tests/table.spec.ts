@@ -142,6 +142,38 @@ test('the hex board lies across, and stands up as a narrower diamond', async ({ 
     await expect(page.locator('[data-look^="king-light-"][data-look$="-60"]')).toHaveCount(1)
 })
 
+test('turning or standing the board up never leaves it blank for a frame', async ({ page }) => {
+    await openScenario(page, 'Hex valley')
+    // Drawn first: the page itself shows the board only once its pictures are ready.
+    await expect(page.locator('svg.kv-board image[href*="board-top-"]')).toHaveCount(1)
+    await page.evaluate(() => {
+        const blank: string[] = []
+        Reflect.set(window, 'kvBlankFrames', blank)
+        const watch = () => {
+            const top = document.querySelector('svg.kv-board image[href*="board-top-"]')
+            const box = top?.getBoundingClientRect()
+            if (box === undefined || box.width === 0)
+                blank.push(`${Math.round(performance.now())} ${Reflect.get(window, 'kvStep')}`)
+            requestAnimationFrame(watch)
+        }
+        requestAnimationFrame(watch)
+    })
+    for (const name of ['Turn board', 'Stand board up', 'Top-down view', 'Throne room']) {
+        await page.evaluate((step) => Reflect.set(window, 'kvStep', step), name)
+        await view(page, name)
+        await page.keyboard.press('Escape')
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () => window.kingsValleySession.view === window.kingsValleySession.wantedView
+                )
+            )
+            .toBe(true)
+        await page.waitForTimeout(200)
+    }
+    expect(await page.evaluate(() => Reflect.get(window, 'kvBlankFrames'))).toEqual([])
+})
+
 test('the view menu turns and flattens the board', async ({ page }) => {
     await openScenario(page, 'Midgame')
     const board = page.locator('svg.kv-board')
@@ -215,5 +247,25 @@ test.describe('on a phone held sideways', () => {
             })
         )
         expect(reached).toEqual([true, true, true, true, true])
+    })
+})
+
+test.describe('on a phone held upright', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+    test('small player cards stand above the board, centred, and open the players', async ({
+        page
+    }) => {
+        await openScenario(page, 'Hex valley')
+        const cards = page.getByRole('button', { name: /Show the players$/ })
+        await expect(cards).toHaveCount(2)
+        await expect(cards.first()).toHaveAccessibleName(/^Alice, Stag, playing/)
+        // No column peeks in at the edge: the board sits in the middle of the screen.
+        const board = await page.locator('svg.kv-board').boundingBox()
+        if (board === null) throw Error('The board is on screen')
+        expect(Math.abs(board.x + board.width / 2 - 390 / 2)).toBeLessThan(2)
+        await cards.nth(1).click()
+        await expect(page.locator('.banner.dragon')).toBeInViewport({ ratio: 1 })
+        await expect(page.locator('svg.kv-board')).not.toBeInViewport({ ratio: 0.5 })
     })
 })

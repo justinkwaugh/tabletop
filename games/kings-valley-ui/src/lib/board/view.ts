@@ -112,7 +112,7 @@ export class BoardView {
         readonly tilt: number,
         readonly turned: boolean,
         upright = false,
-        style?: BoardStyle
+        readonly style?: BoardStyle
     ) {
         this.grounds = cellGrounds(layout, style)
         this.wet = waterOf(layout, style, this.grounds)
