@@ -37,11 +37,15 @@
         node.style.maxHeight = `${Math.max(160, Math.min(640, room))}px`
         node.showPopover()
         const close = () => (open = false)
+        // Reading on down a reference too tall for the screen scrolls the panel itself.
+        const scrolled = (event: Event) => {
+            if (!(event.target instanceof Node) || !node.contains(event.target)) close()
+        }
         window.addEventListener('resize', close)
-        window.addEventListener('scroll', close, true)
+        window.addEventListener('scroll', scrolled, true)
         return () => {
             window.removeEventListener('resize', close)
-            window.removeEventListener('scroll', close, true)
+            window.removeEventListener('scroll', scrolled, true)
         }
     }
     const closeOnTapOff: Attachment<HTMLElement> = (node) => {

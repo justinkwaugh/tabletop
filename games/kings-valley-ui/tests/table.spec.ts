@@ -231,6 +231,24 @@ test('the Labyrinths share a ground of their own, with boulders for pillars at t
 test.describe('on a phone held sideways', () => {
     test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
 
+    test('the rules reference scrolls without closing, and a scroll elsewhere closes it', async ({
+        page
+    }) => {
+        await openScenario(page, 'Moon push')
+        await page.getByRole('button', { name: 'Rules reference' }).click()
+        const panel = page.locator('.legend')
+        await expect(panel).toBeVisible()
+        expect(await panel.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true)
+        await panel.evaluate((node) => node.scrollBy(0, 80))
+        await expect.poll(() => panel.evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
+        await page.waitForTimeout(100)
+        await expect(panel).toBeVisible()
+        await page.evaluate(() =>
+            document.querySelector('.table-scroller')?.dispatchEvent(new Event('scroll'))
+        )
+        await expect(panel).toHaveCount(0)
+    })
+
     test('the view menu shows every option within the side panel', async ({ page }) => {
         await openScenario(page, 'Hex valley')
         await page.getByRole('button', { name: 'View options' }).click()
