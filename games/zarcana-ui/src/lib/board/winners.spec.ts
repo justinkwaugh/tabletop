@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { GameResult } from '@tabletop/common'
 import { spacesWon } from '@tabletop/card-territory-ui'
-import { EndReason, HydratedZarcanaGameState } from '@tabletop/zarcana'
+import { HydratedZarcanaGameState, MachineState } from '@tabletop/zarcana'
 import scenario from '../../scenarios/call-the-end.json'
 import { winnersOf } from './winners.js'
 
@@ -17,6 +18,13 @@ describe("The winners' territories", () => {
         expect(winnersOf(state)).toEqual([])
     })
 
+    it('are none in a conceded game, won without being scored', () => {
+        const state = position([{ id: 0, x: 0, y: -1, facing: 'up' }])
+        state.result = GameResult.Win
+        state.winningPlayerIds = state.players.slice(0, 1).map(({ playerId }) => playerId)
+        expect(winnersOf(state)).toEqual([])
+    })
+
     it('are those the winner alone holds, with their worth', () => {
         // Red alone on Judgement and the Hermit, and beside blue on the Death card.
         const state = position([
@@ -25,7 +33,8 @@ describe("The winners' territories", () => {
             { id: 1, x: -1, y: 1, facing: 'up' },
             { id: 15, x: -1, y: 1, facing: 'up' }
         ])
-        state.finish(EndReason.Called)
+        state.finish()
+        state.machineState = MachineState.EndOfGame
         const winners = winnersOf(state)
         expect(winners).toHaveLength(1)
         expect(winners[0]?.held.map(({ value }) => value).toSorted((a, b) => a - b)).toEqual([

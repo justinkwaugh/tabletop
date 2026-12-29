@@ -1,10 +1,10 @@
 import { asPyramidColor, type Winner } from '@tabletop/card-territory-ui'
-import { EndReason, type HydratedZarcanaGameState, type Territory } from '@tabletop/zarcana'
+import { MachineState, type HydratedZarcanaGameState, type Territory } from '@tabletop/zarcana'
 
 // The winners of a scored game and the territories they hold. Colours level on the best score share
-// it.
+// it. A game called or conceded has a result, but was never scored.
 export function winnersOf(state: HydratedZarcanaGameState): Winner[] {
-    if (state.endReason !== EndReason.Called) return []
+    if (state.machineState !== MachineState.EndOfGame) return []
     const worth = (territory: Territory) => {
         const cardId = state.board.faceUpCard(territory)
         return cardId === undefined ? 0 : state.cardValue(cardId)

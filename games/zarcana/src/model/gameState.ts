@@ -45,11 +45,6 @@ export const HiddenCard = Type.Object({
     cardId: Visibility.protect(CardId, { policy: Visibility.Policy.Owner })
 })
 
-export enum EndReason {
-    // Someone called the end and every colour had its last turn.
-    Called = 'Called'
-}
-
 export type ZarcanaGameState = Type.Static<typeof ZarcanaGameState>
 export const ZarcanaGameState = Type.Object({
     ...Type.Omit(GameState, ['players', 'machineState']).properties,
@@ -68,8 +63,7 @@ export const ZarcanaGameState = Type.Object({
     reshuffled: Type.Boolean(),
     // The colour that called the end: its next turn is the last of all.
     endCallerId: Type.Optional(FactionId),
-    tribute: Type.Optional(Tribute),
-    endReason: Type.Optional(Type.Enum(EndReason))
+    tribute: Type.Optional(Tribute)
 })
 
 export const ZarcanaGameStateValidator = Compile(ZarcanaGameState)
@@ -105,7 +99,6 @@ export class HydratedZarcanaGameState
     declare reshuffled: boolean
     declare endCallerId?: number
     declare tribute?: Tribute
-    declare endReason?: EndReason
 
     constructor(data: ZarcanaProjectedState) {
         super(data, ZarcanaProjectedStateValidator)
@@ -377,11 +370,10 @@ export class HydratedZarcanaGameState
             }, 0)
     }
 
-    finish(reason: EndReason) {
+    finish() {
         const scores = this.factions.map((faction) => this.scoreOf(faction.id))
         const best = Math.max(...scores)
         const winners = this.factions.filter((_, index) => scores[index] === best)
-        this.endReason = reason
         this.result = winners.length === 1 ? GameResult.Win : GameResult.Draw
         this.winningPlayerIds = winners.map((faction) => faction.playerId)
         this.turn = undefined
@@ -441,7 +433,6 @@ const TRIAL_FIELDS = [
     'turn',
     'reshuffled',
     'endCallerId',
-    'tribute',
-    'endReason'
+    'tribute'
 ] as const satisfies readonly (keyof HydratedZarcanaGameState)[]
 type TrialField = (typeof TRIAL_FIELDS)[number]

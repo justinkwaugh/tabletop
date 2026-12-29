@@ -6,9 +6,8 @@ import type { HydratedZarcanaGameState } from '../model/gameState.js'
 import { FactionId } from '../model/board.js'
 import { Visibility } from '@tabletop/common'
 import { CardId } from '../model/cards.js'
+import { drawsAllowed } from '../model/turn.js'
 import { isTurnFaction } from './acting.js'
-
-export const DRAW_OPTION = 3
 
 export type DrawCardsMetadata = Type.Static<typeof DrawCardsMetadata>
 export const DrawCardsMetadata = Type.Object({
@@ -21,8 +20,8 @@ export const DrawCardsMetadata = Type.Object({
 export function drawsLeft(state: HydratedZarcanaGameState, factionId: number): number {
     if (state.turnFactionId !== factionId) return 0
     const drawing = state.currentTurn().drawing
-    const most = drawing ? drawing.most - drawing.drawn : DRAW_OPTION
-    return Math.max(0, Math.min(most, state.handRoom(factionId), state.drawableCount()))
+    const left = drawsAllowed(drawing) - (drawing?.drawn ?? 0)
+    return Math.max(0, Math.min(left, state.handRoom(factionId), state.drawableCount()))
 }
 
 // One card drawn: the first of the turn's option to draw up to three, or the next of a drawing
@@ -70,7 +69,7 @@ export class HydratedDrawCards extends HydratableAction<typeof DrawCards> implem
         state.faction(this.factionId).addToHand(drawn)
         const turn = state.currentTurn()
         if (turn.drawing) turn.drawing.drawn += 1
-        else turn.drawing = { drawn: 1, most: DRAW_OPTION, priestess: false }
+        else turn.drawing = { drawn: 1, priestess: false }
         this.metadata = { drawn, drawnCount: drawn.length }
     }
 }

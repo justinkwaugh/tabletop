@@ -21,6 +21,7 @@ import { FactionId, isFaceDown, PieceId, POPULATION_LIMIT, Pyramid, STOCK } from
 import { CardId, isCardId, isExtraCard } from './cards.js'
 import type { HydratedZarcanaGameState } from './gameState.js'
 import { Power, type Restrictions, restrictionsOf, type SuitPower } from './powers.js'
+import { HIGH_PRIESTESS_DRAWS } from './turn.js'
 
 export enum UseKind {
     // A cup: one of your pyramids where the minion targets grows a size.
@@ -543,7 +544,7 @@ function checkTrade(state: HydratedZarcanaGameState, use: UseOf<UseKind.Trade>):
 }
 
 export function drawLimit(state: HydratedZarcanaGameState, drawing: Power): number {
-    const most = drawing === Power.Star ? 4 : 2
+    const most = drawing === Power.Star ? 4 : HIGH_PRIESTESS_DRAWS
     const room = drawing === Power.Star ? most : state.handRoom(turnFactionId(state))
     return Math.min(most, room, state.drawableCount())
 }
@@ -627,7 +628,7 @@ export function applyUse(state: HydratedZarcanaGameState, use: PowerUse): UseRes
         turn.extraTurns += 1
         turn.barred.push(state.requireFrame().cardId)
         // Drawn one at a time: the rest are drawn after the power is used (drawing.ts).
-        turn.drawing = { drawn: result.drawnCount ?? 0, most: 2, priestess: true }
+        turn.drawing = { drawn: result.drawnCount ?? 0, priestess: true }
     }
     state.finishUse(minionAfter)
     return result

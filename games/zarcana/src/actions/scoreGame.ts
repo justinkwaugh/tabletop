@@ -5,7 +5,7 @@ import { Coordinate } from '@tabletop/card-territory'
 import { ActionType } from '../definition/actions.js'
 import { FactionId, isFaceDown } from '../model/board.js'
 import { CardId } from '../model/cards.js'
-import { EndReason, type HydratedZarcanaGameState } from '../model/gameState.js'
+import type { HydratedZarcanaGameState } from '../model/gameState.js'
 
 export type TurnedUp = Type.Static<typeof TurnedUp>
 export const TurnedUp = Type.Object({ x: Coordinate, y: Coordinate, cardId: CardId })
@@ -59,7 +59,7 @@ export class HydratedScoreGame extends HydratableAction<typeof ScoreGame> implem
             factionId: faction.id,
             score: state.scoreOf(faction.id)
         }))
-        state.finish(EndReason.Called)
+        state.finish()
         this.metadata = { turnedUp, scores }
     }
 }

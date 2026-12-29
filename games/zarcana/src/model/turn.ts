@@ -34,9 +34,15 @@ export function isFromHand(frame: Frame): boolean {
 export type Drawing = Type.Static<typeof Drawing>
 export const Drawing = Type.Object({
     drawn: Type.Integer({ minimum: 0 }),
-    most: Type.Integer({ minimum: 1 }),
     priestess: Type.Boolean()
 })
+
+const OPTION_DRAWS = 3
+export const HIGH_PRIESTESS_DRAWS = 2
+
+export function drawsAllowed(drawing: Drawing | undefined): number {
+    return drawing?.priestess ? HIGH_PRIESTESS_DRAWS : OPTION_DRAWS
+}
 
 // What the turn under way has come to; the turn manager holds whose it is.
 export type Turn = Type.Static<typeof Turn>
