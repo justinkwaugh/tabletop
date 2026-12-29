@@ -1,5 +1,6 @@
 import { tick } from 'svelte'
 import type { Attachment } from 'svelte/attachments'
+import { gsap } from 'gsap'
 import type { AnimationContext } from '@tabletop/frontend-components'
 import { centerOf, register, scaleOf, type CardPlaces } from './cardPlaces.js'
 
@@ -34,6 +35,12 @@ export type Flight = {
     via?: { spot: CardSpot; hold: number }
     at: number
     duration: number
+    // In view from the start, not only as it sets off, as nothing is drawn where it leaves from.
+    inViewAtOnce?: boolean
+    // How the flight ends: it gives way to the card or back drawn where it lands, hidden until then;
+    // or it stays in view there until the state swap; or, with neither, it fades as it lands.
+    landsOn?: HTMLElement
+    stays?: boolean
 }
 
 type Timeline = AnimationContext['actionTimeline']
@@ -53,12 +60,14 @@ export function layoutWidthOf(element: Element): number {
     return element.getBoundingClientRect().height / CardAspect
 }
 
+const FadeOut = 0.12
+
 // A card's width in a seat's stack of backs, for a spot that draws none, and in my hand.
 const SeatCardWidth = 40
 const HandCardWidth = 112
 
-// Draws cards over the table and flies them from one spot to another, fading as they land. The
-// state swap then shows them where they arrived.
+// Draws cards over the table and flies them from one spot to another. The state swap then shows them
+// where they arrived.
 export class CardFlights {
     private flying = new Map<string, HTMLElement>()
 
@@ -92,12 +101,21 @@ export class CardFlights {
         return seat ? { element: seat } : undefined
     }
 
+    // A card comes into view only as it sets off, so it is not drawn over the card it leaves from.
     async launch(flights: Flight[], timeline: Timeline, context: AnimationContext) {
         const shown = this.show(flights, context)
-        if (shown) {
-            await tick()
-            this.start(shown, timeline)
+        if (!shown) {
+            return
         }
+        await tick()
+        for (const { key, at, inViewAtOnce } of flights) {
+            const element = this.flying.get(key)
+            if (element && !inViewAtOnce) {
+                gsap.set(element, { opacity: 0 })
+                timeline.set(element, { opacity: 1 }, at)
+            }
+        }
+        this.start(shown, timeline)
     }
 
     // Draws the flights' cards where they set off. Once they have rendered, `start` sends them.
@@ -165,7 +183,13 @@ export class CardFlights {
                 },
                 leaveAt
             )
-            timeline.to(element, { opacity: 0, duration: 0.12 }, leaveAt + flight.duration - 0.12)
+            const landedAt = leaveAt + flight.duration
+            if (flight.landsOn) {
+                timeline.set(flight.landsOn, { clearProps: 'opacity,transform' }, landedAt)
+                timeline.set(element, { opacity: 0 }, landedAt)
+            } else if (!flight.stays) {
+                timeline.to(element, { opacity: 0, duration: FadeOut }, landedAt - FadeOut)
+            }
         })
     }
 }

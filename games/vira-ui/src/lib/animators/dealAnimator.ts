@@ -20,8 +20,9 @@ export function dealOrder(turnOrder: readonly string[], dealerId: string): Packe
     return Packets.flatMap((count) => players.map((playerId) => ({ playerId, count })))
 }
 
-// The new hand's cards leave the dealer in packets, after the last hand's trick has gone; the
-// stock stays with the dealer. Only a played deal moves; history shows the new hand at once.
+// The new hand's cards leave the dealer in packets, after the last hand's trick has gone, and lie
+// where they land until the hands are drawn; the stock stays with the dealer. Only a played deal
+// moves; history shows the new hand at once.
 export class DealAnimator {
     constructor(
         private places: CardPlaces,
@@ -57,7 +58,8 @@ export class DealAnimator {
                               from: { element: dealer },
                               to: landing,
                               at: index * DEAL.spacing,
-                              duration: DEAL.flight
+                              duration: DEAL.flight,
+                              stays: true
                           }
                       ]
                     : []

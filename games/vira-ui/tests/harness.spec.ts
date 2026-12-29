@@ -1307,3 +1307,361 @@ test.describe('with reduced motion', () => {
         await expectWonTrickInView(page)
     })
 })
+
+type CardPlace = 'flying' | 'hand' | 'discards' | 'turned'
+type FilmFrame = {
+    ms: number
+    // Where each named card is drawn, by its full name.
+    cards: Record<string, { place: CardPlace; x: number; y: number }[]>
+    // Card backs in view: in the stock's pile, in the other players' hands, and in flight.
+    stockBacks: number
+    seatBacks: number
+    flyingBacks: number
+}
+type Film = {
+    frames: FilmFrame[]
+    // For each card or packet that flew: how long it was in view before it set off, and out of view
+    // after it was first seen, until it was taken away.
+    flights: { waited: number; hidden: number }[]
+}
+
+// Films the table, frame by frame, while `act` moves cards, until they have been at rest a moment.
+async function filmCards(page: Page, act: () => Promise<void>): Promise<Film> {
+    const film = page.locator('.table').evaluate(
+        (table) =>
+            new Promise<Film>((resolve) => {
+                const places: [string, CardPlace][] = [
+                    ['.flights', 'flying'],
+                    ['.hand', 'hand'],
+                    ['.discards', 'discards'],
+                    ['.turned', 'turned']
+                ]
+                const inView = (element: Element) => {
+                    let opacity = 1
+                    for (
+                        let node: Element | null = element;
+                        node && node !== table;
+                        node = node.parentElement
+                    ) {
+                        opacity *= Number(getComputedStyle(node).opacity)
+                    }
+                    return opacity > 0.5
+                }
+                // In board pixels from the board's foot: it is scaled to the room it has, and on
+                // phones a change of height moves its top.
+                const middle = (element: Element) => {
+                    const board = table.getBoundingClientRect()
+                    const scale =
+                        board.width / (table instanceof HTMLElement ? table.offsetWidth : 1)
+                    const box = element.getBoundingClientRect()
+                    return {
+                        x: (box.x + box.width / 2 - board.x) / scale,
+                        y: (box.y + box.height / 2 - board.bottom) / scale
+                    }
+                }
+                const frames: FilmFrame[] = []
+                const flights = new Map<
+                    Element,
+                    {
+                        from: { x: number; y: number }
+                        left: boolean
+                        waited: number
+                        hidden: number
+                    }
+                >()
+                const start = performance.now()
+                let last = start
+                let restingSince: number | undefined
+                const sample = () => {
+                    const now = performance.now()
+                    const cards: FilmFrame['cards'] = {}
+                    for (const [selector, place] of places) {
+                        for (const card of table.querySelectorAll(`${selector} .card`)) {
+                            if (inView(card)) {
+                                const name = card.getAttribute('aria-label') ?? ''
+                                cards[name] = [...(cards[name] ?? []), { place, ...middle(card) }]
+                            }
+                        }
+                    }
+                    const flying = [...table.querySelectorAll('.flights .flying')]
+                    for (const card of flying) {
+                        const at = middle(card)
+                        const flight = flights.get(card)
+                        if (!flight) {
+                            if (inView(card)) {
+                                flights.set(card, { from: at, left: false, waited: 0, hidden: 0 })
+                            }
+                            continue
+                        }
+                        flight.left ||= Math.hypot(at.x - flight.from.x, at.y - flight.from.y) > 1
+                        flight.waited += flight.left ? 0 : now - last
+                        flight.hidden += inView(card) ? 0 : now - last
+                    }
+                    const backs = (selector: string) =>
+                        [...table.querySelectorAll(selector)].filter(inView).length
+                    frames.push({
+                        ms: now - start,
+                        cards,
+                        stockBacks: backs('.stock .pile > .back'),
+                        seatBacks: backs('.backs > .back'),
+                        flyingBacks: backs('.flights .packet-back')
+                    })
+                    last = now
+                    if (flying.length > 0 || flights.size === 0) {
+                        restingSince = undefined
+                    } else {
+                        restingSince ??= now
+                    }
+                    if (
+                        (restingSince !== undefined && now - restingSince > 300) ||
+                        now - start > 10_000
+                    ) {
+                        resolve({
+                            frames,
+                            flights: [...flights.values()].map(({ waited, hidden }) => ({
+                                waited,
+                                hidden
+                            }))
+                        })
+                        return
+                    }
+                    requestAnimationFrame(sample)
+                }
+                sample()
+            })
+    )
+    await act()
+    return film
+}
+
+// The cards drawn in two places in one frame.
+function cardsSeenTwice({ frames }: Film): string[] {
+    const twice = frames.flatMap(({ cards }) =>
+        Object.entries(cards)
+            .filter(([, places]) => places.length > 1)
+            .map(([name, places]) => `${name}: ${places.map(({ place }) => place).join(', ')}`)
+    )
+    return [...new Set(twice)]
+}
+
+// The cards in view at the end that went out of view after they were first seen.
+function cardsThatVanished({ frames }: Film): string[] {
+    return Object.keys(frames.at(-1)?.cards ?? {}).filter((name) => {
+        const first = frames.findIndex(({ cards }) => cards[name] !== undefined)
+        return frames.slice(first).some(({ cards }) => cards[name] === undefined)
+    })
+}
+
+// A flight is seen to move within this many milliseconds of coming into view, on a slow machine.
+const SetOffBudget = 150
+
+function expectFlightsToSetOffAtOnce({ flights }: Film) {
+    expect(flights.length).toBeGreaterThan(0)
+    expect.soft(Math.max(...flights.map(({ waited }) => waited))).toBeLessThan(SetOffBudget)
+}
+
+async function markCards(page: Page, count: number) {
+    for (let marked = 0; marked < count; marked++) {
+        await page
+            .locator('.hand .slot:has(.selectable:not(.marked))')
+            .first()
+            .click({ position: { x: 7, y: 30 } })
+    }
+    await expect(page.locator('.hand .card.marked')).toHaveCount(count)
+    const names = await page
+        .locator('.hand .card.marked')
+        .evaluateAll((cards) => cards.map((card) => card.getAttribute('aria-label') ?? ''))
+    // The last card marked rises to its full height once the pointer has left it.
+    await page.mouse.move(5, 5)
+    await page.waitForTimeout(250)
+    return names
+}
+
+const pressInArea = (page: Page, name: RegExp) =>
+    area(page).locator('button', { hasText: name }).click()
+
+const myDiscards = (page: Page) => page.locator('[aria-label="Your discards"] .card')
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test.describe(`cards changing hands, motion preference ${reducedMotion}`, () => {
+        test.use({ contextOptions: { reducedMotion } })
+
+        test('shows each exchanged card once, from my hand to its place among my discards', async ({
+            page
+        }) => {
+            await openScenario(page, 'Declarers exchange')
+            const marked = await markCards(page, 8)
+            const film = await filmCards(page, () => pressInArea(page, /^Exchange 8 cards/))
+            await expect(myDiscards(page)).toHaveCount(8)
+            expect.soft(cardsSeenTwice(film)).toEqual([])
+            expect.soft(cardsThatVanished(film)).toEqual([])
+            expectFlightsToSetOffAtOnce(film)
+            for (const name of marked) {
+                const sightings = film.frames.flatMap(({ cards }) => cards[name] ?? [])
+                const setOff = sightings.findIndex(({ place }) => place === 'flying')
+                const [held, flown] = [sightings[setOff - 1], sightings[setOff]]
+                // It sets off from where it stood, raised, and stays where it landed.
+                if (reducedMotion === 'no-preference') {
+                    expect(Math.abs((flown?.y ?? 0) - (held?.y ?? Infinity))).toBeLessThan(4)
+                }
+                const landed = sightings.filter(({ place }) => place === 'discards')
+                const end = landed.at(-1)
+                expect(end).toBeDefined()
+                for (const { x, y } of landed) {
+                    expect(Math.hypot(x - (end?.x ?? 0), y - (end?.y ?? 0))).toBeLessThan(1)
+                }
+            }
+        })
+
+        test('shows each card once as thirteen are discarded', async ({ page }) => {
+            await openScenario(page, 'Vira with 26 cards')
+            await markCards(page, 13)
+            const film = await filmCards(page, () => pressInArea(page, /^Discard 13 cards/))
+            await expect(myDiscards(page)).toHaveCount(13)
+            expect.soft(cardsSeenTwice(film)).toEqual([])
+            expect.soft(cardsThatVanished(film)).toEqual([])
+            expectFlightsToSetOffAtOnce(film)
+        })
+
+        test('shows each card once as a discard is undone', async ({ page }) => {
+            await openScenario(page, 'Vira with 26 cards')
+            await markCards(page, 13)
+            await pressInArea(page, /^Discard 13 cards/)
+            await expect(area(page)).toContainText('Choose trumps')
+            await expect(myDiscards(page)).toHaveCount(13)
+            const film = await filmCards(page, () =>
+                page.locator('.header').getByRole('button', { name: 'Undo', exact: true }).click()
+            )
+            await expect(page.locator('.hand .slot')).toHaveCount(26)
+            await expect(myDiscards(page)).toHaveCount(0)
+            expect.soft(cardsSeenTwice(film)).toEqual([])
+            expect.soft(cardsThatVanished(film)).toEqual([])
+        })
+
+        test('shows each card once as history steps back and forward over an exchange', async ({
+            page
+        }) => {
+            await openScenario(page, 'Declarers exchange')
+            await markCards(page, 8)
+            await pressInArea(page, /^Exchange 8 cards/)
+            await expect(myDiscards(page)).toHaveCount(8)
+            await expect(area(page)).toContainText('Exchange again')
+            const back = await filmCards(page, () => historyButton(page, 'step backwards').click())
+            const forward = await filmCards(page, () =>
+                historyButton(page, 'step forwards').click()
+            )
+            for (const film of [back, forward]) {
+                expect.soft(cardsSeenTwice(film)).toEqual([])
+                expect.soft(cardsThatVanished(film)).toEqual([])
+                expectFlightsToSetOffAtOnce(film)
+            }
+            await expect(page.locator('.hand .slot')).toHaveCount(13)
+        })
+
+        test('shows each card once as history replays an exchange', async ({ page }) => {
+            await openScenario(page, 'Declarers exchange')
+            await markCards(page, 8)
+            await pressInArea(page, /^Exchange 8 cards/)
+            await expect(area(page)).toContainText('Exchange again')
+            await historyButton(page, 'step backwards').click()
+            await page.waitForTimeout(500)
+            const film = await filmCards(page, () =>
+                historyButton(page, 'step forwards').click({ modifiers: ['Shift'] })
+            )
+            expect.soft(cardsSeenTwice(film)).toEqual([])
+            expect.soft(cardsThatVanished(film)).toEqual([])
+            expectFlightsToSetOffAtOnce(film)
+        })
+
+        test('shows each card turned up for trumps once as it is drawn', async ({ page }) => {
+            await openScenario(page, 'Vingel')
+            await pressInArea(page, /Spades/)
+            await markCards(page, 3)
+            const film = await filmCards(page, () => pressInArea(page, /^Exchange 3 cards/))
+            await expect(page.locator('.hand [data-card="hearts-9"]')).toHaveCount(1)
+            expect(film.frames[0]?.cards['9 of hearts']?.[0]?.place).toBe('turned')
+            expect.soft(cardsSeenTwice(film)).toEqual([])
+            expect.soft(cardsThatVanished(film)).toEqual([])
+            expectFlightsToSetOffAtOnce(film)
+        })
+
+        test('takes the stock off its pile as it goes to the hand', async ({ page }) => {
+            await openScenario(page, 'Gask keeping')
+            for (const card of ['hearts-A', 'hearts-K']) {
+                await page
+                    .locator(`.hand [data-card="${card}"]`)
+                    .click({ position: { x: 6, y: 30 } })
+            }
+            const film = await filmCards(page, () => pressInArea(page, /^Keep 2 cards/))
+            await expect(page.locator('.hand .slot')).toHaveCount(15)
+            expect.soft(cardsSeenTwice(film)).toEqual([])
+            expectFlightsToSetOffAtOnce(film)
+            const inHandAtFirst = Object.keys(film.frames[0]?.cards ?? {})
+            const stockFlying = film.frames.filter(
+                ({ cards, flyingBacks }) =>
+                    flyingBacks > 0 ||
+                    Object.entries(cards).some(
+                        ([name, places]) =>
+                            !inHandAtFirst.includes(name) &&
+                            places.some(({ place }) => place === 'flying')
+                    )
+            )
+            expect(stockFlying.length).toBeGreaterThan(0)
+            expect(Math.max(...stockFlying.map(({ stockBacks }) => stockBacks))).toBe(0)
+        })
+
+        test('shows each card once as a gask 0 discards the whole hand for the stock', async ({
+            page
+        }) => {
+            await createGame(page)
+            await bidMenu(page)
+                .getByRole('button', { name: /^Gask 0:/ })
+                .click()
+            await pressInArea(page, /^Bid Gask 0/)
+            for (const player of ['Cora', 'Developer']) {
+                await expect(page.locator('.me .plate .name')).toHaveText(player)
+                await pressInArea(page, /^Pass$/)
+            }
+            await expect(page.locator('.me .plate .name')).toHaveText('Bert')
+            const film = await filmCards(page, () => pressInArea(page, /^Keep Gask 0/))
+            await expect(myDiscards(page)).toHaveCount(13)
+            expect.soft(cardsSeenTwice(film)).toEqual([])
+            expect.soft(cardsThatVanished(film)).toEqual([])
+            expectFlightsToSetOffAtOnce(film)
+        })
+    })
+}
+
+test('shows another player’s exchange with no more backs than there are cards', async ({
+    page
+}) => {
+    await openScenario(page, 'Declarers exchange')
+    await markCards(page, 8)
+    await pressInArea(page, /^Exchange 8 cards/)
+    await expect(area(page)).toContainText('Exchange again')
+    await page.locator('#harness-options').click()
+    await page.getByText('Protected mode', { exact: true }).click()
+    await page.getByLabel('Protected view').selectOption({ label: 'Björn' })
+    await expect(page.locator('.me .plate .name')).toHaveText('Björn')
+    await historyButton(page, 'step backwards').click()
+    await page.waitForTimeout(500)
+    const film = await filmCards(page, () =>
+        historyButton(page, 'step forwards').click({ modifiers: ['Shift'] })
+    )
+    expectFlightsToSetOffAtOnce(film)
+    const handBacks = film.frames.map(({ seatBacks, flyingBacks }) => seatBacks + flyingBacks)
+    expect(Math.max(...handBacks)).toBe(26)
+    // Each card that comes from the stock stays in Anna's hand.
+    const fewest = handBacks.indexOf(Math.min(...handBacks))
+    const returning = handBacks.slice(fewest)
+    expect(returning).toEqual(returning.toSorted((a, b) => a - b))
+})
+
+test('keeps each packet dealt in view, from the dealer to its player’s hand', async ({ page }) => {
+    await openScenario(page, 'Petite misar last card')
+    const film = await filmCards(page, () => playFirstCard(page))
+    await expect(page.locator('.header')).toContainText('Hand 2/9')
+    expect(film.flights).toHaveLength(12)
+    expectFlightsToSetOffAtOnce(film)
+    expect(film.flights.map(({ hidden }) => hidden)).toEqual(Array(12).fill(0))
+})

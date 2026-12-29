@@ -6,7 +6,7 @@
     // The cards I discarded this hand, mine to look at until the first card is led.
     const gameSession = getGameSession()
     const cards = $derived(
-        sortHand(gameSession.myDiscards, gameSession.gameState.trump, gameSession.handHighToLow)
+        sortHand(gameSession.shownDiscards, gameSession.gameState.trump, gameSession.handHighToLow)
     )
 </script>
 
@@ -15,7 +15,9 @@
         <span class="label">Your discards <span class="note">· until play starts</span></span>
         <div class="cards">
             {#each cards as cardId (cardId)}
-                <div class="slot"><Card {cardId} /></div>
+                <div class="slot" {@attach gameSession.cardPlaces.discardedCard(cardId)}>
+                    <Card {cardId} />
+                </div>
             {/each}
         </div>
     </section>

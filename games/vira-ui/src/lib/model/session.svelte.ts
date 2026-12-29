@@ -274,7 +274,20 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
 
     readonly dealAnimator = new DealAnimator(this.cardPlaces, this.cardFlights)
 
-    readonly exchangeAnimator = new ExchangeAnimator(this.cardPlaces, this.cardFlights)
+    // My discards as an animated transition leaves them, so each has its place in the row to land in
+    // before the state swap, which ends it.
+    private transitionDiscards: readonly string[] | undefined = $state()
+
+    // The cards in the row beside my hand; History View never shows them.
+    readonly shownDiscards: readonly string[] = $derived(
+        this.isViewingHistory ? [] : (this.transitionDiscards ?? this.myDiscards)
+    )
+
+    readonly exchangeAnimator = new ExchangeAnimator(this.cardPlaces, this.cardFlights, {
+        presentDiscards: (cardIds) => {
+            this.transitionDiscards = cardIds
+        }
+    })
 
     // The cards turned up for trumps in the middle of the table. The turned-card animator sets them
     // before the state swap, so they can fly in from the stock.
@@ -389,6 +402,7 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
         super.beforeNewState(transition)
         this.handMayShift = false
         this.transitionTrick = undefined
+        this.transitionDiscards = undefined
         this.trickAnimator.settle()
     }
 

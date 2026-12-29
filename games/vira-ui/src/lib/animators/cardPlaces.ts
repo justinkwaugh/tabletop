@@ -39,6 +39,16 @@ export class CardPlaces {
     private singles = new Map<string, HTMLElement>()
     // Cards turned up for trumps in the middle of the table.
     private turned = new Map<string, HTMLElement>()
+    // My discards' places in the row beside my hand.
+    private discarded = new Map<string, HTMLElement>()
+
+    discardedCard(cardId: string): Attachment<HTMLElement> {
+        return register(this.discarded, cardId)
+    }
+
+    discardedElement(cardId: string): HTMLElement | undefined {
+        return this.discarded.get(cardId)
+    }
 
     turnedCard(cardId: string): Attachment<HTMLElement> {
         return register(this.turned, cardId)
@@ -110,6 +120,12 @@ export class CardPlaces {
 
     stockElement(): HTMLElement | undefined {
         return this.singles.get(Stock)
+    }
+
+    // The backs drawn in the stock's pile, from the bottom up.
+    stockBacks(): HTMLElement[] {
+        const stock = this.stockElement()
+        return stock ? [...stock.querySelectorAll<HTMLElement>(':scope > .back')] : []
     }
 
     myDiscardsElement(): HTMLElement | undefined {

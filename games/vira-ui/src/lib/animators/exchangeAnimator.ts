@@ -1,4 +1,6 @@
+import { tick } from 'svelte'
 import { prefersReducedMotion } from 'svelte/motion'
+import { gsap } from 'gsap'
 import type { GameAction } from '@tabletop/common'
 import type { AnimationContext } from '@tabletop/frontend-components'
 import {
@@ -51,15 +53,22 @@ function isBeforeFirstLead(table: LeadTable): boolean {
     return BeforePlay.has(table.machineState) || awaitsFirstLead(table)
 }
 
-// Cards changing hands before play. My discards fly face up from my hand to the row beside it, and
-// another player's discards lift off their seat's backs; the cards drawn for them then come from
-// the stock, face up into my hand or as backs to another seat. In vira the whole stock goes to the
-// declarer in one packet. Undo and history move my own cards straight to where the step leaves
-// them; the others' backs keep their count.
+export type DiscardsPresenter = {
+    // Draws my discards row with these cards before the state swap.
+    presentDiscards(cardIds: readonly string[]): void
+}
+
+// Cards changing hands before play. My discards fly face up from my hand to their places in the row
+// beside it, and another player's discards lift off their seat's backs; the cards drawn for them then
+// come from the stock, face up into my hand or as backs to another seat. In vira the whole stock goes
+// to the declarer in one packet. Undo and history move my own cards straight to where the step leaves
+// them; the others' backs keep their count. Every card is drawn once throughout: a copy comes into
+// view as the card it stands for leaves, and stays until the card it lands as is drawn.
 export class ExchangeAnimator {
     constructor(
         private places: CardPlaces,
-        private flights: CardFlights
+        private flights: CardFlights,
+        private presenter: DiscardsPresenter
     ) {}
 
     async onGameStateChange({
@@ -99,54 +108,114 @@ export class ExchangeAnimator {
         const mine = this.flights.isViewer(playerId) && action.cardIds !== undefined
         const backs = mine ? [] : this.places.backsOf(playerId).slice(-count)
         if (mine && action.cardIds) {
-            flights.push(...this.myDiscards(action.cardIds, action.id, timeline))
+            const discards = to.getPlayerState(playerId).discards ?? []
+            flights.push(...(await this.myDiscards(action.cardIds, discards, action.id, timeline)))
         } else {
             this.liftBacks(backs, timeline)
         }
         if (isExchange(action)) {
+            // Each drawn card takes the place a discard left: in my hand it stays there until the
+            // state swap sorts the hand, and at a seat the back lifted from there returns.
+            const gaps = mine
+                ? (action.cardIds ?? []).map((cardId) => this.places.heldElement(cardId))
+                : backs
             const draws = this.draws(
                 playerId,
                 action.metadata?.drawn,
                 count,
                 action.id,
                 from.turned,
+                gaps,
                 timeline
-            )
+            ).map((draw, index) => (mine ? draw : { ...draw, landsOn: backs[index] }))
+            this.drawDownStock(from.stockCount, draws, timeline)
             flights.push(...draws)
-            // The seat keeps its count: each lifted back returns as a drawn card lands on it.
-            backs.forEach((back, index) => {
-                const draw = draws[index]
-                const landed = draw ? draw.at + draw.duration : ACTION.fade
-                timeline.set(back, { clearProps: 'opacity,transform' }, landed)
-            })
         }
         await this.flights.launch(flights, timeline, animationContext)
     }
 
-    // My cards to the row beside my hand, each leaving the hand as its copy sets off.
-    private myDiscards(cardIds: readonly string[], key: string, timeline: Timeline): Flight[] {
-        const row = this.discardSpot()
-        if (!row) {
+    // My cards to the row beside my hand, which shows `discards` once they have landed.
+    private async myDiscards(
+        cardIds: readonly string[],
+        discards: readonly string[],
+        key: string,
+        timeline: Timeline
+    ): Promise<Flight[]> {
+        this.presenter.presentDiscards(discards)
+        await tick()
+        return cardIds.flatMap((cardId, index) =>
+            this.discardFlight(
+                cardId,
+                `${key}-discard-${cardId}`,
+                index * ACTION.discardStagger,
+                ACTION.discard,
+                timeline
+            )
+        )
+    }
+
+    // A card's flight from my hand, where it leaves as its copy sets off, to its place in the row
+    // beside it. History View draws no row, so there it fades where the row would be.
+    private discardFlight(
+        cardId: string,
+        key: string,
+        at: number,
+        duration: number,
+        timeline: Timeline
+    ): Flight[] {
+        const place = this.places.discardedElement(cardId)
+        const to = place ? { element: place, cardWidth: layoutWidthOf(place) } : this.discardSpot()
+        const flight = to && this.flightFromHand(cardId, to, key, at, duration, timeline)
+        if (!flight) {
             return []
         }
-        return cardIds.flatMap((cardId, index) => {
-            const held = this.places.heldElement(cardId)
-            if (!held) {
-                return []
+        if (!place) {
+            return [flight]
+        }
+        gsap.set(place, { opacity: 0 })
+        return [{ ...flight, landsOn: place }]
+    }
+
+    // A held card sets off from where it is drawn, raised if it is marked.
+    private flightFromHand(
+        cardId: string,
+        to: CardSpot,
+        key: string,
+        at: number,
+        duration: number,
+        timeline: Timeline
+    ): Flight | undefined {
+        const held = this.places.heldElement(cardId)
+        if (!held) {
+            return undefined
+        }
+        timeline.set(held, { opacity: 0 }, at)
+        const card = held.querySelector('.card') ?? held
+        return {
+            key,
+            cardId,
+            from: { element: card, cardWidth: layoutWidthOf(card) },
+            to,
+            at,
+            duration
+        }
+    }
+
+    // The stock's pile shows its last cards; each goes as it sets off, not at the state swap.
+    private drawDownStock(
+        stockCount: number,
+        departures: readonly Pick<Flight, 'at' | 'count'>[],
+        timeline: Timeline
+    ) {
+        const backs = this.places.stockBacks()
+        let left = stockCount
+        for (const { at, count = 1 } of departures) {
+            left -= count
+            const gone = backs.splice(left)
+            if (gone.length > 0) {
+                timeline.set(gone, { opacity: 0 }, at)
             }
-            const at = index * ACTION.discardStagger
-            timeline.set(held, { opacity: 0 }, at)
-            return [
-                {
-                    key: `${key}-discard-${cardId}`,
-                    cardId,
-                    from: { element: held, cardWidth: layoutWidthOf(held) },
-                    to: row,
-                    at,
-                    duration: ACTION.discard
-                }
-            ]
-        })
+        }
     }
 
     // Another player's discards: as many of their seat's backs lift away.
@@ -169,27 +238,30 @@ export class ExchangeAnimator {
         count: number,
         key: string,
         turned: readonly string[],
+        gaps: readonly (HTMLElement | undefined)[],
         timeline: Timeline
     ): Flight[] {
         const stock = this.stockSpot()
-        const landing = this.flights.landingFor(playerId)
-        if (!stock || !landing) {
+        const seat = this.flights.landingFor(playerId)
+        if (!stock || !seat) {
             return []
         }
         const start = ACTION.discard + ACTION.drawAfter - ACTION.discard / 2
         return Array.from({ length: count }, (_, index) => {
             const at = start + index * ACTION.drawStagger
+            const gap = gaps[index]
+            const landing = gap ? { element: gap, cardWidth: layoutWidthOf(gap) } : seat
             const turnedId = turned[index]
-            const turnedElement = turnedId ? this.places.turnedElement(turnedId) : undefined
-            if (turnedId && turnedElement) {
-                timeline.set(turnedElement, { opacity: 0 }, at)
+            const turnedSpot = turnedId ? this.leaveTurned(turnedId, at, timeline) : undefined
+            if (turnedId && turnedSpot) {
                 return {
                     key: `${key}-draw-${index}`,
                     cardId: turnedId,
-                    from: { element: turnedElement, cardWidth: layoutWidthOf(turnedElement) },
+                    from: turnedSpot,
                     to: landing,
                     at,
-                    duration: ACTION.draw
+                    duration: ACTION.draw,
+                    stays: true
                 }
             }
             const cardId = this.flights.isViewer(playerId) ? drawn?.[index] : undefined
@@ -199,9 +271,20 @@ export class ExchangeAnimator {
                 from: stock,
                 to: landing,
                 at,
-                duration: ACTION.draw
+                duration: ACTION.draw,
+                stays: true
             }
         })
+    }
+
+    // Where a card turned up for trumps lies in the middle of the table, which it leaves at `at`.
+    private leaveTurned(cardId: string, at: number, timeline: Timeline): CardSpot | undefined {
+        const element = this.places.turnedElement(cardId)
+        if (!element) {
+            return undefined
+        }
+        timeline.set(element, { opacity: 0 }, at)
+        return { element, cardWidth: layoutWidthOf(element) }
     }
 
     // Vira, gask and gök: the stock goes to the declarer as one packet. In gask 0 the declarer's
@@ -228,7 +311,9 @@ export class ExchangeAnimator {
         if (setAside > 0) {
             const discarded = (after.discards ?? []).slice(before.discardCount)
             if (this.flights.isViewer(declarerId) && discarded.length === setAside) {
-                flights.push(...this.myDiscards(discarded, key, timeline))
+                flights.push(
+                    ...(await this.myDiscards(discarded, after.discards ?? [], key, timeline))
+                )
             } else {
                 const backs = this.places.backsOf(declarerId).slice(-setAside)
                 this.liftBacks(backs, timeline)
@@ -239,14 +324,17 @@ export class ExchangeAnimator {
             }
             at = ACTION.discard + ACTION.drawAfter
         }
-        flights.push({
+        const packet: Flight = {
             key: `${key}-take`,
             count,
             from: stock,
             to: landing,
             at,
-            duration: ACTION.take
-        })
+            duration: ACTION.take,
+            stays: true
+        }
+        this.drawDownStock(from.stockCount, [packet], timeline)
+        flights.push(packet)
         await this.flights.launch(flights, timeline, context)
     }
 
@@ -271,50 +359,60 @@ export class ExchangeAnimator {
         const handAfter = new Set(after.hand ?? [])
         const discardsBefore = new Set(before.discards ?? [])
         const discardsAfter = new Set(after.discards ?? [])
-        const row = this.discardSpot()
+        const discarded = [...handBefore].filter(
+            (cardId) => !handAfter.has(cardId) && discardsAfter.has(cardId)
+        )
+        const returned = [...handBefore].filter(
+            (cardId) => !handAfter.has(cardId) && !discardsAfter.has(cardId)
+        )
+        const gained = [...handAfter].filter((cardId) => !handBefore.has(cardId))
+        const undiscarded = gained.filter((cardId) => discardsBefore.has(cardId))
+        const drawn = gained.filter((cardId) => !discardsBefore.has(cardId))
+        if (discarded.length > 0) {
+            this.presenter.presentDiscards(after.discards ?? [])
+            await tick()
+        }
         const stock = this.stockSpot()
         const hand = this.flights.landingFor(viewer.playerId)
         const timeline = context.actionTimeline
-        const flights: Flight[] = []
-        const leave = (cardId: string, spot: CardSpot | undefined, key: string) => {
-            const held = this.places.heldElement(cardId)
-            if (!held || !spot) {
-                return
-            }
-            timeline.set(held, { opacity: 0 }, 0)
-            flights.push({
-                key,
-                cardId,
-                from: { element: held, cardWidth: layoutWidthOf(held) },
-                to: spot,
-                at: 0,
-                duration: DIRECT
-            })
-        }
-        const arrive = (cardId: string, spot: CardSpot | undefined, key: string) => {
-            if (spot && hand) {
-                flights.push({ key, cardId, from: spot, to: hand, at: 0, duration: DIRECT })
+        const flights = discarded.flatMap((cardId) =>
+            this.discardFlight(cardId, `direct-discard-${cardId}`, 0, DIRECT, timeline)
+        )
+        if (stock) {
+            for (const cardId of returned) {
+                const key = `direct-undraw-${cardId}`
+                const flight = this.flightFromHand(cardId, stock, key, 0, DIRECT, timeline)
+                if (flight) {
+                    flights.push(flight)
+                }
             }
         }
-        for (const cardId of handBefore) {
-            if (handAfter.has(cardId)) {
-                continue
+        const arrive = (cardId: string, spot: CardSpot, key: string): Flight[] =>
+            hand
+                ? [{ key, cardId, from: spot, to: hand, at: 0, duration: DIRECT, stays: true }]
+                : []
+        for (const cardId of undiscarded) {
+            const place = this.places.discardedElement(cardId)
+            const spot = place
+                ? { element: place, cardWidth: layoutWidthOf(place) }
+                : this.discardSpot()
+            if (place) {
+                timeline.set(place, { opacity: 0 }, 0)
             }
-            if (discardsAfter.has(cardId)) {
-                leave(cardId, row, `direct-discard-${cardId}`)
-            } else {
-                leave(cardId, stock, `direct-undraw-${cardId}`)
-            }
+            const undiscards = spot ? arrive(cardId, spot, `direct-undiscard-${cardId}`) : []
+            // A step into History View takes the row away before the cards set off.
+            flights.push(...undiscards.map((flight) => ({ ...flight, inViewAtOnce: !place })))
         }
-        for (const cardId of handAfter) {
-            if (handBefore.has(cardId)) {
-                continue
-            }
-            if (discardsBefore.has(cardId)) {
-                arrive(cardId, row, `direct-undiscard-${cardId}`)
-            } else {
-                arrive(cardId, stock, `direct-draw-${cardId}`)
-            }
+        if (stock) {
+            const draws = drawn.flatMap((cardId) =>
+                arrive(
+                    cardId,
+                    this.leaveTurned(cardId, 0, timeline) ?? stock,
+                    `direct-draw-${cardId}`
+                )
+            )
+            this.drawDownStock(from.stockCount, draws, timeline)
+            flights.push(...draws)
         }
         await this.flights.launch(flights, timeline, context)
     }
