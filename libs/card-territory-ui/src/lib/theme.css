@@ -1,0 +1,41 @@
+/* The card-territory table's colours, which every title shares. A title sets its own cloth and
+   panels on :root beside these: --ct-table, --ct-table-glow and --ct-panel. */
+:root {
+    /* Panels a step up from the cloth, edged in the gold of the cards' borders. */
+    --ct-panel-edge: rgb(214 181 104 / 0.32);
+    --ct-panel-shadow: 0 2px 10px rgb(0 0 0 / 0.45);
+    --ct-panel-hover: color-mix(in srgb, var(--ct-panel), #efe4c8 8%);
+    --ct-panel-inset: color-mix(in srgb, var(--ct-panel), #000000 30%);
+    --ct-panel-rule: rgb(214 181 104 / 0.22);
+    --ct-gold: #d6b568;
+    --ct-ink: #efe6d0;
+    --ct-ink-quiet: rgb(239 230 208 / 0.62);
+    --ct-control-off: rgb(239 230 208 / 0.3);
+    /* Text standing straight on the cloth. */
+    --ct-table-ink: #efe6d0;
+    --ct-table-ink-quiet: rgb(239 230 208 / 0.62);
+    --ct-toggle-on: var(--ct-mark);
+    /* Choices on the board: cyan over a dark band, as every title marks them. */
+    --ct-mark: #5ef0ff;
+    --ct-target: #ffb648;
+    --ct-challenge: #ff6a3a;
+    /* What the turns since yours did, in each colour's plastic lit up to read on the cloth and
+       on a card; black's is pale, as black would not show. */
+    --ct-recent-red: #ff5446;
+    --ct-recent-yellow: #ffd83a;
+    --ct-recent-green: #45d86a;
+    --ct-recent-blue: #6f7dff;
+    --ct-recent-purple: #c47cff;
+    --ct-recent-black: #c9c9d6;
+    /* The same deep, for a mark lying on a card: most of the deck's art is pale or yellow,
+       where the light tones vanish. Yellow has none: a deep yellow reads as red or green, so
+       yellow stays bright on a card, edged in black. */
+    --ct-recent-red-deep: #c0150f;
+    --ct-recent-green-deep: #11803a;
+    --ct-recent-blue-deep: #2a36d0;
+    --ct-recent-purple-deep: #7a22c0;
+    --ct-recent-black-deep: #24242c;
+    /* Plain card faces: parchment, inked in the suits' colours. */
+    --ct-parchment: #f1e7cf;
+    --ct-parchment-ink: #3b2b1a;
+}

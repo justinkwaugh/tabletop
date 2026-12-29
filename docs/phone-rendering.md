@@ -40,7 +40,11 @@ Draw the board as one SVG. Each extra full-board layer, whether a stacked SVG or
 
 ### Listeners are permanent
 
-Adding or removing a `touchstart`, `touchmove`, or `wheel` listener anywhere restyles the whole page in WebKit, about 50 ms on the 18xx table. Register touch and wheel listeners once and dispatch to a set of active handlers, as `libs/frontend-components/src/lib/utils/touchFling.ts` does.
+Adding or removing a touch, pointer (`pointerdown`, `pointermove`, `pointerup` and the rest) or `wheel` listener anywhere, on `window` too, restyles the whole page in WebKit on a touch device: about 50 ms on the 18xx table and 65 ms on Zarcana's, once for each time the page is laid out between them. Zarcana froze for 0.3 s as each move ended, its hand's cards swapping `pointerdown` listeners. `click`, mouse, key and `scroll` listeners cost nothing. Register the others once and dispatch to a set of active handlers, as `libs/frontend-components/src/lib/utils/touchFling.ts` and `libs/card-territory-ui/src/lib/components/handDrag.ts` do.
+
+### Write only what changes
+
+Setting an SVG element's `d` or `transform` repaints everything it covers and everything beneath, even when it is set to what it was. A script drawing each frame compares first, as `put` does in `libs/card-territory-ui/src/lib/animators/svgPose.ts`.
 
 ## Correct drawing across browsers
 

@@ -1,0 +1,51 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// Each image the page asks for, with the priority it was asked at.
+class AskedImage {
+    static asked: AskedImage[] = []
+    fetchPriority = 'auto'
+    src = ''
+    private readonly loads: (() => void)[] = []
+    constructor() {
+        AskedImage.asked.push(this)
+    }
+    addEventListener(type: string, listener: () => void) {
+        if (type === 'load') this.loads.push(listener)
+    }
+    load() {
+        for (const listener of this.loads) listener()
+    }
+}
+
+const asked = () => AskedImage.asked.map(({ src, fetchPriority }) => `${src} ${fetchPriority}`)
+
+// The module holds what it has asked for, so each test takes a fresh one.
+const fresh = () => import('./lookImages.js')
+
+describe('fetching the looks', () => {
+    beforeEach(() => {
+        AskedImage.asked = []
+        vi.resetModules()
+        vi.stubGlobal('Image', AskedImage)
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('asks again at high priority for a look still on its way at low', async () => {
+        const { fetchLook } = await fresh()
+        fetchLook('a.webp', 'low')
+        fetchLook('a.webp', 'high')
+        fetchLook('a.webp', 'high')
+        expect(asked()).toEqual(['a.webp low', 'a.webp high'])
+    })
+
+    it('asks only once for a look asked for at high, or already arrived', async () => {
+        const { fetchLook, lookArrived } = await fresh()
+        fetchLook('a.webp', 'high')
+        fetchLook('a.webp', 'low')
+        fetchLook('b.webp', 'low')
+        AskedImage.asked[1]!.load()
+        expect(lookArrived('b.webp')).toBe(true)
+        fetchLook('b.webp', 'high')
+        expect(asked()).toEqual(['a.webp high', 'b.webp low'])
+    })
+})
