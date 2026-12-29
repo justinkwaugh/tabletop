@@ -85,6 +85,7 @@
 ### Tricks
 
 - On my turn to play, the action area first names the last card played, drawn as the history draws it, and who won the trick if it ended one ("Cecilia played 8♠. Choose a card…") (user, 2026-12-28); on phones it has a line of its own. Before the first lead it is left out.
+- A played card is drawn once as it sets off: it stays in the hand, raised if it was picked, until it leaves from there, after a won trick has started for its pile when it leads to the next. The same holds with “Don't clear tricks” on or off, with reduced motion and in history steps. **Source:** `trickAnimator.ts`, tested frame by frame in the harness test.
 - A played card flies to its place; the trick's winner is ringed in blue and the trick slides to the winner's pile. With "Don't clear tricks" it stays until the next card is led. Each seat shows its pile and a count.
 
 ### Settings

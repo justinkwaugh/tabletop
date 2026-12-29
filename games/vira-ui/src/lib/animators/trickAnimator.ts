@@ -4,7 +4,7 @@ import type { Attachment } from 'svelte/attachments'
 import { gsap } from 'gsap'
 import type { GameAction } from '@tabletop/common'
 import type { AnimationContext } from '@tabletop/frontend-components'
-import { isDealHand, type HydratedViraGameState } from '@tabletop/vira'
+import { isDealHand, type HydratedViraGameState, type TrickPlay } from '@tabletop/vira'
 import {
     directTrickStep,
     trickMotion,
@@ -181,10 +181,10 @@ export class TrickAnimator {
             this.flights.start(shown, timeline)
         }
         for (const { play, fromTable } of piled) {
-            const held = fromTable ? undefined : this.places.heldElement(play.cardId)
-            if (held) {
-                // It leaves the hand as it sets off; the state swap then removes it for good.
-                timeline.set(held, { opacity: 0 }, 0)
+            const inHand = fromTable ? undefined : this.inHand(play)
+            if (inHand) {
+                // Its copy is in view already; the state swap then removes it for good.
+                gsap.set(inHand, { opacity: 0 })
             }
         }
         for (const move of arriving) {
@@ -196,10 +196,7 @@ export class TrickAnimator {
     private pileward({ play, winnerId, fromTable }: PiledCard): Flight[] {
         const pile = this.pileOf(winnerId)
         const trickCard = fromTable ? this.trickCards.get(play.cardId) : undefined
-        const card =
-            trickCard?.querySelector('.card') ??
-            this.places.heldElement(play.cardId) ??
-            this.places.lastBackOf(play.playerId)
+        const card = trickCard?.querySelector('.card') ?? this.drawnInHand(play)
         const element = trickCard ?? card ?? this.places.seatOf(play.playerId)
         if (!pile || !element) {
             return []
@@ -240,6 +237,17 @@ export class TrickAnimator {
         ]
     }
 
+    // What a player's hand shows for a card: its place in a hand in view, or their last back.
+    private inHand(play: TrickPlay): HTMLElement | undefined {
+        return this.places.heldElement(play.cardId) ?? this.places.lastBackOf(play.playerId)
+    }
+
+    // That card or back as it is drawn: a card picked to play is raised above its place.
+    private drawnInHand(play: TrickPlay): Element | undefined {
+        const inHand = this.inHand(play)
+        return inHand?.querySelector('.card') ?? inHand
+    }
+
     private pileOf(playerId: string): HTMLElement | undefined {
         return this.places.trickPileOf(playerId) ?? this.places.seatOf(playerId)
     }
@@ -263,10 +271,8 @@ export class TrickAnimator {
             return
         }
         const pile = pileOf === undefined ? undefined : this.pileOf(pileOf)
-        const held = pile ? undefined : this.places.heldElement(play.cardId)
-        const backs = pile ? undefined : this.places.lastBackOf(play.playerId)
         // A seat without cards drawn (a spectator's own place) sends the card from its name.
-        const card = held ?? backs
+        const card = pile ? undefined : this.drawnInHand(play)
         const origin = pile ?? card ?? this.places.seatOf(play.playerId)
         if (!origin) {
             return
@@ -282,9 +288,15 @@ export class TrickAnimator {
                   : SeatCardScale
         // The card leaves its hand upright and turns into its place's tilt as it lands.
         const tilt = Number(target.dataset.tilt ?? 0)
-        if (card) {
+        const inHand = pile ? undefined : this.inHand(play)
+        if (inHand) {
             // It leaves the hand as it sets off; the state swap then removes it for good.
-            timeline.set(card, { opacity: 0 }, at)
+            timeline.set(inHand, { opacity: 0 }, at)
+        }
+        if (!pile) {
+            // Until then, as while a won trick goes first, it is in the hand alone.
+            gsap.set(target, { opacity: 0 })
+            timeline.set(target, { opacity: 1 }, at)
         }
         timeline.fromTo(
             target,

@@ -1308,7 +1308,7 @@ test.describe('with reduced motion', () => {
     })
 })
 
-type CardPlace = 'flying' | 'hand' | 'discards' | 'turned'
+type CardPlace = 'flying' | 'hand' | 'discards' | 'turned' | 'trick'
 type FilmFrame = {
     ms: number
     // Where each named card is drawn, by its full name.
@@ -1334,7 +1334,8 @@ async function filmCards(page: Page, act: () => Promise<void>): Promise<Film> {
                     ['.flights', 'flying'],
                     ['.hand', 'hand'],
                     ['.discards', 'discards'],
-                    ['.turned', 'turned']
+                    ['.turned', 'turned'],
+                    ['.trick', 'trick']
                 ]
                 const inView = (element: Element) => {
                     let opacity = 1
@@ -1372,6 +1373,9 @@ async function filmCards(page: Page, act: () => Promise<void>): Promise<Film> {
                 const start = performance.now()
                 let last = start
                 let restingSince: number | undefined
+                let moved = false
+                const busy = () =>
+                    table.closest('.vira-table')?.getAttribute('aria-busy') === 'true'
                 const sample = () => {
                     const now = performance.now()
                     const cards: FilmFrame['cards'] = {}
@@ -1407,7 +1411,11 @@ async function filmCards(page: Page, act: () => Promise<void>): Promise<Film> {
                         flyingBacks: backs('.flights .packet-back')
                     })
                     last = now
-                    if (flying.length > 0 || flights.size === 0) {
+                    const moving =
+                        flying.length > 0 ||
+                        JSON.stringify(cards) !== JSON.stringify(frames.at(-2)?.cards ?? cards)
+                    moved ||= flying.length > 0 || busy()
+                    if (moving || busy() || !moved) {
                         restingSince = undefined
                     } else {
                         restingSince ??= now
@@ -1665,3 +1673,77 @@ test('keeps each packet dealt in view, from the dealer to its player’s hand', 
     expectFlightsToSetOffAtOnce(film)
     expect(film.flights.map(({ hidden }) => hidden)).toEqual(Array(12).fill(0))
 })
+
+async function filmPlayedCard(page: Page) {
+    const card = page.locator('.hand .card.selectable').first()
+    await card.click()
+    // It rises to its full height once the pointer has left it.
+    await page.mouse.move(5, 5)
+    await page.waitForTimeout(250)
+    const raised = page.locator('.hand .card.chosen')
+    const name = (await raised.getAttribute('aria-label')) ?? ''
+    // Pressed without the pointer, which would lower the raised card as it passed over it.
+    const film = await filmCards(page, () =>
+        raised.evaluate((element: HTMLElement) => element.click())
+    )
+    return { name, film }
+}
+
+// Three cards to the first trick, and the lead to the second.
+const FirstLeads = 4
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    for (const keep of [true, false]) {
+        test.describe(`played cards, “Don’t clear tricks” ${keep ? 'on' : 'off'}, motion preference ${reducedMotion}`, () => {
+            test.use({ contextOptions: { reducedMotion } })
+
+            test('shows each card played once, from where it stood raised to the trick', async ({
+                page
+            }) => {
+                await leadAfterOpponentsBuy(page)
+                if (keep) {
+                    await setKeepTricks(page)
+                }
+                for (let count = 1; count <= FirstLeads; count++) {
+                    const { name, film } = await filmPlayedCard(page)
+                    expect.soft(cardsSeenTwice(film), `card ${count}`).toEqual([])
+                    expect.soft(cardsThatVanished(film), `card ${count}`).not.toContain(name)
+                    const sightings = film.frames.flatMap(({ cards }) => cards[name] ?? [])
+                    const setOff = sightings.findIndex(({ place }) => place !== 'hand')
+                    expect(setOff).toBeGreaterThan(0)
+                    // Up the table from its raised place, never dropping back to the row first.
+                    expect
+                        .soft(sightings[setOff]?.y ?? 0, `card ${count}`)
+                        .toBeLessThan((sightings[setOff - 1]?.y ?? 0) + 1)
+                }
+                await expect(page.locator('.trick .card')).toHaveCount(1)
+            })
+
+            test('shows each card once as history steps over the cards played and replays them', async ({
+                page
+            }) => {
+                await leadAfterOpponentsBuy(page)
+                if (keep) {
+                    await setKeepTricks(page)
+                }
+                for (let count = 1; count <= FirstLeads; count++) {
+                    await filmPlayedCard(page)
+                }
+                const steps = [
+                    ...Array(FirstLeads).fill(['step backwards', []]),
+                    ...Array(FirstLeads).fill(['step forwards', []]),
+                    ...Array(FirstLeads).fill(['step backwards', []]),
+                    ...Array(FirstLeads).fill(['step forwards', ['Shift']])
+                ]
+                for (const [index, [name, modifiers]] of steps.entries()) {
+                    const film = await filmCards(page, () =>
+                        historyButton(page, name).click({ modifiers })
+                    )
+                    expect
+                        .soft(cardsSeenTwice(film), `step ${index + 1}: ${name} ${modifiers}`)
+                        .toEqual([])
+                }
+            })
+        })
+    }
+}
