@@ -17,6 +17,11 @@
             "svelte": "./dist/tarot.js",
             "import": "./dist/tarot.js"
         },
+        "./lying": {
+            "types": "./dist/lying.d.ts",
+            "svelte": "./dist/lying.js",
+            "import": "./dist/lying.js"
+        },
         "./theme.css": "./dist/theme.css"
     },
     "files": [
@@ -33,6 +38,7 @@
         "test": "vitest run",
         "lint": "eslint .",
         "render-looks": "node scripts/render-looks.mjs",
+        "write-look-urls": "node scripts/write-look-urls.mjs",
         "write-card-urls": "node scripts/write-card-urls.mjs"
     },
     "peerDependencies": {

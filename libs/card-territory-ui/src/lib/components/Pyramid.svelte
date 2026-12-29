@@ -9,8 +9,7 @@
     } from '../board/pyramid.js'
     import type { BoardView } from '../board/view.js'
     import { lookBox, lookFor } from '../board/looks.js'
-    import { LOOK_URLS } from '../board/lookUrls.js'
-    import { fetchLook, lookArrived } from '../board/lookImages.js'
+    import { fetchLook, lookArrived, lookUrl } from '../board/lookImages.js'
 
     let {
         color,
@@ -28,8 +27,8 @@
     } = $props()
 
     const look = $derived(bitmap ? lookFor(view, color, size, pose) : undefined)
-    const href = $derived(look ? LOOK_URLS[look.name] : undefined)
-    // Drawn as vectors until the look has arrived, as an image yet to arrive draws nothing.
+    const href = $derived(look ? lookUrl(look) : undefined)
+    // Drawn as vectors until the look has arrived, or if the title ships none of it, as an image yet to arrive draws nothing.
     const box = $derived(look && href && lookArrived(href) ? lookBox(look) : undefined)
     const fetchOwnLook: Attachment = () => {
         if (href !== undefined) fetchLook(href, 'high')

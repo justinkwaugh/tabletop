@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Facing, type PyramidSize } from '@tabletop/card-territory'
     import { lookBox, lookFor } from '../board/looks.js'
-    import { LOOK_URLS } from '../board/lookUrls.js'
+    import { lookUrl } from '../board/lookImages.js'
     import { TILTED_VIEW } from '../board/view.js'
     import { poseOfFacing } from '../board/poses.js'
     import { snapOf } from '../board/snap.js'
@@ -26,7 +26,7 @@
     } = $props()
     const uid = $props.id()
     const look = $derived(lookFor(TILTED_VIEW, color, size, poseOfFacing(Facing.Up)))
-    const href = $derived(look ? LOOK_URLS[look.name] : undefined)
+    const href = $derived(look ? lookUrl(look) : undefined)
     const box = $derived(look ? lookBox(look) : undefined)
     // The height every glyph takes in pyramid units, and screen pixels per unit.
     const TALL = 24 / 0.26
