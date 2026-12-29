@@ -57,6 +57,18 @@ it('keeps priority through passes and advances it after a stock action', () => {
     expect(priorityOrder(state, rules.round)).toEqual(['casey', 'alex', 'blair'])
 })
 
+it('keeps the priority of the turn in progress once a called game has no active player', () => {
+    const state = pricedStockState()
+    state.activePlayerIds = []
+    state.turnManager.series = [
+        { type: 'turn', playerId: 'blair', start: 0, end: 1 },
+        { type: 'turn', playerId: 'casey', start: 1 }
+    ]
+    expect(priorityOrder(state, rules.round)).toEqual(['casey', 'alex', 'blair'])
+    state.stockRound.turn.acted = true
+    expect(priorityOrder(state, rules.round)).toEqual(['alex', 'blair', 'casey'])
+})
+
 it('uses pass order for titles that award priority by passing', () => {
     const state = pricedStockState()
     state.stockRound.passedPlayerIds = ['casey', 'alex']
