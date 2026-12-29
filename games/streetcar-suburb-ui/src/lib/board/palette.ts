@@ -1,5 +1,5 @@
 import { Color } from '@tabletop/common'
-import { HouseColor } from '@tabletop/streetcar-suburb'
+import { HouseColor, type BoardStyle } from '@tabletop/streetcar-suburb'
 
 // The two streetcar companies' colours, as the designer's examples draw them.
 // `lane` is the paint of a lane down a street, a little darker than its line elsewhere.
@@ -37,6 +37,23 @@ export const ZONE_TINTS: Record<HouseColor, string> = {
     [HouseColor.Yellow]: '#efdc84',
     [HouseColor.Black]: '#94979b',
     [HouseColor.White]: '#d6c8ae'
+}
+
+// How solid a building stays where a line lost behind it shows through: the dark ones less, for a
+// line to stand out as well on them.
+export const SOLID: Record<BoardStyle, Record<HouseColor, number>> = {
+    town: {
+        [HouseColor.Blue]: 0.7,
+        [HouseColor.Yellow]: 0.8,
+        [HouseColor.Black]: 0.6,
+        [HouseColor.White]: 0.8
+    },
+    abstract: {
+        [HouseColor.Blue]: 0.6,
+        [HouseColor.Yellow]: 0.8,
+        [HouseColor.Black]: 0.6,
+        [HouseColor.White]: 0.8
+    }
 }
 
 export const COLOR_NAMES: Record<HouseColor, string> = {

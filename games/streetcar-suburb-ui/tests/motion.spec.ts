@@ -40,7 +40,7 @@ function restless(page: Page) {
 }
 
 async function expectNoOffsetMatrix(page: Page, step: () => Promise<unknown>) {
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500))
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5000))
     await page.clock.runFor(20)
     await step()
     const drawn: string[] = []
@@ -99,7 +99,7 @@ for (const [scenario, rider] of [
         await page.evaluate(() => window.streetcarSession.setBoardStyle('town'))
         await expect(page.locator('svg.board [data-look^="house-"]').first()).toBeAttached()
         await settle(page)
-        await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500))
+        await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5000))
         await page
             .getByRole('button', { name: /^Lay a line along / })
             .first()

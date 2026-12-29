@@ -10,7 +10,9 @@ export const StreetcarPreferences = Type.Object(
         // The board seen straight down rather than from the near side of the table.
         topDownView: Type.Boolean(),
         // Streets, houses and apartment blocks, or the designer's discs and cubes.
-        boardStyle: BoardStyle
+        boardStyle: BoardStyle,
+        // The lines behind a building shown faintly through it.
+        linesThroughBuildings: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -21,7 +23,8 @@ export const StreetcarPreferenceDefinition = {
         defaults: {
             showCoordinates: false,
             topDownView: false,
-            boardStyle: 'abstract'
+            boardStyle: 'abstract',
+            linesThroughBuildings: true
         },
         version: 1
     }

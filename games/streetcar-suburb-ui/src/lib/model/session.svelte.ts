@@ -42,6 +42,7 @@ export class StreetcarGameSession extends GameSession<
     showCoordinates: boolean = $derived(this.preferences.values.showCoordinates)
     topDownView: boolean = $derived(this.preferences.values.topDownView)
     boardStyle: BoardStyle = $derived(this.preferences.values.boardStyle)
+    linesThroughBuildings: boolean = $derived(this.preferences.values.linesThroughBuildings)
     view: BoardView = $derived(boardView(this.topDownView))
 
     // Each preference changes what the board draws, so a move in flight lands first.
@@ -53,6 +54,11 @@ export class StreetcarGameSession extends GameSession<
     toggleTopDownView() {
         this.moveInterrupter?.interrupt()
         this.preferences.set({ topDownView: !this.topDownView })
+    }
+
+    toggleLinesThroughBuildings() {
+        this.moveInterrupter?.interrupt()
+        this.preferences.set({ linesThroughBuildings: !this.linesThroughBuildings })
     }
 
     setBoardStyle(style: BoardStyle) {

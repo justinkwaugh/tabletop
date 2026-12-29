@@ -10,7 +10,7 @@
 
     const GAP = 6
 
-    type Icon = 'coordinates' | 'top' | 'abstract'
+    type Icon = 'coordinates' | 'top' | 'through' | 'abstract'
     const switches: {
         label: string
         icon: Icon
@@ -28,6 +28,12 @@
             icon: 'top',
             pressed: () => session.topDownView,
             onToggle: () => session.toggleTopDownView()
+        },
+        {
+            label: 'Lines through buildings',
+            icon: 'through',
+            pressed: () => session.linesThroughBuildings,
+            onToggle: () => session.toggleLinesThroughBuildings()
         },
         {
             label: 'Discs and cubes',
@@ -93,6 +99,9 @@
         {:else if name === 'top'}
             <path d="M8 1.5 L13.6 4.75 V11.25 L8 14.5 L2.4 11.25 V4.75 Z"></path>
             <circle cx="8" cy="8" r="1.4" fill="currentColor"></circle>
+        {:else if name === 'through'}
+            <path d="M4 14 V2 H12 V14 Z"></path>
+            <path d="M1 11 L15 5" stroke-dasharray="2.2 2.4"></path>
         {:else}
             <circle cx="5" cy="10" r="3.2"></circle>
             <rect x="9" y="3" width="5" height="5"></rect>

@@ -232,3 +232,21 @@ test('switching the board’s style redraws the ground and the pieces', async ({
         await expect.poll(movedGroups).toEqual(['ground', 'pieces'])
     }
 })
+
+test('the lines behind buildings show through them until the view menu says not', async ({
+    page
+}) => {
+    await openScenario(page, 'Finished game')
+    const choice = (name: string) => page.getByRole('menuitemcheckbox', { name })
+    await page.getByRole('button', { name: 'View options' }).click()
+    const through = page.locator('svg.board .through')
+    for (const piece of ['stack', 'building']) {
+        await expect(page.locator(`svg.board [data-look^="${piece}-"]`).first()).toBeAttached()
+        await expect(choice('Lines through buildings')).toBeChecked()
+        await expect(through.first()).toBeAttached()
+        await choice('Lines through buildings').click()
+        await expect(through).toHaveCount(0)
+        await choice('Lines through buildings').click()
+        await choice('Discs and cubes').click()
+    }
+})

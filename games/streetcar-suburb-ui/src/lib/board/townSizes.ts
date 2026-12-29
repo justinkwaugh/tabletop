@@ -31,8 +31,8 @@ export function wallsAt(storeys: number): number {
 // The low crown on its roof, a step in from its walls, round the beds of the roof garden.
 export const CROWN = { in: 0.02, rise: 0.05 }
 
-// The beds lie side by side, filling the roof from the left, their planting standing over its crown.
-export const BED = { pitch: 0.128, halfWidth: 0.059, halfDepth: 0.122, rise: 0.045 }
+// The beds lie side by side, filling the roof from the left.
+export const BED = { pitch: 0.128, halfWidth: 0.059, halfDepth: 0.122 }
 
 // A house, as modelled: its walls stand to the eaves.
 export const HOUSE = { halfWidth: 0.182, halfDepth: 0.145, eaves: 0.15, ridge: 0.31 }

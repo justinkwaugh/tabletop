@@ -48,9 +48,16 @@
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded, redrawWhenDecoded } from '$lib/board/decodedImages.svelte.js'
-    import { coverOf, crosses } from '$lib/board/cover.js'
+    import { shareHidden, stackOutline, towerOutline } from '$lib/board/cover.js'
     import { dashedOutline, edgeTarget, runs } from '$lib/board/shapes.js'
-    import { PIECE_COLORS, ZONE_TINTS, lineColors, shadeOf, transitOf } from '$lib/board/palette.js'
+    import {
+        PIECE_COLORS,
+        SOLID,
+        ZONE_TINTS,
+        lineColors,
+        shadeOf,
+        transitOf
+    } from '$lib/board/palette.js'
     import { headingsOf, type Ride } from '$lib/board/ride.js'
     import {
         bedFoot,
@@ -309,23 +316,26 @@
     // The lawn's own corners: a hexagon's corner of radius r starts r × tan 30° along its edge.
     const ZONE_CORNER = LOT_CORNER / 2 / (0.5 - STREET_HALF)
 
-    // The lines a building of the town stands before, on its own lot's far side or beyond it.
-    function coveredBy(item: Building) {
-        const { box, clear } = coverOf(item.height, projection)
+    // The lines behind a building that hides at least half of a stretch running straight away from
+    // the viewer: a slanting stretch shows on either side of it, but that one is lost.
+    function hiddenBehind(item: Building) {
+        const outline = town
+            ? towerOutline(item.height, projection)
+            : stackOutline(item.color, item.height, stackVariant(item.id), projection)
         const at = view.centre(item.cell)
-        const covers = (edge: EdgeId) => {
+        const hidden = (edge: EdgeId) => {
             const [a, b] = view.edgeEnds(edge).map(({ x, y }) => ({ x: x - at.x, y: y - at.y }))
-            return crosses(box, a, b, LANE)
+            return { share: shareHidden(outline, a, b), away: Math.abs(a.x - b.x) < 0.01 }
         }
-        return {
-            at,
-            clear,
-            lines: players.flatMap(({ playerId }) => {
-                const edges = (animator.lines.get(playerId) ?? []).filter(covers)
-                return edges.length === 0 ? [] : [{ playerId, edges }]
-            }),
-            laying: animator.laying.filter((lay) => covers(lay.edge))
-        }
+        const behind = (edge: EdgeId) => hidden(edge).share > 0
+        const lost = (edge: EdgeId) => hidden(edge).away && hidden(edge).share >= 0.5
+        const lines = players.flatMap(({ playerId }) => {
+            const edges = (animator.lines.get(playerId) ?? []).filter(behind)
+            return edges.length === 0 ? [] : [{ playerId, edges }]
+        })
+        const laying = animator.laying.filter((lay) => behind(lay.edge))
+        const drawn = [...lines.flatMap(({ edges }) => edges), ...laying.map((lay) => lay.edge)]
+        return drawn.some(lost) ? { at, outline, lines, laying } : undefined
     }
 
     const recent = $derived(
@@ -577,17 +587,20 @@
 {#snippet building(item: Building)}
     {#if town}<LookImage {sheet} look={buildingShadowLook(item.height)} />{/if}
     <LookImage {sheet} look={buildingLookOf(item)} />
-    {#if town}{@render covered(item)}{/if}
+    {@render through(item)}
 {/snippet}
 
-<!-- The lines behind a building show faintly through it, all but its garden's beds: which buildings
-     a line reaches decides the score. -->
-{#snippet covered(item: Building)}
-    {@const { at, clear, lines, laying } = coveredBy(item)}
-    {#if lines.length + laying.length > 0}
-        <clipPath id="{uid}-cover-{item.cell}"><path d={clear} clip-rule="evenodd"></path></clipPath
+<!-- A line lost behind a building shows faintly through it, unless the viewer turns that off: which
+     buildings a line reaches decides the score. -->
+{#snippet through(item: Building)}
+    {@const behind = session.linesThroughBuildings ? hiddenBehind(item) : undefined}
+    {#if behind !== undefined}
+        {@const { at, outline, lines, laying } = behind}
+        <clipPath id="{uid}-cover-{item.cell}"><path d={pathOf(outline)}></path></clipPath>
+        <g
+            clip-path="url(#{uid}-cover-{item.cell})"
+            style:--through={1 - SOLID[session.boardStyle][item.color]}
         >
-        <g clip-path="url(#{uid}-cover-{item.cell})">
             <g
                 class="plane"
                 transform="translate({round(-at.x)} {round(-at.y)}) {view.planTransform}"
@@ -625,6 +638,7 @@
     {#each levels as level (level)}
         <g opacity="0" {@attach animator.node(partKey(key, 'base', level + 1))}>
             <LookImage {sheet} look={stackLook(item.color, level + 1, variant)} />
+            {#if level + 1 === item.height}{@render through(item)}{/if}
         </g>
     {/each}
     {#each levels as level (level)}
@@ -658,7 +672,7 @@
         </g>
         <g class="finished" opacity="0">
             <LookImage {sheet} look={buildingLook(item.color, item.height)} />
-            {@render covered(item)}
+            {@render through(item)}
         </g>
     </g>
 {/snippet}
@@ -1092,17 +1106,22 @@
         stroke-linejoin: miter;
     }
 
-    .through .lane-edge {
+    .through .lane-edge,
+    .through .marker-edge {
         display: none;
     }
 
     .through .lane,
+    .through .marker {
+        stroke-opacity: var(--through);
+    }
+
     .through .lane-dashes {
-        stroke-opacity: 0.5;
+        stroke-opacity: calc(var(--through) * 0.85);
     }
 
     .through .lane-slot {
-        stroke-opacity: 0.25;
+        stroke-opacity: calc(var(--through) * 0.5);
     }
 
     .lot-hover {
