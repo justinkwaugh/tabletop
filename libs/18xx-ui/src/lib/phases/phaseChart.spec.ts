@@ -288,14 +288,14 @@ it('keeps faces with different upgrades on their own rows', () => {
 it('names a phase that shares its name by the event that starts it', () => {
     const chart = {
         phases: [
-            { id: 'green', name: 'Green', tileColors: [], operatingRounds: 2, trainLimit: 2 },
+            { id: 'green', name: 'Green', tileColors: [], operatingRounds: 2, trainLimit: '2' },
             {
                 id: 'treaty',
                 name: 'Green',
                 event: 'Treaty of Boston',
                 tileColors: [],
                 operatingRounds: 2,
-                trainLimit: 2
+                trainLimit: '2'
             }
         ]
     }
@@ -321,16 +321,21 @@ it('gives both train limits, majors first, in the phases where minors have their
         depot
     )
     const shown = (chart: ReturnType<typeof createPhaseChart>) =>
-        chart.phases.map(({ trainLimit }) => trainLimit)
+        chart.phases.map(({ trainLimit, notes }) => [trainLimit, notes])
+    const phaseNotes = { II: 'Majors may start.' }
+    const trainLimits = { I: { minor: 2 }, II: { minor: 2, major: 4 }, III: { major: 3 } }
 
-    expect(
-        shown(
-            createPhaseChart({
-                phases,
-                depot,
-                trainLimits: { I: { minor: 2 }, II: { minor: 2, major: 4 }, III: { major: 3 } }
-            })
-        )
-    ).toEqual(['2', '4/2', '3'])
-    expect(shown(createPhaseChart({ phases, depot }))).toEqual([2, 4, 3])
+    expect(shown(createPhaseChart({ phases, depot, phaseNotes, trainLimits }))).toEqual([
+        ['2', 'Train limit: minors 2.'],
+        ['4/2', 'Train limit: majors 4, minors 2. Majors may start.'],
+        ['3', 'Train limit: majors 3.']
+    ])
+    expect(shown(createPhaseChart({ phases, depot, phaseNotes }))).toEqual([
+        ['2', undefined],
+        ['4', 'Majors may start.'],
+        ['3', undefined]
+    ])
+    expect(() => createPhaseChart({ phases, depot, trainLimits: { I: { minor: 2 } } })).toThrow(
+        'Phase II has train limits'
+    )
 })

@@ -1,13 +1,12 @@
-import type { MinorAndMajorTrainLimits } from '@tabletop/18xx'
-import { createPhaseChart, type PhaseChartData } from '@tabletop/18xx-ui'
+import { createPhaseChart } from '@tabletop/18xx-ui'
 import {
     ElectricTrainId,
-    MinorTrainLimits1822,
     PermanentLocalTrainId,
     PermanentTwoTrainId,
     Phases1822,
     PullmanTrainId,
-    TrainDepot1822
+    TrainDepot1822,
+    TrainLimits1822
 } from '@tabletop/1822'
 
 // What each phase brings (§2.2, §2.3, Table 2).
@@ -21,21 +20,11 @@ const PhaseNotes: Readonly<Record<string, string>> = {
     '7': '4-trains rust. Grey areas pay their grey value.'
 }
 
-// Only minors run in phase 1 (§2.2).
-const TrainLimits: MinorAndMajorTrainLimits = Object.fromEntries(
-    Phases1822.phases.map(({ id, trainLimit }) => [
-        id,
-        {
-            minor: MinorTrainLimits1822[id],
-            ...(id === '1' ? {} : { major: trainLimit })
-        }
-    ])
-)
-
-const chart = createPhaseChart({
+export const PhaseChart1822 = createPhaseChart({
     phases: Phases1822,
     depot: TrainDepot1822,
-    trainLimits: TrainLimits,
+    trainLimits: TrainLimits1822,
+    phaseNotes: PhaseNotes,
     permanentTrainIds: [PermanentTwoTrainId, PermanentLocalTrainId, PullmanTrainId],
     rustNotes: {
         L: 'One station',
@@ -49,15 +38,3 @@ const chart = createPhaseChart({
         'A company without a train must buy one, its director making up the price and borrowing at 50% interest if they must.'
     ]
 })
-
-export const PhaseChart1822: PhaseChartData = {
-    ...chart,
-    phases: chart.phases.map((phase) => {
-        const { major, minor } = TrainLimits[phase.id] ?? {}
-        const limits =
-            major === undefined
-                ? `Train limit: minors ${minor}.`
-                : `Train limit: majors ${major}, minors ${minor}.`
-        return { ...phase, notes: `${limits} ${PhaseNotes[phase.id] ?? ''}`.trim() }
-    })
-}

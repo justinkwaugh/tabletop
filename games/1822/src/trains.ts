@@ -1,4 +1,9 @@
-import { PhaseTable, TrainDepot, revenueStagesByPhase } from '@tabletop/18xx'
+import {
+    PhaseTable,
+    TrainDepot,
+    revenueStagesByPhase,
+    type MinorAndMajorTrainLimits
+} from '@tabletop/18xx'
 import { Scenarios1822, StandardSetup1822 } from './scenarios.js'
 
 // A numbered train reaches that many stations, towns counting (§5.5.4).
@@ -111,15 +116,17 @@ export const Phases1822 = new PhaseTable(
     TrainDepot1822
 )
 
-/** A minor company's train limit by phase (Table 2). */
-export const MinorTrainLimits1822: Readonly<Record<string, number>> = {
-    '1': 2,
-    '2': 2,
-    '3': 2,
-    '4': 1,
-    '5': 1,
-    '6': 1,
-    '7': 1
+/**
+ * Each kind of company's train limit by phase (Table 2); only minors run in phase 1 (§2.2).
+ */
+export const TrainLimits1822: MinorAndMajorTrainLimits = {
+    '1': { minor: 2 },
+    '2': { minor: 2, major: 4 },
+    '3': { minor: 2, major: 4 },
+    '4': { minor: 1, major: 3 },
+    '5': { minor: 1, major: 2 },
+    '6': { minor: 1, major: 2 },
+    '7': { minor: 1, major: 2 }
 }
 
 /** The values a grey area prints, by the tile colour of the phase (§5.4.5). */

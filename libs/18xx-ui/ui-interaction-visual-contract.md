@@ -2276,6 +2276,10 @@ consequences, while the action panel advances without a run or payout click.
 A compact game-information block sits between history controls and the sidebar
 tabs. It shows title-supplied company roles with tokens in a single compact row (full names on hover), plus the
 visible state's phase train limit, so historical navigation shows matching data.
+In a phase where minors and majors have their own limits, both show with the
+majors' first, as "4/2", in the block, the board's depot area and the phase
+chart, whose phase notes open by saying which is whose ("Train limit: majors 4,
+minors 2."). A phase with only one kind of company shows that kind's limit.
 
 Titles may supply additional compact game information below that row. TOP shows
 its three non-initial tranches as grouped station-token slots, populated from the
