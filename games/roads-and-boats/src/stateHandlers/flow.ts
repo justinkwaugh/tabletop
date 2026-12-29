@@ -31,6 +31,7 @@ import {
 } from '../model/order.js'
 import { Phase, phaseRank } from '../model/phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from '../model/playerState.js'
+import { leavesOreToChance } from '../model/production.js'
 import { lapseOffers, traders } from '../model/trade.js'
 import { dropNeedlessPlants, plantsAskedNow, plantsToAskFor } from '../model/turn.js'
 import { canBuyBrick, isLastTurn, isWonderComplete } from '../model/wonder.js'
@@ -79,7 +80,7 @@ export function continueFiring(context: RoadsAndBoatsContext): MachineState {
         gameState.turnManager.turnOrder.filter((playerId) => asked.includes(playerId))
     )
     if (asked.length > 0) return MachineState.FiringPlants
-    context.addSystemAction(StartTurn, { revealsInfo: true })
+    context.addSystemAction(StartTurn, leavesOreToChance(gameState) ? { revealsInfo: true } : {})
     return MachineState.Resolving
 }
 

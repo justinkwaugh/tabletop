@@ -7,6 +7,8 @@ import {
     type GameAction
 } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
+import { BuildingType } from '../components/buildings.js'
+import type { Ore } from '../components/mines.js'
 import { TransporterKind as Kind } from '../components/transporters.js'
 import { Phase } from '../model/phases.js'
 import { Position } from '../testing/position.js'
@@ -65,6 +67,41 @@ describe('undo while others play', () => {
         expect(undo(table, 'ann').type).toBe(ActionType.Move)
         expect(position.find(ann).place).toBe('0,0/0')
         expect(position.find(ben).place).toBe('4,0/0')
+    })
+})
+
+describe('undo past the start of a turn', () => {
+    function afterTurn(seats: number, ore?: Ore) {
+        const position = new Position({ rows: [[0, 'p p p']] }, seats)
+        for (const playerId of ['ann', 'ben'].slice(0, seats)) {
+            position.transporter(playerId, Kind.Donkey, '0,0/0')
+        }
+        if (ore) position.building(BuildingType.Mine, '2,0/0', { ore })
+        const { table } = position
+        while (table.state.turn === 1) {
+            table.act(table.active, { type: ActionType.EndPhase, phase: Phase.Movement })
+        }
+        const last = table.processed.findLast(({ source }) => source === ActionSource.User)
+        assertExists(last?.playerId, 'Somebody ended the turn')
+        return { table, playerId: last.playerId }
+    }
+
+    it.each([
+        ['without a mine', 2, undefined],
+        ['with one kind of ore left', 2, { gold: 0, iron: 2 }],
+        ['alone, where a mine gives what it holds most of', 1, { gold: 3, iron: 3 }]
+    ])('goes back %s', (_, seats, ore) => {
+        const { table, playerId } = afterTurn(seats, ore)
+        const before = table.state.actionCount
+        expect(undo(table, playerId).type).toBe(ActionType.EndPhase)
+        expect(table.state.turn).toBe(1)
+        expect(table.state.actionCount).toBeLessThan(before)
+        expect(table.player(playerId).phase).toBe(Phase.Movement)
+    })
+
+    it('stops where a mine gave one of two ores', () => {
+        const { table, playerId } = afterTurn(2, { gold: 1, iron: 1 })
+        expect(latestPlayerUndoTarget(table.processed, playerId)).toBeUndefined()
     })
 })
 
