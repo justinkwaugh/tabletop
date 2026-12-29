@@ -1,5 +1,6 @@
 import { MILLISECONDS_PER_DAY } from '../../site/siteStats.js'
 import { GameCategory, GameStatus, GameStorage, type Game } from './game.js'
+import { playersWaitForEachOther } from './playerCounts.js'
 
 export const STALLED_GAME_AT_RISK_DAYS = 7
 export const STALLED_GAME_ENDING_DAYS = 14
@@ -17,6 +18,7 @@ type StallFields = Pick<
     Game,
     | 'status'
     | 'hotseat'
+    | 'players'
     | 'tournament'
     | 'storage'
     | 'category'
@@ -29,7 +31,7 @@ type StallFields = Pick<
 function mayStall(game: StallFields): boolean {
     return (
         game.status === GameStatus.Started &&
-        !game.hotseat &&
+        playersWaitForEachOther(game) &&
         !game.tournament &&
         game.storage !== GameStorage.Local &&
         game.category !== GameCategory.Exploration

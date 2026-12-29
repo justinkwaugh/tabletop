@@ -82,6 +82,10 @@ import {
     normalizePlayerCounts,
     unsuitedChoices,
     ownerMayStartEarly,
+    playersWaitForEachOther,
+    everySeatJoined,
+    isReadyToStart,
+    isSoloGame,
     reachedSmallestPlayerCount,
     GameState,
     GameStatus,
@@ -330,7 +334,11 @@ export class GameService {
         // Titles bundle their own initializer, which may predate unlisted games and pace.
         if (game.unlisted) newGame.unlisted = true
         else delete newGame.unlisted
-        if (game.paceMinutes !== undefined && !newGame.hotseat)
+        if (this.ownerPlaysAlone(newGame)) {
+            newGame.isPublic = false
+            delete newGame.unlisted
+        }
+        if (game.paceMinutes !== undefined && playersWaitForEachOther(newGame))
             newGame.paceMinutes = snapPaceMinutes(game.paceMinutes)
         else delete newGame.paceMinutes
         const playerCounts = this.requestedPlayerCounts(newGame, game.playerCounts)
@@ -368,10 +376,13 @@ export class GameService {
             }
         }
 
-        const createdGame = await this.gameStore.createGame(newGame, {
+        const waitingGame = await this.gameStore.createGame(newGame, {
             ...(masterSeed === undefined ? {} : { masterSeed }),
             ...(continuation === undefined ? {} : { continuation })
         })
+        const createdGame = this.ownerPlaysAlone(waitingGame)
+            ? await this.startAtOnce(definition, waitingGame)
+            : waitingGame
 
         // Send invites
         for (const user of Object.values(usersByPlayerId)) {
@@ -857,8 +868,11 @@ export class GameService {
             fork.state,
             fork.actions
         )
-        await this.notifyGameAudience(GameNotificationAction.Create, { game: storedGame })
-        return storedGame
+        const forkedGame = this.ownerPlaysAlone(storedGame)
+            ? await this.startAtOnce(definition, storedGame)
+            : storedGame
+        await this.notifyGameAudience(GameNotificationAction.Create, { game: forkedGame })
+        return forkedGame
     }
 
     canAccessHostView(user: User): boolean {
@@ -1464,8 +1478,11 @@ export class GameService {
 
         await this.notifyGameAudience(GameNotificationAction.Update, { game: updatedGame })
         await this.ensureAutoStartScheduled(updatedGame)
+        if (!this.ownerPlaysAlone(updatedGame)) return updatedGame
 
-        return updatedGame
+        const startedGame = await this.startAtOnce(this.getRequiredTitle(updatedGame), updatedGame)
+        await this.notifyStartedGame(startedGame)
+        return startedGame
     }
 
     async joinGame({ user, gameId }: { user: User; gameId: string }): Promise<Game> {
@@ -1634,10 +1651,7 @@ export class GameService {
         if (startsEarly) this.validateChoices(game, [joinedSeats(game)], definition)
         const seatedGame = startsEarly ? { ...game, players: joinedPlayers(game) } : game
         const startedGame = await this.startReadyGame(definition, seatedGame, (existingGame) => {
-            if (
-                existingGame.status !== GameStatus.WaitingToStart &&
-                !ownerMayStartEarly(existingGame, minPlayers)
-            ) {
+            if (!isReadyToStart(existingGame) && !ownerMayStartEarly(existingGame, minPlayers)) {
                 throw new GameNotWaitingToStartError({ id: gameId })
             }
             return UpdateValidationResult.Proceed
@@ -1673,6 +1687,20 @@ export class GameService {
             // A retried task would find the game started and could not resend these notifications.
             console.error(`Failed to notify players that game ${gameId} started`, error)
         }
+    }
+
+    private ownerPlaysAlone(game: Pick<Game, 'players' | 'ownerId'>): boolean {
+        return isSoloGame(game) && findPlayerForUserId(game, game.ownerId) !== undefined
+    }
+
+    private async startAtOnce(definition: GameDefinition, game: Game): Promise<Game> {
+        const startedGame = await this.startReadyGame(
+            definition,
+            game,
+            () => UpdateValidationResult.Proceed
+        )
+        assertExists(startedGame, `Game ${game.id} start was cancelled`)
+        return omitGameState(startedGame)
     }
 
     private async ensureAutoStartScheduled(game: Game): Promise<void> {
@@ -3370,7 +3398,7 @@ export class GameService {
         return (
             game.startableNotified !== true &&
             reachedSmallestPlayerCount(game) &&
-            game.players.some((player) => player.status !== PlayerStatus.Joined)
+            !everySeatJoined(game)
         )
     }
 
@@ -3549,6 +3577,7 @@ export class GameService {
     }
 
     private async gameEmailRecipients(game: Game): Promise<GameEmailRecipient[]> {
+        if (isSoloGame(game)) return []
         const recipients: GameEmailRecipient[] = []
         for (const player of game.players) {
             if (!player.userId) continue
@@ -3622,6 +3651,7 @@ export class GameService {
         playerIds: string[],
         fromReminderIndex: number
     ): Promise<void> {
+        if (isSoloGame(game)) return
         for (const playerId of playerIds) {
             const player = this.findPlayerByPlayerId(game, playerId)
             if (!player?.userId) {
@@ -3684,7 +3714,11 @@ export class GameService {
             const playerId = this.findValidPlayerForUser({ user, game }).id
 
             // Make sure the game is still in play and it's still the user's turn
-            if (game.status !== GameStatus.Started || !game.activePlayerIds?.includes(playerId)) {
+            if (
+                game.status !== GameStatus.Started ||
+                isSoloGame(game) ||
+                !game.activePlayerIds?.includes(playerId)
+            ) {
                 return
             }
 
@@ -3808,6 +3842,7 @@ export class GameService {
     }
 
     private async notifyGameStarted(game: Game): Promise<void> {
+        if (isSoloGame(game)) return
         for (const player of game.players) {
             if (!player.userId) {
                 continue

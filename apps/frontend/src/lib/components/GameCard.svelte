@@ -14,6 +14,8 @@
         gameStallLevel,
         GameStallLevel,
         gamePaceOf,
+        playersWaitForEachOther,
+        isReadyToStart,
         lastMoveAt,
         ownerMayDeleteGame,
         ownerMayStartEarly,
@@ -23,7 +25,7 @@
         picturedChoices,
         unsuitedChoices
     } from '@tabletop/common'
-    import { awaitedFromUserNonHotseat, type UserAwaited } from '$lib/utils/dashboardGames'
+    import { awaitedByOthers, type UserAwaited } from '$lib/utils/dashboardGames'
     import { bgStatsPlayUrl } from '$lib/utils/bgStats'
     import { browserTimeZone } from '$lib/utils/timeZones'
     import { recordedFinalScores } from '$lib/utils/gameScores'
@@ -141,9 +143,7 @@
         metadata !== undefined && ownerMayStartEarly(game, metadata.minPlayers)
     )
     let canStart = $derived(
-        !game.tournament &&
-            isOwnedByMe &&
-            (game.status === GameStatus.WaitingToStart || startsEarly)
+        !game.tournament && isOwnedByMe && (isReadyToStart(game) || startsEarly)
     )
     let choicesAgainstEarlyStart = $derived(
         unsuitedChoices(catalogEntry?.configOptions ?? [], game.config, [joinedSeats(game)])
@@ -177,7 +177,7 @@
             : startCountdownText(autoStartAt, secondClock.now.getTime())
     )
 
-    let awaited = $derived(awaitedFromUserNonHotseat(game, sessionUser?.id))
+    let awaited = $derived(awaitedByOthers(game, sessionUser?.id))
     const AWAITED_BADGES: Record<UserAwaited, () => string> = {
         answer: m.games_card_answer_request,
         turn: m.games_card_your_turn
@@ -192,8 +192,8 @@
     let stallColor = $derived(stallColors[stallLevel])
 
     let gamePace = $derived(paceTexts(gamePaceOf(game).pace))
-    let pacedOpen = $derived(isOpen && !game.hotseat)
-    let pacedStarted = $derived(game.status === GameStatus.Started && !game.hotseat)
+    let pacedOpen = $derived(isOpen && playersWaitForEachOther(game))
+    let pacedStarted = $derived(game.status === GameStatus.Started && playersWaitForEachOther(game))
     let hostName = $derived(pacedOpen ? ownerName(game) : undefined)
     let activePlayer = $derived(activePlayerText(game, sessionUser?.id))
     let paceWarning = $derived(pacedStarted ? lastMovePaceWarning(game, currentTime) : undefined)
@@ -296,9 +296,10 @@
         })
     }
 
-    async function onContinued(next: Game) {
+    async function onSaved(saved: Game) {
+        editing = false
         continuing = false
-        if (next.status === GameStatus.Started) await goto(`/game/${next.id}`)
+        if (saved.status === GameStatus.Started) await goto(`/game/${saved.id}`)
     }
 
     async function deleteGame(event: Event) {
@@ -985,12 +986,7 @@
         dismissable={false}
         onclick={(e) => e.stopPropagation()}
     >
-        <GameEditForm
-            {game}
-            {title}
-            oncancel={() => (editing = false)}
-            onsave={(game) => (editing = false)}
-        />
+        <GameEditForm {game} {title} oncancel={() => (editing = false)} onsave={onSaved} />
     </Modal>
 {/if}
 
@@ -1008,7 +1004,7 @@
             continueFrom={game}
             {title}
             oncancel={() => (continuing = false)}
-            onsave={onContinued}
+            onsave={onSaved}
         />
     </Modal>
 {/if}

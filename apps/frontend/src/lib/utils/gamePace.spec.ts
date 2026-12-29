@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GameStatus, type Game } from '@tabletop/common'
+import { GameStatus, PlayerStatus, type Game } from '@tabletop/common'
 import { lastMovePaceWarning } from './gamePace'
 
 const now = new Date('2026-11-12T12:00:00Z')
@@ -34,6 +34,12 @@ describe('lastMovePaceWarning', () => {
     it('names the pace once the last move is older than it', () => {
         const game = startedGame({ paceMinutes: 15, lastActionAt: minutesAgo(20) })
         expect(lastMovePaceWarning(game, now)).toBe('Past the Live pace')
+    })
+
+    it('never warns about a game played alone', () => {
+        const alone = { id: 'a', name: 'a', isHuman: true, status: PlayerStatus.Joined }
+        const game = startedGame({ players: [alone], lastActionAt: minutesAgo(10_000) })
+        expect(lastMovePaceWarning(game, now)).toBeUndefined()
     })
 
     it('counts from the start when nobody has moved', () => {

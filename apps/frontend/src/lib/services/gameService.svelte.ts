@@ -52,11 +52,7 @@ import * as Type from 'typebox'
 import * as Value from 'typebox/value'
 import { SvelteMap } from 'svelte/reactivity'
 import type { NotificationService } from './notificationService.svelte'
-import {
-    awaitedFromUserNonHotseat,
-    isWaitingOnUser,
-    type UserAwaited
-} from '$lib/utils/dashboardGames'
+import { awaitedByOthers, isWaitingOnUser, type UserAwaited } from '$lib/utils/dashboardGames'
 import { isNewerGame } from '$lib/utils/gameUpdates'
 import { TimeOffsetStore } from './timeOffsets.svelte'
 import { timeDifferenceStartsAt } from '$lib/utils/timeDifferenceStart'
@@ -176,7 +172,7 @@ export class GameService implements GameServiceInterface {
     awaitedFromSessionUser(gameId: string): UserAwaited | undefined {
         const game = this.gamesById.get(gameId)
         if (game === undefined) return undefined
-        return awaitedFromUserNonHotseat(game, this.authorizationService.getSessionUser()?.id)
+        return awaitedByOthers(game, this.authorizationService.getSessionUser()?.id)
     }
 
     async hasActiveGames() {

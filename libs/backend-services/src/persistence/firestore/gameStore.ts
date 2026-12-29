@@ -34,6 +34,7 @@ import {
     User,
     BaseError,
     PlayerStatus,
+    everySeatJoined,
     GameStatus,
     GameResult,
     validateGameResult,
@@ -613,7 +614,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             if (
                 fieldsToUpdate.status === undefined &&
                 updatedGame.status === GameStatus.WaitingForPlayers &&
-                updatedGame.players.every((player) => player.status === PlayerStatus.Joined)
+                everySeatJoined(updatedGame)
             ) {
                 updatedGame.status = GameStatus.WaitingToStart
                 fieldsToUpdate.status = updatedGame.status
@@ -624,7 +625,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             if (
                 fieldsToUpdate.status === undefined &&
                 updatedGame.status === GameStatus.WaitingToStart &&
-                updatedGame.players.find((player) => player.status !== PlayerStatus.Joined)
+                !everySeatJoined(updatedGame)
             ) {
                 updatedGame.status = GameStatus.WaitingForPlayers
                 fieldsToUpdate.status = updatedGame.status

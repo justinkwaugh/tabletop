@@ -12,6 +12,7 @@
     } from 'flowbite-svelte'
     import {
         normalizeMasterSeed,
+        fewestForEarlyStart,
         GameVisibility,
         getCatalogVisibility,
         hostPicks,
@@ -125,6 +126,8 @@
                 config: {}
             }
 
+    const hotseatFixed = untrack(() => hotseatOnly) || editedGame.hotseat
+
     // State
     let unexpectedError = $state(false)
     let errors: Record<string, string[]> = $state({})
@@ -145,8 +148,14 @@
         name: GAME_PACE_LABELS[preset.pace].option
     }))
     let includeOwner: boolean = $state(true)
-    let isHotseat = $derived(access === GameAccess.Hotseat)
-    let publicGame = $derived(access === GameAccess.Public || access === GameAccess.Unlisted)
+    let ownerPlaysAlone = $derived(numPlayers === 1 && !hotseatFixed && players.some(isOwner))
+    let savedAccess = $derived(
+        ownerPlaysAlone && mode === EditMode.Create ? GameAccess.Private : access
+    )
+    let isHotseat = $derived(savedAccess === GameAccess.Hotseat)
+    let publicGame = $derived(
+        savedAccess === GameAccess.Public || savedAccess === GameAccess.Unlisted
+    )
     let accessOptions = $derived.by(() => {
         const options: GameAccessOption[] = []
         if (canListPublicly()) {
@@ -173,9 +182,7 @@
     let accessDescription = $derived(
         accessOptions.find((option) => option.value === access)?.description
     )
-    let showAccessControl = $derived(
-        mode === EditMode.Create && !hotseatOnly && !continueFrom?.hotseat
-    )
+    let showAccessControl = $derived(mode === EditMode.Create && !hotseatFixed && !ownerPlaysAlone)
     let reclaimableOwnerSeat = $derived.by(() => {
         const ownNameSeat = players.findIndex((player) => player.name === sessionUser?.username)
         return ownNameSeat !== -1
@@ -191,13 +198,15 @@
     )
     let minPlayers: number = $derived(gameTitle?.info.metadata.minPlayers ?? 1)
     let maxPlayers: number = $derived(gameTitle?.info.metadata.maxPlayers ?? 1)
+    let hasPace = $derived(!isHotseat && numPlayers > 1)
     let playerCounts = $derived(isHotseat ? undefined : normalizePlayerCounts(selectedCounts))
+    let fewestToStart = $derived(fewestForEarlyStart(selectedCounts, minPlayers))
     let tableCounts = $derived(isHotseat ? [numPlayers] : selectedCounts)
     let configOptions = $derived(gameTitle.info.configurator?.options ?? [])
     let table = $derived(tableOptions(configOptions, picks, tableCounts))
 
     function initialAccess(): GameAccess {
-        if (hotseatOnly || editedGame.hotseat) return GameAccess.Hotseat
+        if (hotseatFixed) return GameAccess.Hotseat
         if (mode === EditMode.Edit) return existingGameAccess()
         if (continueFrom && !isListedPublicGame(continueFrom)) return GameAccess.Unlisted
         return canListPublicly() ? GameAccess.Public : GameAccess.Unlisted
@@ -357,8 +366,8 @@
             players: playersToUpload,
             ...(playerCounts ? { playerCounts } : {}),
             isPublic: publicGame,
-            ...(access === GameAccess.Unlisted ? { unlisted: true } : {}),
-            ...(isHotseat ? {} : { paceMinutes: Number(paceMinutes) }),
+            ...(savedAccess === GameAccess.Unlisted ? { unlisted: true } : {}),
+            ...(hasPace ? { paceMinutes: Number(paceMinutes) } : {}),
             hotseat: isHotseat,
             storage: isHotseat ? GameStorage.Local : GameStorage.Remote,
             ownerId: editedGame.ownerId,
@@ -596,8 +605,14 @@
     {#if playerCounts}
         <Helper class="dark:text-gray-400">
             Listed for {playerCountsText(playerCounts, 'en')} players. It starts on its own once all
-            {numPlayers} seats are filled, and you can start it sooner once at least {minPlayers} players
-            have joined.
+            {numPlayers} seats are filled, and you can start it sooner{fewestToStart === 1
+                ? ', even on your own'
+                : ` once at least ${fewestToStart} players have joined`}.
+        </Helper>
+    {:else if ownerPlaysAlone}
+        <Helper class="dark:text-gray-400">
+            Just you, so it starts as soon as you {mode === EditMode.Create ? 'create' : 'save'} it. Select
+            another count to let others join.
         </Helper>
     {:else if !isHotseat && maxPlayers > minPlayers}
         <Helper class="dark:text-gray-400">Select more than one count to list several.</Helper>
@@ -700,7 +715,7 @@
             <Helper class="dark:text-gray-400">{accessDescription}</Helper>
         </div>
     {/if}
-    {#if !isHotseat}
+    {#if hasPace}
         <div class="flex flex-col gap-2">
             <Label for="pace">Pace</Label>
             <Select

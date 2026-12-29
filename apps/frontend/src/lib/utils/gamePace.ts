@@ -1,4 +1,11 @@
-import { GamePace, gamePaceOf, lastMoveAt, waitExceedsPace, type Game } from '@tabletop/common'
+import {
+    GamePace,
+    gamePaceOf,
+    playersWaitForEachOther,
+    lastMoveAt,
+    waitExceedsPace,
+    type Game
+} from '@tabletop/common'
 import { m } from '$lib/paraglide/messages'
 
 type PaceTexts = {
@@ -46,6 +53,7 @@ export function paceTexts(pace: GamePace): PaceTexts {
 }
 
 export function lastMovePaceWarning(game: Game, now: Date): string | undefined {
+    if (!playersWaitForEachOther(game)) return undefined
     if (!waitExceedsPace(game, now.getTime() - lastMoveAt(game).getTime())) return undefined
     return paceTexts(gamePaceOf(game).pace).pastLimit()
 }

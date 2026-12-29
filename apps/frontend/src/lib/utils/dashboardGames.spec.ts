@@ -10,9 +10,21 @@ import {
 import {
     anyGameAwaitsUser,
     awaitedFromUser,
-    isUsersNonHotseatTurn,
+    isTurnAwaitedByOthers,
     nextTurnGame
 } from './dashboardGames'
+
+const opponent = {
+    id: 'opponent',
+    userId: 'other',
+    name: 'Opponent',
+    status: PlayerStatus.Joined,
+    isHuman: true
+}
+
+function solo(id: string): Game {
+    return { ...game(id), players: game(id).players.slice(0, 1) }
+}
 
 function game(id: string, overrides: Partial<Game> = {}): Game {
     return {
@@ -35,7 +47,8 @@ function game(id: string, overrides: Partial<Game> = {}): Game {
                 name: 'Player',
                 status: PlayerStatus.Joined,
                 isHuman: true
-            }
+            },
+            opponent
         ],
         ...overrides
     }
@@ -59,10 +72,11 @@ describe('next turn navigation', () => {
         expect(nextTurnGame([], 'a', 'user')).toBeUndefined()
     })
 
-    it('excludes hotseat, exploration, finished games and other players’ turns', () => {
+    it('excludes hotseat, solo, exploration, finished games and other players’ turns', () => {
         const games = [
             game('a'),
             game('b', { hotseat: true }),
+            solo('s'),
             game('c', { category: GameCategory.Exploration }),
             game('d', { status: GameStatus.Finished }),
             game('e', { activePlayerIds: ['opponent'] })
@@ -73,24 +87,26 @@ describe('next turn navigation', () => {
     })
 })
 
-describe('non-hotseat turn', () => {
-    it('is the user’s turn only in a started non-hotseat game where they are active', () => {
-        expect(isUsersNonHotseatTurn(game('a'), 'user')).toBe(true)
-        expect(isUsersNonHotseatTurn(game('a', { hotseat: true }), 'user')).toBe(false)
-        expect(isUsersNonHotseatTurn(game('a', { activePlayerIds: ['opponent'] }), 'user')).toBe(
+describe('turn that others wait for', () => {
+    it('is the user’s turn only in a started game that others play in where they are active', () => {
+        expect(isTurnAwaitedByOthers(game('a'), 'user')).toBe(true)
+        expect(isTurnAwaitedByOthers(game('a', { hotseat: true }), 'user')).toBe(false)
+        expect(isTurnAwaitedByOthers(solo('a'), 'user')).toBe(false)
+        expect(isTurnAwaitedByOthers(game('a', { activePlayerIds: ['opponent'] }), 'user')).toBe(
             false
         )
-        expect(isUsersNonHotseatTurn(game('a'), 'spectator')).toBe(false)
-        expect(isUsersNonHotseatTurn(game('a'))).toBe(false)
+        expect(isTurnAwaitedByOthers(game('a'), 'spectator')).toBe(false)
+        expect(isTurnAwaitedByOthers(game('a'))).toBe(false)
     })
 })
 
 describe('any game awaits the user', () => {
-    it('counts started non-hotseat games outside Exploration only', () => {
+    it('counts started games that others play in, outside Exploration', () => {
         const waiting = [game('mine'), game('theirs', { activePlayerIds: ['opponent'] })]
         expect(anyGameAwaitsUser(waiting, 'user')).toBe(true)
         expect(anyGameAwaitsUser(waiting.slice(1), 'user')).toBe(false)
         expect(anyGameAwaitsUser([game('a', { hotseat: true })], 'user')).toBe(false)
+        expect(anyGameAwaitsUser([solo('a')], 'user')).toBe(false)
         expect(anyGameAwaitsUser([game('a', { category: GameCategory.Exploration })], 'user')).toBe(
             false
         )

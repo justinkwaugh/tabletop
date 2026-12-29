@@ -1,4 +1,11 @@
-import { GameCategory, GameStatus, gameHoldsUpPlayer, type Game } from '@tabletop/common'
+import {
+    GameCategory,
+    GameStatus,
+    gameHoldsUpPlayer,
+    isSoloGame,
+    playersWaitForEachOther,
+    type Game
+} from '@tabletop/common'
 import { compareGameInvitations } from './gameInvitation'
 
 export function currentDashboardGames(active: Game[], waiting: Game[], userId?: string): Game[] {
@@ -25,8 +32,8 @@ export function isUsersGameTurn(game: Game, userId?: string): boolean {
     )
 }
 
-export function isUsersNonHotseatTurn(game: Game, userId?: string): boolean {
-    return !game.hotseat && isUsersGameTurn(game, userId)
+export function isTurnAwaitedByOthers(game: Game, userId?: string): boolean {
+    return playersWaitForEachOther(game) && isUsersGameTurn(game, userId)
 }
 
 export type UserAwaited = 'turn' | 'answer'
@@ -39,19 +46,19 @@ export function awaitedFromUser(game: Game, userId?: string): UserAwaited | unde
     return isUsersGameTurn(game, userId) ? 'turn' : undefined
 }
 
-export function awaitedFromUserNonHotseat(game: Game, userId?: string): UserAwaited | undefined {
-    return game.hotseat ? undefined : awaitedFromUser(game, userId)
+export function awaitedByOthers(game: Game, userId?: string): UserAwaited | undefined {
+    return playersWaitForEachOther(game) ? awaitedFromUser(game, userId) : undefined
 }
 
 export function isWaitingOnUser(game: Game, userId?: string): boolean {
-    return awaitedFromUser(game, userId) !== undefined
+    return !isSoloGame(game) && awaitedFromUser(game, userId) !== undefined
 }
 
 export function anyGameAwaitsUser(games: Game[], userId?: string): boolean {
     return games.some(
         (game) =>
             game.category !== GameCategory.Exploration &&
-            awaitedFromUserNonHotseat(game, userId) !== undefined
+            awaitedByOthers(game, userId) !== undefined
     )
 }
 
@@ -60,7 +67,7 @@ export function otherTurnGames(games: Game[], currentGameId: string, userId?: st
         (game) =>
             game.id !== currentGameId &&
             game.category !== GameCategory.Exploration &&
-            awaitedFromUserNonHotseat(game, userId) !== undefined
+            awaitedByOthers(game, userId) !== undefined
     )
 }
 
