@@ -12,7 +12,6 @@ import {
     holdersOf,
     isAtWork,
     isPaused,
-    phaseRank,
     producersOn,
     simultaneousGroupId,
     tileOf,
@@ -27,6 +26,7 @@ import {
 } from '@tabletop/roads-and-boats'
 import type { AidTab } from '$lib/aid/tabs.js'
 import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
+import { TurnHerald } from '$lib/animators/turnHerald.svelte.js'
 import { turnYield, type Yielded } from '$lib/history/turnYield.js'
 import { haltsHistory, sinceLastHalt } from '$lib/history/historyStops.js'
 import { AuctionDesk } from './auctionDesk.svelte.js'
@@ -42,6 +42,7 @@ import { MapDesk } from './mapDesk.svelte.js'
 import { MomentDesk } from './momentDesk.svelte.js'
 import { MovementDesk } from './movementDesk.svelte.js'
 import { OrderDesk } from './orderDesk.svelte.js'
+import { isSetup, phaseOf, playerAtTable, turnOf } from './progress.js'
 import { PlantDesk } from './plantDesk.svelte.js'
 import { ProductionDesk } from './productionDesk.svelte.js'
 import { TradeDesk } from './tradeDesk.svelte.js'
@@ -67,13 +68,6 @@ type SessionOptions = ConstructorParameters<
 
 export type Submission = PlayerAction & { type: ActionType }
 
-const AT_THE_WONDER = [
-    MachineState.Trading,
-    MachineState.BuildingWonder,
-    MachineState.GivingUpBoats,
-    MachineState.Fleeing
-]
-
 export class RoadsAndBoatsGameSession extends GameSession<
     RoadsAndBoatsProjectedState,
     HydratedRoadsAndBoatsGameState
@@ -91,10 +85,8 @@ export class RoadsAndBoatsGameSession extends GameSession<
             this.gameState.activePlayerIds.includes(this.me.playerId)
     )
 
-    inSetup: boolean = $derived(
-        this.gameState.turn === 0 ||
-            [MachineState.Auctioning, MachineState.ChoosingHomes].includes(this.machineState)
-    )
+    inSetup: boolean = $derived(isSetup(this.gameState))
+    turn: number = $derived(turnOf(this.gameState))
 
     working: Phase | undefined = $derived(
         this.acting &&
@@ -106,18 +98,16 @@ export class RoadsAndBoatsGameSession extends GameSession<
     )
 
     phase: Phase = $derived.by(() => {
-        if (![MachineState.Working, MachineState.Resolving].includes(this.machineState)) {
-            return this.machineState === MachineState.SettingOrder
-                ? (this.gameState.setting?.phase ?? Phase.Production)
-                : AT_THE_WONDER.includes(this.machineState)
-                  ? Phase.Wonder
-                  : Phase.Production
-        }
-        if (this.me && !isPaused(this.gameState, this.me.playerId)) return this.me.phase
-        return this.gameState.players
-            .map(({ phase }) => phase)
-            .toSorted((a, b) => phaseRank(a) - phaseRank(b))[0]
+        const { gameState, machineState, me } = this
+        const waitsForOrder =
+            machineState === MachineState.SettingOrder ||
+            (me !== undefined && isPaused(gameState, me.playerId))
+        return phaseOf(gameState, waitsForOrder ? undefined : me?.playerId)
     })
+
+    get nextAtTable(): string | undefined {
+        return playerAtTable(this.incomingGameState ?? this.gameState)
+    }
 
     private decisionOf(
         state: HydratedRoadsAndBoatsGameState,
@@ -152,6 +142,7 @@ export class RoadsAndBoatsGameSession extends GameSession<
     readonly map: MapDesk
     readonly past: MomentDesk
     readonly animator: BoardAnimator
+    readonly herald: TurnHerald
 
     constructor(options: SessionOptions) {
         super(options)
@@ -178,6 +169,7 @@ export class RoadsAndBoatsGameSession extends GameSession<
         this.map = new MapDesk(this)
         this.past = new MomentDesk(this)
         this.animator = new BoardAnimator(this, this.map)
+        this.herald = new TurnHerald(this)
     }
 
     // What others do at the same time leaves this player's own choices alone.
@@ -254,7 +246,8 @@ export class RoadsAndBoatsGameSession extends GameSession<
 
     override beforeNewState(transition: PresentedTransition): void {
         const { incomingGameState: incoming } = this
-        const { kind, actions } = transition
+        const { kind, actions, intent } = transition
+        if (intent === 'silent') this.herald.dismiss()
         if (!this.keepsLocalSelections(transition)) this.past.close()
         if (kind === 'undo' && this.isUndoing) return this.goBack(incoming)
         this.returning = undefined

@@ -50,7 +50,7 @@
         {@render say()}
         <span class="when"
             >{#if session.isViewingHistory}<small>History</small>{/if}<b
-                >{session.inSetup ? 'Setup' : `Turn ${session.gameState.turn}`}</b
+                >{session.inSetup ? 'Setup' : `Turn ${session.turn}`}</b
             ></span
         >
         <UndoRedo />

@@ -8,6 +8,7 @@
     import { TILE_WIDTH, distance, tileCenter } from '$lib/map/geometry.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import MapControls from './MapControls.svelte'
+    import TurnNotice from './TurnNotice.svelte'
     import WonderButton from './WonderButton.svelte'
     import MapBoard, { MAP_SCALE, boxInView, mapBox } from './board/MapBoard.svelte'
     import Strip from './desk/Strip.svelte'
@@ -213,6 +214,7 @@
                 <div class="corner right" class:gone={isHeld}>
                     {#if session.machineState !== MachineState.Auctioning}<WonderButton />{/if}
                 </div>
+                <TurnNotice />
                 {#if session.onStrip}<Strip />{/if}
             </div>
         {/snippet}
