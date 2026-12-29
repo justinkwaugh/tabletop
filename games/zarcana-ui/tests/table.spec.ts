@@ -590,6 +590,7 @@ test('the draw that spends the turn lifts the card first, and draws it at a seco
     const deck = page.locator('.pile button.back')
     const lifted = page.locator('.lifted-back')
     const hand = page.locator('.hand .fan .hit')
+    await expect(panel).toContainText('Play or activate a card, or Draw')
     const undo = page.getByRole('button', { name: 'Undo', exact: true })
     const held = await hand.count()
     const left = page.locator('.pile').first().locator('.count')

@@ -166,7 +166,7 @@
         <span
             ><PromptWords text="Play or activate a card," />
             <span class="piece"
-                >or{#if session.canDraw}
+                >or {#if session.canDraw}
                     <button
                         type="button"
                         class="inline"

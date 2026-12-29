@@ -48,8 +48,8 @@ export function bidsShownBy(action: GameAction): BidsShown | undefined {
 }
 
 // What an action did, in a line starting from who did it, read from its input and its metadata
-// alone, in the family's words for the deeds its titles share: the history lists the bids, the first
-// pyramids, tribute and the final scores by it, and the panel the last thing that happened.
+// alone, in the family's words for the deeds its titles share: the history lists the bids, the
+// first pyramids, tribute and the final scores by it, and the panel the last thing that happened.
 export function describeAction(action: GameAction, names: Describer): string | undefined {
     const who = (factionId: number) => names.factionName(factionId)
     const shown = bidsShownBy(action)

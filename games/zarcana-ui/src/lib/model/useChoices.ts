@@ -38,8 +38,8 @@ export function saysTheSame(state: HydratedZarcanaGameState, use: PowerUse): boo
     return isLegalUse(state, { kind: use.kind, minionId: use.minionId })
 }
 
-// A choice's label, in the family's words for the deeds its titles share (CHOOSE): the target the prompt
-// has named called "it".
+// A choice's label, in the family's words for the deeds its titles share (CHOOSE): the target
+// the prompt has named called "it".
 export function useChoice(
     state: HydratedZarcanaGameState,
     use: PowerUse,
