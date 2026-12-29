@@ -1,0 +1,221 @@
+{
+    "game": {
+        "id": "scenario-call-the-end",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "zarcana",
+        "deleted": false,
+        "name": "Ready to call the end",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-3",
+                "name": "Cleo",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "length": "Standard",
+            "extraCards": false
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 1756679064,
+        "activePlayerIds": ["player-1"],
+        "createdAt": "2026-12-26T19:14:57.994Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-26T19:14:57.994Z",
+        "protectedInformation": true
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "Bk_h6UAzQX4LojX9Hisfx",
+        "gameId": "scenario-call-the-end",
+        "seed": 1756679064,
+        "prng": {
+            "seed": 1756679064,
+            "invocations": 2
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "b3ebfe1dedda7b2ef3e85835a186ba369d74e54280f31343e6f486febf1d4104",
+            "invocations": 77
+        },
+        "masterSeed": "7a3e1d2b4a69788796a5b4c3d2e1f002",
+        "activePlayerIds": ["player-1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "red"
+            },
+            {
+                "playerId": "player-2",
+                "color": "blue"
+            },
+            {
+                "playerId": "player-3",
+                "color": "yellow"
+            }
+        ],
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2", "player-3"],
+            "turnCounts": {
+                "player-1": 0,
+                "player-2": 0,
+                "player-3": 0
+            },
+            "seriesKeeps": "latest"
+        },
+        "machineState": "ChoosingOption",
+        "factions": [
+            {
+                "id": 0,
+                "playerId": "player-1",
+                "hand": [62, 26],
+                "handCount": 2
+            },
+            {
+                "id": 1,
+                "playerId": "player-2",
+                "hand": [64, 38],
+                "handCount": 2
+            },
+            {
+                "id": 2,
+                "playerId": "player-3",
+                "hand": [16],
+                "handCount": 1
+            }
+        ],
+        "board": {
+            "territories": [
+                {
+                    "x": -1,
+                    "y": -1,
+                    "layers": [31]
+                },
+                {
+                    "x": 0,
+                    "y": -1,
+                    "layers": [20]
+                },
+                {
+                    "x": 1,
+                    "y": -1,
+                    "layers": [56]
+                },
+                {
+                    "x": -1,
+                    "y": 0,
+                    "layers": [66]
+                },
+                {
+                    "x": 0,
+                    "y": 0,
+                    "layers": [9]
+                },
+                {
+                    "x": 1,
+                    "y": 0,
+                    "layers": [44]
+                },
+                {
+                    "x": -1,
+                    "y": 1,
+                    "layers": [13]
+                },
+                {
+                    "x": 0,
+                    "y": 1,
+                    "layers": [32]
+                },
+                {
+                    "x": 1,
+                    "y": 1,
+                    "layers": [69]
+                }
+            ],
+            "pyramids": [
+                {
+                    "id": 5,
+                    "x": -1,
+                    "y": -1,
+                    "facing": "up"
+                },
+                {
+                    "id": 0,
+                    "x": 0,
+                    "y": -1,
+                    "facing": "up"
+                },
+                {
+                    "id": 25,
+                    "x": 1,
+                    "y": -1,
+                    "facing": "up"
+                },
+                {
+                    "id": 15,
+                    "x": 0,
+                    "y": 0,
+                    "facing": "west"
+                },
+                {
+                    "id": 35,
+                    "x": -1,
+                    "y": 1,
+                    "facing": "up"
+                },
+                {
+                    "id": 30,
+                    "x": 1,
+                    "y": 1,
+                    "facing": "north"
+                }
+            ]
+        },
+        "hiddenCards": [],
+        "deck": {
+            "items": [
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 14, 15, 17, 18, 19, 21, 22, 23, 24, 25, 27,
+                28, 29, 30, 33, 34, 35, 36, 37, 39, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50, 51, 52,
+                53, 54, 55, 57, 58, 59, 60, 61, 63, 65, 67, 68, 70, 71, 72, 73, 74, 75, 76, 77
+            ],
+            "remaining": 64
+        },
+        "discard": [],
+        "bidders": [],
+        "mandatoryBids": false,
+        "reshuffled": true,
+        "turn": {
+            "frames": [],
+            "extraTurns": 0,
+            "barred": []
+        }
+    },
+    "actions": []
+}
