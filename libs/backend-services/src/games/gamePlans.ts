@@ -1,7 +1,7 @@
 import {
     ActionSource,
     GameEngine,
-    MAX_PLANNED_STEPS,
+    MAX_PLAN_LENGTH,
     MAX_PLAN_BYTES,
     PlanStanding,
     PlanningRole,
@@ -161,7 +161,7 @@ export class PlanKeeper {
             }
         }
         const plan = steps.map((step) => this.asPlanned(step))
-        if (plan.length > MAX_PLANNED_STEPS) throw refused('the plan is too long')
+        if (plan.length > MAX_PLAN_LENGTH) throw refused('the plan is too long')
         if (Buffer.byteLength(JSON.stringify(plan)) > MAX_PLAN_BYTES) {
             throw refused('the plan is too large')
         }

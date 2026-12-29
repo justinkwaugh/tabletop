@@ -65,6 +65,10 @@ export class RoadsAndBoatsPlanning implements GamePlanning<State> {
         return PLANNABLE.includes(type)
     }
 
+    finishes(action: GameAction): boolean {
+        return isEndPhase(action)
+    }
+
     standing(state: State, playerId: string): PlanStanding | undefined {
         return this.playerIn(state, playerId)?.plansAhead
     }

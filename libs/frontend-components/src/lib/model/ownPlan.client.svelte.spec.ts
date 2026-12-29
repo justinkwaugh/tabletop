@@ -1,3 +1,4 @@
+import { MAX_PLAN_LENGTH, MAX_PLANNED_STEPS } from '@tabletop/common'
 import { done, pave } from '@tabletop/common/test-fixtures/paving-game'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { named, PavingTable, settled, type PavingSession } from './tests/pavingTable.fixture.js'
@@ -224,6 +225,65 @@ describe('Playing on while others hold a Player up', () => {
         await play(pave('c', 'p2'))
         expect(table.plan).toEqual(['p2-c', 'p2-a', 'p2-b'])
         expect(steps()).toEqual(['p2-c played', 'p2-a failed', 'p2-b behind'])
+    })
+
+    describe('when the plan is full', () => {
+        const held = Array.from({ length: MAX_PLANNED_STEPS + 1 }, (_, index) => `f${index}`)
+        const [extra, ...full] = held
+        const tooMany = 'Your plan is full. Choose Done, or undo something first.'
+
+        beforeEach(async () => {
+            table.close()
+            table = new PavingTable('p2', Object.fromEntries(held.map((field) => [field, 'p1'])))
+            session = await table.open()
+            await play(pave(full[0], 'p2'))
+            table.close()
+            table.plans.write(
+                'p2',
+                full.map((field) => pave(field, 'p2'))
+            )
+            session = await table.open()
+        })
+
+        it('takes in no more of it, and leaves the table as it is', async () => {
+            expect(table.plan).toHaveLength(MAX_PLANNED_STEPS)
+            await play(pave(extra, 'p2'))
+            expect(info).toHaveBeenCalledWith(tooMany)
+            expect(table.plan).toHaveLength(MAX_PLANNED_STEPS)
+            expect(session.gameState.paved).not.toHaveProperty(extra)
+            expect(session.shown).toEqual([])
+        })
+
+        it('still plays what can be played now', async () => {
+            await play(pave('x', 'p2'))
+            expect(table.history).toEqual(['planAhead', 'p2-x'])
+            expect(info).not.toHaveBeenCalled()
+        })
+
+        it('has room to finish the turn', async () => {
+            await play(done('p2'))
+            expect(info).not.toHaveBeenCalled()
+            expect(table.plan).toHaveLength(MAX_PLANNED_STEPS + 1)
+            expect(table.plan.length).toBeLessThanOrEqual(MAX_PLAN_LENGTH)
+            expect(session.gameState.done).toEqual(['p2'])
+        })
+
+        it('keeps what can be done again', async () => {
+            await play(done('p2'))
+            await undo()
+            await play(pave(extra, 'p2'))
+            expect(info).toHaveBeenCalledWith(tooMany)
+            await redo()
+            expect(session.gameState.done).toEqual(['p2'])
+        })
+
+        it('takes in another once one is taken back', async () => {
+            await undo()
+            await play(pave(extra, 'p2'))
+            expect(info).not.toHaveBeenCalled()
+            expect(table.plan).toHaveLength(MAX_PLANNED_STEPS)
+            expect(table.plan.at(-1)).toBe(`p2-${extra}`)
+        })
     })
 
     it('takes back the plan first and the played Actions after it', async () => {

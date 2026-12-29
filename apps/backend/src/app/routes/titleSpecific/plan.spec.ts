@@ -1,5 +1,5 @@
 import fastifyAuth from '@fastify/auth'
-import { ActionSource, Role, UserStatus, type User } from '@tabletop/common'
+import { ActionSource, MAX_PLAN_LENGTH, Role, UserStatus, type User } from '@tabletop/common'
 import Fastify from 'fastify'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { errorStatusCode } from '../../lib/errorStatusCode.js'
@@ -64,13 +64,19 @@ describe('the routes of a plan', () => {
         })
     })
 
-    it('refuse a change that names no revision or has something else than Actions', async () => {
+    it('refuse a change that names no revision, is too long or has something else than Actions', async () => {
         const { gameService, post } = await setup()
 
         const unnamed = await post('/plan', { gameId: 'game-1', steps: [] })
         const other = await post('/plan', { gameId: 'game-1', expectedRevision: 1, steps: [{}] })
 
-        expect([unnamed.statusCode, other.statusCode]).toEqual([400, 400])
+        const long = await post('/plan', {
+            gameId: 'game-1',
+            expectedRevision: 1,
+            steps: Array.from({ length: MAX_PLAN_LENGTH + 1 }, () => step)
+        })
+
+        expect([unnamed, other, long].map(({ statusCode }) => statusCode)).toEqual([400, 400, 400])
         expect(gameService.editPlan).not.toHaveBeenCalled()
     })
 

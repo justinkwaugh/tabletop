@@ -94,11 +94,14 @@ export class PavingTable {
     private stored: { game: Game; state: PavingGameState; actions: GameAction[] }
     private closers: (() => void)[] = []
 
-    constructor(readonly playerId: string) {
+    constructor(
+        readonly playerId: string,
+        reserved: Record<string, string> = {}
+    ) {
         const { game, state } = structuredClone(opening)
         this.stored = {
             game: { ...game, storage: GameStorage.Remote, protectedInformation: true },
-            state,
+            state: { ...state, reserved: { ...state.reserved, ...reserved } },
             actions: []
         }
         const gameService: HarnessHost['gameService'] = {

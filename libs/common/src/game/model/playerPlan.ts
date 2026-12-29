@@ -2,6 +2,8 @@ import * as Type from 'typebox'
 import { GameAction } from '../engine/gameAction.js'
 
 export const MAX_PLANNED_STEPS = 50
+/** With room to finish, for a plan that is full of other Actions. */
+export const MAX_PLAN_LENGTH = MAX_PLANNED_STEPS + 2
 export const MAX_PLAN_BYTES = 32 * 1024
 
 /**

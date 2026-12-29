@@ -2,6 +2,8 @@ import { nanoid } from 'nanoid'
 import { toast } from 'svelte-sonner'
 import {
     ActionSource,
+    MAX_PLANNED_STEPS,
+    MAX_PLAN_LENGTH,
     PlanStanding,
     PlanningRole,
     actionTiming,
@@ -110,8 +112,12 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
 
     /** Undefined when the Action has joined the plan that stands, or has to wait for it. */
     submissionFor(action: GameAction): PlanSubmission | undefined {
-        this.undone = []
         const timing = this.timingOf(action)
+        if (timing === 'planned' && !this.hasRoomFor(action)) {
+            toast.info('Your plan is full. Choose Done, or undo something first.')
+            return undefined
+        }
+        this.undone = []
         const stands = this.outlook.foresight !== undefined
         if (timing === 'planned') {
             const step = structuredClone($state.snapshot(action))
@@ -226,6 +232,11 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
         const move = context && nextPlanMove(context, this.outlook.steps)
         if (move === undefined) return false
         return this.planning.planningRole(move.action) !== PlanningRole.Fails
+    }
+
+    private hasRoomFor(action: GameAction): boolean {
+        const most = this.planning.finishes(action) ? MAX_PLAN_LENGTH : MAX_PLANNED_STEPS
+        return this.outlook.steps.length < most
     }
 
     // What the Player does instead of a planned Action that failed takes its place in the plan.

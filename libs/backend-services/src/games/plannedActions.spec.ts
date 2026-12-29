@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
     ActionSource,
+    MAX_PLAN_LENGTH,
     NotificationCategory,
     PlanStanding,
     ReplayNotificationAction,
@@ -526,6 +527,17 @@ describe('a change to a plan', () => {
 
         expect(conflict).toBe(true)
         expect(plan).toMatchObject({ revision: 2, steps: [{ id: 'p2-b' }] })
+    })
+
+    it('holds only so many Actions', async () => {
+        const host = createHost()
+        await host.startPlan('p2', pave('a', 'p2'))
+        const steps = Array.from({ length: MAX_PLAN_LENGTH + 1 }, (_, i) => pave(`f${i}`, 'p2'))
+
+        await expect(host.edit('p2', 1, steps)).rejects.toThrow('too long')
+        const { plan } = await host.edit('p2', 1, steps.slice(1))
+
+        expect(plan.steps).toHaveLength(MAX_PLAN_LENGTH)
     })
 
     it('holds only its own Player’s Actions, of the types that can be planned', async () => {

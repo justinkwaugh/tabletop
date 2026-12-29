@@ -19,7 +19,7 @@ import { Phase } from '../model/phases.js'
 import { Position, from } from '../testing/position.js'
 import { engine, type Move, type Table } from '../testing/table.js'
 import { ActionType } from './actions.js'
-import { heldUpBy } from './planning.js'
+import { heldUpBy, RoadsAndBoatsPlanning } from './planning.js'
 import { MachineState } from './states.js'
 
 // Ann comes first, on the tile with the goods that ben wants. Cleo stands aside.
@@ -83,6 +83,16 @@ describe('planning ahead', () => {
         })
         expect(actionTiming(context, [], free)).toBe('now')
         expect(actionTiming(context, [held], free)).toBe('planned')
+    })
+
+    it('finishes with the end of a phase only', () => {
+        const { table, ben, load } = corridor()
+        const planning = new RoadsAndBoatsPlanning()
+        const ends = [Phase.Movement, Phase.Building].map((phase) =>
+            planned(table, 'ben', end(phase))
+        )
+        expect(ends.map((step) => planning.finishes(step))).toEqual([true, true])
+        expect(planning.finishes(planned(table, 'ben', load(ben)))).toBe(false)
     })
 
     it('refuses what would not work even with everybody else done', () => {

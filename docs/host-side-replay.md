@@ -368,7 +368,7 @@ A title in which Players act at the same time, yet hold each other up, can let a
 
 ### What a title gives
 
-`GameRuntime.planning` (`GamePlanning`, `libs/common/src/game/definition/gamePlanning.ts`): which Actions can be planned, whether a Player waits for their plan or has the turn back, the position they plan in, which planned Actions the game has overtaken (`isOvertaken`, such as the end of a phase that has ended without them), which arrays in the State mean the same in any order (`unordered`), and the title's own planning Actions. A title without it does no extra work on the host or in the client.
+`GameRuntime.planning` (`GamePlanning`, `libs/common/src/game/definition/gamePlanning.ts`): which Actions can be planned, whether a Player waits for their plan or has the turn back, the position they plan in, which planned Actions the game has overtaken (`isOvertaken`, such as the end of a phase that has ended without them), which arrays in the State mean the same in any order (`unordered`), which Actions finish the turn or a part of it (`finishes`), and the title's own planning Actions. A title without it does no extra work on the host or in the client.
 
 - The position to plan in is the recorded one with its Player free to act. It exists in memory only.
 - `foreseePlan`, `actionTiming`, `planProgress`, `nextPlanMove`, `playPlans` and `startedPlans` (`libs/common/src/game/engine/plannedActions.ts`) are the rules host, client and dev harness share.
@@ -380,7 +380,7 @@ A title in which Players act at the same time, yet hold each other up, can let a
 2. Steps are played in order, as ordinary Actions of their Player. The Actions, the State and what is left of the plan are written in one transaction, against the plan's revision, so a step is recorded once, or is taken back, never both.
 3. The first step that fails stops the plan and hands the turn back. The steps before it have been played or stand, those behind it wait.
 4. A plan stands only while `standing` says so, which the State alone decides. An Undo Vote that takes back moves of its Player puts those in Replay and leaves the plan. When a rollback takes back the Action that started it, the plan is over.
-5. A plan reaches its own Player only: over `userTopic` and in the answers to their own requests. The host checks that every step is an Action of that Player that the title allows to be planned, and takes at most 50 steps and 32 KB. Whether a step is any good shows when it is played.
+5. A plan reaches its own Player only: over `userTopic` and in the answers to their own requests. The host checks that every step is an Action of that Player that the title allows to be planned, and takes at most 52 steps and 32 KB. The client stops at 50 and keeps the other two for the Actions that finish a part of the turn (`finishes`), so that a full plan can still be planned to the end of the turn. Whether a step is any good shows when it is played.
 6. Redo and Replay come and go beside a plan and never change it. The host adds no planning Action to either.
 
 ### When the host plays it

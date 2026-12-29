@@ -8,6 +8,8 @@ import type { GameState } from '../model/gameState.js'
  */
 export interface GamePlanning<T extends GameState = GameState> {
     canPlan(action: GameAction): boolean
+    /** Whether an Action finishes the turn or a part of it. A full plan still has room for that. */
+    finishes(action: GameAction): boolean
     /** A plan stands only as long as the State has its Player planning. */
     standing(state: T, playerId: string): PlanStanding | undefined
     /** The position the Player plans in, or undefined where there is nothing to plan just now. */

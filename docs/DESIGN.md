@@ -58,6 +58,7 @@ A title whose Players act at the same time but hold each other up may add `runti
 
 - which Actions can be planned, and a position to plan in: the recorded one with its Player free to act. It must be worked out from the State alone, on the host as in the client, and is never stored.
 - which planned Actions the position has overtaken, so that they are passed over (`isOvertaken`), and which arrays in its State come to the same in any order (`unordered`), so that an Action played before a plan is known to come to the same as one played after it.
+- which Actions finish the turn or a part of it, for which a full plan still has room (`finishes`).
 - its own planning Actions, one for each `PlanningRole`, and whether a Player waits for their plan, which the State records. They are Player Actions of a simultaneous group and reveal nothing of the plan. The host makes and submits all but the one that starts a plan.
 - a refusal in its rules for every Action that is held up. An Action that others could still make invalid, but that the rules accept, is played at once.
 

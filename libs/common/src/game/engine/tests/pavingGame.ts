@@ -150,6 +150,9 @@ class PavingPlanning implements GamePlanning<PavingGameState> {
     canPlan({ type }: GameAction): boolean {
         return type === 'pave' || type === 'done'
     }
+    finishes({ type }: GameAction): boolean {
+        return type === 'done'
+    }
     standing({ plans }: PavingGameState, playerId: string): PlanStanding | undefined {
         return plans[playerId]
     }
