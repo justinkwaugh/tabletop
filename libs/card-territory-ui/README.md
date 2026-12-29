@@ -59,6 +59,9 @@ A title's `app.css` must also `@source` this library so its Tailwind classes are
 (`board/dodgeZones.ts`, what a lone pyramid on each card stands aside from) and `/crop`
 (`board/squareFocus.ts`, where each square tile is cut from its art) write their files on Save. With
 them served, `pnpm run render-looks` draws the pyramid looks again from `/looks`; rerun it after
-changing how a pyramid is drawn. `pnpm run write-card-urls` lists the card images.
+changing how a pyramid is drawn. It lists the files in two parts, as `pnpm run write-look-urls` does:
+the pyramids standing upright, which every title ships, and those lying down, which a title whose
+pyramids do adds as it loads, `addLooks(LYING_LOOKS)` with `LYING_LOOKS` from
+`@tabletop/card-territory-ui/lying`. `pnpm run write-card-urls` lists the card images.
 
 [What the table shows and does as players choose](docs/ui-interaction-visual-contract.md) is written once for every title.

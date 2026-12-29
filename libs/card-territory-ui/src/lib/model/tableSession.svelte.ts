@@ -20,7 +20,6 @@ import {
 import {
     carriesPlay,
     type Facing,
-    FACINGS,
     isRoyalty,
     type MinionValues,
     type PyramidSize,
@@ -227,8 +226,6 @@ export abstract class CardTableSession<
         return undefined
     }
     discardChosen() {}
-    // The ways the title's pyramids may face.
-    readonly facings: readonly Facing[] = FACINGS
     // How far over the top row of cards a title's flavours reach, in the board's units, for the board
     // to keep in view where it can be no smaller for it.
     readonly headroom: number = 0

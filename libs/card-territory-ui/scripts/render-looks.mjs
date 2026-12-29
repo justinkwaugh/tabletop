@@ -1,7 +1,7 @@
-// Pre-renders every pyramid's resting look (board/looks.ts) to images/looks and writes
-// board/lookUrls.ts: drawn live, the pyramids stuttered every move in WebKit. Rerun after changing how
-// a pyramid is drawn, with the library's pages served (pnpm run dev): pnpm run render-looks (PORT
-// defaults to 5175)
+// Pre-renders every pyramid's resting look (board/looks.ts) to images/looks and lists the files
+// (write-look-urls.mjs): drawn live, the pyramids stuttered every move in WebKit. Rerun after
+// changing how a pyramid is drawn, with the library's pages served (pnpm run dev): pnpm run
+// render-looks (PORT defaults to 5175)
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -101,23 +101,5 @@ for (const { name, data } of bitmaps) {
     console.log(name, bytes.length)
 }
 
-// Each file imported on its own: Vite and the published bundle's rollup both turn such an import
-// into the file's URL, where a glob is Vite's alone and fails in the bundle.
-const names = bitmaps.map(({ name }) => name).toSorted()
-const variable = (name) => name.replace(/-(\w)/g, (_, letter) => letter.toUpperCase())
-writeFileSync(
-    join(LIB, 'board', 'lookUrls.ts'),
-    [
-        '// Written by scripts/render-looks.mjs: the file of every look, by name.',
-        ...names.map((name) => `import ${variable(name)} from '../images/looks/${name}.webp'`),
-        '',
-        'export const LOOK_URLS: Record<string, string> = {',
-        ...names.map(
-            (name, index) =>
-                `    '${name}': ${variable(name)}${index < names.length - 1 ? ',' : ''}`
-        ),
-        '}',
-        ''
-    ].join('\n')
-)
+await import('./write-look-urls.mjs')
 await browser.close()

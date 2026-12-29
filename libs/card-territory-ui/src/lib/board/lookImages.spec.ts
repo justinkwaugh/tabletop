@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Facing } from '@tabletop/card-territory'
+import { Color } from '@tabletop/common'
+import { PYRAMID_LOOKS } from './looks.js'
+import { LYING_LOOKS } from './lyingLooks.generated.js'
 
 // Each image the page asks for, with the priority it was asked at.
 class AskedImage {
@@ -47,5 +51,25 @@ describe('fetching the looks', () => {
         expect(lookArrived('b.webp')).toBe(true)
         fetchLook('b.webp', 'high')
         expect(asked()).toEqual(['a.webp high', 'b.webp low'])
+    })
+
+    it('has the looks of the pyramids standing, and of those lying once a title adds them', async () => {
+        const { addLooks, lookUrl } = await fresh()
+        const shipped = () => PYRAMID_LOOKS.filter((look) => lookUrl(look) !== undefined)
+        expect(shipped()).toEqual(PYRAMID_LOOKS.filter(({ facing }) => facing === Facing.Up))
+        addLooks(LYING_LOOKS)
+        expect(shipped()).toEqual(PYRAMID_LOOKS)
+    })
+
+    it('asks ahead of need only for the looks the title ships', async () => {
+        const { addLooks, fetchAllLooks } = await fresh()
+        const [look] = PYRAMID_LOOKS
+        const red = new Set([Color.Red] as const)
+        fetchAllLooks(look!.view, red)
+        // Three sizes in two views.
+        expect(AskedImage.asked).toHaveLength(6)
+        addLooks(LYING_LOOKS)
+        fetchAllLooks(look!.view, red)
+        expect(AskedImage.asked).toHaveLength(30)
     })
 })

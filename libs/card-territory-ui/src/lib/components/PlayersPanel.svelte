@@ -7,7 +7,7 @@
     import { asPyramidColor } from '../board/placement.js'
     import { poseOfFacing } from '../board/poses.js'
     import { lookBox, lookFor, type LookBox } from '../board/looks.js'
-    import { LOOK_URLS } from '../board/lookUrls.js'
+    import { lookUrl } from '../board/lookImages.js'
     import { TILTED_VIEW } from '../board/view.js'
     import type { PyramidColor } from '../board/pyramid.js'
     import { backLook, tarotBackground } from '../board/cardBacks.js'
@@ -72,7 +72,7 @@
         let bottom = 0
         for (const size of SIZES) {
             const look = lookFor(TILTED_VIEW, color, size, poseOfFacing(Facing.Up))
-            const href = look && LOOK_URLS[look.name]
+            const href = look && lookUrl(look)
             if (!look || !href) continue
             const box = lookBox(look)
             placed.push({ size, href, box })

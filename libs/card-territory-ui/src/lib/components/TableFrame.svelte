@@ -57,7 +57,7 @@
             const colors = session.gameState.factions.map((faction) =>
                 asPyramidColor(faction.color)
             )
-            fetchAllLooks(session.view, new Set(colors), session.facings)
+            fetchAllLooks(session.view, new Set(colors))
         })
 
     // A tap anywhere on the board's area that is not on something to tap, on the board or the
