@@ -60,7 +60,8 @@
     --sc-accent: #a8741c;
     /* On the board: choices, the last turn, coordinates. */
     --sc-mark: #5ef0ff;
-    --sc-recent: #fff6c9;
+    --sc-recent: #ff9a1f;
+    --sc-recent-edge: #5a2c06;
     --sc-label: #efe8d6;
     --sc-label-paper: #5d5546;
     --sc-paper: #ece4d0;

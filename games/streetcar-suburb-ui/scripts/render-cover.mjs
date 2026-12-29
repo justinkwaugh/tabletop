@@ -37,7 +37,7 @@ async function photographBoard() {
     // Only the board, on nothing, without the marks of the last turn.
     await page.addStyleTag({
         content: `
-            .recent-glow, .recent-lot { display: none !important }
+            .recent { display: none !important }
             body *:not(:has(svg.board)):not(svg.board):not(svg.board *) { visibility: hidden !important }
             html, *:has(svg.board) { background: transparent !important; box-shadow: none !important; border-color: transparent !important }`
     })

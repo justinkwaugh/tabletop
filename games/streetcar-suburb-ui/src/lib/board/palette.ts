@@ -30,12 +30,13 @@ export const PIECE_COLORS: Record<HouseColor, { fill: string; edge: string; ink:
     [HouseColor.White]: { fill: '#f5f2ea', edge: '#8f8a7f', ink: '#3a3833' }
 }
 
-// The ground of a town lot whose house may be taken, as a zoning map colours it.
+// The ground of a town lot whose house may be taken, as a zoning map colours it. A white house's is
+// sand: a pale grey runs into the streets, and a darker one into the blue and black lots.
 export const ZONE_TINTS: Record<HouseColor, string> = {
     [HouseColor.Blue]: '#93bce6',
     [HouseColor.Yellow]: '#efdc84',
     [HouseColor.Black]: '#94979b',
-    [HouseColor.White]: '#dde1dd'
+    [HouseColor.White]: '#d6c8ae'
 }
 
 export const COLOR_NAMES: Record<HouseColor, string> = {

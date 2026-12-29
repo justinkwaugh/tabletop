@@ -1,5 +1,6 @@
 import { TOWN, type CornerId, type EdgeId } from '@tabletop/streetcar-suburb'
-import { pathOf, type BoardView } from './view.js'
+import type { Point } from '@tabletop/common'
+import { pathOf, round, type BoardView } from './view.js'
 
 // Where a tap chooses this edge: a diamond from its ends to a little way into each space beside
 // it, or out over the verge on the board's rim.
@@ -17,6 +18,32 @@ export function edgeTarget(view: BoardView, edge: EdgeId, reach = 0.5): string {
         y: middle.y + (c.y - middle.y) * reach
     }))
     return pathOf([view.at(a.x, a.y), view.at(p.x, p.y), view.at(b.x, b.y), view.at(q.x, q.y)])
+}
+
+// The outline in dashes `dash` long and about `gap` apart, one bent round every corner, so that a
+// lot's shape shows whole however long its sides are.
+export function dashedOutline(points: readonly Point[], dash: number, gap: number): string {
+    return points
+        .map((corner, k) => {
+            const before = points[(k + points.length - 1) % points.length]
+            const after = points[(k + 1) % points.length]
+            const towards = (end: Point, by: number) => {
+                const share = by / Math.hypot(end.x - corner.x, end.y - corner.y)
+                return `${round(corner.x + (end.x - corner.x) * share)} ${round(corner.y + (end.y - corner.y) * share)}`
+            }
+            // Between the arms of two corners, the side's own dashes, its gaps stretched to fit.
+            const side = Math.hypot(after.x - corner.x, after.y - corner.y)
+            const open = side - dash
+            const count = Math.max(0, Math.round((open - gap) / (dash + gap)))
+            const space = (open - count * dash) / (count + 1)
+            const along = Array.from({ length: count }, (_, n) => {
+                const start = dash / 2 + space + n * (dash + space)
+                return `M${towards(after, start)} L${towards(after, start + dash)}`
+            })
+            const bend = `M${towards(before, dash / 2)} L${round(corner.x)} ${round(corner.y)} L${towards(after, dash / 2)}`
+            return [bend, ...along].join(' ')
+        })
+        .join(' ')
 }
 
 // The edges as runs of corners, each run going on through a corner where it can, so joins are

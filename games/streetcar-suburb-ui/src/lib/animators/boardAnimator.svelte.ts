@@ -170,7 +170,7 @@ export class BoardAnimator implements MoveInterrupter {
     })
 
     private readonly nodes = new Map<string, SVGGraphicsElement>()
-    private readonly layers = new Map<string, (along: number) => void>()
+    private readonly layers = new Map<string, Set<(along: number) => void>>()
     private readonly stages = new Map<string, (at: number) => void>()
     private readonly markNodes = new Set<SVGElement>()
     private readonly listener = (step: Step) => this.onGameStateChange(step)
@@ -208,16 +208,19 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
-    // `pathAt` gives the stretch laid so far, 0 to 1 of the edge, for each of the line's strokes.
+    // `pathAt` gives the stretch laid so far, 0 to 1 of the edge, for each of the line's strokes. A
+    // stretch may be drawn in several places: on its street, and over the buildings before it.
     layer(key: string, pathAt: (along: number) => string): Attachment<SVGGElement> {
         return (element) => {
             const draw = (along: number) => {
                 const d = pathAt(along)
                 for (const path of element.querySelectorAll('path')) path.setAttribute('d', d)
             }
-            this.layers.set(key, draw)
+            const draws = this.layers.get(key) ?? new Set()
+            this.layers.set(key, draws.add(draw))
             return () => {
-                if (this.layers.get(key) === draw) this.layers.delete(key)
+                draws.delete(draw)
+                if (draws.size === 0 && this.layers.get(key) === draws) this.layers.delete(key)
             }
         }
     }
@@ -454,9 +457,7 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     private lay(lay: Laying, duration: number, timeline: Timeline) {
-        const draw = this.layers.get(lay.key)
-        if (draw === undefined) throw Error('A stretch of line is drawn before it is laid')
-        const progress = this.progress(draw, lay.laid ? 0 : 1)
+        const progress = this.progress(this.stretchOf(lay.key), lay.laid ? 0 : 1)
         timeline.fromTo(
             progress,
             { at: lay.laid ? 0 : 1 },
@@ -472,8 +473,7 @@ export class BoardAnimator implements MoveInterrupter {
 
     // The stretch is laid under the front of the streetcar or cyclist riding it.
     private ride(key: string, ride: Ride, timeline: Timeline) {
-        const draw = this.layers.get(key)
-        if (draw === undefined) throw Error('A stretch of line is drawn before it is laid')
+        const draw = this.stretchOf(key)
         // The rider joins the board with the town's pieces, once their pictures are decoded; before
         // then the lane is laid alone.
         const riders = ride.legs.flatMap((_, leg) => this.stages.get(riderKey(key, leg)) ?? [])
@@ -490,6 +490,14 @@ export class BoardAnimator implements MoveInterrupter {
         )
         // Past its end, the rider has stopped and fades away.
         timeline.to(progress, { at: ride.length + 1, duration: RIDE.leave, ease: 'none' }, duration)
+    }
+
+    private stretchOf(key: string): (along: number) => void {
+        const draws = this.layers.get(key)
+        if (draws === undefined) throw Error('A stretch of line is drawn before it is laid')
+        return (along) => {
+            for (const draw of draws) draw(along)
+        }
     }
 
     // A value to tween that draws as it is set.

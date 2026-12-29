@@ -48,7 +48,8 @@
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded, redrawWhenDecoded } from '$lib/board/decodedImages.svelte.js'
-    import { edgeTarget, runs } from '$lib/board/shapes.js'
+    import { coverOf, crosses } from '$lib/board/cover.js'
+    import { dashedOutline, edgeTarget, runs } from '$lib/board/shapes.js'
     import { PIECE_COLORS, ZONE_TINTS, lineColors, shadeOf, transitOf } from '$lib/board/palette.js'
     import { headingsOf, type Ride } from '$lib/board/ride.js'
     import {
@@ -308,6 +309,25 @@
     // The lawn's own corners: a hexagon's corner of radius r starts r × tan 30° along its edge.
     const ZONE_CORNER = LOT_CORNER / 2 / (0.5 - STREET_HALF)
 
+    // The lines a building of the town stands before, on its own lot's far side or beyond it.
+    function coveredBy(item: Building) {
+        const { box, clear } = coverOf(item.height, projection)
+        const at = view.centre(item.cell)
+        const covers = (edge: EdgeId) => {
+            const [a, b] = view.edgeEnds(edge).map(({ x, y }) => ({ x: x - at.x, y: y - at.y }))
+            return crosses(box, a, b, LANE)
+        }
+        return {
+            at,
+            clear,
+            lines: players.flatMap(({ playerId }) => {
+                const edges = (animator.lines.get(playerId) ?? []).filter(covers)
+                return edges.length === 0 ? [] : [{ playerId, edges }]
+            }),
+            laying: animator.laying.filter((lay) => covers(lay.edge))
+        }
+    }
+
     const recent = $derived(
         recentTurn(
             session.actions.slice(0, session.gameState.actionCount),
@@ -557,6 +577,37 @@
 {#snippet building(item: Building)}
     {#if town}<LookImage {sheet} look={buildingShadowLook(item.height)} />{/if}
     <LookImage {sheet} look={buildingLookOf(item)} />
+    {#if town}{@render covered(item)}{/if}
+{/snippet}
+
+<!-- The lines behind a building show faintly through it, all but its garden's beds: which buildings
+     a line reaches decides the score. -->
+{#snippet covered(item: Building)}
+    {@const { at, clear, lines, laying } = coveredBy(item)}
+    {#if lines.length + laying.length > 0}
+        <clipPath id="{uid}-cover-{item.cell}"><path d={clear} clip-rule="evenodd"></path></clipPath
+        >
+        <g clip-path="url(#{uid}-cover-{item.cell})">
+            <g
+                class="plane"
+                transform="translate({round(-at.x)} {round(-at.y)}) {view.planTransform}"
+            >
+                {#each lines as { playerId, edges } (playerId)}
+                    <g class="lines through"
+                        >{@render line(linePath(edges), playerId, edges.map(segment).join(' '))}</g
+                    >
+                {/each}
+                {#each laying as lay (lay.key)}
+                    {@const start = layingPath(lay, lay.laid ? 0 : 1)}
+                    <g
+                        class="lines through"
+                        {@attach animator.layer(lay.key, (along) => layingPath(lay, along))}
+                        >{@render line(start, lay.playerId, start)}</g
+                    >
+                {/each}
+            </g>
+        </g>
+    {/if}
 {/snippet}
 
 <!-- A stack going up a cube at a time: under each count of cubes, its shadow and the stack drawn
@@ -607,6 +658,7 @@
         </g>
         <g class="finished" opacity="0">
             <LookImage {sheet} look={buildingLook(item.color, item.height)} />
+            {@render covered(item)}
         </g>
     </g>
 {/snippet}
@@ -753,11 +805,13 @@
         <g class="plane" transform={view.planTransform}>
             <!-- The other player's last turn: its lines lit underneath. -->
             {#if recentLines.length > 0}
-                <path
-                    d={linePath(recentLines)}
-                    class="recent-glow"
-                    stroke-width={(town ? LANE : MARKER) + 5}
-                ></path>
+                {#each ['edge', 'mark'] as part (part)}
+                    <path
+                        d={linePath(recentLines)}
+                        class="recent {part}"
+                        stroke-width={(town ? LANE : MARKER) + (part === 'edge' ? 6.6 : 5)}
+                    ></path>
+                {/each}
             {/if}
 
             {#each players as player (player.playerId)}
@@ -814,7 +868,9 @@
             {/key}
         </g>
         {#if recent.cell !== undefined}
-            <path d={pathOf(view.hexagon(recent.cell, 0.16))} class="recent-lot"></path>
+            {@const lot = view.hexagon(recent.cell, 0.16)}
+            <path d={dashedOutline(lot, 4.6, 2)} class="recent edge lot" stroke-width="3"></path>
+            <path d={dashedOutline(lot, 3.6, 3)} class="recent mark lot" stroke-width="2"></path>
         {/if}
         {#if hoveredCell !== undefined}
             <path d={pathOf(view.hexagon(hoveredCell, 0.14))} class="lot-hover"></path>
@@ -978,7 +1034,7 @@
     .lines path,
     .extension,
     .line-preview,
-    .recent-glow {
+    .recent {
         fill: none;
         stroke-linecap: round;
         stroke-linejoin: round;
@@ -1023,12 +1079,32 @@
         stroke-opacity: 0.6;
     }
 
-    .recent-glow {
+    .recent.mark {
         stroke: var(--sc-recent);
-        stroke-opacity: 0.55;
     }
 
-    .recent-lot,
+    .recent.edge {
+        stroke: var(--sc-recent-edge);
+    }
+
+    .recent.lot {
+        stroke-linecap: butt;
+        stroke-linejoin: miter;
+    }
+
+    .through .lane-edge {
+        display: none;
+    }
+
+    .through .lane,
+    .through .lane-dashes {
+        stroke-opacity: 0.5;
+    }
+
+    .through .lane-slot {
+        stroke-opacity: 0.25;
+    }
+
     .lot-hover {
         fill: none;
         pointer-events: none;
@@ -1036,12 +1112,6 @@
 
     .slab {
         pointer-events: none;
-    }
-
-    .recent-lot {
-        stroke: var(--sc-recent);
-        stroke-width: 1.6;
-        stroke-dasharray: 3.5 2.5;
     }
 
     .lot-hover {
