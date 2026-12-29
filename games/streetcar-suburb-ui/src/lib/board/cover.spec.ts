@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { HOUSE_COLORS, TOWN } from '@tabletop/streetcar-suburb'
-import { shareHidden, stackOutline, towerOutline } from './cover.js'
-import { PROJECTIONS, STACK_VARIANTS } from './looks.js'
+import { pyramidOutline, shareHidden, stackOutline, towerOutline } from './cover.js'
+import { PROJECTIONS, PYRAMID_LEANS, STACK_VARIANTS } from './looks.js'
 import { boardView } from './view.js'
 
 const cell = TOWN.cellNamed('D3')
@@ -39,6 +39,17 @@ describe('the street running straight away behind a building', () => {
         for (const height of [1, 2]) {
             for (const share of [...town(height, 'tilt'), ...stacks(height, 'tilt').flat()]) {
                 expect(share).toBeLessThan(0.5)
+            }
+        }
+    })
+
+    it('is hidden by less than a third of three cubes in a pyramid', () => {
+        for (const variant of PYRAMID_LEANS) {
+            for (const view of ['tilt', 'top'] as const) {
+                const outline = pyramidOutline(variant, PROJECTIONS[view])
+                for (const share of hiddenAway(outline, view === 'top')) {
+                    expect(share).toBeLessThan(1 / 3)
+                }
             }
         }
     })

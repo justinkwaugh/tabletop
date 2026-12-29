@@ -240,6 +240,10 @@ test('the lines behind buildings show through them until the view menu says not'
     const choice = (name: string) => page.getByRole('menuitemcheckbox', { name })
     await page.getByRole('button', { name: 'View options' }).click()
     const through = page.locator('svg.board .through')
+    // Three cubes in a pyramid hide too little for a line to be lost behind them.
+    await expect(page.locator('svg.board [data-look^="pyramid-"]').first()).toBeAttached()
+    await expect(through).toHaveCount(0)
+    await choice('Cubes in pyramids').click()
     for (const piece of ['stack', 'building']) {
         await expect(page.locator(`svg.board [data-look^="${piece}-"]`).first()).toBeAttached()
         await expect(choice('Lines through buildings')).toBeChecked()
@@ -249,4 +253,17 @@ test('the lines behind buildings show through them until the view menu says not'
         await choice('Lines through buildings').click()
         await choice('Discs and cubes').click()
     }
+})
+
+test('the view menu stands three cubes in a pyramid or one on another', async ({ page }) => {
+    await openScenario(page, 'Finished game')
+    const choice = (name: string) => page.getByRole('menuitemcheckbox', { name })
+    const pyramids = page.locator('svg.board [data-look^="pyramid-"]')
+    await expect(pyramids.first()).toBeAttached()
+    await page.getByRole('button', { name: 'View options' }).click()
+    await expect(choice('Cubes in pyramids')).toBeChecked()
+    await choice('Cubes in pyramids').click()
+    await expect(pyramids).toHaveCount(0)
+    await choice('Discs and cubes').click()
+    await expect(choice('Cubes in pyramids')).toHaveCount(0)
 })

@@ -10,13 +10,14 @@
 
     const GAP = 6
 
-    type Icon = 'coordinates' | 'top' | 'through' | 'abstract'
-    const switches: {
+    type Icon = 'coordinates' | 'top' | 'through' | 'abstract' | 'pyramid'
+    type Switch = {
         label: string
         icon: Icon
         pressed: () => boolean
         onToggle: () => void
-    }[] = [
+    }
+    const always: Switch[] = [
         {
             label: 'Coordinates',
             icon: 'coordinates',
@@ -43,6 +44,13 @@
                 session.setBoardStyle(session.boardStyle === 'abstract' ? 'town' : 'abstract')
         }
     ]
+    const pyramids: Switch = {
+        label: 'Cubes in pyramids',
+        icon: 'pyramid',
+        pressed: () => session.pyramids,
+        onToggle: () => session.togglePyramids()
+    }
+    const switches = $derived(session.boardStyle === 'abstract' ? [...always, pyramids] : always)
 
     let open = $state(false)
     let opener: HTMLButtonElement
@@ -102,6 +110,10 @@
         {:else if name === 'through'}
             <path d="M4 14 V2 H12 V14 Z"></path>
             <path d="M1 11 L15 5" stroke-dasharray="2.2 2.4"></path>
+        {:else if name === 'pyramid'}
+            <rect x="5.25" y="2.5" width="5.5" height="5.5"></rect>
+            <rect x="2" y="8" width="5.75" height="5.5"></rect>
+            <rect x="8.25" y="8" width="5.75" height="5.5"></rect>
         {:else}
             <circle cx="5" cy="10" r="3.2"></circle>
             <rect x="9" y="3" width="5" height="5"></rect>

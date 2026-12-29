@@ -150,6 +150,35 @@ export function cubeLook(color: HouseColor, variant: number, level: number): str
     return `cube-${color}-${variant + 1}-${level + 1}`
 }
 
+// Three cubes in a pyramid (`pyramid.ts`): its first cube, its two on the ground and all three; the
+// shadow of each, the same for every colour; and, for the board to put them up, the third cube alone
+// and the second at each tilt it topples through.
+export const PYRAMID_VARIANTS = 2
+export const TOPPLE_TILTS = [0, 13, 26, 39, 52, 65, 78].map((degrees) => (degrees * Math.PI) / 180)
+export const PYRAMID_LEANS = Array.from({ length: PYRAMID_VARIANTS }, (_, variant) => variant)
+export type PyramidCount = 1 | 2 | 3
+export const PYRAMID_COUNTS: readonly PyramidCount[] = [1, 2, 3]
+
+export function pyramidVariant(id: BuildingId): number {
+    return id % PYRAMID_VARIANTS
+}
+
+export function pyramidLook(color: HouseColor, variant: number, count: PyramidCount): string {
+    return `pyramid-${color}-${variant + 1}-${count}`
+}
+
+export function pyramidShadowLook(variant: number, count: PyramidCount): string {
+    return `pyramid-shadow-${variant + 1}-${count}`
+}
+
+export function pyramidTopLook(color: HouseColor, variant: number): string {
+    return `pyramid-${color}-${variant + 1}-top`
+}
+
+export function pyramidToppleLook(color: HouseColor, step: number): string {
+    return `pyramid-${color}-topple-${step}`
+}
+
 export function boardLook(style: BoardStyle, view: LookView): string {
     return `board-${style}-${view}`
 }
@@ -179,9 +208,17 @@ export function townLooks(): string[] {
 export function abstractLooks(): string[] {
     return [
         DISC_SHADOW,
+        ...PYRAMID_LEANS.flatMap((variant) =>
+            PYRAMID_COUNTS.map((count) => pyramidShadowLook(variant, count))
+        ),
         ...HOUSE_COLORS.flatMap((color) => [
             discLook(color, false),
             discLook(color, true),
+            ...PYRAMID_LEANS.flatMap((variant) => [
+                ...PYRAMID_COUNTS.map((count) => pyramidLook(color, variant, count)),
+                pyramidTopLook(color, variant)
+            ]),
+            ...TOPPLE_TILTS.map((_, step) => pyramidToppleLook(color, step)),
             ...Array.from({ length: STACK_VARIANTS }, (_, variant) => [
                 ...Array.from({ length: MAX_HEIGHT }, (_, k) => [
                     stackLook(color, k + 1, variant),

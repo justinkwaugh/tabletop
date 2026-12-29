@@ -36,6 +36,12 @@
         pedalSteps,
         PROJECTIONS,
         puffLook,
+        PYRAMID_COUNTS,
+        pyramidLook,
+        pyramidShadowLook,
+        pyramidTopLook,
+        pyramidToppleLook,
+        pyramidVariant,
         roofLook,
         SIGN_SHADOW,
         signLook,
@@ -43,12 +49,14 @@
         stackShadowLook,
         stackVariant,
         storeyLook,
-        streetcarLook
+        streetcarLook,
+        TOPPLE_TILTS
     } from '$lib/board/looks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded, redrawWhenDecoded } from '$lib/board/decodedImages.svelte.js'
-    import { shareHidden, stackOutline, towerOutline } from '$lib/board/cover.js'
+    import { pyramidOutline, shareHidden, stackOutline, towerOutline } from '$lib/board/cover.js'
+    import { pyramidAt, restingHeight } from '$lib/board/pyramid.js'
     import { dashedOutline, edgeTarget, runs } from '$lib/board/shapes.js'
     import {
         PIECE_COLORS,
@@ -174,6 +182,40 @@
         element.querySelector('.finished')?.setAttribute('opacity', String(round(shown)))
         const parts = Math.min(1, 2 - work.finish * 2)
         element.querySelector('.parts')?.setAttribute('opacity', String(round(parts)))
+    }
+
+    // A pyramid so many seconds into going up: the cube that topples shows the picture nearest its
+    // tilt, and the cubes drawn together take over from each alone as they settle.
+    function pyramidTo(element: SVGGElement, variant: number, at: number) {
+        const work = pyramidAt(variant, at)
+        const show = (part: string, opacity: number) =>
+            element.querySelector(part)?.setAttribute('opacity', String(round(opacity)))
+        const move = (part: string, cube: typeof work.top, drawnAt: number) => {
+            const y = cube.y * projection.depth + (cube.z - drawnAt) * projection.rise + cube.lift
+            element
+                .querySelector(part)
+                ?.setAttribute(
+                    'transform',
+                    `translate(${round(cube.x * CELL)} ${round(-y * CELL)})`
+                )
+        }
+        const { right, left, top, paired, finished } = work
+        element
+            .querySelector('.first')
+            ?.setAttribute('transform', `translate(0 ${round(-right.lift * CELL)})`)
+        move('.second', left, restingHeight(TOPPLE_TILTS[left.step]))
+        move('.third', top, restingHeight(0))
+        show('.first', paired === 1 ? 0 : right.opacity)
+        show('.second', paired === 1 ? 0 : left.opacity)
+        show('.pair', finished ? 0 : paired)
+        show('.third', finished ? 0 : top.opacity)
+        show('.finished', finished ? 1 : 0)
+        element.querySelectorAll('.tilt').forEach((tilted, step) => {
+            tilted.setAttribute('visibility', step === left.step ? 'visible' : 'hidden')
+        })
+        element.querySelectorAll('.shade').forEach((shade, k) => {
+            shade.setAttribute('opacity', String(round(work.shades[k])))
+        })
     }
 
     // Each look the rider of a new stretch takes on its ride: its headings, and at each the steps of
@@ -316,12 +358,16 @@
     // The lawn's own corners: a hexagon's corner of radius r starts r × tan 30° along its edge.
     const ZONE_CORNER = LOT_CORNER / 2 / (0.5 - STREET_HALF)
 
+    function outlineOf(item: Building): Point[] {
+        if (town) return towerOutline(item.height, projection)
+        if (session.inPyramid(item)) return pyramidOutline(pyramidVariant(item.id), projection)
+        return stackOutline(item.color, item.height, stackVariant(item.id), projection)
+    }
+
     // The lines behind a building that hides at least half of a stretch running straight away from
     // the viewer: a slanting stretch shows on either side of it, but that one is lost.
     function hiddenBehind(item: Building) {
-        const outline = town
-            ? towerOutline(item.height, projection)
-            : stackOutline(item.color, item.height, stackVariant(item.id), projection)
+        const outline = outlineOf(item)
         const at = view.centre(item.cell)
         const hidden = (edge: EdgeId) => {
             const [a, b] = view.edgeEnds(edge).map(({ x, y }) => ({ x: x - at.x, y: y - at.y }))
@@ -505,9 +551,13 @@
     const faceShade = (facing: number) => 0.55 + 0.35 * facing
 
     function buildingLookOf(item: Building): string {
-        return town
-            ? buildingLook(item.color, item.height)
-            : stackLook(item.color, item.height, stackVariant(item.id))
+        if (town) return buildingLook(item.color, item.height)
+        if (session.inPyramid(item)) return pyramidLook(item.color, pyramidVariant(item.id), 3)
+        return stackLook(item.color, item.height, stackVariant(item.id))
+    }
+    function cubesShadowLookOf(item: Building): string {
+        if (session.inPyramid(item)) return pyramidShadowLook(pyramidVariant(item.id), 3)
+        return stackShadowLook(item.color, item.height, stackVariant(item.id))
     }
 </script>
 
@@ -574,7 +624,7 @@
 <!-- Seen straight down a stack's sides show as thin bands, so its top carries its count. (A town
      building's roof garden tells its height.) -->
 {#snippet count(item: Building)}
-    {@const top = item.height * CUBE * projection.rise * CELL}
+    {@const top = (session.inPyramid(item) ? 2 : item.height) * CUBE * projection.rise * CELL}
     <text
         class="count"
         transform="translate(0 {round(-top)}) scale(0.1)"
@@ -646,6 +696,39 @@
             <LookImage {sheet} look={cubeLook(item.color, variant, level)} />
         </g>
     {/each}
+{/snippet}
+
+<!-- Three cubes going up into a pyramid, over the shadow of each count of them in turn: the first,
+     the second at each tilt it topples through, the two drawn together, the third, and all three
+     drawn together. The animator moves them. -->
+{#snippet piling(item: Building)}
+    {@const variant = pyramidVariant(item.id)}
+    <g
+        {@attach animator.stage(buildingKey(item), (element, at) =>
+            pyramidTo(element, variant, at)
+        )}
+    >
+        {#each PYRAMID_COUNTS as count (count)}
+            <g class="shade" opacity="0">
+                <LookImage {sheet} look={pyramidShadowLook(variant, count)} />
+            </g>
+        {/each}
+        <g class="first" opacity="0">{@render loose(pyramidLook(item.color, variant, 1))}</g>
+        <g class="second" opacity="0">
+            {#each TOPPLE_TILTS as _, step (step)}
+                <g class="tilt" visibility="hidden">
+                    {@render loose(pyramidToppleLook(item.color, step))}
+                </g>
+            {/each}
+        </g>
+        <g class="pair" opacity="0">
+            <LookImage {sheet} look={pyramidLook(item.color, variant, 2)} />
+        </g>
+        <g class="third" opacity="0">{@render loose(pyramidTopLook(item.color, variant))}</g>
+        <g class="finished" opacity="0">
+            <LookImage {sheet} look={pyramidLook(item.color, variant, 3)} />
+        </g>
+    </g>
 {/snippet}
 
 <!-- A tower being built, over the shadow of each count of storeys in turn: its storeys, its roof and
@@ -919,17 +1002,15 @@
                                         {sheet}
                                         look={item.kind === 'house'
                                             ? DISC_SHADOW
-                                            : stackShadowLook(
-                                                  item.building.color,
-                                                  item.building.height,
-                                                  stackVariant(item.building.id)
-                                              )}
+                                            : cubesShadowLookOf(item.building)}
                                     />
                                 </g>
                             {/if}
                             <g {@attach animator.node(item.key)}>
                                 {#if item.kind === 'house'}
                                     {@render house(item.house)}
+                                {:else if stacked && session.inPyramid(item.building)}
+                                    {@render piling(item.building)}
                                 {:else if stacked}
                                     {@render stacking(item.building)}
                                 {:else if built}

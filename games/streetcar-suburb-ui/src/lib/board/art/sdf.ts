@@ -29,6 +29,9 @@ export type LookBox = { left: number; top: number; right: number; bottom: number
 
 export type Lighting = {
     sun: Vec
+    // Where the light stands that casts the shadows on the board: over the sun's side, but higher, so
+    // that a tall piece's shadow keeps to its own space.
+    caster: Vec
     sunColor: Rgb
     // Hemisphere light: the sky above, the ground's bounce below.
     sky: Rgb
@@ -50,13 +53,14 @@ export type Lighting = {
 // A lamp over a table, for the abstract set: softer, with more fill.
 export const LAMPLIGHT: Lighting = {
     sun: normalize({ x: -0.55, y: 0.12, z: 0.83 }),
+    caster: normalize({ x: -0.55, y: 0.12, z: 1.75 }),
     sunColor: [1.0, 0.97, 0.9],
     sky: [0.4, 0.42, 0.46],
     bounce: [0.16, 0.15, 0.13],
     fill: 0.3,
     penumbra: 9,
-    shadow: 0.42,
-    contact: 0.45,
+    shadow: 0.26,
+    contact: 0.36,
     horizon: [0.85, 0.85, 0.84],
     zenith: [0.55, 0.56, 0.6],
     lampDistance: 2.2,
@@ -80,19 +84,20 @@ export function lookRegion(
     reach: number,
     top: number
 ): LookBox {
-    const run = top / lighting.sun.z
+    const { caster, penumbra } = lighting
+    const run = top / caster.z
     // The shadow's edge softens over this much more of the board, where the solid's top casts it.
-    const soft = run / lighting.penumbra / lighting.sun.z
+    const soft = run / penumbra / caster.z
     // How far past the solid's foot the shadow falls in a direction the light goes, if it does.
     const past = (along: number) => (along > 0 ? along * run + soft : 0)
-    const far = reach + past(-lighting.sun.y)
+    const far = reach + past(-caster.y)
     return {
-        left: -reach - past(lighting.sun.x) - CROWD,
-        right: reach + past(-lighting.sun.x) + CROWD,
+        left: -reach - past(caster.x) - CROWD,
+        right: reach + past(-caster.x) + CROWD,
         top:
             -Math.max(reach * projection.depth + top * projection.rise, far * projection.depth) -
             CROWD,
-        bottom: (reach + past(lighting.sun.y)) * projection.depth + CROWD
+        bottom: (reach + past(caster.y)) * projection.depth + CROWD
     }
 }
 
@@ -273,7 +278,7 @@ export function renderSdf(render: SdfRender): Raster {
                     }
                     if (render.layer === 'piece') continue
                     const at = { x: ground.x, y: ground.y, z: 0.0005 }
-                    const cast = 1 - softShadow(field, at, lighting.sun, lighting, render.top)
+                    const cast = 1 - softShadow(field, at, lighting.caster, lighting, render.top)
                     const crowd = 1 - occlusion(field, at, up)
                     const dark = clamp(
                         1 - (1 - lighting.shadow * cast) * (1 - lighting.contact * crowd),

@@ -5,9 +5,20 @@
 // stacked by hand. Each piece is drawn apart from its shadow, so the board can lift a piece off the
 // shadow it leaves on the board; each cube of a stack is drawn alone too, to drop onto the stack.
 import { HouseColor } from '@tabletop/streetcar-suburb'
-import { CUBE } from '../looks.js'
+import { CUBE, type PyramidCount } from '../looks.js'
+import { pyramidCubes, restingHeight, type CubePose } from '../pyramid.js'
 import { cubePlace } from '../stacks.js'
-import { clamp, fractal2, linear, mix, noise2, scale, type Raster, type Rgb } from './noise.js'
+import {
+    clamp,
+    fractal2,
+    linear,
+    mix,
+    noise2,
+    scale,
+    type Raster,
+    type Rgb,
+    type Vec
+} from './noise.js'
 import {
     hit,
     LAMPLIGHT,
@@ -232,4 +243,95 @@ function drawCubes(
         supersample,
         layer
     })
+}
+
+// A point as a cube lying in that pose has it, from its own middle and along its own sides.
+function insideCube({ x, y, z, yaw, tilt }: CubePose, p: Vec): Vec {
+    const q = turnedPoint(p, yaw, x, y)
+    const [cos, sin] = [Math.cos(tilt), Math.sin(tilt)]
+    const up = p.z - z
+    return { x: q.x * cos + up * sin, y: q.y, z: up * cos - q.x * sin }
+}
+
+const cubeDistance = (cube: CubePose, p: Vec) =>
+    roundBox(insideCube(cube, p), { x: CUBE / 2, y: CUBE / 2, z: CUBE / 2 }, CUBE_EDGE)
+
+const TOUCH = { reach: 0.035, amount: 0.75 }
+
+// Painted wood on cubes that lie anyhow, its paint darker where a cube touches another.
+function lyingWood(color: HouseColor, cubes: readonly CubePose[]): Texture {
+    const base = PAINTS[color].albedo
+    return (_, p, n) => {
+        const [own, ...others] = cubes
+            .map((cube, index) => ({ cube, index, distance: cubeDistance(cube, p) }))
+            .toSorted((a, b) => a.distance - b.distance)
+        const q = insideCube(own.cube, p)
+        const facing = turnedPoint(n, own.cube.yaw)
+        const onTop = Math.abs(q.z) > CUBE * 0.465
+        const across = onTop
+            ? q.x + q.y * 0.15
+            : q.z * 0.15 + (Math.abs(facing.x) > Math.abs(facing.y) ? q.y : q.x)
+        const ring = grain(across * 6 + own.index * 3.1, (onTop ? q.y : q.z) * 60)
+        const painted = mix(scale(base, 0.93 + 0.12 * ring), base, 0.35)
+        const gap = Math.min(...others.map(({ distance }) => distance), TOUCH.reach)
+        const touch = (1 - gap / TOUCH.reach) ** 1.5
+        if (color === HouseColor.Black) {
+            return { albedo: mix(painted, LIP.paint, LIP.amount * touch) }
+        }
+        return { albedo: scale(painted, 1 - JOINS[color] * TOUCH.amount * touch) }
+    }
+}
+
+function drawLying(
+    color: HouseColor,
+    cubes: readonly CubePose[],
+    { top, reach }: { top: number; reach: number },
+    projection: Projection,
+    pixels: number,
+    supersample?: number,
+    layer?: LookLayer
+): Raster {
+    return renderSdf({
+        field: (p) => hit(Math.min(...cubes.map((cube) => cubeDistance(cube, p))), 0),
+        materials: [PAINTS[color]],
+        texture: lyingWood(color, cubes),
+        projection,
+        region: lookRegion(projection, LAMPLIGHT, reach, top),
+        pixels,
+        top,
+        reach,
+        lighting: LAMPLIGHT,
+        supersample,
+        layer
+    })
+}
+
+// The first so many cubes of a pyramid, in the order they are put down.
+export function drawPyramid(
+    color: HouseColor,
+    variant: number,
+    count: PyramidCount,
+    projection: Projection,
+    pixels: number,
+    supersample?: number,
+    layer?: LookLayer
+): Raster {
+    const { right, left, top } = pyramidCubes(variant)
+    const size = { top: (count === 3 ? 2 : 1) * CUBE + 0.02, reach: 0.38 }
+    const cubes = [right, left, top].slice(0, count)
+    return drawLying(color, cubes, size, projection, pixels, supersample, layer)
+}
+
+// A cube alone in the middle of its lot, flat on the ground or up on its edge.
+export function drawLoneCube(
+    color: HouseColor,
+    yaw: number,
+    tilt: number,
+    projection: Projection,
+    pixels: number,
+    supersample?: number
+): Raster {
+    const cube = { x: 0, y: 0, z: restingHeight(tilt), yaw, tilt }
+    const size = { top: 2 * cube.z + 0.02, reach: CUBE }
+    return drawLying(color, [cube], size, projection, pixels, supersample, 'piece')
 }

@@ -3,6 +3,8 @@
 
 // Where the sun stands over the town.
 export const SUN = { x: -0.6, y: -0.36, z: 0.95 }
+// And the light that casts its shadows on the ground, higher, so that they stay short.
+export const CASTER = { ...SUN, z: 2 }
 
 // Half a street's width: a lot's lawn reaches 0.5 - STREET_HALF from its middle to its flats.
 export const STREET_HALF = 0.06

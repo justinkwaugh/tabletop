@@ -27,7 +27,8 @@ import {
     towerTime,
     type Puff
 } from '$lib/board/construction.js'
-import { SUN } from '$lib/board/townSizes.js'
+import { CUBE_DROP, PYRAMID_TIME } from '$lib/board/pyramid.js'
+import { CASTER } from '$lib/board/townSizes.js'
 import { poseOf, REST, setPose } from './svgPose.js'
 
 // A page load, a sync or a switch of view shows the board at rest.
@@ -51,10 +52,10 @@ const LIVE = {
     stagger: 0.09
 }
 // The abstract set's new stacks go up a cube at a time once the taken disc is away (a
-// stack may stand where it lay), each dropped from `height` and hopping once where it lands, the
-// next dropped as it settles; a moment after, the next stack. The discs beside
+// stack may stand where it lay), each dropped and hopping once where it lands, the next dropped as
+// it settles; a moment after, the next stack. The discs beside
 // a stack flip over to their plain side once it stands, as the players turn them.
-const DROP = { at: 0.4, height: 0.6, fall: 0.2, hop: 0.1, hopHeight: 0.05, stagger: 0.14 }
+const DROP = { ...CUBE_DROP, at: 0.4, stagger: 0.14 }
 const FLIP = { up: 0.13, down: 0.17, lift: 0.24, hop: 0.1, hopHeight: 0.03 }
 // The town goes to work as one job, its parts overlapping. The taken house was only planned: its
 // sign is worked loose and pulled up off its shadow, its posts raising a little dust, and so in turn
@@ -690,6 +691,11 @@ export class BoardAnimator implements MoveInterrupter {
         const part = (name: 'shadow' | 'base' | 'cube', level: number) =>
             this.nodeOf(partKey(key, name, level), touched)
         const start = DROP.at + index * DROP.stagger
+        if (this.session.inPyramid(building)) {
+            const up = { at: PYRAMID_TIME, duration: PYRAMID_TIME, ease: 'none' }
+            timeline.to(this.stageOf(key), up, start)
+            return start + PYRAMID_TIME
+        }
         const each = DROP.fall + DROP.hop
         for (let level = 0; level < building.height; level++) {
             const at = start + level * each
@@ -800,10 +806,10 @@ export class BoardAnimator implements MoveInterrupter {
         const up = { duration: PULL.rise, ease: 'back.in(1.4)' }
         timeline.to(pose, { y: -PULL.height * CELL, ...up }, loose)
         // Its shadow stays on the ground, going from under it as it rises, away from the sun.
-        const run = (PULL.height / SUN.z) * CELL
+        const run = (PULL.height / CASTER.z) * CELL
         timeline.to(
             cast,
-            { x: -SUN.x * run, y: SUN.y * run * this.session.view.tilt, ...up },
+            { x: -CASTER.x * run, y: CASTER.y * run * this.session.view.tilt, ...up },
             loose
         )
         const fade = { opacity: 0, duration: PULL.rise * 0.4, ease: 'none' }

@@ -1,6 +1,7 @@
 import type { Point } from '@tabletop/common'
 import type { HouseColor } from '@tabletop/streetcar-suburb'
 import { CUBE } from './looks.js'
+import { pyramidCubes, type CubePose } from './pyramid.js'
 import { cubePlace } from './stacks.js'
 import { CROWN, TOWER, TOWN_SCALE, wallsAt } from './townSizes.js'
 import { CELL } from './view.js'
@@ -28,6 +29,24 @@ export function stackOutline(
     color: HouseColor,
     height: number,
     variant: number,
+    projection: Projection
+): Point[] {
+    return cubesOutline(
+        Array.from({ length: height }, (_, level) => {
+            const { angle, x, y } = cubePlace(color, variant, level)
+            return { x, y, z: (level + 0.5) * CUBE, yaw: angle }
+        }),
+        projection
+    )
+}
+
+// Three cubes in a pyramid, round them all.
+export function pyramidOutline(variant: number, projection: Projection): Point[] {
+    return cubesOutline(Object.values(pyramidCubes(variant)), projection)
+}
+
+function cubesOutline(
+    cubes: readonly Omit<CubePose, 'tilt'>[],
     { depth, rise }: Projection
 ): Point[] {
     const half = CUBE / 2
@@ -38,16 +57,15 @@ export function stackOutline(
         [1, -1]
     ]
     return outlineOf(
-        Array.from({ length: height }, (_, level) => {
-            const { angle, x, y } = cubePlace(color, variant, level)
-            const [cos, sin] = [Math.cos(angle) * half, Math.sin(angle) * half]
+        cubes.flatMap(({ x, y, z, yaw }) => {
+            const [cos, sin] = [Math.cos(yaw) * half, Math.sin(yaw) * half]
             return sides.flatMap(([u, v]) =>
-                [level, level + 1].map((up) => ({
+                [z - half, z + half].map((up) => ({
                     x: (x + u * cos - v * sin) * CELL,
-                    y: -((y + u * sin + v * cos) * depth + up * CUBE * rise) * CELL
+                    y: -((y + u * sin + v * cos) * depth + up * rise) * CELL
                 }))
             )
-        }).flat()
+        })
     )
 }
 

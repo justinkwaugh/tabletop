@@ -7,7 +7,7 @@ import { drawCyclist, drawStreetcar } from './riders.js'
 import { drawSign } from './signs.js'
 import { drawTower, type TowerPart } from './towers.js'
 import { drawPuff } from './dust.js'
-import { drawCube, drawDisc, drawStack } from './abstract.js'
+import { drawCube, drawDisc, drawPyramid, drawLoneCube, drawStack } from './abstract.js'
 import {
     boardLook,
     buildingLook,
@@ -35,8 +35,16 @@ import {
     LOOK_STYLES,
     LOOK_VIEWS,
     lookSheetOf,
-    PROJECTIONS
+    PROJECTIONS,
+    PYRAMID_COUNTS,
+    PYRAMID_LEANS,
+    pyramidLook,
+    pyramidShadowLook,
+    pyramidTopLook,
+    pyramidToppleLook,
+    TOPPLE_TILTS
 } from '../looks.js'
+import { pyramidCubes } from '../pyramid.js'
 import { boardView, CELL, PLATE_PLAN } from '../view.js'
 
 // Pixels to a space width: the pieces at 6.25 to a board unit (2.5 times the largest the board fits at), the ground at 4.
@@ -111,7 +119,59 @@ export function pieceLooks(): PieceLookDrawing[] {
             look(DISC_SHADOW, abstract, (supersample) =>
                 drawDisc(HOUSE_COLORS[0], false, projection, PIECE_PIXELS, supersample, 'shadow')
             ),
+            ...PYRAMID_LEANS.flatMap((variant) =>
+                PYRAMID_COUNTS.map((count) =>
+                    look(pyramidShadowLook(variant, count), abstract, (supersample) =>
+                        drawPyramid(
+                            HOUSE_COLORS[0],
+                            variant,
+                            count,
+                            projection,
+                            PIECE_PIXELS,
+                            supersample,
+                            'shadow'
+                        )
+                    )
+                )
+            ),
             ...HOUSE_COLORS.flatMap((color) => [
+                ...PYRAMID_LEANS.flatMap((variant) => [
+                    ...PYRAMID_COUNTS.map((count) =>
+                        look(pyramidLook(color, variant, count), abstract, (supersample) =>
+                            drawPyramid(
+                                color,
+                                variant,
+                                count,
+                                projection,
+                                PIECE_PIXELS,
+                                supersample,
+                                'piece'
+                            )
+                        )
+                    ),
+                    look(pyramidTopLook(color, variant), abstract, (supersample) =>
+                        drawLoneCube(
+                            color,
+                            pyramidCubes(variant).top.yaw,
+                            0,
+                            projection,
+                            PIECE_PIXELS,
+                            supersample
+                        )
+                    )
+                ]),
+                ...TOPPLE_TILTS.map((tilt, step) =>
+                    look(pyramidToppleLook(color, step), abstract, (supersample) =>
+                        drawLoneCube(
+                            color,
+                            pyramidCubes(0).left.yaw,
+                            tilt,
+                            projection,
+                            PIECE_PIXELS,
+                            supersample
+                        )
+                    )
+                ),
                 ...[false, true].map((marked) =>
                     look(discLook(color, marked), abstract, (supersample) =>
                         drawDisc(color, marked, projection, PIECE_PIXELS, supersample, 'piece')
