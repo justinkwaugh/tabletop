@@ -12,7 +12,13 @@ import {
 import { HydratedKingsValleyGameState, KingsValleyGameState } from '../model/gameState.js'
 import { HydratedKingsValleyPlayerState } from '../model/playerState.js'
 import { MachineState } from './states.js'
-import { FirstPlayer, firstPlayerFromConfig, layoutFromConfig, setupFromConfig } from './config.js'
+import {
+    FirstPlayer,
+    firstPlayerFromConfig,
+    layoutFromConfig,
+    lineupFromConfig,
+    setupFromConfig
+} from './config.js'
 import { startingPieces, startingPillars } from '../model/setups.js'
 import { MOON_TOKENS, SIDES } from '../model/layouts.js'
 import { Layout } from '../model/variants.js'
@@ -51,7 +57,11 @@ export class KingsValleyGameInitializer
                 turnManager,
                 board: {
                     layout,
-                    pieces: startingPieces(layout, setupFromConfig(game.config)),
+                    pieces: startingPieces(
+                        layout,
+                        setupFromConfig(game.config),
+                        lineupFromConfig(game.config)
+                    ),
                     pillars: startingPillars(layout)
                 }
             })
