@@ -240,9 +240,15 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
             : undefined
     )
 
-    // The trick on the table. Each animated transition sets it to the trick it shows (a won trick
-    // while it is shown and taken), so arriving cards are drawn before the state swap.
-    shownTrick: ShownTrick = $derived(shownTrickOf(this.gameState, this.keepTricks))
+    // The trick an animated transition shows (a won trick while it is shown and taken), so arriving
+    // cards are drawn before the state swap. Held apart from the setting, which may change while
+    // the transition plays; the swap ends it.
+    private transitionTrick: ShownTrick | undefined = $state()
+
+    // The trick on the table.
+    readonly shownTrick: ShownTrick = $derived(
+        this.transitionTrick ?? shownTrickOf(this.gameState, this.keepTricks)
+    )
 
     readonly cardPlaces = new CardPlaces()
 
@@ -261,7 +267,7 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
 
     readonly trickAnimator = new TrickAnimator(this.cardPlaces, this.cardFlights, {
         present: (trick) => {
-            this.shownTrick = trick
+            this.transitionTrick = trick
         },
         keepsTricks: () => this.keepTricks
     })
@@ -382,6 +388,8 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
     override beforeNewState(transition: PresentedTransition) {
         super.beforeNewState(transition)
         this.handMayShift = false
+        this.transitionTrick = undefined
+        this.trickAnimator.settle()
     }
 
     // A click on a card in the hand: chooses it for a discard or exchange, or picks or plays it.

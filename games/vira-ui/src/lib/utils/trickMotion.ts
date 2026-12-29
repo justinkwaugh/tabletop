@@ -83,13 +83,17 @@ export function trickMotion(from: TrickTable, to: TrickTable, keep = true): Tric
 // its winner's pile when the step takes a won trick back or gives it.
 export type TrickMove = { play: TrickPlay; pileOf?: string }
 
+// A card a direct step puts in its trick's winner's pile, from the table or from its player's hand.
+export type PiledCard = { play: TrickPlay; winnerId: string; fromTable: boolean }
+
 export type DirectTrickStep = {
     // Cards that land on the table.
     arriving: TrickMove[]
     // Cards that go back to their players' hands, from the table or from a pile.
     leaving: TrickMove[]
-    // The won trick the step took off the table, to its winner's pile.
-    taken?: WonTrick
+    // Cards that go to their winner's pile: a won trick the step takes off the table, and a trick
+    // it completes, which it clears at once for a player who does not keep tricks.
+    piled: PiledCard[]
     shown: ShownTrick
 }
 
@@ -104,15 +108,12 @@ function piledCards(state: TrickTable, keep: boolean): Map<string, string> {
 }
 
 // What a step that is not a played card moves. A card comes onto the table from its hand, or from
-// its winner's pile when the step takes a won trick back; cards leave it for their hands, or, a won
-// trick the step gives, for its winner's pile.
+// its winner's pile when the step takes a won trick back; cards leave it for their hands, or for
+// their winner's pile when the step gives a won trick. The table shows the state the step ends on.
 export function directTrickStep(from: TrickTable, to: TrickTable, keep = true): DirectTrickStep {
-    const motion = trickMotion(from, to, keep)
-    const { taken } = motion
-    // A step clears a trick it completes at once.
-    const shown = keep ? motion.shown : shownTrickOf(to, keep)
     const before = cardsOnTable(shownTrickOf(from, keep))
-    const after = cardsOnTable(shownTrickOf(to, keep))
+    const shown = shownTrickOf(to, keep)
+    const after = cardsOnTable(shown)
     const piledBefore = piledCards(from, keep)
     const piledAfter = piledCards(to, keep)
     const move = (play: TrickPlay): TrickMove => {
@@ -124,12 +125,21 @@ export function directTrickStep(from: TrickTable, to: TrickTable, keep = true): 
     const unpiled = from.tricks
         .flatMap((trick) => trick.plays)
         .filter((play) => piledBefore.has(play.cardId) && !piledAfter.has(play.cardId))
+    const piled = to.tricks.flatMap((trick) =>
+        trick.plays
+            .filter((play) => piledAfter.has(play.cardId) && !piledBefore.has(play.cardId))
+            .map((play) => ({
+                play,
+                winnerId: trick.winnerId,
+                fromTable: beforeIds.has(play.cardId)
+            }))
+    )
     return {
         arriving: after.filter((play) => !beforeIds.has(play.cardId)).map(move),
         leaving: [...before, ...unpiled]
             .filter((play) => !afterIds.has(play.cardId) && !piledAfter.has(play.cardId))
             .map(move),
-        ...(taken ? { taken } : {}),
+        piled,
         shown
     }
 }

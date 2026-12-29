@@ -976,3 +976,261 @@ test('deals the classic pack when a player chooses it, faces and backs, and the 
     })
     expect(offCentre).toBeLessThan(0.5)
 })
+
+const caption = (page: Page) => page.locator('.trick .caption')
+
+async function setKeepTricks(page: Page) {
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByLabel('Don’t clear tricks').check()
+    await page.keyboard.press('Escape')
+}
+
+const historyButton = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+async function playFirstCard(page: Page) {
+    const card = page.locator('.hand .card.selectable').first()
+    await card.click()
+    await card.click()
+}
+
+// Each card that flies over the table until it rests: its name, how long it was drawn, and how far
+// from a pile of won tricks it was last seen.
+function flownCards(page: Page) {
+    return page.locator('.table').evaluate(
+        (table) =>
+            new Promise<{ card: string; seconds: number; fromPile: number }[]>((resolve) => {
+                const seen = new Map<string, { from: number; to: number; fromPile: number }>()
+                const start = performance.now()
+                const middle = (element: Element) => {
+                    const box = element.getBoundingClientRect()
+                    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+                }
+                const sample = () => {
+                    const now = performance.now()
+                    const piles = [...table.querySelectorAll('.pile')].map(middle)
+                    for (const flying of table.querySelectorAll('.flights .flying')) {
+                        const card =
+                            flying.querySelector('[title]')?.getAttribute('title') ?? 'back'
+                        const at = middle(flying)
+                        const fromPile = Math.min(
+                            ...piles.map((pile) => Math.hypot(pile.x - at.x, pile.y - at.y))
+                        )
+                        seen.set(card, { from: seen.get(card)?.from ?? now, to: now, fromPile })
+                    }
+                    if (now - start < 1500) {
+                        requestAnimationFrame(sample)
+                        return
+                    }
+                    resolve(
+                        [...seen].map(([card, { from, to, fromPile }]) => ({
+                            card,
+                            seconds: (to - from) / 1000,
+                            fromPile
+                        }))
+                    )
+                }
+                sample()
+            })
+    )
+}
+
+const trickTitles = (page: Page) =>
+    page
+        .locator('.trick .card')
+        .evaluateAll((cards) => cards.map((card) => card.getAttribute('title') ?? ''))
+
+// A step is done within 200ms, give or take a few frames of a slow machine.
+const StepBudget = 0.3
+
+async function expectTrickPiled(flown: ReturnType<typeof flownCards>, onTable: string[]) {
+    const cards = await flown
+    expect(cards).toHaveLength(3)
+    expect(cards.map(({ card }) => card)).toEqual(expect.arrayContaining(onTable))
+    for (const { seconds, fromPile } of cards) {
+        expect(seconds).toBeLessThan(StepBudget)
+        expect(fromPile).toBeLessThan(40)
+    }
+}
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test.describe(`won tricks left on the table, motion preference ${reducedMotion}`, () => {
+        test.use({ contextOptions: { reducedMotion } })
+
+        test('names the winner again after history goes from one won trick to another', async ({
+            page
+        }) => {
+            await openScenario(page, 'Early end')
+            await setKeepTricks(page)
+            await expect(caption(page)).toHaveCSS('opacity', '1')
+            const current = await caption(page).textContent()
+            for (let turn = 0; turn < 3; turn++) {
+                await historyButton(page, 'go to my previous turn').click()
+                await page.waitForTimeout(400)
+            }
+            await historyButton(page, 'go to current').click()
+            await page.waitForTimeout(600)
+            await expect(caption(page)).toHaveText(current ?? '')
+            await expect(caption(page)).toHaveCSS('opacity', '1')
+            await expect(page.locator('.trick .ring')).toHaveCSS('opacity', '1')
+        })
+    })
+
+    test.describe(`won tricks cleared, motion preference ${reducedMotion}`, () => {
+        test.use({ contextOptions: { reducedMotion } })
+
+        test('flies all three cards to the winner’s pile when history completes a trick', async ({
+            page
+        }) => {
+            await openScenario(page, 'Early end')
+            await historyButton(page, 'step backwards').click()
+            await expect(page.locator('.trick .card')).toHaveCount(2)
+            await page.waitForTimeout(400)
+            const onTable = await trickTitles(page)
+            const flown = flownCards(page)
+            await historyButton(page, 'step forwards').click()
+            await expectTrickPiled(flown, onTable)
+            await expect(page.locator('.trick .card')).toHaveCount(0)
+            await expect(page.locator('.flights .flying')).toHaveCount(0)
+        })
+
+        test('leaves the table as the step does when “Don’t clear tricks” is turned on during it', async ({
+            page
+        }) => {
+            await openScenario(page, 'Early end')
+            await historyButton(page, 'step backwards').click()
+            await expect(page.locator('.trick .card')).toHaveCount(2)
+            await page.waitForTimeout(400)
+            const counts = await keepTricksInFlight(page, '[aria-label="step forwards"]')
+            expect(counts).toEqual([0])
+            await expectWonTrickInView(page)
+        })
+    })
+}
+
+async function leadAfterOpponentsBuy(page: Page) {
+    await openScenario(page, 'Buy again')
+    await area(page)
+        .locator('button', { hasText: /^Play$/ })
+        .click()
+    for (const player of ['Björn', 'Cecilia']) {
+        await expect(page.locator('.me .plate .name')).toHaveText(player)
+        await area(page).locator('button', { hasText: 'Keep my hand' }).click()
+    }
+}
+
+async function expectWonTrickInView(page: Page) {
+    await expect(page.locator('.trick .card')).toHaveCount(3)
+    const drawn = await page.locator('.trick .fly').evaluateAll((cards) =>
+        cards.map((card) => {
+            const { opacity, transform } = getComputedStyle(card)
+            return { opacity, transform }
+        })
+    )
+    expect(drawn).toEqual(Array(3).fill({ opacity: '1', transform: 'none' }))
+    await expect(caption(page)).toHaveCSS('opacity', '1')
+    await expect(page.locator('.trick .ring')).toHaveCSS('opacity', '1')
+}
+
+// The fewest cards drawn in the trick at any moment of the next `ms`.
+const fewestInTrick = (page: Page, ms: number) =>
+    page.locator('.trick').evaluate(
+        (trick, ms) =>
+            new Promise<number>((resolve) => {
+                const start = performance.now()
+                let fewest = Infinity
+                const sample = () => {
+                    fewest = Math.min(fewest, trick.querySelectorAll('.card').length)
+                    if (performance.now() - start < ms) {
+                        requestAnimationFrame(sample)
+                    } else {
+                        resolve(fewest)
+                    }
+                }
+                sample()
+            }),
+        ms
+    )
+
+// Clicks `trigger` and turns on "Don't clear tricks" once cards are flying; the numbers of cards
+// then drawn in the trick while they fly.
+const keepTricksInFlight = (page: Page, trigger: string) =>
+    page.evaluate(
+        (trigger) =>
+            new Promise<number[]>((resolve) => {
+                const setting = [...document.querySelectorAll('label')]
+                    .find((label) => label.textContent?.includes('Don’t clear tricks'))
+                    ?.querySelector('input')
+                const counts = new Set<number>()
+                let turnedOn = false
+                const sample = () => {
+                    const flying = document.querySelector('.flights .flying') !== null
+                    if (turnedOn && !flying) {
+                        resolve([...counts])
+                        return
+                    }
+                    if (turnedOn) {
+                        counts.add(document.querySelectorAll('.trick .card').length)
+                    } else if (flying) {
+                        setting?.click()
+                        turnedOn = true
+                    }
+                    requestAnimationFrame(sample)
+                }
+                document.querySelector<HTMLElement>(trigger)?.click()
+                sample()
+            }),
+        trigger
+    )
+
+test('keeps a won trick in view when “Don’t clear tricks” is turned on while it is cleared', async ({
+    page
+}) => {
+    await leadAfterOpponentsBuy(page)
+    for (let count = 1; count <= 2; count++) {
+        await playFirstCard(page)
+        await expect(page.locator('.trick .card')).toHaveCount(count)
+        await page.waitForTimeout(700)
+    }
+    await playFirstCard(page)
+    await expect(caption(page)).toHaveCSS('opacity', '1')
+    await page.waitForTimeout(300)
+    // Until the trick has gone to its pile and the state has changed.
+    const fewest = fewestInTrick(page, 3000)
+    await setKeepTricks(page)
+    expect(await fewest).toBe(3)
+    await expectWonTrickInView(page)
+})
+
+test.describe('with reduced motion', () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
+    test('flies all three cards to the winner’s pile when a played card completes a trick', async ({
+        page
+    }) => {
+        await leadAfterOpponentsBuy(page)
+        for (let count = 1; count <= 2; count++) {
+            await playFirstCard(page)
+            await expect(page.locator('.trick .card')).toHaveCount(count)
+            await page.waitForTimeout(400)
+        }
+        const onTable = await trickTitles(page)
+        const flown = flownCards(page)
+        await playFirstCard(page)
+        await expectTrickPiled(flown, onTable)
+        await expect(page.locator('.trick .card')).toHaveCount(0)
+    })
+
+    test('keeps a won trick in view when “Don’t clear tricks” is turned on as it goes', async ({
+        page
+    }) => {
+        await leadAfterOpponentsBuy(page)
+        for (let count = 1; count <= 2; count++) {
+            await playFirstCard(page)
+            await expect(page.locator('.trick .card')).toHaveCount(count)
+            await page.waitForTimeout(400)
+        }
+        await page.locator('.hand .card.selectable').first().click()
+        expect(await keepTricksInFlight(page, '.hand .card.selectable')).toEqual([0])
+        await expectWonTrickInView(page)
+    })
+})
