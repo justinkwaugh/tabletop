@@ -25,7 +25,7 @@
 
 <div class="panel">
     <p>
-        Play {played}, or surrender?{open && royale ? ' Your hand lies face up.' : ''}
+        Choose to play {played}, or surrender.{open && royale ? ' Your hand lies face up.' : ''}
         {#if cost}<span class="note">Surrendering {settlementText(cost)}.</span>{/if}
     </p>
     <div class="buttons">
@@ -38,7 +38,7 @@
     {/if}
     {#if mayTurnAgain}
         <p>
-            Or turn again{(gameSession.omkopCost ?? 0) > 0
+            Or choose to turn again{(gameSession.omkopCost ?? 0) > 0
                 ? `: pay ${pinnarText(gameSession.omkopCost ?? 0)} to each opponent,`
                 : ', with no pinnar to pay:'} turn {cardsWord(turned)} from the stock for new trumps,
             and exchange at least {cardsWord(turned)} again.

@@ -1,15 +1,18 @@
 import { ActionSource, assert, GameEngine, type Visibility } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { isDiscard } from '../actions/discard.js'
+import { isEndHand } from '../actions/endHand.js'
 import { isExchange } from '../actions/exchange.js'
-import { Suit } from '../components/cards.js'
+import { Deck, Suit } from '../components/cards.js'
 import { BidColour, Contract } from '../components/contracts.js'
 import { ViraGameStateValidator, type ViraProjectedState } from '../model/gameState.js'
 import {
     cards,
     forehandDeclares,
     opponentsKeepTheirCards,
+    playOut,
     seats,
+    stackDeal,
     startTestGame,
     suitedDeal,
     type TestSession
@@ -197,6 +200,51 @@ describe('what each Perspective sees', () => {
             const [gokPass] = project(session, perspective).auction.gokPasses
             expect(gokPass).toMatchObject({ playerId: dealer, needed: 2 })
             expect(gokPass?.held !== undefined).toBe(viewer(perspective) === dealer)
+        }
+    })
+
+    it('tells nobody of two thieves, who pay nothing for a won gök', () => {
+        const session = startTestGame()
+        const high = Ranks.slice(0, 6)
+        const lowCards = [
+            ...cards(Suit.Clubs, '5', '4', '3', '2'),
+            ...cards(Suit.Hearts, '4', '3', '2'),
+            ...cards(Suit.Spades, '4', '3', '2'),
+            ...cards(Suit.Diamonds, '4', '3', '2')
+        ]
+        // Neither opponent holds a low guard, and both take every trick from Forehand's low cards.
+        const hands = [
+            lowCards,
+            [...cards(Suit.Clubs, ...high), ...cards(Suit.Hearts, ...high), 'spades-A'],
+            [
+                ...cards(Suit.Diamonds, ...high, '7'),
+                ...cards(Suit.Spades, 'K', 'Q', 'J', '10', '9', '8')
+            ]
+        ]
+        const dealt = new Set(hands.flat())
+        const stock = Deck.map((card) => card.id).filter((cardId) => !dealt.has(cardId))
+        stackDeal(session, hands, stock)
+        const forehand = forehandDeclares(session, { contract: Contract.Gok })
+        expect(session.state.auction.gokPasses).toMatchObject([
+            { needed: 2, held: 0 },
+            { needed: 1, held: 0 }
+        ])
+        session.act(forehand, ActionType.Discard, { cardIds: stock })
+        session.act(forehand, ActionType.Stand)
+        playOut(session)
+
+        const endHand = session.actions.find(isEndHand)
+        assert(endHand !== undefined, 'The hand ended')
+        for (const perspective of perspectives(session.state)) {
+            const seen = ViraRuntime.visibility.actions.project(endHand, perspective, {
+                config: session.game.config
+            })
+            const metadata = 'metadata' in seen ? seen.metadata : undefined
+            expect(metadata).toMatchObject({
+                record: { settlement: { outcome: 'won' }, thiefPasses: [] }
+            })
+            expect(metadata).not.toHaveProperty('record.thiefPenalty')
+            expect(project(session, perspective).auction.gokPasses).toEqual([])
         }
     })
 

@@ -3,6 +3,7 @@ import {
     Contract,
     definitionOf,
     Outcome,
+    sameBid,
     SuitCategory,
     type ContractBid,
     type Settlement,
@@ -55,7 +56,7 @@ const ContractNames: Readonly<Record<Contract, string>> = {
 
 const ColourNames: Readonly<Record<BidColour, string>> = {
     [BidColour.Plain]: 'plain',
-    [BidColour.Colour]: 'in colour',
+    [BidColour.Colour]: 'in color',
     [BidColour.Preference]: 'in Preference'
 }
 
@@ -77,7 +78,7 @@ export function categoryName(category: SuitCategory): string {
     return CategoryNames[category]
 }
 
-// "8-spel", "8-spel in colour", "Solo grande misär". A plain bid is named without its colour.
+// "8-spel", "8-spel in color", "Solo grande misär". A plain bid is named without its colour.
 export function bidText(bid: ContractBid): string {
     const name = contractName(bid.contract)
     return bid.colour === undefined || bid.colour === BidColour.Plain
@@ -85,7 +86,7 @@ export function bidText(bid: ContractBid): string {
         : `${name} ${colourName(bid.colour)}`
 }
 
-// "8-spel in colour, hearts trumps"; "Gask 2 as misär" for a gask played as a misär.
+// "8-spel in color, hearts trumps"; "Gask 2 as misär" for a gask played as a misär.
 export function playedText(bid: ContractBid, trump: Suit | undefined, gaskMisar: boolean): string {
     if (gaskMisar) {
         return `${bidText(bid)} as misär`
@@ -122,16 +123,42 @@ export function goalText(contract: Contract): string {
         : `take no trick, playing ${definition.cards} cards`
 }
 
-export function outcomeText(contract: Contract, outcome: Outcome, gaskMisar: boolean): string {
+// How a contract was lost: "one trick short", in misär "one trick taken", or "codille".
+export function lossText(
+    contract: Contract,
+    outcome: Outcome,
+    gaskMisar: boolean
+): string | undefined {
     const misar = gaskMisar || definitionOf(contract).kind === 'misar'
     switch (outcome) {
         case Outcome.Won:
-            return 'won'
+            return undefined
         case Outcome.Simple:
-            return misar ? 'lost, one trick taken' : 'lost, one trick short'
+            return misar ? 'one trick taken' : 'one trick short'
         case Outcome.Codille:
-            return 'lost codille'
+            return 'codille'
     }
+}
+
+// The outcome on its own, with no contract named: "won", "lost, one trick short", "lost codille".
+export function outcomeText(contract: Contract, outcome: Outcome, gaskMisar: boolean): string {
+    const loss = lossText(contract, outcome, gaskMisar)
+    if (loss === undefined) {
+        return 'won'
+    }
+    return outcome === Outcome.Codille ? `lost ${loss}` : `lost, ${loss}`
+}
+
+// What the declarer may choose to upgrade the bid they won. The highest solo and gask have only
+// their own bids in color and in Preference above them.
+export function upgradeChoiceText(won: ContractBid, upgrades: readonly ContractBid[]): string {
+    if (upgrades.some((bid) => bid.contract !== won.contract)) {
+        return 'a higher one of its kind'
+    }
+    const higher = upgrades
+        .filter((bid) => !sameBid(bid, won))
+        .flatMap((bid) => (bid.colour === undefined ? [] : [colourName(bid.colour)]))
+    return `it ${higher.join(' or ')}`
 }
 
 // What a settlement moves, from the declarer's side: "takes 1 bet from the pool and 2 pinnar from

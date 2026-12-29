@@ -86,7 +86,8 @@ export const HandRecord = Type.Object({
     settlement: Settlement,
     // Betar each player put into the pool before the declarer could take their winnings.
     antes: Type.Integer({ minimum: 0 }),
-    // A won gök shows who passed it without the low guards it called for.
+    // Who passed a won gök without the low guards it called for, once they pay for it. When both
+    // opponents did, neither pays, and nobody is told (a ruling), so the record names no one.
     thiefPasses: Type.Array(ThiefPass),
     thiefPenalty: Type.Optional(ThiefPenalty),
     // What the hand did to each balance, omköp, antes and a thief's penalty included.
@@ -670,7 +671,7 @@ export class HydratedViraGameState
             secondExchange: this.declarerExchanges === 2,
             settlement,
             antes,
-            thiefPasses: thieves,
+            thiefPasses: penalty === undefined ? [] : thieves,
             ...(penalty === undefined ? {} : { thiefPenalty: penalty }),
             changes: this.players.map((player) => ({
                 playerId: player.playerId,

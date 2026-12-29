@@ -1,7 +1,7 @@
 import * as Type from 'typebox'
 import { assertExists } from '@tabletop/common'
 
-// A pass over a gök without the low guards it called for, shown once the gök is won.
+// A pass over a gök without the low guards it called for, shown only if the passer pays for it.
 export type ThiefPass = Type.Static<typeof ThiefPass>
 export const ThiefPass = Type.Object({
     playerId: Type.String(),

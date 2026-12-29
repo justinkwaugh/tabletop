@@ -30,7 +30,7 @@ describe('the waiting view', () => {
                 table({ auction: { bidderId: 'b', passedIds: [], gokPasses: [], high } }),
                 'Bo'
             )
-        ).toBe('Waiting for Bo to bid over 8-spel in colour, or pass')
+        ).toBe('Waiting for Bo to bid over 8-spel in color, or pass')
     })
 
     it('names the declarer’s choice before play, omköp included', () => {

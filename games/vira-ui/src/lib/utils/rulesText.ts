@@ -28,7 +28,7 @@ export function rulesSections({
                 { label: 'Cards', text: '13 each. The other 13 are the stock.' },
                 {
                     label: 'Preference',
-                    text: 'A card is turned up for each hand. Its suit is Preference, the other suit of its colour is Second Preference, and the other two are Common.'
+                    text: 'A card is turned up for each hand. Its suit is Preference, the other suit of its color is Second Preference, and the other two are Common.'
                 }
             ]
         },
@@ -40,8 +40,8 @@ export function rulesSections({
                     text: 'Forehand, on the dealer’s left, opens and may not pass. Bidding goes clockwise. Once you pass you are out, and the last player left is the declarer.'
                 },
                 {
-                    label: 'Colour',
-                    text: 'A plain bid may name any trumps. The same bid in colour beats it, with Preference or Second Preference as trumps, and in Preference beats both.'
+                    label: 'Color',
+                    text: 'A plain bid may name any trumps. The same bid in color beats it, with Preference or Second Preference as trumps, and in Preference beats both.'
                 },
                 {
                     label: 'Holding',

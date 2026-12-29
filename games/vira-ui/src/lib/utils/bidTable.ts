@@ -222,7 +222,7 @@ export function shortName({ name }: BidRow): string {
     return short.charAt(0).toUpperCase() + short.slice(1)
 }
 
-// A cell's tooltip: what the bid pays. "8-spel in colour: 1 pinne from or to each opponent with
+// A cell's tooltip: what the bid pays. "8-spel in color: 1 pinne from or to each opponent with
 // Second Preference trumps. Pool: won +1 bet, lost −1 bet, codille −2 betar".
 export function cellTitle(row: BidRow, cell: BidCell): string {
     const pinnar =

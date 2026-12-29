@@ -1,8 +1,7 @@
 <script lang="ts">
     import { sameBid } from '@tabletop/vira'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { bidText } from '$lib/utils/contractText.js'
-    import { MediaQuery } from 'svelte/reactivity'
+    import { bidText, upgradeChoiceText } from '$lib/utils/contractText.js'
     import BidMenu from './BidMenu.svelte'
     import ContractTerms from './ContractTerms.svelte'
 
@@ -14,18 +13,17 @@
     const picked = $derived(gameSession.pickedBid)
     const upgrading = $derived(picked !== undefined && won !== undefined && !sameBid(picked, won))
     const confirm = $derived(gameSession.bidsOnClick ? '' : ' and confirm it')
-    const narrow = new MediaQuery('max-width: 640px')
 </script>
 
 <div class="panel">
     <p>
         {#if picked && upgrading}
             Upgrade to <ContractTerms contract={picked.contract}>{bidText(picked)}</ContractTerms>?
-            {narrow.current ? 'Tap' : 'Click'} it again, or press Upgrade.
+            Choose it again, or press Upgrade.
         {:else if won}
             You won the auction with <ContractTerms contract={won.contract}
                 >{bidText(won)}</ContractTerms
-            >. You may upgrade it: choose a higher one of its kind{confirm}, or keep it.
+            >. Choose {upgradeChoiceText(won, gameSession.upgradeBids)}{confirm} to upgrade, or keep it.
         {/if}
     </p>
     <div class="buttons">

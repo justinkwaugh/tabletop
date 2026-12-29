@@ -31,8 +31,9 @@ import { capitalized, shortCard, suitName } from './cardFaces.js'
 import {
     betarText,
     bidText,
-    outcomeText,
+    lossText,
     pinnarText,
+    playedText,
     settlementText,
     tricksText
 } from './contractText.js'
@@ -69,20 +70,26 @@ function exchangeLine(action: Exchange, who: string, showsCards: boolean): Actio
     return { text: `${paid}${who} exchanged ${cardCountText(count)}` }
 }
 
-// "Anna won 8-spel in colour with 8 tricks and takes 1 bet from the pool and 2 pinnar from each
-// opponent".
+// "Anna won 8-spel in color, hearts trumps, with 8 tricks, and takes 1 bet from the pool and
+// 2 pinnar from each opponent"; "Anna lost Gask 1 as misär, one trick taken, with 1 trick, and pays…".
 export function handResultText({ record }: HandResult, names: Names): string {
     const declarer = names.name(record.declarerId)
-    const contract = bidText(record.bid)
-    const moved = settlementText(record.settlement)
+    const contract = playedText(record.bid, record.trump, record.gaskMisar)
+    const moved = `and ${settlementText(record.settlement)}`
     if (record.surrendered) {
-        return `${declarer} surrendered ${contract} and ${moved}`
+        return `${declarer} surrendered ${contract}, ${moved}`
     }
-    const outcome = outcomeText(record.bid.contract, record.settlement.outcome, record.gaskMisar)
-    return `${declarer} ${outcome} ${contract} with ${tricksText(record.declarerTricks)} and ${moved}`
+    const loss = lossText(record.bid.contract, record.settlement.outcome, record.gaskMisar)
+    return [
+        `${declarer} ${loss === undefined ? 'won' : 'lost'} ${contract}`,
+        ...(loss === undefined ? [] : [loss]),
+        `with ${tricksText(record.declarerTricks)}`,
+        moved
+    ].join(', ')
 }
 
-// A won gök shows who passed it without the low guards it called for, and what that cost.
+// A won gök shows who passed it without the low guards it called for, if they pay for it. When both
+// opponents did, nobody is told.
 export function thiefPassText(
     record: Pick<HandRecord, 'thiefPasses' | 'thiefPenalty'>,
     names: Names
@@ -94,10 +101,6 @@ export function thiefPassText(
             ? `, holding low guards in ${pass.held} of the ${pass.needed} suits needed`
             : ''
         return `${names.name(penalty.thiefId)} passed the gök as a thief${guards}, and pays ${names.name(penalty.partnerId)} ${pinnarText(penalty.pinnar)}`
-    }
-    if (record.thiefPasses.length > 1) {
-        const thieves = record.thiefPasses.map((thief) => names.name(thief.playerId))
-        return `${thieves.join(' and ')} both passed the gök as thieves, so neither pays the other`
     }
     return undefined
 }
@@ -203,8 +206,8 @@ export function actionLine(
             }
             const declarer = names.name(action.metadata.declarerId)
             return action.metadata.discardedHand
-                ? { text: `${declarer} discarded their whole hand and picked up the stock` }
-                : { text: `${declarer} picked up the stock` }
+                ? { text: `${declarer} discarded their whole hand and took the stock` }
+                : { text: `${declarer} took the stock` }
         }
         case isDeclareMisar(action):
             return { text: `${who} chose to play misär` }

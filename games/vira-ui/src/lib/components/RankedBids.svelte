@@ -142,7 +142,7 @@
                         >
                     {:else}
                         <th class="column" title="Bid plain">Plain</th>
-                        <th class="column" title="Bid in colour"
+                        <th class="column" title="Bid in color"
                             ><span class="signs"
                                 ><SuitIcon suit={preference} /><SuitIcon
                                     suit={partnerSuit(preference)}

@@ -41,13 +41,13 @@
 <div class="panel">
     <p>
         {#if misar}
-            Name trumps for {bid ? bidText(bid) : 'your contract'} and take {tricks} tricks with 13 cards,
-            or play misär: take no trick with {misar.cards} cards{misar.exposure ===
+            Choose trumps for {bid ? bidText(bid) : 'your contract'} and take {tricks} tricks with 13
+            cards, or choose misär and take no trick with {misar.cards} cards{misar.exposure ===
             Exposure.Ouverte
                 ? ', your hand laid face up'
                 : ''}. Then discard down to that hand.
         {:else}
-            Name trumps{state.turned.length > 0 ? ' from the cards turned up' : ''} for {bid
+            Choose trumps{state.turned.length > 0 ? ' from the cards turned up' : ''} for {bid
                 ? bidText(bid)
                 : 'your contract'}:
         {/if}

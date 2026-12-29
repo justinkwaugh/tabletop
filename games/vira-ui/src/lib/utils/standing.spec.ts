@@ -12,7 +12,7 @@ const auction = {
 describe('a seat’s standing', () => {
     it('in the auction shows the high bid and who has passed', () => {
         const table = { machineState: MachineState.Bidding, auction }
-        expect(seatStanding(table, 'a')).toEqual({ text: '7-spel in colour', declarer: false })
+        expect(seatStanding(table, 'a')).toEqual({ text: '7-spel in color', declarer: false })
         expect(seatStanding(table, 'b')).toEqual({ text: 'Passed', declarer: false })
         expect(seatStanding(table, 'c')).toBeUndefined()
     })

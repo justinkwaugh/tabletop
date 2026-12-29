@@ -20,6 +20,7 @@ import {
     type MisarContractDefinition,
     type PoolRates
 } from '@tabletop/vira'
+import { capitalized } from './cardFaces.js'
 import { categoryName, contractName, pinnarText } from './contractText.js'
 
 // A contract's terms for its popup, the bid list and the contracts reference: short labelled lines.
@@ -32,6 +33,9 @@ export type TermLine = {
 export type ContractTerms = { title: string; lines: TermLine[] }
 
 const OpponentsStay = 'The opponents don’t exchange.'
+const OnlyOpponents = 'Only the opponents exchange.'
+const ExchangeAnyNumber = 'exchange any number of cards, once or twice (omköp).'
+const TurnAgainOnce = 'You may turn again once.'
 
 function cardsText(count: number): string {
     return count === 1 ? '1 card' : `${count} cards`
@@ -90,7 +94,17 @@ function misarCards(definition: MisarContractDefinition): string {
     if (definition.buy !== undefined) {
         return `Exchange exactly ${cardsText(definition.buy)}, once or twice (omköp), then discard ${over} more.`
     }
-    return `${over > 0 ? `Discard ${cardsText(over)}. ` : ''}Only the opponents exchange.`
+    return `${over > 0 ? `Discard ${cardsText(over)}. ` : ''}${OnlyOpponents}`
+}
+
+function turnUpText(turned: number): string {
+    return turned === 1
+        ? 'Turn up the stock’s top card: its suit is trumps.'
+        : `Turn up the stock’s top ${turned} cards and choose trumps from their suits.`
+}
+
+function takeTurnedText(turned: number): string {
+    return `exchange ${cardsText(turned)} or more, taking the turned ${turned === 1 ? 'card' : 'cards'} first.`
 }
 
 // What the declarer does with the cards before play.
@@ -111,16 +125,12 @@ function cardsOf(definition: ContractDefinition): string {
         }
         case StockUse.Turn: {
             const turned = definition.turned ?? 1
-            const trumps =
-                turned === 1
-                    ? 'Turn up the stock’s top card: its suit is trumps.'
-                    : `Turn up the stock’s top ${turned} cards and choose trumps from their suits.`
-            return `${trumps} Then exchange ${cardsText(turned)} or more, taking the turned ${turned === 1 ? 'card' : 'cards'} first. You may turn again once.`
+            return `${turnUpText(turned)} Then ${takeTurnedText(turned)} ${TurnAgainOnce}`
         }
         case StockUse.Purchase:
-            return 'Name trumps, then exchange any number of cards, once or twice (omköp).'
+            return `Name trumps, then ${ExchangeAnyNumber}`
         case StockUse.OpponentsOnly:
-            return 'Name trumps. Only the opponents exchange.'
+            return `Name trumps. ${OnlyOpponents}`
     }
 }
 
@@ -140,14 +150,18 @@ const UpgradeNames: Readonly<Record<UpgradeType, string>> = {
     [UpgradeType.Gask]: 'gask'
 }
 
-// A suit contract may at least go up in colour; the highest köpmisär has nothing above it.
+// The highest solo and gask have only their own bids in colour and in Preference above them; the
+// highest köpmisär has nothing.
 function upgradeOf(definition: ContractDefinition): string | undefined {
     const { upgrade, rank } = definition
-    const higher =
-        definition.kind === 'suit' ||
-        Contracts.some((other) => other.upgrade === upgrade && other.rank > rank)
-    return upgrade !== undefined && higher
-        ? `Once you win the auction, you may raise it to a higher ${UpgradeNames[upgrade]}.`
+    if (upgrade === undefined) {
+        return undefined
+    }
+    if (Contracts.some((other) => other.upgrade === upgrade && other.rank > rank)) {
+        return `Once you win the auction, you may raise it to a higher ${UpgradeNames[upgrade]}.`
+    }
+    return definition.kind === 'suit'
+        ? 'Once you win the auction, you may raise a plain bid to color or Preference, or a bid in color to Preference.'
         : undefined
 }
 
@@ -242,8 +256,122 @@ export function isAfterOmkop(state: HydratedViraGameState): boolean {
         state.declarerExchanges === 2 ||
         (state.declarerExchanges === 1 &&
             state.definition().stock === StockUse.Turn &&
-            state.turned.length > 0)
+            (state.turned.length > 0 || state.machineState === MachineState.Turning))
     )
+}
+
+// Once the declarer has played or surrendered, and in köpmisär discarded for play.
+function isDeclarerDone(state: HydratedViraGameState): boolean {
+    switch (state.machineState) {
+        case MachineState.OpponentsExchanging:
+        case MachineState.Playing:
+        case MachineState.EndingHand:
+        case MachineState.EndOfGame:
+            return true
+        case MachineState.ShowingHand:
+            return state.exposure() !== Exposure.Royale
+        default:
+            return false
+    }
+}
+
+// Whether omköp or a second turn may still come.
+function mayExchangeTwice(state: HydratedViraGameState): boolean {
+    return state.machineState === MachineState.Deciding
+        ? state.mayDeclarerExchange() || state.mayTurnAgain()
+        : state.declarerExchanges === 0 && !isDeclarerDone(state)
+}
+
+// A bid in Preference, or cards of one suit turned up, leave the declarer no trumps to name.
+function isToNameTrumps(state: HydratedViraGameState): boolean {
+    return !state.hasChosenGoal() && state.soleTrump() === undefined
+}
+
+function sentence(steps: readonly (string | undefined)[]): string | undefined {
+    const text = steps.filter((step) => step !== undefined).join(', then ')
+    return text === '' ? undefined : `${capitalized(text)}.`
+}
+
+function joined(sentences: readonly (string | undefined)[]): string | undefined {
+    const text = sentences.filter((part) => part !== undefined).join(' ')
+    return text === '' ? undefined : text
+}
+
+function purchaseLeft(
+    state: HydratedViraGameState,
+    definition: ContractDefinition
+): string | undefined {
+    if (state.declarerExchanges === 0) {
+        if (definition.kind === 'misar') {
+            return misarCards(definition)
+        }
+        return isToNameTrumps(state)
+            ? `Name trumps, then ${ExchangeAnyNumber}`
+            : capitalized(ExchangeAnyNumber)
+    }
+    const due = state.discardsDue()
+    const count =
+        definition.kind === 'misar' && definition.buy !== undefined
+            ? ` exactly ${cardsText(definition.buy)}`
+            : ''
+    return joined([
+        mayExchangeTwice(state) ? `You may exchange${count} once more (omköp).` : undefined,
+        due > 0 ? `Discard ${cardsText(due)} before play.` : undefined
+    ])
+}
+
+function turnLeft(state: HydratedViraGameState, turned: number): string | undefined {
+    const again = mayExchangeTwice(state) ? TurnAgainOnce : undefined
+    const take = takeTurnedText(turned)
+    if (state.turned.length > 0) {
+        return joined([
+            isToNameTrumps(state)
+                ? `Name trumps from the suits turned up, then ${take}`
+                : capitalized(take),
+            again
+        ])
+    }
+    return joined([
+        state.trump === undefined ? `${turnUpText(turned)} Then ${take}` : undefined,
+        again
+    ])
+}
+
+// What the declarer has still to do with the cards before play; nothing once they are done.
+function cardsLeft(
+    state: HydratedViraGameState,
+    definition: ContractDefinition
+): string | undefined {
+    if (isDeclarerDone(state)) {
+        return undefined
+    }
+    switch (definition.stock) {
+        case StockUse.Purchase:
+            return purchaseLeft(state, definition)
+        case StockUse.Turn:
+            return turnLeft(state, definition.kind === 'suit' ? (definition.turned ?? 1) : 1)
+    }
+    const isStockToTake = definition.stock === StockUse.WholeStock && state.stockCount > 0
+    if (isStockToTake) {
+        return cardsOf(definition)
+    }
+    const due = state.discardsDue()
+    const discard = due > 0 ? `discard ${cardsText(due)}` : undefined
+    const name = isToNameTrumps(state) ? 'name trumps' : undefined
+    // Vira discards before naming trumps, gask after.
+    const steps = state.isGask() ? [name, discard] : [discard, name]
+    return joined([
+        sentence(steps),
+        definition.stock === StockUse.WholeStock ? OpponentsStay : OnlyOpponents
+    ])
+}
+
+function poolNow(state: HydratedViraGameState, definition: ContractDefinition): string {
+    const second = isAfterOmkop(state) ? definition.secondExchangePool : undefined
+    if (second) {
+        return `${poolRatesText(second)}, after a second ${definition.stock === StockUse.Turn ? 'turn' : 'exchange'}.`
+    }
+    return mayExchangeTwice(state) ? poolOf(definition) : `${poolRatesText(definition.pool)}.`
 }
 
 // The contract being played, for the header: its terms with only what still applies to this hand,
@@ -254,21 +382,15 @@ export function handTerms(state: HydratedViraGameState): ContractTerms | undefin
         return undefined
     }
     const definition = state.definition()
-    const second = isAfterOmkop(state) ? definition.secondExchangePool : undefined
-    const playing = state.machineState === MachineState.Playing
     return {
         title: contractName(bid.contract),
         lines: linesOf({
             Goal: `${goalOf(definition)}.`,
-            Cards: playing ? undefined : cardsOf(definition),
+            Cards: cardsLeft(state, definition),
             'Or misär': state.mayDeclareMisar() ? orMisar(definition) : undefined,
             'Your hand': definition.kind === 'misar' ? openHand(definition) : undefined,
             Pinnar: pinnarNow(state, definition),
-            Pool: second
-                ? `${poolRatesText(second)}, after a second ${definition.stock === StockUse.Turn ? 'turn' : 'exchange'}.`
-                : playing
-                  ? `${poolRatesText(definition.pool)}.`
-                  : poolOf(definition),
+            Pool: poolNow(state, definition),
             Paid:
                 state.omkopPinnar > 0
                     ? `${pinnarText(state.omkopPinnar)} to each opponent already.`

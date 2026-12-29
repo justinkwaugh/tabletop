@@ -187,7 +187,7 @@
                             {:else if cell.bid.colour === BidColour.Plain}
                                 Plain
                             {:else if cell.bid.colour === BidColour.Colour}
-                                In colour <span class="signs"
+                                In color <span class="signs"
                                     ><SuitIcon suit={preference} /><SuitIcon
                                         suit={partnerSuit(preference)}
                                     /></span

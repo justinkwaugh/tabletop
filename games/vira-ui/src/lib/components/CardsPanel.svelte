@@ -40,10 +40,8 @@
                 ? `, and play the misär with ${keeps}`
                 : ', keeping 13 from the stock and your hand'}: {chosen} chosen.
         {:else if choice.kind === 'omkop'}
-            Or exchange again (omköp): click {choice.min === choice.max
-                ? cardsWord(choice.min)
-                : 'at least one card'} in your hand to discard, and draw as many. {(gameSession.omkopCost ??
-                0) > 0
+            Or choose {choice.min === choice.max ? cardsWord(choice.min) : 'at least 1 card'} to exchange
+            again (omköp). {(gameSession.omkopCost ?? 0) > 0
                 ? `You first pay ${pinnarText(gameSession.omkopCost ?? 0)} to each opponent.`
                 : 'There are no pinnar to pay.'}
         {:else}

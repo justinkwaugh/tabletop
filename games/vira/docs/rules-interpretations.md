@@ -2,7 +2,7 @@
 
 Vira follows the rules on Pagat (https://www.pagat.com/boston/vira.html) with the **bid table of the Stockholm Vira Society** (Stockholms Wirasällskap, adopted 1999), which Pagat reproduces. Where Pagat is silent, the Stockholm Society's own rules (http://www.brusdata.se/Vira/spelregler.htm, http://www.brusdata.se/Vira/Budtab.htm), Sten Helmfrid's (http://vira.lyckans-talisman.se/Vira.html) and Raymond Gallardo's summary of how the Sydgöken club plays (BoardGameGeek; the club runs the Swedish national tournaments) settle the point, and the choices below are made where none does.
 
-User rulings (2026-12-19, 2026-12-21, 2026-12-22) are marked **ruling**. Readings taken where the sources are silent are marked **proposed** until confirmed. Tests in `src/components/*.spec.ts`, `src/model/*.spec.ts` and `src/definition/*.spec.ts` cover each one.
+User rulings (2026-12-19, 2026-12-21, 2026-12-22, 2026-12-29) are marked **ruling**. Readings taken where the sources are silent are marked **proposed** until confirmed. Tests in `src/components/*.spec.ts`, `src/model/*.spec.ts` and `src/definition/*.spec.ts` cover each one.
 
 ## Staging
 
@@ -39,7 +39,7 @@ Not planned for now: the four-player table, aces low in misär (Sydgöken tourna
 - **Tringel 9** is offered unless the game is set up without it (**ruling**: a set-up option, on by default). Gallardo: the Sydgöken tournaments forbid it, "because another player at the same table is carelessly bidding, and losing, Tringel 9"; many smaller, regional tournaments include it.
 - **Passing over gök** (the passing convention; Pagat and Gallardo agree). While the last bid is gök, the first player to pass over it should hold two low guards in different suits, and the second, if they pass too, one. Any player may still pass without them: a **thief pass**. Outbidding the gök ends the obligation; a player who passed before the gök was bid has none. If a gök is held, the count starts again over the holding bid. Each passer's hand is judged as it was when they passed (in gök the opponents do not exchange, so it is also the hand they play).
     - A **low guard** is a 2; a 4 with one lower card of its suit; a 6 with two; an 8 with three; or a 10 with four (**ruling**: five-card low guards count, as in Gallardo's table; Pagat recognises them only "in some circles"). Other cards of the suit do not spoil it: Q-10-8-7-6-3 holds the low guard 8-7-6-3.
-    - On screen, a player who lacks the low guards they need sees their Pass button read "Thief pass", with a tooltip giving the low guards needed and held and the penalty (**ruling**). The others learn of a thief pass only if the gök is won and the penalty paid.
+    - On screen, a player who lacks the low guards they need sees their Pass button read "Thief pass". The low guards they need and hold are shown beside the button, and its tooltip gives the penalty (**ruling**, 2026-12-29). The others learn of a thief pass only if the gök is won and the penalty paid; when both opponents are thieves, nobody is told (**ruling**, 2026-12-29).
     - The Göken club's re-entry, letting a player who passed over gök bid again when the third player overbids it, is not offered.
 
 ## Exchange and surrender

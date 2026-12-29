@@ -122,43 +122,45 @@
     </label>
 
     <div class="title">To play cards</div>
-    <label title="A click on a card plays it">
+    <label title="Choosing a card plays it">
         <input
             type="radio"
             name="{id}-play"
             checked={gameSession.playsOnClick}
             onchange={() => gameSession.setPlayOnClick(true)}
         />
-        One click
+        Choose once
     </label>
-    <label title="A click raises a card and a second click plays it">
+    <label title="Choosing a card raises it, and choosing it again plays it">
         <input
             type="radio"
             name="{id}-play"
             checked={!gameSession.playsOnClick}
             onchange={() => gameSession.setPlayOnClick(false)}
         />
-        Click and confirm
+        Choose and confirm
     </label>
 
     <div class="title">To bid</div>
-    <label title="A click on a bid in the bid menu bids">
+    <label title="Choosing a bid in the bid menu bids">
         <input
             type="radio"
             name="{id}-bid"
             checked={gameSession.bidsOnClick}
             onchange={() => gameSession.setBidOnClick(true)}
         />
-        One click
+        Choose once
     </label>
-    <label title="A click picks a bid in the bid menu, and a second click or the Bid button bids">
+    <label
+        title="Choosing a bid in the bid menu picks it, and choosing it again or pressing Bid bids"
+    >
         <input
             type="radio"
             name="{id}-bid"
             checked={!gameSession.bidsOnClick}
             onchange={() => gameSession.setBidOnClick(false)}
         />
-        Click and confirm
+        Choose and confirm
     </label>
     <div class="title">Tricks</div>
     <label title="Leave each won trick on the table until the next card is led">

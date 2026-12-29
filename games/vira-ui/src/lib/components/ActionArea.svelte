@@ -73,11 +73,11 @@
         <p>
             {#if played.length > 0}<span class="played">{@render step(played)}.</span>{/if}
             {#if gameSession.pickedCard}
-                Click the raised card again, or drag it onto the table, to play it.
+                Choose the raised card again to play it, or drag it onto the table.
             {:else}
-                Play a card{leading ? ' to lead the trick' : ''}: {gameSession.playsOnClick
-                    ? 'click it'
-                    : 'click it twice'}, or drag it onto the table.
+                Choose a card to {leading ? 'lead the trick' : 'play'}{gameSession.playsOnClick
+                    ? ''
+                    : ' and choose it again to confirm'}, or drag it onto the table.
             {/if}
         </p>
     {:else}
