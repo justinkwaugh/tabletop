@@ -119,7 +119,8 @@ Where a title lets a held-up Player [play on](host-side-replay.md#9-planned-acti
 - Undo takes back planned Actions first, the last one first, and then recorded ones. An Undo of a recorded Action takes the whole plan along, since the plan built on it. When nothing recorded lies between the start of a plan and its first Action, taking that Action back ends the plan.
 - An Action the plan can no longer play stays among `undoableTargets`, with those behind it.
 - Redo brings planned Actions back one by one after those the lists hold. They are kept in the session only, so a reload loses them; the lists of what was played outlast it as always. They never join the Replay queue.
-- The Player's next Action joins the plan when others hold it up, or when it builds on something planned; otherwise it is played at once. After a planned Action that failed it takes the failed one's place, and the rest of the plan is tried after it.
+- The Player's next Action joins the plan when others hold it up, or when it builds on something planned; otherwise it is played at once. After a planned Action that failed it takes the failed one's place, and the rest of the plan is tried after it. A title may leave out more than the failed one, as Roads & Boats does at the wonder, where a new brick or Done takes the place of every brick that can no longer be paid for.
+- A Player who is asked before their plan is played has the turn with the plan still in it. Undo and Redo change the plan then, and nothing is played until they say so.
 - `dropPlannedStep` leaves one Action out and keeps those behind it. It is an answer to a failure, not a way to undo.
 
 The table shows what is only planned, and whom it waits for; `isPlanned(action)` and `plannedSteps` say which it is.

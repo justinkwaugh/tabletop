@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PlanningRole } from '../definition/gamePlanning.js'
+import { PlanStanding, PlanningRole } from '../definition/gamePlanning.js'
 import type { GameAction } from './gameAction.js'
 import {
     actionTiming,
@@ -9,9 +9,16 @@ import {
     planProgress,
     playPlans,
     startedPlans,
+    unplayedSteps,
     withoutHostPlanning
 } from './plannedActions.js'
-import { createPavingGame, done, pave, type PavingGameState } from './tests/pavingGame.js'
+import {
+    createPavingGame,
+    done,
+    pave,
+    pavingGameRuntime,
+    type PavingGameState
+} from './tests/pavingGame.js'
 
 function table() {
     const { engine, game, state: initial } = createPavingGame()
@@ -84,9 +91,74 @@ describe('Plans that are played together', () => {
         return typesOf(played?.result.processedActions ?? [])
     }
 
+    it('leave nothing of a plan whose Player has finished', () => {
+        const { context, startPlan } = table()
+        startPlan('p2')
+        const plan = [pave('d', 'p2'), done('p2'), pave('e', 'p2')]
+        const played = playPlans(context('p2'), { playerIds: ['p2'] }, () => plan)
+        expect(typesOf(played?.result.processedActions ?? [])).toEqual(['pave', 'done'])
+        expect(played?.left.get('p2')).toEqual([])
+    })
+
     it('hand a turn back only to those whose failure has had its time', () => {
         expect(play([])).toEqual(['pave'])
         expect(play(['p2'])).toEqual(['pave', 'endPlan'])
+    })
+})
+
+describe('A plan for later', () => {
+    function late(plans: PlanStanding) {
+        const { act, context, startPlan } = table()
+        if (plans === PlanStanding.Waits) startPlan('p2')
+        act(pave('d', 'p1'))
+        const { state, ...rest } = context('p2')
+        return { ...rest, state: { ...state, late: ['p2'], plans: { p2: plans } } }
+    }
+    const plan = [pave('d', 'p2')]
+
+    it('waits for its time even while it would not work', () => {
+        const waiting = late(PlanStanding.Waits)
+        expect(planProgress(waiting, plan)).toEqual({ kind: 'held', step: plan[0] })
+        expect(nextPlanMove(waiting, plan)).toBeUndefined()
+        const { state } = waiting
+        expect(planProgress({ ...waiting, state: { ...state, late: [] } }, plan).kind).toBe(
+            'broken'
+        )
+    })
+
+    it('waits again when it was handed back', () => {
+        const move = nextPlanMove(late(PlanStanding.CalledBack), plan)
+        expect(move).toMatchObject({ action: { type: 'planAhead', goesOn: true }, rest: plan })
+    })
+
+    it('leaves a Player waiting who has planned nothing yet', () => {
+        expect(planProgress(late(PlanStanding.Waits), [])).toEqual({ kind: 'paused' })
+    })
+})
+
+describe('A Player who wants to be asked first', () => {
+    const [asking, finishing] = [{ ...pave('d', 'p2'), after: 0 }, done('p2')]
+    const plan = [asking, finishing]
+
+    it('gets the turn back before the Action, and has not finished', () => {
+        const { act, context, startPlan } = table()
+        startPlan('p2')
+        act(pave('e', 'p3'))
+        expect(planProgress(context('p2'), plan)).toEqual({ kind: 'asks', step: asking })
+        const { action, rest } = nextPlanMove(context('p2'), plan) ?? {}
+        expect(action).toMatchObject({ type: 'endPlan', failed: true })
+        expect(rest).toEqual([asking])
+        if (action) act(action)
+        expect(nextPlanMove(context('p2'), [asking])).toBeUndefined()
+    })
+
+    it('is not asked as long as there is no reason to', () => {
+        const { context, startPlan } = table()
+        const planning = pavingGameRuntime.planning
+        startPlan('p2')
+        expect(planProgress(context('p2'), plan)).toEqual({ kind: 'play', step: asking })
+        const { state } = context('p2')
+        expect(planning && unplayedSteps(planning, state, 'p2', plan)).toEqual(plan)
     })
 })
 

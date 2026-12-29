@@ -1,5 +1,6 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { Phase } from '@tabletop/roads-and-boats'
     import { PHASE_NAMES } from '$lib/words/landWords.js'
     import DeedView from '../history/DeedView.svelte'
     import Clock from '../ui/Clock.svelte'
@@ -15,19 +16,20 @@
 <Ground label="Still to come">
     <div class="plan">
         <h2>Still to come</h2>
-        {#each planning.stillToCome as { phase, waitsFor, deeds }, index (index)}
+        {#each planning.stillToCome as { phase, waitsFor, deeds, asksFirst }, index (index)}
             <section>
                 <div class="until">
                     <Clock size={21} />
                     <span class="whom"
                         >{#if waitsFor.length > 0}Waits for <Names
                                 playerIds={waitsFor}
-                            />{/if}</span
+                            />{:else if phase === Phase.Wonder}Waits for your turn{/if}</span
                     >
                     <span class="phase">{PHASE_NAMES[phase]}</span>
                 </div>
                 <ul>
                     {#each deeds as deed, at (at)}<li><DeedView {deed} {fill} ahead /></li>{/each}
+                    {#if asksFirst}<li>You are asked first if somebody lays before you.</li>{/if}
                 </ul>
             </section>
         {/each}

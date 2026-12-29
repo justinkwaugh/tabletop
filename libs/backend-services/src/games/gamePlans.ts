@@ -5,6 +5,7 @@ import {
     MAX_PLAN_BYTES,
     PlanStanding,
     PlanningRole,
+    asPlanned,
     nextPlanMove,
     playPlans,
     startedPlans,
@@ -52,8 +53,6 @@ export type PlanChange = {
     readonly newlyDueAt?: number
 }
 
-const HOST_FIELDS = ['metadata', 'index', 'createdAt', 'updatedAt', 'undoPatch', 'forwardPatch']
-
 export class PlanKeeper {
     private readonly engine: GameEngine
 
@@ -78,6 +77,10 @@ export class PlanKeeper {
         return state.players
             .map(({ playerId }) => playerId)
             .filter((playerId) => this.planning.standing(state, playerId) === PlanStanding.Waits)
+    }
+
+    isForLater(state: GameState, playerId: string): boolean {
+        return this.planning.isForLater?.(state, playerId) ?? false
     }
 
     /** Whether the Player waits, and has nothing else to do until the host has played their plan. */
@@ -160,18 +163,12 @@ export class PlanKeeper {
                 throw refused('it cannot be planned', step.id)
             }
         }
-        const plan = steps.map((step) => this.asPlanned(step))
+        const plan = steps.map(asPlanned)
         if (plan.length > MAX_PLAN_LENGTH) throw refused('the plan is too long')
         if (Buffer.byteLength(JSON.stringify(plan)) > MAX_PLAN_BYTES) {
             throw refused('the plan is too large')
         }
         return plan
-    }
-
-    private asPlanned(step: GameAction): GameAction {
-        const planned: GameAction = structuredClone(step)
-        for (const field of HOST_FIELDS) Reflect.deleteProperty(planned, field)
-        return planned
     }
 }
 
@@ -189,12 +186,16 @@ export function planOfUser(
     return { playerId, revision: stored?.revision ?? 0, steps }
 }
 
+/** A plan for later in the game waits whatever it holds, so it need not be read. */
 export function planDocumentsNeeded(
     keeper: PlanKeeper,
     state: GameState,
     writes: PlanWrites
 ): string[] {
-    return [...new Set([...keeper.waitingIn(state), ...writes.keys()])]
+    const waiting = keeper
+        .waitingIn(state)
+        .filter((playerId) => !keeper.isForLater(state, playerId))
+    return [...new Set([...waiting, ...writes.keys()])]
 }
 
 /**

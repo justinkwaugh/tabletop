@@ -28,11 +28,12 @@
     )
     const whose = $derived.by(() => {
         if (session.over) return 'End of game'
-        if (planning.isDone) return 'Your turn is done'
+        if (session.wonder.isPutOff) return 'Your turn is done for now'
         if (session.acting) {
             const change = planning.trouble && !session.compact ? ['Your plan has to change'] : []
             return ['Your turn', ...change, ...news].join('. ')
         }
+        if (planning.isDone) return 'Your turn is done'
         return others.length === 1 ? undefined : 'Waiting'
     })
 </script>
@@ -44,13 +45,15 @@
                 >{#if whose}<span>{whose}</span>{:else}<Name playerId={others[0]} />’s turn{/if}
                 {#if plans}
                     <span class="wait">
-                        <Clock size={17} label={session.compact ? 'Your plan waits for' : ''} />
+                        <Clock size={17} label={session.compact ? 'Waits for' : ''} />
                         {#if session.compact}
                             {#each planning.waitsFor as playerId (playerId)}<Home
                                     {playerId}
                                     size={20}
                                 />{/each}
-                        {:else}Your plan waits for <Names playerIds={planning.waitsFor} />{/if}
+                        {:else}{session.wonder.open ? 'The wonder' : 'Your plan'} waits for <Names
+                                playerIds={planning.waitsFor}
+                            />{/if}
                     </span>
                 {/if}</span
             >

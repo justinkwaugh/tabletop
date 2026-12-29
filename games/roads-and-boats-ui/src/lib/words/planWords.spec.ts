@@ -42,12 +42,16 @@ const LOST: Partial<Record<ActionType, [details: Record<string, unknown>, words:
     [ActionType.BreakWall]: [{}, 'You can no longer break that wall.'],
     [ActionType.Strengthen]: [{}, 'You can no longer strengthen that building.'],
     [ActionType.BombBuilding]: [{}, 'You can no longer bomb that building.'],
+    [ActionType.BuyBrick]: [{}, 'You can no longer pay for the bricks you planned.'],
     [ActionType.EndPhase]: [{ phase: Phase.Movement }, 'You cannot finish moving yet.']
 }
 
 describe('what a plan can no longer do', () => {
-    const plannable = Object.values(ActionType).filter((type) =>
-        RoadsAndBoatsRuntime.planning?.canPlan(recordedAction(type, 'ann'))
+    // Whoever cannot pay for a brick any more has none to pass on either.
+    const plannable = Object.values(ActionType).filter(
+        (type) =>
+            type !== ActionType.PassWonder &&
+            RoadsAndBoatsRuntime.planning?.canPlan(recordedAction(type, 'ann'))
     )
 
     it.each(plannable)('is told for %s', (type) => {

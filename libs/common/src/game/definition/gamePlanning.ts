@@ -16,6 +16,13 @@ export interface GamePlanning<T extends GameState = GameState> {
     planningState(state: T, playerId: string): T | undefined
     /** Whether the position has overtaken a planned Action, so that nothing is left to play. */
     isOvertaken(state: T, action: GameAction): boolean
+    /**
+     * Whether the plan is for later in the game. Until then it waits, whatever becomes of it, for
+     * the position it is meant for has yet to come. A title without it has every plan go on now.
+     */
+    isForLater?(state: T, playerId: string): boolean
+    /** Whether the Player wants to be asked before the next Action of their plan is played here. */
+    asksFirst?(state: T, action: GameAction): boolean
     /** The names of the arrays in the State that come to the same in any order. */
     readonly unordered: readonly string[]
     planningAction(state: T, role: PlanningRole): PlanningAction

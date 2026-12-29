@@ -76,7 +76,12 @@ export class HydratedEndPlan extends HydratableAction<typeof EndPlan> implements
     }
 
     apply(state: HydratedRoadsAndBoatsGameState) {
-        const player = actingPlayer(state, this.playerId, MachineState.Working)
+        const player = actingPlayer(
+            state,
+            this.playerId,
+            MachineState.Working,
+            MachineState.BuildingWonder
+        )
         assert(player.plansAhead === PlanStanding.Waits, 'There is no plan to end')
         player.plansAhead = PlanStanding.CalledBack
         // The phase stays open for the player to see what became of the plan.

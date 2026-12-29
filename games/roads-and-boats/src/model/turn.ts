@@ -1,9 +1,11 @@
+import { PlanStanding } from '@tabletop/common'
 import * as Type from 'typebox'
 import { BuildingType, isPrimary } from '../components/buildings.js'
 import { Good, Goods, WOOD, countIn } from '../components/goods.js'
 import { crewAt, joinedBanks } from './access.js'
 import type { Building, Firing, HydratedRoadsAndBoatsGameState } from './gameState.js'
 import { PlaceId, tileOf, type Land } from './land.js'
+import { isPaused } from './order.js'
 import { pay, type HolderId } from './payment.js'
 import { Phase, phaseAfter } from './phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from './playerState.js'
@@ -260,6 +262,9 @@ export function leavePhase(state: State, player: HydratedRoadsAndBoatsPlayerStat
         for (const transporter of state.transportersOf(playerId)) delete transporter.leftBehind
     }
     state.exchanges = state.exchanges.filter(({ fromId }) => fromId !== playerId)
+    const isPlanning = player.plansAhead === PlanStanding.Waits
     player.startPhase(phaseAfter(phase))
+    // With a new order on its way there is nothing to ask a planner at the wonder.
+    if (isPlanning && isPaused(state, playerId)) player.plansAhead = PlanStanding.Waits
     return left
 }

@@ -212,7 +212,9 @@ export function playersToAct(state: State): string[] {
 // With everybody waiting it is the turn of those whose plans the host is about to play.
 function playedByHost(state: State): Player[] {
     return state.players.filter(
-        ({ playerId, plansAhead }) =>
-            plansAhead === PlanStanding.Waits && !isPaused(state, playerId)
+        ({ playerId, phase, plansAhead }) =>
+            plansAhead === PlanStanding.Waits &&
+            phase !== Phase.Wonder &&
+            !isPaused(state, playerId)
     )
 }

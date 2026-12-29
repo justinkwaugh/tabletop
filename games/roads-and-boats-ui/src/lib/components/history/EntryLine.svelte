@@ -141,7 +141,9 @@
         {/each}
     {:else if entry.kind === 'wonder'}
         {#each byLayer(entry.bricks) as { playerId, own, paid } (playerId ?? 'nobody')}
+            {@const planned = session.planning.isPlanned({ actionIds: own.map(({ id }) => id) })}
             <div class="line">
+                {#if planned}<Clock size={21} label="Waits for your turn" />{/if}
                 {#if playerId}<Name {playerId} />{/if}
                 <span class="unit"
                     >{playerId

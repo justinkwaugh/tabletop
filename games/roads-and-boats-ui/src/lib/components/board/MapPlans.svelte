@@ -3,9 +3,7 @@
     import type { Standing } from '$lib/map/arrangement.js'
     import { unplayedSpots } from '$lib/map/unplayed.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { clockHands } from '$lib/pieces/clockHands.js'
-
-    const RADIUS = 27
+    import ClockFace from '../ui/ClockFace.svelte'
 
     let {
         gameState,
@@ -20,23 +18,5 @@
 </script>
 
 {#each spots as { key, at } (key)}
-    <g transform="translate({at.x.toFixed(1)} {at.y.toFixed(1)})">
-        <circle r={RADIUS}></circle>
-        <path d={clockHands(RADIUS)}></path>
-    </g>
+    <g transform="translate({at.x.toFixed(1)} {at.y.toFixed(1)}) scale(2.62)"><ClockFace /></g>
 {/each}
-
-<style>
-    circle {
-        fill: #fff;
-        stroke: #1d1713;
-        stroke-width: 6.5;
-    }
-
-    path {
-        fill: none;
-        stroke: #1d1713;
-        stroke-linecap: round;
-        stroke-width: 6;
-    }
-</style>

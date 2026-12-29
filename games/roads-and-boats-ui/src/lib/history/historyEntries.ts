@@ -43,7 +43,7 @@ import {
 import { deedOf, saysSomething, withDeed, type Deed, type Told } from './deeds.js'
 
 export type LotBid = { lotId: string; goods: Goods; price: number; playerId: string }
-export type Brick = { playerId: string | null; row: number; paid: Goods }
+export type Brick = { id: string; playerId: string | null; row: number; paid: Goods }
 export type Fire = { playerId: string; good: Good }
 export type Passed = { playerId: string; verb: 'ferried' | 'took'; goods: Goods }
 
@@ -279,7 +279,7 @@ class Story {
             bricks: [],
             irrigates: false
         }))
-        wonder.bricks.push({ playerId: playerId ?? null, row, paid })
+        wonder.bricks.push({ id, playerId: playerId ?? null, row, paid })
         wonder.irrigates ||= irrigates === true
         wonder.floods = floods ?? wonder.floods
     }

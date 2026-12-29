@@ -192,7 +192,10 @@ export class HarnessHostApi extends DummyRemoteApiService {
     async playPlan({ id }: Pick<Game, 'id'>): Promise<void> {
         const { seat } = this
         assertExists(seat, 'Only a Player has a plan')
-        await this.inTurn(() => this.playPlansOf([seat], id))
+        await this.inTurn(async () => {
+            await this.playPlansOf([seat], id)
+            await this.settlePlans(id)
+        })
     }
 
     /**

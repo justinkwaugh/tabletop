@@ -22,7 +22,7 @@ export const RoadsAndBoatsPlayerState = Type.Evaluate(
             begun: Type.Boolean(),
             waitingFor: Type.Array(Type.String()),
             waitingOn: Type.Array(TileId),
-            // Lets the order of play stand up to the wonder.
+            // Lets the order of play stand up to the wonder, and there too for whoever waits.
             plansAhead: Type.Optional(Type.Enum(PlanStanding)),
             skipsWonder: Type.Boolean(),
             bricksBought: Type.Integer(),
@@ -63,18 +63,25 @@ export class HydratedRoadsAndBoatsPlayerState
     }
 
     startTurn(phase: Phase) {
+        this.skipsWonder = false
         this.startPhase(phase)
         this.freshResearch = []
-        this.skipsWonder = false
         this.bricksBought = 0
     }
 
     startPhase(phase: Phase) {
         this.phase = phase
-        if (!canPlanIn(phase)) delete this.plansAhead
-        this.acceptsOrder = this.plansAhead !== undefined
+        if (!canPlanIn(phase) || this.skipsWonder) delete this.plansAhead
+        const isAsked = phase === Phase.Wonder
+        if (isAsked && this.plansAhead) this.plansAhead = PlanStanding.CalledBack
+        this.acceptsOrder = !isAsked && this.plansAhead !== undefined
         this.begun = false
         this.stopWaiting()
+    }
+
+    leaveWonder() {
+        this.skipsWonder = true
+        delete this.plansAhead
     }
 
     waitFor(playerIds: readonly string[], tiles: readonly TileId[]) {

@@ -2273,8 +2273,8 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
     }
 
     /**
-     * An edit that leaves the next planned Action alone cannot change when the plan goes on. It
-     * leaves the Game as it is, and what is cached of it.
+     * An edit that leaves the next planned Action as it is cannot change when the plan goes on. It
+     * leaves the Game alone, and what is cached of it.
      */
     @Timed('store.editPlan')
     async editPlan({
@@ -2296,7 +2296,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             const documents = await this.readPlanDocuments(gameId, [playerId], transaction)
             const current = planOfUser(playerId, documents.get(playerId), userId)
             if (current.revision !== expectedRevision) return { plan: current, conflict: true }
-            const isNextUnchanged = steps.length > 0 && steps[0].id === current.steps.at(0)?.id
+            const isNextUnchanged = steps.length > 0 && Value.Equal(steps[0], current.steps.at(0))
             if (!isNextUnchanged) return undefined
             const reference = this.getPlanCollection(gameId).doc(playerId)
             transaction.set(reference, storedPlan.encode(edited, this.encoding))
@@ -2315,7 +2315,9 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             assertExists(change, 'An edit changes a plan')
             const gameDocument: DocumentData = {}
             this.writePlanChange(transaction, gameId, change, gameDocument)
-            transaction.update(this.games.doc(gameId), gameDocument)
+            if (!Value.Equal(change.waiting, waitingPlansOf(game))) {
+                transaction.update(this.games.doc(gameId), gameDocument)
+            }
             return { plan, conflict: false, newlyDueAt: change.newlyDueAt }
         }
         const revisionKey = GameCacheKeys.revision(gameId)
@@ -2345,9 +2347,10 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
     ): Promise<PlanChange | undefined> {
         if (!plans) return undefined
         const { keeper, writes } = plans
-        const needed = planDocumentsNeeded(keeper, state, writes)
         const waiting = waitingPlansOf(game)
-        if (needed.length === 0 && Object.keys(waiting).length === 0) return undefined
+        const concerned = [...writes.keys(), ...keeper.waitingIn(state), ...Object.keys(waiting)]
+        if (concerned.length === 0) return undefined
+        const needed = planDocumentsNeeded(keeper, state, writes)
         const documents = await this.readPlanDocuments(game.id, needed, transaction)
         return planChange({ keeper, game, state, waiting, documents, writes, now })
     }

@@ -61,7 +61,7 @@
 {#if !session.isViewingHistory && !session.over}
     <div class="slips">
         {#if planning.trouble}
-            {@const { action, tile, spoiler, holdsUpMore } = planning.trouble}
+            {@const { action, tile, spoiler, mayLeaveOut, holdsUpMore } = planning.trouble}
             <Slip stacked>
                 {#if spoiler}<span class="reason"><DeedLine action={spoiler} named /></span>{/if}
                 <span class="reason">{lostWords(session.gameState, action)}</span>
@@ -72,9 +72,13 @@
                             >Show</button
                         >
                     {/if}
-                    <button type="button" class="rb-button ink" onclick={() => planning.leaveOut()}
-                        >Leave it out</button
-                    >
+                    {#if mayLeaveOut}
+                        <button
+                            type="button"
+                            class="rb-button ink"
+                            onclick={() => planning.leaveOut()}>Leave it out</button
+                        >
+                    {/if}
                 {/snippet}
             </Slip>
         {/if}

@@ -1,4 +1,5 @@
 import { nanoid } from 'nanoid'
+import * as Value from 'typebox/value'
 import { toast } from 'svelte-sonner'
 import {
     ActionSource,
@@ -7,12 +8,15 @@ import {
     PlanStanding,
     PlanningRole,
     actionTiming,
+    asPlanned,
     assert,
     calculateActionChecksum,
     createPatch,
     createPlanningAction,
     foreseePlan,
+    isAskedFirst,
     nextPlanMove,
+    unplayedSteps,
     type ActionTiming,
     type GameAction,
     type GamePlanning,
@@ -54,6 +58,8 @@ export type PlanSubmission = {
     readonly action: GameAction
     readonly plan?: readonly GameAction[]
 }
+
+export type PlanRevision = Extract<TransitionKind, 'own-action' | 'other-action'>
 
 export type PlanUndo = { landed(): void; failed(): void }
 
@@ -120,7 +126,7 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
         this.undone = []
         const stands = this.outlook.foresight !== undefined
         if (timing === 'planned') {
-            const step = structuredClone($state.snapshot(action))
+            const step = asPlanned($state.snapshot(action))
             const context = this.planContext()
             if (!stands && context) {
                 return { action: createPlanningAction(context, PlanningRole.Starts), plan: [step] }
@@ -138,6 +144,15 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
     /** Shows a plan at once that its first Action has yet to bring to the host. */
     starting(steps: readonly GameAction[]): ProposedPlanChange {
         return this.hosted.propose(() => steps)
+    }
+
+    /**
+     * Changes the plan as a whole: as a move of the Player's own, or where it stands, which leaves
+     * alone what they have chosen but not played.
+     */
+    revise(kind: PlanRevision, change: PlanChange) {
+        this.undone = []
+        this.change(kind, (steps) => change(steps).map(asPlanned))
     }
 
     drop(actionId: string) {
@@ -194,7 +209,7 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
         const [step, ...rest] = this.undone
         if (step === undefined) return
         const action = { ...structuredClone(step), id: nanoid(), createdAt: new Date() }
-        if (this.outlook.foresight?.broken) {
+        if (this.outlook.foresight?.broken || this.isAskedFirst(action)) {
             this.change('own-action', (steps) => [...steps, action])
             this.undone = rest
             return
@@ -206,6 +221,12 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
         }
         await submit(action)
         this.undone = rest
+    }
+
+    private isAskedFirst(action: GameAction): boolean {
+        const playerId = this.session.planner()?.playerId
+        if (playerId === undefined) return false
+        return isAskedFirst(this.planning, this.recorded.state, playerId, action)
     }
 
     /**
@@ -248,9 +269,11 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
         })
     }
 
-    private change(kind: 'own-action' | 'undo', change: PlanChange) {
+    private change(kind: PlanRevision | 'undo', change: PlanChange) {
+        const playerId = this.session.planner()?.playerId
+        if (playerId === undefined) return
         this.session.present(kind, () =>
-            this.hosted.propose((steps) => change(this.unplayed(steps))).confirm()
+            this.hosted.propose((steps) => change(this.unplayed(steps, playerId))).confirm()
         )
     }
 
@@ -268,11 +291,9 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
         return previous && this.planning.planningRole(previous) ? previous : undefined
     }
 
-    private unplayed(steps: readonly GameAction[]): readonly GameAction[] {
-        const { state } = this.recorded
-        return steps.filter(
-            (step) => !this.recorded.hasAction(step.id) && !this.planning.isOvertaken(state, step)
-        )
+    private unplayed(steps: readonly GameAction[], playerId: string): readonly GameAction[] {
+        const left = steps.filter(({ id }) => !this.recorded.hasAction(id))
+        return unplayedSteps(this.planning, this.recorded.state, playerId, left)
     }
 
     /**
@@ -301,7 +322,7 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
         if (context === undefined) return { recorded, history, steps: [] }
         const { playerId } = context
         const standing = this.planning.standing(recorded, playerId)
-        const steps = standing === undefined ? [] : this.unplayed(this.hosted.steps)
+        const steps = standing === undefined ? [] : this.unplayed(this.hosted.steps, playerId)
         return { recorded, history, playerId, steps, foresight: this.foresee(context, steps) }
     }
 
@@ -431,7 +452,7 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
             one.history === other.history &&
             one.playerId === other.playerId &&
             one.steps.length === other.steps.length &&
-            one.steps.every(({ id }, index) => id === other.steps[index].id)
+            one.steps.every((step, index) => Value.Equal(step, other.steps[index]))
         )
     }
 }

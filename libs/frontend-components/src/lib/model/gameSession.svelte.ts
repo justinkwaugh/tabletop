@@ -76,7 +76,8 @@ import {
     type UndoneAction
 } from './gameRedo.js'
 import { LocalSelections } from './localSelections.js'
-import { OwnPlan, type PlannedStep, type PlanView } from './ownPlan.svelte.js'
+import type { PlanChange } from './hostedPlan.svelte.js'
+import { OwnPlan, type PlanRevision, type PlannedStep, type PlanView } from './ownPlan.svelte.js'
 import { ReplayLists } from './replayLists.svelte.js'
 import { viewedHistoryPosition, type ViewedHistoryPosition } from './viewedHistoryPosition.js'
 import { GameNotifications } from './gameNotifications.js'
@@ -1616,6 +1617,14 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
 
     dropPlannedStep(actionId: string) {
         if (!this.busy && !this.isViewingHistory) this.ownPlan?.drop(actionId)
+    }
+
+    /**
+     * Changes the plan as a whole. An `own-action` ends what the Player was choosing, as their
+     * Actions do; an `other-action` leaves it alone.
+     */
+    revisePlan(kind: PlanRevision, change: PlanChange) {
+        if (!this.busy && !this.isViewingHistory) this.ownPlan?.revise(kind, change)
     }
 
     private announceReconciledRace(action: GameAction, raced: readonly GameAction[] = []) {

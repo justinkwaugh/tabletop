@@ -32,7 +32,7 @@ import {
 import { Phase, phaseRank } from '../model/phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from '../model/playerState.js'
 import { leavesOreToChance } from '../model/production.js'
-import { activeWhilePlanning } from '../model/planning.js'
+import { activeWhilePlanning, machineStateWhilePlanning } from '../model/planning.js'
 import { lapseOffers, traders } from '../model/trade.js'
 import { dropNeedlessPlants, plantsAskedNow, plantsToAskFor } from '../model/turn.js'
 import { canBuyBrick, isLastTurn, isWonderComplete } from '../model/wonder.js'
@@ -123,7 +123,7 @@ function continuePlan(context: RoadsAndBoatsContext, plannerId: string): Machine
     if (hasNothingToDo(gameState, player)) {
         context.addSystemAction(SkipPhase, { playerId, phase })
     }
-    return MachineState.Working
+    return machineStateWhilePlanning(gameState, player)
 }
 
 // The next player whose phase ends by itself, which has to wait for a plan to be over.
@@ -217,6 +217,7 @@ export function continueTrading(context: RoadsAndBoatsContext): MachineState {
 
 export function continueWonder(context: RoadsAndBoatsContext): MachineState {
     const { gameState } = context
+    if (gameState.planner !== undefined) return continuePlan(context, gameState.planner)
     if (gameState.sinking) return continueFlood(context)
     if (gameState.stranded) return continueDrought(context)
     if (isWonderComplete(gameState)) return finish(context)
@@ -234,7 +235,7 @@ function nextBuyer(state: State): Player | undefined {
     for (const player of state.inOrder()) {
         if (player.skipsWonder) continue
         if (canBuyBrick(state, player, land)) return player
-        player.skipsWonder = true
+        player.leaveWonder()
     }
     return undefined
 }

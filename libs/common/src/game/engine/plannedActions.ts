@@ -44,7 +44,7 @@ export type PlanProgress =
     | { kind: 'over' }
     /** The game is about something else first, and the plan has to wait for that. */
     | { kind: 'paused' }
-    | { kind: 'play' | 'held' | 'broken'; step: GameAction }
+    | { kind: 'play' | 'held' | 'asks' | 'broken'; step: GameAction }
 
 type Attempt<T extends GameState> =
     { ok: true; outcome: PlannedOutcome<T> } | { ok: false; reason: string }
@@ -106,9 +106,49 @@ export function planProgress<T extends GameState, U extends HydratedGameState<T>
     const start = planning.planningState(state, playerId)
     if (start === undefined) return { kind: 'paused' }
     const step = plan.find((candidate) => !planning.isOvertaken(state, candidate))
-    if (step === undefined) return { kind: 'over' }
+    const isForLater = planning.isForLater?.(state, playerId) ?? false
+    if (step === undefined) return { kind: isForLater ? 'paused' : 'over' }
+    if (isForLater) return { kind: 'held', step }
+    if (isAskedFirst(planning, state, playerId, step)) return { kind: 'asks', step }
     if (attemptNow(context, step).ok) return { kind: 'play', step }
     return { kind: attemptPlanned(context, start, step).ok ? 'held' : 'broken', step }
+}
+
+const HOST_FIELDS = ['metadata', 'index', 'createdAt', 'updatedAt', 'undoPatch', 'forwardPatch']
+
+/** An Action as a plan keeps it, without what the host adds to it once it is played. */
+export function asPlanned(action: GameAction): GameAction {
+    const step: GameAction = structuredClone(action)
+    for (const [field, value] of Object.entries(step)) {
+        if (value === undefined || HOST_FIELDS.includes(field)) Reflect.deleteProperty(step, field)
+    }
+    return step
+}
+
+type Asking<T extends GameState> = Pick<GamePlanning<T>, 'asksFirst' | 'isForLater'>
+
+export function isAskedFirst<T extends GameState>(
+    planning: Asking<T>,
+    state: T,
+    playerId: string,
+    step: GameAction
+): boolean {
+    if (planning.isForLater?.(state, playerId)) return false
+    return planning.asksFirst?.(state, step) ?? false
+}
+
+/** What is left of a plan. A Player who is to be asked first has not finished after all. */
+export function unplayedSteps<T extends GameState>(
+    planning: Asking<T> & Pick<GamePlanning<T>, 'finishes' | 'isOvertaken'>,
+    state: T,
+    playerId: string,
+    plan: readonly GameAction[]
+): readonly GameAction[] {
+    const left = plan.filter((step) => !planning.isOvertaken(state, step))
+    const next = left.at(0)
+    return next !== undefined && isAskedFirst(planning, state, playerId, next)
+        ? left.filter((step) => !planning.finishes(step))
+        : left
 }
 
 export type PlanMove = {
@@ -126,9 +166,11 @@ export function nextPlanMove<T extends GameState, U extends HydratedGameState<T>
     plan: readonly GameAction[]
 ): PlanMove | undefined {
     const { engine, state, playerId } = context
-    const standing = engine.runtime.planning?.standing(state, playerId)
-    if (standing === undefined) return undefined
+    const { planning } = engine.runtime
+    const standing = planning?.standing(state, playerId)
+    if (planning === undefined || standing === undefined) return undefined
     const isWaiting = standing === PlanStanding.Waits
+    if (isWaiting && planning.isForLater?.(state, playerId)) return undefined
     const as = (role: PlanningRole, rest = plan): PlanMove => ({
         action: createPlanningAction(context, role),
         rest
@@ -145,6 +187,10 @@ export function nextPlanMove<T extends GameState, U extends HydratedGameState<T>
             return !isWaiting && state.activePlayerIds.includes(playerId)
                 ? as(PlanningRole.GoesOn)
                 : undefined
+        case 'asks':
+            return isWaiting
+                ? as(PlanningRole.Fails, unplayedSteps(planning, state, playerId, plan))
+                : undefined
         case 'broken':
             return isWaiting ? as(PlanningRole.Fails) : undefined
     }
@@ -160,19 +206,20 @@ export type PlansToPlay = {
     readonly failing?: readonly string[]
 }
 
-export type PlansPlayed = {
-    readonly result: ActionCascadeResult
+export type PlansPlayed<T extends GameState = GameState> = {
+    readonly result: ActionCascadeResult<T>
+    /** Nothing for those whose moves have put an end to their planning. */
     readonly left: ReadonlyMap<string, readonly GameAction[]>
 }
 
-export function playPlans(
-    { engine, game, state: before }: Pick<PlanContext, 'engine' | 'game' | 'state'>,
+export function playPlans<T extends GameState, U extends HydratedGameState<T>>(
+    { engine, game, state: before }: Pick<PlanContext<T, U>, 'engine' | 'game' | 'state'>,
     { playerIds, followers = [], failing = [] }: PlansToPlay,
     planOf: (playerId: string) => readonly GameAction[]
-): PlansPlayed | undefined {
+): PlansPlayed<T> | undefined {
     const { planning } = engine.runtime
     const left = new Map<string, readonly GameAction[]>()
-    const transitions: CanonicalActionTransition[] = []
+    const transitions: CanonicalActionTransition<T>[] = []
     let state = before
     const goOn = (playerId: string): boolean => {
         const context = { engine, game, state, playerId }
@@ -188,7 +235,8 @@ export function playPlans(
         })
         assert(transitions.length < MAX_MOVES_AT_ONCE, 'The plans never come to an end')
         transitions.push(...actionCascade.transitions)
-        left.set(playerId, rest)
+        const isOver = planning?.standing(updatedState, playerId) === undefined
+        left.set(playerId, isOver ? [] : rest)
         state = updatedState
         return true
     }

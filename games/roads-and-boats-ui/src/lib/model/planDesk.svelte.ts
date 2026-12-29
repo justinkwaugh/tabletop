@@ -1,11 +1,13 @@
 import type { GameAction } from '@tabletop/common'
 import {
+    Phase,
+    isBuyBrick,
+    isPassWonder,
     tileOf,
     type HydratedRoadsAndBoatsGameState,
-    type Phase,
     type TileId
 } from '@tabletop/roads-and-boats'
-import type { Deed } from '$lib/history/deeds.js'
+import { deedOf, withDeed, type Deed } from '$lib/history/deeds.js'
 import { traceOf } from '$lib/history/trace.js'
 import { historyEntries } from '$lib/history/historyEntries.js'
 import { unplayedIn, type Unplayed } from '$lib/map/unplayed.js'
@@ -16,11 +18,15 @@ export type StillToCome = {
     readonly phase: Phase
     readonly waitsFor: readonly string[]
     readonly deeds: readonly Deed[]
+    // Those that wait for the player's own turn: whether the player wants to be asked first.
+    readonly asksFirst?: boolean
 }
 
 export type Trouble = {
-    readonly holdsUpMore: boolean
     readonly action: GameAction
+    // There is nothing more to decide about bricks that can no longer be paid for.
+    readonly mayLeaveOut: boolean
+    readonly holdsUpMore: boolean
     readonly tile?: TileId
     readonly spoiler?: GameAction
 }
@@ -33,21 +39,27 @@ export class PlanDesk {
     )
     trouble: Trouble | undefined = $derived.by(() => {
         const { failed: action, session } = this
-        if (action === undefined) return undefined
+        if (action === undefined || isPassWonder(action) || session.wonder.open) return undefined
         const tile = this.placeOf(action, session.gameState)
-        const holdsUpMore = session.plannedSteps.some(({ status }) => status === 'behind')
-        return { action, tile, holdsUpMore, spoiler: session.spoilerOf(action) }
+        const mayLeaveOut = !isBuyBrick(action)
+        const holdsUpMore =
+            mayLeaveOut && session.plannedSteps.some(({ status }) => status === 'behind')
+        const spoiler = session.spoilerOf(action)
+        return { action, tile, mayLeaveOut, holdsUpMore, spoiler }
     })
 
     isDone: boolean = $derived.by(
         () =>
             this.session.plannedSteps.length > 0 &&
             this.failed === undefined &&
-            this.session.working === undefined
+            this.session.working === undefined &&
+            !this.session.wonder.open
     )
 
     waitsFor: readonly string[] = $derived.by(() => {
-        const next = this.session.plannedSteps.at(0)
+        const { wonder, plannedSteps } = this.session
+        if (wonder.open) return wonder.waitsFor
+        const next = plannedSteps.at(0)
         return next?.status === 'played' ? this.session.waitsFor(next) : []
     })
 
@@ -73,8 +85,26 @@ export class PlanDesk {
                 } else told.push({ phase, waitsFor, deeds: [deed] })
             }
         }
-        return told
+        return [...told, ...this.bricksToCome(planned)]
     })
+
+    private bricksToCome(planned: readonly GameAction[]): StillToCome[] {
+        const { asksFirst, canBeForestalled } = this.session.wonder
+        const deeds = planned
+            .filter((action) => isBuyBrick(action))
+            .flatMap((action) => deedOf(action) ?? [])
+            .reduce(withDeed, [])
+        return deeds.length === 0
+            ? []
+            : [
+                  {
+                      phase: Phase.Wonder,
+                      waitsFor: [],
+                      deeds,
+                      asksFirst: asksFirst && canBeForestalled
+                  }
+              ]
+    }
 
     unplayed: Unplayed | undefined = $derived.by(() =>
         this.session.plannedSteps.length > 0

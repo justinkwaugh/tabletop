@@ -368,7 +368,7 @@ A title in which Players act at the same time, yet hold each other up, can let a
 
 ### What a title gives
 
-`GameRuntime.planning` (`GamePlanning`, `libs/common/src/game/definition/gamePlanning.ts`): which Actions can be planned, whether a Player waits for their plan or has the turn back, the position they plan in, which planned Actions the game has overtaken (`isOvertaken`, such as the end of a phase that has ended without them), which arrays in the State mean the same in any order (`unordered`), which Actions finish the turn or a part of it (`finishes`), and the title's own planning Actions. A title without it does no extra work on the host or in the client.
+`GameRuntime.planning` (`GamePlanning`, `libs/common/src/game/definition/gamePlanning.ts`): which Actions can be planned, whether a Player waits for their plan or has the turn back, the position they plan in, which planned Actions the game has overtaken (`isOvertaken`, such as the end of a phase that has ended without them), which arrays in the State mean the same in any order (`unordered`), which Actions finish the turn or a part of it (`finishes`), and the title's own planning Actions. Two more are optional: whether what is left of a plan is for later in the game (`isForLater`), and whether its Player wants to be asked before a step is played (`asksFirst`). A title without `planning` does no extra work on the host or in the client.
 
 - The position to plan in is the recorded one with its Player free to act. It exists in memory only.
 - `foreseePlan`, `actionTiming`, `planProgress`, `nextPlanMove`, `playPlans` and `startedPlans` (`libs/common/src/game/engine/plannedActions.ts`) are the rules host, client and dev harness share.
@@ -379,9 +379,10 @@ A title in which Players act at the same time, yet hold each other up, can let a
 1. An Action that can be played now is played now, also beside a plan, unless it changes what the plan before it comes to. Only one that is held up is planned.
 2. Steps are played in order, as ordinary Actions of their Player. The Actions, the State and what is left of the plan are written in one transaction, against the plan's revision, so a step is recorded once, or is taken back, never both.
 3. The first step that fails stops the plan and hands the turn back. The steps before it have been played or stand, those behind it wait.
-4. A plan stands only while `standing` says so, which the State alone decides. An Undo Vote that takes back moves of its Player puts those in Replay and leaves the plan. When a rollback takes back the Action that started it, the plan is over.
-5. A plan reaches its own Player only: over `userTopic` and in the answers to their own requests. The host checks that every step is an Action of that Player that the title allows to be planned, and takes at most 52 steps and 32 KB. The client stops at 50 and keeps the other two for the Actions that finish a part of the turn (`finishes`), so that a full plan can still be planned to the end of the turn. Whether a step is any good shows when it is played.
-6. Redo and Replay come and go beside a plan and never change it. The host adds no planning Action to either.
+4. A plan can be for later (`isForLater`), as bricks planned while others still build. Until then it is held, whatever becomes of its steps. After that the Player may have asked to be asked first (`asksFirst`): the host then hands the turn back in place of playing the step, with the plan as it stands but without the Actions that finish the turn. Their answer is a change to the plan: with steps that no longer ask it goes on, and what they take back is not played.
+5. A plan stands only while `standing` says so, which the State alone decides. An Undo Vote that takes back moves of its Player puts those in Replay and leaves the plan. When a rollback takes back the Action that started it, the plan is over.
+6. A plan reaches its own Player only: over `userTopic` and in the answers to their own requests. The host checks that every step is an Action of that Player that the title allows to be planned, and takes at most 53 steps and 32 KB. The client stops at 50 and keeps the other three for the Actions that finish a part of the turn (`finishes`), so that a full plan can still be planned to the end of the turn. Whether a step is any good shows when it is played.
+7. Redo and Replay come and go beside a plan and never change it. The host adds no planning Action to either.
 
 ### When the host plays it
 
@@ -394,11 +395,12 @@ Whenever the Game changes, by an Action, an Undo or a vote, the host works out f
 | is held up again, as by an Undo | It is no longer due. The queued task will find nothing to do.                                      |
 | becomes possible again          | It is due 60 seconds after that change, with a task of its own.                                    |
 | no longer works                 | The same as when it becomes possible, for an Undo may still mend it. Then the turn is handed back. |
+| is one to be asked about        | The same.                                                                                          |
 
-The task (`/tasks/games/playPlans`, `GameService.playDuePlans`) plays every plan that is due, in the order of the table, each as far as it goes, and writes all of it once. A plan that is freed by that is played in the same go. Nothing polls: a plan that waits costs one read of its document whenever the Game changes, and a Game without plans costs nothing.
+The task (`/tasks/games/playPlans`, `GameService.playDuePlans`) plays every plan that is due, in the order of the table, each as far as it goes, and writes all of it once. A plan that is freed by that is played in the same go. Nothing polls: a plan that waits costs one read of its document whenever the Game changes, one that is for later costs nothing until its time comes, and a Game without plans costs nothing.
 
 - **With the game open** the Player's client asks for the plan to be played as soon as it can go on: `POST /plan/play`. That plays their plan alone. Other Players' plans that it frees get their own 60 seconds.
-- **A failure** always has 60 seconds of its own, also when it only shows once the steps before it have been played, or when the Player has the game open.
+- **A failure**, or a question, always has 60 seconds of its own, also when it only shows once the steps before it have been played, or when the Player has the game open.
 - **An open Undo Vote** stops every plan. When it closes, whatever is due gets 60 seconds again.
 - **Reminders** go to the Players at move without those whose plan the host still plays, so nobody is reminded before their plan has been played, and only if there is something left to do.
 - **A task that fails** is retried by the queue. The due time stays in the Game, so once the plans have been played a second task finds nothing to do. When a task was never made or got lost, whoever next opens the Game, a minute after the due time or later, has a new one made, once a minute at most, even when the answer is that nothing has changed.
@@ -407,7 +409,7 @@ The task (`/tasks/games/playPlans`, `GameService.playDuePlans`) plays every plan
 
 - `games/{gameId}/plans/{playerId}`: the plan of one Player, with its `userId` and `revision`. Whoever takes over a seat has no part in the plan made there: it reads as empty to them, and the handover ends it and gives them the turn.
 - `waitingPlans` on the game document: the Players who wait, each with `dueAt` and `fails` where they apply. Like the replay metadata it is taken off every document as it is read (`gameHostFields.ts`) and never reaches a client.
-- An edit that leaves the next step alone reads and writes the plan's document only, and the cached Game stays as it is. One that changes the next step also reads the Game and its State, since it may change what is due, and writes `waitingPlans`.
+- An edit that leaves the next step alone reads and writes the plan's document only, and the cached Game stays as it is. One that changes the next step, be it only whether its Player wants to be asked before it, also reads the Game and its State, since it may change what is due, and writes `waitingPlans` when it does.
 
 ### Wire
 
@@ -428,6 +430,8 @@ Planning needs the Site Frontend to say `supportsPlanning` and the title to give
 
 - Planned Actions the Player took back are kept in the session only, so Redo brings them back until the table is closed or reloaded. What was played and undone is redone after a reload as ever.
 - An edit compares only the first step to tell whether the next move has changed. A client leaves out the steps the Game has overtaken, so only one that has yet to hear of that can change the step behind such a first one and leave the due time as it was. The next change of the Game sets it right.
+- A Player who has the turn back can be interrupted by a decision that comes first, as by irrigation or a flood in Roads & Boats. Their plan then goes on when they next have the Game open rather than after a minute. They are at move and reminded until then.
+- An Undo Vote or an administrator's Undo that goes back past a turn handed back does not bring back the Actions that finish the turn, which the host left out when it asked. The Player finishes it again.
 
 ### Deployment
 
@@ -441,4 +445,6 @@ gcloud tasks queues create game-plans --location=us-central1 \
 
 Then backend, Site Frontend, and the title's Logic and UI together. A client never sends a plan to a host that would refuse it, since `supportsPlanning` is published after the routes.
 
-Once Games hold plans, none of the three may go back to a version without planning: the recorded planning Actions and the State they leave could not be read.
+Once Games hold plans, none of the three may go back to a version without planning: the recorded planning Actions and the State they leave could not be read. Nor may the backend go back below the version that knows `isForLater` and `asksFirst` once a title that gives them is out: it would play the steps without asking, and hand turns back for plans whose time has not come.
+
+A title whose new version plans in a phase that its earlier one did not is a major release: a table opened before it would show the turn and the pieces wrongly.

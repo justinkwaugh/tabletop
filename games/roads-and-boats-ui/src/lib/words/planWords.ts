@@ -9,6 +9,7 @@ import {
     isBuildPowerLine,
     isBuildRoad,
     isBuildWall,
+    isBuyBrick,
     isDigShaft,
     isDropGoods,
     isEndPhase,
@@ -78,5 +79,6 @@ function lostWork(action: GameAction): string | undefined {
     if (isBreakWall(action)) return 'break that wall'
     if (isStrengthen(action)) return 'strengthen that building'
     if (isBombBuilding(action)) return 'bomb that building'
+    if (isBuyBrick(action)) return 'pay for the bricks you planned'
     return undefined
 }

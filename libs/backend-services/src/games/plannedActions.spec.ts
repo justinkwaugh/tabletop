@@ -32,8 +32,9 @@ afterEach(() => {
 })
 
 // p1 holds the fields a and b, and p3 holds c. The others wait for them until their holder is done.
-function createHost() {
+function createHost({ late = [] }: { late?: string[] } = {}) {
     const { game, state } = createPavingGame()
+    state.late = late
     const host = createSyntheticHost({}, { definition, game, state })
     const reminders = recordTurnReminders(host)
     const { service, notifications } = host
@@ -279,6 +280,18 @@ describe('a plan kept by the host', () => {
 
         expect(host.plans.reads().slice(length)).toEqual(['p2'])
         expect(host.plansTold()).toHaveLength(1)
+    })
+
+    it('costs a move nothing as long as it is for later in the game', async () => {
+        const host = createHost({ late: ['p2'] })
+        await host.startPlan('p2', pave('d', 'p2'))
+        const { length } = host.plans.reads()
+
+        await host.play(done('p1'))
+
+        expect(host.plans.reads()).toHaveLength(length)
+        expect(host.plans.waiting()).toEqual({ p2: {} })
+        expect(host.planTasks()).toEqual([])
     })
 
     it('has a task that finds nothing leave everything as it is', async () => {

@@ -133,7 +133,7 @@ test('it makes way for what the player does next', async ({ page }) => {
 test('it names whoever lays bricks next', async ({ page }) => {
     await openScenario(page, 'Lay bricks')
     const before = await playerAtTable(page)
-    await page.evaluate(() => window.roadsSession.wonder.pass())
+    await page.evaluate(() => window.roadsSession.wonder.layNone())
     await settle(page)
     const next = await playerAtTable(page)
     expect(next).not.toBe(before)

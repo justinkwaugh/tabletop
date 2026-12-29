@@ -308,7 +308,7 @@ describe('whoever plans ahead', () => {
         const { table } = corridor({ wood: 0 })
         table.act('ben', plan)
         table.edit((state) => state.getPlayerState('ben').startPhase(Phase.Wonder))
-        expect(table.player('ben').plansAhead).toBeUndefined()
+        expect(table.player('ben').plansAhead).toBe(PlanStanding.CalledBack)
         expect(table.player('ben').acceptsOrder).toBe(false)
     })
 

@@ -3,6 +3,7 @@
     import { wonderArt } from '$lib/images/art.js'
     import { brickKey } from '$lib/animators/boardChange.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import ClockFace from './ui/ClockFace.svelte'
 
     const session = getGameSession()
     const { map, animator } = session
@@ -35,10 +36,12 @@
     const bricks = $derived(wonder.map((playerId, index) => ({ ...spots[index], playerId, index })))
     const next = $derived(map.pieces.result ? undefined : spots.at(wonder.length))
     const rowNow = $derived(rowOfBrick(wonder.length))
+    const planned = $derived(session.isViewingHistory ? 0 : session.wonder.planned.length)
     const label = $derived.by(() => {
         const rows = wonder.length === 0 ? 0 : rowOfBrick(wonder.length - 1) + 1
         const counted = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`
-        return `The wonder: ${counted(wonder.length, 'brick')}, ${counted(rows, 'row')}`
+        const board = `The wonder: ${counted(wonder.length, 'brick')}, ${counted(rows, 'row')}`
+        return planned === 0 ? board : `${board}, ${planned} still to come`
     })
 </script>
 
@@ -62,6 +65,11 @@
                     class="grain"
                     d="M{x + 13} {y + 15}h{WIDTH - 26}M{x + 13} {y + 45}h{WIDTH - 26}"
                 ></path>
+                {#if index >= wonder.length - planned}
+                    <g transform="translate({x + WIDTH / 2} {y + HEIGHT / 2}) scale(2.35)">
+                        <ClockFace />
+                    </g>
+                {/if}
             </g>
         {/each}
         {#if next && !animator.presenting}

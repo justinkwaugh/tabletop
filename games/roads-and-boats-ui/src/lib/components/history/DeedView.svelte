@@ -29,6 +29,7 @@
         loaded: 'load',
         lost: 'lose',
         moved: 'move',
+        paid: 'pay',
         passed: 'pass',
         strengthened: 'strengthen',
         took: 'take',
@@ -156,7 +157,8 @@
         {joined(deed.destroyed.map(aBuilding))}
         {#each deed.destroyed as type, index (index)}{@render building(type)}{/each}
     {:else if deed.kind === 'brick'}
-        paid <GoodsRow goods={deed.goods} /> for a brick
+        {verb('paid')}
+        <GoodsRow goods={deed.goods} /> for {deed.count === 1 ? 'a brick' : `${deed.count} bricks`}
     {/if}
 </span>
 

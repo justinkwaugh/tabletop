@@ -7,6 +7,7 @@ import {
     type PresentedTransition
 } from '@tabletop/frontend-components'
 import {
+    ActionType,
     HydratedRoadsAndBoatsGameState,
     MachineState,
     Phase,
@@ -19,7 +20,6 @@ import {
     producersOn,
     simultaneousGroupId,
     tileOf,
-    type ActionType,
     type Claims,
     type Holders,
     type HydratedRoadsAndBoatsPlayerState,
@@ -71,6 +71,9 @@ type SessionOptions = ConstructorParameters<
     typeof GameSession<RoadsAndBoatsProjectedState, HydratedRoadsAndBoatsGameState>
 >[0]
 
+// Bricks are laid one player after the other, also those that are planned while everybody is busy.
+const IN_TURN: ReadonlySet<ActionType> = new Set([ActionType.BuyBrick, ActionType.PassWonder])
+
 export type Submission = PlayerAction & { type: ActionType }
 
 export class RoadsAndBoatsGameSession extends GameSession<
@@ -82,8 +85,9 @@ export class RoadsAndBoatsGameSession extends GameSession<
     land: Land = $derived(this.gameState.land())
 
     over: boolean = $derived(this.gameState.result !== undefined || this.gameCall !== undefined)
-    acting: boolean = $derived(
-        !this.isViewingHistory &&
+    acting: boolean = $derived.by(
+        () =>
+            !this.isViewingHistory &&
             !this.over &&
             this.isMyTurn &&
             this.me !== undefined &&
@@ -127,8 +131,12 @@ export class RoadsAndBoatsGameSession extends GameSession<
     private readonly stored = new Kept<Selection>(() => this.decision)
     private chosenNow: Selection = $derived(this.isViewingHistory ? {} : (this.stored.value ?? {}))
     selection: Selection = $derived.by(() => {
-        const { held, ...rest } = this.chosenNow
-        return held && this.isHeldUp(held.value) ? { ...rest, held } : rest
+        const { held, later, ...rest } = this.chosenNow
+        return {
+            ...rest,
+            ...(held && this.isHeldUp(held.value) ? { held } : {}),
+            ...(later && !this.wonder.isOwnTurn ? { later } : {})
+        }
     })
 
     readonly cargo: CargoDesk
@@ -434,7 +442,7 @@ export class RoadsAndBoatsGameSession extends GameSession<
     async submit(action: Submission, afterwards: Afterwards = { tile: this.focus }): Promise<void> {
         if (this.busy) return
         this.underWay = { actionId: action.id, afterwards }
-        const group = simultaneousGroupId(this.gameState)
+        const group = IN_TURN.has(action.type) ? undefined : simultaneousGroupId(this.gameState)
         if (group !== undefined) action.simultaneousGroupId = group
         await this.applyAction(this.withSupersededAction(action))
     }

@@ -165,7 +165,9 @@ export function undecidedOn(state: State, phase: Phase): string[] {
     return state.players
         .filter((player) => {
             const at = phaseRank(player.phase)
-            const isDecided = player.plansAhead !== undefined && canPlanIn(phase)
+            // Whoever plans is still asked about the order of the wonder once they come to it.
+            const isDecided =
+                player.plansAhead !== undefined && canPlanIn(phase) && phase !== Phase.Wonder
             return !isDecided && (at < rank || (at === rank && !player.acceptsOrder))
         })
         .map(({ playerId }) => playerId)

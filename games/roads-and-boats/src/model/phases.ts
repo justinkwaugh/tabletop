@@ -16,8 +16,8 @@ export function phaseRank(phase: Phase): number {
     return PHASES.indexOf(phase)
 }
 
-// The production still has to be played as it comes, and the wonder is built in turn.
-export const PLANNED_PHASES: readonly Phase[] = [Phase.Movement, Phase.Building]
+// The production still has to be played as it comes.
+export const PLANNED_PHASES: readonly Phase[] = [Phase.Movement, Phase.Building, Phase.Wonder]
 
 export function canPlanIn(phase: Phase): boolean {
     return PLANNED_PHASES.includes(phase)

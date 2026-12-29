@@ -11,9 +11,11 @@ import {
     planProgress,
     type GameAction,
     type PlanContext,
+    type PlanProgress,
     type Prng
 } from '@tabletop/common'
 import { isEndPlan } from '../actions/planning.js'
+import { isBuyBrick, laidAnyway } from '../actions/wonder.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import {
@@ -28,6 +30,8 @@ import { engine, type Move, type Table } from './table.js'
 export class Planners {
     played = 0
     handedBack = 0
+    bricksPlayed = 0
+    askedAtWonder = 0
     private readonly plans = new Map<string, readonly GameAction[]>()
     private count = 0
 
@@ -58,7 +62,7 @@ export class Planners {
     }
 
     private planOf(playerId: string): readonly GameAction[] {
-        return this.plans.get(playerId) ?? []
+        return this.standingOf(playerId) === undefined ? [] : (this.plans.get(playerId) ?? [])
     }
 
     private standingOf(playerId: string): PlanStanding | undefined {
@@ -74,25 +78,43 @@ export class Planners {
         const isAble =
             this.table.state.activePlayerIds.includes(playerId) ||
             this.standingOf(playerId) === PlanStanding.Waits
-        return isAble && this.viewOf(playerId).activePlayerIds.includes(playerId)
+        if (!isAble) return false
+        const isAsked = this.progressOf(playerId) === 'asks'
+        return isAsked || this.viewOf(playerId).activePlayerIds.includes(playerId)
+    }
+
+    private progressOf(playerId: string): PlanProgress['kind'] {
+        return planProgress(this.contextOf(playerId), this.planOf(playerId)).kind
     }
 
     // With their game open a player's plan is played at once, whether they are waiting or not.
     private visit(playerId: string) {
         for (let moves = 1 + this.random.randInt(8); moves > 0; moves--) {
             this.goOn(playerId)
-            const plan = this.planOf(playerId)
-            if (planProgress(this.contextOf(playerId), plan).kind === 'broken') {
-                this.plans.delete(playerId)
-            }
+            const progress = this.progressOf(playerId)
+            if (progress === 'broken') this.plans.delete(playerId)
+            if (progress === 'asks') this.layAnyway(playerId)
             if (!this.canPlay(playerId)) return
             this.take(playerId)
         }
     }
 
+    private layAnyway(playerId: string) {
+        this.askedAtWonder += 1
+        this.plans.set(playerId, this.planOf(playerId).map(laidAnyway))
+        this.goOn(playerId)
+    }
+
     private take(playerId: string) {
         const view = new HydratedRoadsAndBoatsGameState(structuredClone(this.viewOf(playerId)))
-        const step = this.stepFor(playerId, botMove(view, playerId, this.random))
+        const move = botMove(view, playerId, this.random)
+        const asksFirst = move.type === ActionType.BuyBrick && this.random.randInt(2) === 0
+        const group = simultaneousGroupId(view)
+        const step = this.stepFor(playerId, {
+            ...(group ? { simultaneousGroupId: group } : {}),
+            ...(asksFirst ? { bricksBelow: view.wonder.length } : {}),
+            ...move
+        })
         const timing = actionTiming(this.contextOf(playerId), this.planOf(playerId), step)
         if (timing === 'now') {
             this.table.act(playerId, moveOf(step))
@@ -114,6 +136,7 @@ export class Planners {
             assert(moves < 100, 'A plan comes to an end')
             if (isEndPlan(move.action)) this.handedBack += 1
             else this.played += 1
+            if (isBuyBrick(move.action)) this.bricksPlayed += 1
             this.table.act(playerId, moveOf(move.action))
             this.plans.set(playerId, move.rest)
         }
@@ -121,13 +144,11 @@ export class Planners {
 
     private stepFor(playerId: string, move: Move): GameAction {
         this.count += 1
-        const group = simultaneousGroupId(this.table.hydrated)
         return {
             id: `step${this.count}`,
             gameId: this.table.state.gameId,
             source: ActionSource.User,
             playerId,
-            ...(group ? { simultaneousGroupId: group } : {}),
             ...move
         }
     }

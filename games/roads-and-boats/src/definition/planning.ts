@@ -9,13 +9,14 @@ import {
 } from '@tabletop/common'
 import { isEndPhase } from '../actions/phases.js'
 import { isEndPlan, isPlanAhead } from '../actions/planning.js'
+import { isBuyBrick, isLaidBefore, isPassWonder } from '../actions/wonder.js'
 import { HeldUpError } from '../model/conflicts.js'
 import {
     HydratedRoadsAndBoatsGameState,
     type RoadsAndBoatsProjectedState
 } from '../model/gameState.js'
-import { groupOfTurn } from '../model/groups.js'
-import { canPlanIn, phaseRank } from '../model/phases.js'
+import { simultaneousGroupId } from '../model/groups.js'
+import { Phase, canPlanIn, phaseRank } from '../model/phases.js'
 import { amongOthers, startPlanning } from '../model/planning.js'
 import { ActionType } from './actions.js'
 import { MachineState } from './states.js'
@@ -38,7 +39,9 @@ const PLANNABLE: readonly string[] = [
     ActionType.BreakWall,
     ActionType.Strengthen,
     ActionType.BombBuilding,
-    ActionType.EndPhase
+    ActionType.EndPhase,
+    ActionType.BuyBrick,
+    ActionType.PassWonder
 ]
 
 type State = RoadsAndBoatsProjectedState
@@ -66,7 +69,7 @@ export class RoadsAndBoatsPlanning implements GamePlanning<State> {
     }
 
     finishes(action: GameAction): boolean {
-        return isEndPhase(action)
+        return isEndPhase(action) || isPassWonder(action)
     }
 
     standing(state: State, playerId: string): PlanStanding | undefined {
@@ -75,9 +78,11 @@ export class RoadsAndBoatsPlanning implements GamePlanning<State> {
 
     planningState(state: State, playerId: string): State | undefined {
         const player = this.playerIn(state, playerId)
-        if (state.machineState !== MachineState.Working || player === undefined) return undefined
+        if (player === undefined || !canPlanIn(player.phase)) return undefined
         if (state.players.length === 1 || state.oneAtATime) return undefined
-        if (!canPlanIn(player.phase)) return undefined
+        const { machineState } = state
+        const isAtWonder = machineState === MachineState.BuildingWonder && player.plansAhead
+        if (machineState !== MachineState.Working && !isAtWonder) return undefined
         const planned = new HydratedRoadsAndBoatsGameState(structuredClone(state))
         startPlanning(planned, playerId)
         return planned.dehydrate()
@@ -85,15 +90,26 @@ export class RoadsAndBoatsPlanning implements GamePlanning<State> {
 
     isOvertaken(state: State, action: GameAction): boolean {
         const player = this.playerIn(state, action.playerId)
-        return (
-            player !== undefined &&
-            isEndPhase(action) &&
-            phaseRank(player.phase) > phaseRank(action.phase)
-        )
+        if (player === undefined) return false
+        if (isEndPhase(action)) return phaseRank(player.phase) > phaseRank(action.phase)
+        return player.skipsWonder && (isBuyBrick(action) || isPassWonder(action))
     }
 
-    planningAction({ turn }: State, role: PlanningRole): PlanningAction {
-        return { ...ROLES[role], simultaneousGroupId: groupOfTurn(turn) }
+    // Bricks are laid in turn: what becomes of them until then can still change.
+    isForLater(state: State, playerId: string): boolean {
+        const isTheirTurn =
+            state.machineState === MachineState.BuildingWonder &&
+            state.activePlayerIds.includes(playerId)
+        return !isTheirTurn && this.playerIn(state, playerId)?.phase === Phase.Wonder
+    }
+
+    asksFirst(state: State, action: GameAction): boolean {
+        return isBuyBrick(action) && isLaidBefore(state, action)
+    }
+
+    planningAction(state: State, role: PlanningRole): PlanningAction {
+        const group = simultaneousGroupId(state)
+        return { ...ROLES[role], ...(group ? { simultaneousGroupId: group } : {}) }
     }
 
     planningRole(action: GameAction): PlanningRole | undefined {

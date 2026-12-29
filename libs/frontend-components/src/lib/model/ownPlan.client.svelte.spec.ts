@@ -393,6 +393,58 @@ describe('Playing on while others hold a Player up', () => {
         expect(steps()).toEqual(['p2-b played', 'p2-c played'])
     })
 
+    describe('a Player who wants to be asked first', () => {
+        const anyway = () =>
+            session.revisePlan('own-action', (steps) => [
+                ...steps.map((step) => ({ ...step, after: undefined })),
+                done('p2')
+            ])
+
+        beforeEach(async () => {
+            await play(pave('a', 'p2'), { ...pave('b', 'p2'), after: 1 }, done('p2'))
+        })
+
+        it('has finished until there is a reason to ask', async () => {
+            expect(session.isMyTurn).toBe(false)
+            await elsewhere(pave('y', 'p3'), done('p1'))
+            expect(table.history.slice(3)).toEqual(['p2-a', 'endPlan'])
+            expect(steps()).toEqual(['p2-b played'])
+            expect(session.isMyTurn).toBe(true)
+        })
+
+        it('has the rest played at once when they do not mind', async () => {
+            await elsewhere(pave('y', 'p3'), done('p1'))
+            anyway()
+            await settled(session)
+            expect(table.history.slice(5)).toEqual(['p2-b', 'p2-done'])
+            expect(table.plan).toEqual([])
+        })
+
+        it('is asked again about what they took back and want after all', async () => {
+            await elsewhere(pave('y', 'p3'), done('p1'))
+            await undo()
+            expect(steps()).toEqual([])
+            await redo()
+            expect(session.plannedSteps).toMatchObject([
+                { action: { type: 'pave', field: 'b', after: 1 }, status: 'played' }
+            ])
+            expect(table.history.slice(3)).toEqual(['p2-a', 'endPlan'])
+        })
+    })
+
+    it('changes what is planned where it stands', async () => {
+        await play(pave('a', 'p2'), pave('b', 'p2'))
+        const shown = [...session.shown]
+        session.revisePlan('other-action', (steps) => steps.map((step) => ({ ...step, after: 5 })))
+        await settled(session)
+        expect(session.plannedSteps.map(({ action }) => action)).toMatchObject([
+            { id: 'p2-a', after: 5 },
+            { id: 'p2-b', after: 5 }
+        ])
+        expect(table.plans.of('p2').steps).toMatchObject([{ after: 5 }, { after: 5 }])
+        expect(session.shown).toEqual(shown)
+    })
+
     it('steps through the planned Actions in History View', async () => {
         await play(pave('x', 'p2'), pave('a', 'p2'), pave('b', 'p2'))
         await session.history.goToPreviousAction()

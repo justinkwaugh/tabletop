@@ -98,7 +98,7 @@ const IN_PHASE: Record<Phase, readonly ActionType[]> = {
         ActionType.PlanAhead,
         ...ANYWHERE
     ],
-    [Phase.Wonder]: []
+    [Phase.Wonder]: [ActionType.PlanAhead]
 }
 
 const IN_MODULE: Partial<Record<ActionType, Module>> = {
@@ -199,7 +199,21 @@ export class TradingStateHandler extends RoadsAndBoatsStateHandler {
 }
 
 export class BuildingWonderStateHandler extends RoadsAndBoatsStateHandler {
-    protected readonly accepts = [ActionType.BuyBrick, ActionType.MoveGoods, ActionType.PassWonder]
+    protected readonly accepts = [
+        ActionType.BuyBrick,
+        ActionType.MoveGoods,
+        ActionType.PassWonder,
+        ActionType.EndPlan
+    ]
+
+    // Among those who are still busy a planner can be asked for an exchange here.
+    protected override available(
+        player: HydratedRoadsAndBoatsPlayerState,
+        state: HydratedRoadsAndBoatsGameState
+    ): ActionType[] {
+        const own = this.accepts.filter((type) => type !== ActionType.EndPlan)
+        return isAsked(state, player) ? [...own, ...ANSWERS] : own
+    }
 
     onAction(_action: HydratedAction, context: RoadsAndBoatsContext): MachineState {
         return continueWonder(context)

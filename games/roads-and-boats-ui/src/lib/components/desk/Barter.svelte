@@ -58,14 +58,7 @@
                     {:else}<span class="none">Nothing</span>{/each}
                 </div>
                 <div class="given">
-                    <Crate
-                        goods={given}
-                        slots={2}
-                        size={36}
-                        counted
-                        verb="Take back"
-                        onpress={back}
-                    />
+                    <Crate goods={given} size={36} verb="Take back" onpress={back} />
                 </div>
             </div>
         {/each}

@@ -33,6 +33,8 @@ const PavingGameSchema = Type.Object({
     paved: Type.Record(Type.String(), Type.String()),
     reserved: Type.Record(Type.String(), Type.String()),
     done: Type.Array(Type.String()),
+    // Those who pave only later in the round.
+    late: Type.Array(Type.String()),
     plans: Type.Record(Type.String(), Type.Enum(PlanStanding)),
     planner: Type.Optional(Type.String())
 })
@@ -52,6 +54,7 @@ export class HydratedPavingGameState
     declare paved: Record<string, string>
     declare reserved: Record<string, string>
     declare done: string[]
+    declare late: string[]
     declare plans: Record<string, PlanStanding>
     declare planner?: string
 
@@ -77,7 +80,9 @@ export class HydratedPavingGameState
 const Pave = Type.Object({
     ...PlayerAction.properties,
     type: Type.Literal('pave'),
-    field: Type.String()
+    field: Type.String(),
+    // Asks its Player first once more fields are paved than these.
+    after: Type.Optional(Type.Integer())
 })
 type Pave = Type.Static<typeof Pave>
 const PaveValidator = Compile(Pave)
@@ -164,6 +169,13 @@ class PavingPlanning implements GamePlanning<PavingGameState> {
     isOvertaken(): boolean {
         return false
     }
+    isForLater({ late }: PavingGameState, playerId: string): boolean {
+        return late.includes(playerId)
+    }
+    asksFirst({ paved }: PavingGameState, action: GameAction): boolean {
+        if (!PaveValidator.Check(action) || action.after === undefined) return false
+        return Object.keys(paved).length > action.after
+    }
     planningAction({ round }: PavingGameState, role: PlanningRole): PlanningAction {
         const simultaneousGroupId = groupOf(round)
         switch (role) {
@@ -199,6 +211,7 @@ class Initializer extends BaseGameInitializer<PavingGameState, HydratedPavingGam
             paved: {},
             reserved: { a: 'p1', b: 'p1', c: 'p3' },
             done: [],
+            late: [],
             plans: {},
             players: playerIds.map((playerId, index) => ({
                 playerId,

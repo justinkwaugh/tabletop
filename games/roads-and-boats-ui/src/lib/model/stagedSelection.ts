@@ -40,6 +40,7 @@ export type Asking = { readonly otherId: string; readonly handovers: readonly Ha
 export type RaisedBid = { readonly lotId: string; readonly price: number }
 
 export type SelectionValues = {
+    later: true
     hand: string
     shore: PlaceId
     job: string
@@ -68,6 +69,7 @@ export type Stage = keyof SelectionValues
 export type Selection = StagedSelectionState<SelectionValues>
 
 export const STAGES = [
+    'later',
     'hand',
     'shore',
     'job',

@@ -185,6 +185,18 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
             expect(after.updateTime).toEqual(before.updateTime)
         })
 
+        it('writes nothing to the Game when a new next Action has to wait as well', async () => {
+            await startPlan(pave('a', 'p2'))
+            const before = await db.collection('games').doc(gameId).get()
+
+            const { newlyDueAt } = await edit(1, pave('b', 'p2'))
+
+            expect(newlyDueAt).toBeUndefined()
+            expect((await kept())?.plan?.steps.map(({ id }) => id)).toEqual(['p2-b'])
+            const after = await db.collection('games').doc(gameId).get()
+            expect(after.updateTime).toEqual(before.updateTime)
+        })
+
         it('saves a new time when a changed plan can go on, and refuses an old revision', async () => {
             await startPlan(pave('a', 'p2'))
 
@@ -193,6 +205,18 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
 
             expect(await edit(1)).toMatchObject({ conflict: true, plan: { revision: 2 } })
             expect((await kept())?.plan?.steps).toHaveLength(1)
+        })
+
+        it('saves a new time when its Player wants to be asked about the next Action', async () => {
+            await startPlan(pave('a', 'p2'))
+            await play(pave('e', 'p3'))
+            await play(done('p1'))
+
+            const asking = { ...pave('a', 'p2'), after: 0 }
+            const { newlyDueAt } = await edit(1, asking)
+
+            expect(newlyDueAt).toBeTypeOf('number')
+            expect((await kept())?.waiting).toEqual({ p2: { dueAt: newlyDueAt, fails: true } })
         })
 
         it('is empty for whoever takes over the seat, who can plan on from there', async () => {
