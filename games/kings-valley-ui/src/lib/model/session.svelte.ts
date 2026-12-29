@@ -13,6 +13,7 @@ import {
     isPushPillar,
     KingsValleyPreferenceDefinition,
     Layout,
+    lineupFromConfig,
     MovePiece,
     PushPillar,
     type BoardStyle,
@@ -20,6 +21,7 @@ import {
     type HydratedKingsValleyGameState,
     type KingsValleyGameState,
     type KingsValleyPreferences,
+    type Lineup,
     type Piece,
     type Pillar,
     type Side,
@@ -132,6 +134,9 @@ export class KingsValleyGameSession extends GameSession<
         this.moveInterrupter?.interrupt()
         this.preferences.set({ [this.styleKey]: this.otherBoardStyle })
     }
+
+    // Where the pieces started, which sets the way they face until they first move.
+    lineup: Lineup = $derived(lineupFromConfig(this.game.config))
 
     view: BoardView = $derived(
         boardView(

@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Attachment } from 'svelte/attachments'
     import { Popover } from 'flowbite-svelte'
-    import { Layout, Setup, setupFromConfig } from '@tabletop/kings-valley'
+    import { Layout, Lineup, Setup, setupFromConfig } from '@tabletop/kings-valley'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
     let { reference }: { reference: string } = $props()
@@ -67,10 +67,19 @@
                 across it. The Stag moves first, and must open with a soldier.
             </p>
         </section>
+        {#if session.lineup === Lineup.Corners}
+            <section>
+                <h3>Corners</h3>
+                <p>
+                    Each king starts in its wide corner, the Stag's on A1 and the Dragon's on E5,
+                    two soldiers flanking it along each edge.
+                </p>
+            </section>
+        {/if}
         {#if retrieve}
             <section>
                 <h3>Retrieve the King</h3>
-                <p>The kings start swapped, each in the middle of the other side's first row.</p>
+                <p>The kings start swapped, each where the other side's king would.</p>
             </section>
         {/if}
         {#if layout === Layout.MoonLabyrinth}

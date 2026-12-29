@@ -42,7 +42,7 @@
         type Particle
     } from '$lib/animators/boardAnimator.svelte.js'
     import { lastTurn } from '$lib/history/lastTurn.js'
-    import { armiesLine, facingOf, headingOf } from '$lib/board/facing.js'
+    import { facingOf, fileLine, headingOf } from '$lib/board/facing.js'
     import LookImage from './LookImage.svelte'
 
     const session = getGameSession()
@@ -75,9 +75,9 @@
     const shadowUrl = $derived(LOOK_URLS[boardShadowLook(view)])
     const faceColors = $derived(FACE_COLORS[session.boardStyle])
     const pillar = $derived(pillarKind(session.boardStyle))
-    const sheet = $derived(LOOK_SHEETS[lookSheetOf(view.shape, view.flat)])
+    const sheet = $derived(LOOK_SHEETS[lookSheetOf(view.pieceSet, view.flat)])
     const tipSheet: LookSheet | undefined = $derived(
-        view.flat ? undefined : LOOK_SHEETS[tipSheetOf(view.shape)]
+        view.flat ? undefined : LOOK_SHEETS[tipSheetOf(view.pieceSet)]
     )
     // The board on show and the pieces first, then the board's shadow and the tipped kings at low
     // priority: a king knocked before they are ready only tips sideways.
@@ -189,7 +189,7 @@
             })
         )
     )
-    const armies = $derived(armiesLine(view))
+    const armies = $derived(fileLine(view))
     const studs = $derived(view.shape === CellShape.Hex ? 6 : 4)
     const stops = $derived([...session.slides.keys()])
     const pushSteps = $derived(
@@ -248,7 +248,7 @@
     function facingOfPiece(piece: Piece): number {
         return (
             animator.turning.get(pieceKey(piece)) ??
-            facingOf(view, board.sideOf(piece.id), animator.moves.get(piece.id))
+            facingOf(view, session.lineup, board.sideOf(piece.id), animator.moves.get(piece.id))
         )
     }
 

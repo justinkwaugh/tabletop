@@ -7,6 +7,7 @@ import {
     type Layout
 } from '@tabletop/kings-valley'
 import { cellGrounds, waterOf } from './grounds.js'
+import { pieceSetOf, type PieceSet } from './looks.js'
 import type { BoundingBox, Point } from '@tabletop/common'
 
 // A cell's width in board units: a square's side, a hexagon's width across its flats.
@@ -72,8 +73,11 @@ export function boardOutline(geometry: Geometry): Point[] {
     })
 }
 
-// Anticlockwise, as every plan turn: the hex board stood up as a tall diamond suits a phone held
-// upright, and a sixth of a turn keeps the pieces' drawn headings along its lines.
+// Anticlockwise, as every plan turn. The hex board lies across as a wide diamond, the kings'
+// corners nearest and farthest; stood up a quarter turn further, a tall diamond suits a phone held
+// upright. Its lines then lie a twelfth of a turn from where they lie across, so each way has its
+// own set of drawn headings (`looks.ts` `pieceSetOf`).
+export const ACROSS_TURN = 30
 export const UPRIGHT_TURN = -60
 
 export function turnPoint(p: Point, degrees: number): Point {
@@ -90,6 +94,7 @@ export class BoardView {
     readonly flat: boolean
     readonly upright: boolean
     readonly turnDegrees: number
+    readonly pieceSet: PieceSet
     readonly geometry: Geometry
     readonly frame: BoundingBox
     readonly viewBox: string
@@ -115,7 +120,8 @@ export class BoardView {
         this.flat = tilt === FLAT
         this.geometry = geometryOf(layout)
         this.upright = upright && this.geometry.shape === CellShape.Hex
-        this.turnDegrees = planTurn(this.upright, turned)
+        this.turnDegrees = planTurn(this.geometry.shape, this.upright, turned)
+        this.pieceSet = pieceSetOf(this.geometry.shape, this.upright)
         const corners = boardOutline(this.geometry).map((p) => this.at(p.x, p.y))
         this.outline = pathOf(corners)
         const xs = corners.map((p) => p.x)
@@ -257,7 +263,7 @@ export class BoardView {
         return { x: 0, y: dRow }
     }
 
-    // Room above the far row for its pieces; the stood-up hex board's point needs no more. As much
+    // Room above the far row for its pieces; the hex board's far point needs no more. As much
     // room either side, the shadow's reach to the right, so the board stands centred under the
     // action banner.
     private makeFrame(): BoundingBox {
@@ -296,8 +302,9 @@ export function pathOf(points: readonly Point[]): string {
 
 const VIEWS = new Map<string, BoardView>()
 
-export function planTurn(upright: boolean, turned: boolean): number {
-    return (upright ? UPRIGHT_TURN : 0) + (turned ? 180 : 0)
+export function planTurn(shape: CellShape, upright: boolean, turned: boolean): number {
+    const lying = shape === CellShape.Hex ? (upright ? UPRIGHT_TURN : ACROSS_TURN) : 0
+    return lying + (turned ? 180 : 0)
 }
 
 export function boardView(

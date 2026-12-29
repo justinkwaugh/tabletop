@@ -1,19 +1,41 @@
 import { describe, expect, it } from 'vitest'
 import { Color } from '@tabletop/common'
-import { BOARD_STYLES, CellShape, Layout } from '@tabletop/kings-valley'
-import { boardTopLook, headingsOf, KNOCK_TIPS, tippedLook, tipSheetOf } from './looks.js'
+import { BOARD_STYLES, Layout } from '@tabletop/kings-valley'
+import {
+    boardTopLook,
+    headingsOf,
+    KNOCK_TIPS,
+    lookSheetOf,
+    pieceLook,
+    PIECE_SETS,
+    tippedLook,
+    tipSheetOf
+} from './looks.js'
 import { LOOK_URLS } from './lookUrls.js'
 import { LOOK_SHEETS } from './pieceLooks.js'
 import { boardView } from './view.js'
 
 describe('looks', () => {
-    it('has each king tipped every way a knock tips him, at every heading, on its sheet of tips', () => {
-        for (const shape of [CellShape.Square, CellShape.Hex]) {
-            const looks = LOOK_SHEETS[tipSheetOf(shape)].looks
+    it('has each king tipped every way a knock tips him, at every heading he faces, on its sheet of tips', () => {
+        for (const set of PIECE_SETS) {
+            const looks = LOOK_SHEETS[tipSheetOf(set)].looks
             for (const side of [Color.White, Color.Black] as const) {
-                for (const heading of headingsOf(shape)) {
+                for (const heading of headingsOf(set)) {
                     for (const tip of KNOCK_TIPS) {
                         expect(looks[tippedLook(side, heading, tip)]).toBeDefined()
+                    }
+                }
+            }
+        }
+    })
+
+    it('has every piece at every heading of its set, standing and lying flat', () => {
+        for (const set of PIECE_SETS) {
+            for (const flat of [false, true]) {
+                const looks = LOOK_SHEETS[lookSheetOf(set, flat)].looks
+                for (const side of [Color.White, Color.Black] as const) {
+                    for (const heading of headingsOf(set)) {
+                        expect(looks[pieceLook(side, 0, flat, heading)]).toBeDefined()
                     }
                 }
             }

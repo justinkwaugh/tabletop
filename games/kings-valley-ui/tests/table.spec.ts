@@ -96,16 +96,28 @@ test('a moon pushes a pillar a step, and the push can win', async ({ page }) => 
 
 test('the hex board slides six ways', async ({ page }) => {
     await openScenario(page, 'Hex valley')
+    await expect(
+        page.locator(
+            '[data-look^="king-"][data-look$="-150"], [data-look^="king-"][data-look$="-330"]'
+        )
+    ).toHaveCount(2)
     await press(page, 'king C1')
     await expect(page.getByRole('button', { name: /^slide to / })).toHaveCount(2)
     await press(page, 'slide to C3')
     await settle(page)
     await expect(page.getByText('Alice wins')).toBeVisible()
-    await expect(
-        page.locator(
-            '[data-look^="king-"][data-look$="-120"], [data-look^="king-"][data-look$="-300"]'
-        )
-    ).toHaveCount(2)
+})
+
+test('lined up in the hex corners, each side faces the other along the long line', async ({
+    page
+}) => {
+    await openScenario(page, 'Hex corners')
+    await expect(page.locator('[data-look$="-light-90"]')).toHaveCount(5)
+    await expect(page.locator('[data-look$="-dark-270"]')).toHaveCount(5)
+    await press(page, 'king A1')
+    await press(page, 'slide to C3')
+    await settle(page)
+    await expect(page.getByText('Alice wins')).toBeVisible()
 })
 
 async function view(page: Page, name: string) {
@@ -118,8 +130,9 @@ async function view(page: Page, name: string) {
         .click()
 }
 
-test('the hex board stands up as a narrower diamond', async ({ page }) => {
+test('the hex board lies across, and stands up as a narrower diamond', async ({ page }) => {
     await openScenario(page, 'Hex valley')
+    await expect(page.locator('[data-look^="king-light-"][data-look$="-150"]')).toHaveCount(1)
     const board = page.locator('svg.kv-board')
     const across = Number((await board.getAttribute('width')) ?? 0)
     await view(page, 'Stand board up')

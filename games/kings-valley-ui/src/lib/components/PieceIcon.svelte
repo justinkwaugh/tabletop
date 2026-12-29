@@ -9,7 +9,7 @@
 
     const session = getGameSession()
     // From the sheet of the board on show, which holds it even where the board lies flat.
-    const sheet = $derived(LOOK_SHEETS[lookSheetOf(session.view.shape, session.view.flat)])
+    const sheet = $derived(LOOK_SHEETS[lookSheetOf(session.view.pieceSet, session.view.flat)])
     const part = $derived(sheet.looks[pieceLook(side, 0, false, FACING_VIEWER)])
 
     // An image drawn while the sheet is still on the way can stay blank until something redraws
