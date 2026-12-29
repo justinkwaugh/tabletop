@@ -1,6 +1,6 @@
 {
     "name": "@tabletop/1832-ui",
-    "version": "18.12.1",
+    "version": "19.0.0",
     "private": true,
     "type": "module",
     "prettier": "@tabletop/prettier-config",
