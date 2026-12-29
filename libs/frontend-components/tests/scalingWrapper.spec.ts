@@ -1189,3 +1189,33 @@ for (const controls of ['top-left', 'bottom-right'] as const) {
         await expect(fullScreenView(page)).toBeHidden()
     })
 }
+
+test('a zoomed view stays on what it showed when the board grows at its left and top', async ({
+    page
+}) => {
+    await mountWrapper(page, { maxScale: 2, overpan: 'both', grown: { x: 200, y: 120 } })
+    const board = page.getByTestId('board')
+    await expect.poll(async () => (await board.boundingBox())?.width).toBe(375)
+    await board.dispatchEvent('wheel', { deltaY: -200, clientX: 200, clientY: 150 })
+    await expect.poll(async () => (await board.boundingBox())?.width).toBeGreaterThan(600)
+    const before = await board.boundingBox()
+    for (let press = 0; press < 2; press++) {
+        await page.getByTestId('grow').click()
+        await page.waitForTimeout(100)
+        const after = await board.boundingBox()
+        expect(after?.x).toBeCloseTo(before?.x ?? NaN, 0)
+        expect(after?.y).toBeCloseTo(before?.y ?? NaN, 0)
+        expect(after?.width).toBeCloseTo(before?.width ?? NaN, 0)
+    }
+})
+
+test('an animated fit ends at the whole board though it grows meanwhile', async ({ page }) => {
+    await mountWrapper(page, { maxScale: 2, overpan: 'both', grown: { x: 200, y: 120 } })
+    const board = page.getByTestId('board')
+    await expect.poll(async () => (await board.boundingBox())?.width).toBe(375)
+    await board.dispatchEvent('wheel', { deltaY: -200, clientX: 200, clientY: 150 })
+    await expect.poll(async () => (await board.boundingBox())?.width).toBeGreaterThan(600)
+    await page.getByTestId('grow-and-fit').click()
+    // 920 high with what it has grown, in a view of 300.
+    await expect(page.getByTestId('scale')).toHaveText(/^0\.32608/)
+})

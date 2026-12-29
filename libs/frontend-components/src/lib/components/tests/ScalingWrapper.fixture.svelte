@@ -24,7 +24,8 @@
         boardWithPieces = false,
         focus,
         focusOptions,
-        reveal
+        reveal,
+        grown
     }: Pick<
         ComponentProps<typeof ScalingWrapper>,
         | 'maxScale'
@@ -55,12 +56,16 @@
         focus?: Parameters<ScalingWrapper['focusRect']>[0]
         focusOptions?: Parameters<ScalingWrapper['focusRect']>[1]
         reveal?: Parameters<ScalingWrapper['revealRect']>[0]
+        /** How far the board reaches to the left and up once it has grown. */
+        grown?: { x: number; y: number }
     } = $props()
     let clicks = $state(0)
     let boardTaps = $state(0)
     let expanded = $state(false)
     let shown = $state(true)
     let covered = $state(true)
+    let hasGrown = $state(false)
+    const reach = $derived(hasGrown && grown ? grown : { x: 0, y: 0 })
     let panelPresses = $state(0)
     let dialog: HTMLDialogElement
     let wrapper: ScalingWrapper | undefined = $state()
@@ -102,6 +107,7 @@
                             {coverBelowScale}
                             {renderAtViewScale}
                             {insetTop}
+                            origin={{ x: -reach.x, y: -reach.y }}
                             coveredBottom={covered ? coveredBottom : 0}
                         >
                             {#if boardWithPieces}<div
@@ -139,7 +145,7 @@
                                     </div>
                                 </div>{:else}<button
                                     data-testid="board"
-                                    style="display:block;width:{boardWidth}px;height:{boardHeight}px"
+                                    style="display:block;width:{boardWidth}px;height:{boardHeight}px;margin:{reach.y}px 0 0 {reach.x}px"
                                     onclick={() => clicks++}>Board</button
                                 >{/if}
                         </ScalingWrapper>{/if}
@@ -161,6 +167,17 @@
     <button data-testid="expand" onclick={() => (expanded = true)}>Expand</button>
     <button data-testid="uncover" onclick={() => (covered = false)}>Uncover</button>
     <button data-testid="remove" onclick={() => (shown = false)}>Remove</button>
+    {#if grown}<button data-testid="grow" onclick={() => (hasGrown = !hasGrown)}>Grow</button>
+        <button data-testid="fit" onclick={() => wrapper?.fitToContent({ animate: true })}
+            >Fit</button
+        >
+        <button
+            data-testid="grow-and-fit"
+            onclick={() => {
+                hasGrown = true
+                wrapper?.fitToContent({ animate: true })
+            }}>Grow and fit</button
+        >{/if}
     {#if reveal}<button data-testid="reveal" onclick={() => wrapper?.revealRect(reveal)}
             >Reveal</button
         >{/if}

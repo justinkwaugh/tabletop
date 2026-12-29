@@ -108,7 +108,7 @@ Never read the wrapper's dialog, its class names or its buttons from a game, to 
 
 The zoom and full-screen controls lie over a corner of the board. Where the board fills its frame and every part of it matters, such as a square grid on a phone, set `controlsYieldToTouch`: the controls disappear while a finger or a pressed mouse button is on the board and return when it lifts. `games/great-zimbabwe-ui` does this. `controls="none"` leaves them out, for a table with its own; it may change while the board is up, as in `games/mexica-ui`, which shows them only on a wide table.
 
-Dress the controls as the rest of the table with custom properties set on any element round the wrapper: `--zoom-controls-background`, `-border`, `-radius`, `-shadow`, `-padding`, `-color` for the icons, `-off-color` for one that has nothing left to do, and `-margin` for their distance from the edges of the board's corner (`games/mexica-ui` keeps them clear of its panels with it).
+Dress the controls as the rest of the table with custom properties set on any element round the wrapper: `--zoom-controls-background`, `-border`, `-radius`, `-shadow`, `-padding`, `-color` for the icons, `-off-color` for one that has nothing left to do, `-direction` (`row`, or `column` where the board leaves room beside it and none below), and `-margin` for their distance from the edges of the board's corner (`games/mexica-ui` keeps them clear of its panels with it).
 
 ### Focus views
 
