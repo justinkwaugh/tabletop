@@ -52,7 +52,7 @@
                             ></div>
                         {/if}
                         {#if play.won}
-                            <div class="reverse"><CardBack /></div>
+                            <div class="reverse" aria-hidden="true"><CardBack /></div>
                         {/if}
                     </div>
                 </div>
@@ -116,16 +116,20 @@
         position: relative;
     }
 
-    .shade {
+    /* The shade and the unseen back let the pointer through to the card, which shows its name. */
+    .shade,
+    .reverse {
         position: absolute;
         inset: 0;
+        pointer-events: none;
+    }
+
+    .shade {
         border-radius: calc(var(--card-w) * 0.07);
         background: rgb(0 0 0 / 0.45);
     }
 
     .reverse {
-        position: absolute;
-        inset: 0;
         opacity: 0;
     }
 
