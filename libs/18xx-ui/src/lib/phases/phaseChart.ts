@@ -1,5 +1,6 @@
 import {
     trainCertificateName,
+    type MinorAndMajorTrainLimits,
     type PhaseTable,
     type TrainDepot,
     type TrainInventory
@@ -24,7 +25,8 @@ export type PhaseChartData = {
         event?: string
         tileColors: readonly string[]
         operatingRounds: number
-        trainLimit: number
+        /** As shown: "4/2" where a major may hold four trains and a minor two. */
+        trainLimit: number | string
         notes?: string
     }[]
     trains: {
@@ -167,9 +169,15 @@ export function trainRosterRows(trains: PhaseChartData['trains']): TrainRosterRo
     })
 }
 
+/** The limits of the kinds of company a phase has, majors first, as "4/2". */
+function trainLimitText({ major, minor }: MinorAndMajorTrainLimits[string]): string {
+    return [major, minor].filter((limit) => limit !== undefined).join('/')
+}
+
 export function createPhaseChart({
     phases,
     depot,
+    trainLimits = {},
     rustNotes = {},
     rustPhases = {},
     rustTrainIds = {},
@@ -185,6 +193,8 @@ export function createPhaseChart({
 }: {
     phases: PhaseTable
     depot: TrainDepot
+    /** Each phase's limits, for a title whose minors and majors have their own. */
+    trainLimits?: MinorAndMajorTrainLimits
     rustNotes?: Readonly<Record<string, string>>
     rustPhases?: Readonly<Record<string, string>>
     /**
@@ -216,7 +226,7 @@ export function createPhaseChart({
                 ...(phaseEvents?.[id] ? { event: phaseEvents[id] } : {}),
                 tileColors,
                 operatingRounds,
-                trainLimit,
+                trainLimit: trainLimits[id] ? trainLimitText(trainLimits[id]) : trainLimit,
                 notes: phaseNotes[id]
             })),
         trains: depot.definition.supply.flatMap(({ definitionId }) =>

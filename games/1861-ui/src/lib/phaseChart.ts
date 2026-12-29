@@ -9,7 +9,7 @@ const limits = (phaseId: string) => {
     ].join(', ')
 }
 
-// The chart's one train limit is a public company's; each phase's notes give both (§8).
+// The chart shows a phase's limits as "4/2"; its notes say which is whose (§8).
 const PhaseNotes: Readonly<Record<string, string>> = {
     '2': `Train limit: ${limits('2')}. Red areas pay their first value. Private company hexes are closed to track.`,
     '3': `Train limit: ${limits('3')}. The six later minors may be auctioned; private hexes open; companies may buy players’ privates; minors may convert or merge after each operating round.`,
@@ -28,6 +28,7 @@ const Notes = [
 export const PhaseChart1861 = createPhaseChart({
     phases: Phases1861,
     depot: TrainDepot1861,
+    trainLimits: TrainLimits1861,
     phaseNotes: PhaseNotes,
     notes: Notes
 })

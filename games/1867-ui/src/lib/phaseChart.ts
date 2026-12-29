@@ -9,7 +9,7 @@ const limits = (phaseId: string) => {
     ].join(', ')
 }
 
-// The chart's one train limit is a major's; each phase's notes give both (GTG §11).
+// The chart shows a phase's limits as "4/2"; its notes say which is whose (GTG §11).
 const PhaseNotes: Readonly<Record<string, string>> = {
     '2': `Train limit: ${limits('2')}. Off-boards pay their first value. Locked hexes are closed to track; the green city spaces of Montreal and Timmins take no station.`,
     '3': `Train limit: ${limits('3')}. The six green minors may be auctioned; locked hexes and green city spaces open; companies may buy players’ privates; minors may convert or merge after each operating round.`,
@@ -28,6 +28,7 @@ const Notes = [
 export const PhaseChart1867 = createPhaseChart({
     phases: Phases1867,
     depot: TrainDepot1867,
+    trainLimits: TrainLimits1867,
     phaseNotes: PhaseNotes,
     notes: Notes
 })

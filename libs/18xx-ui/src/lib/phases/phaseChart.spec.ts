@@ -304,3 +304,33 @@ it('names a phase that shares its name by the event that starts it', () => {
     expect(phaseLabel(chart, ['green', 'treaty'])).toBe('Green phase — Treaty of Boston')
     expect(phaseLabel({ phases: [] }, ['3', '4'])).toBe('Phase 3 → 4')
 })
+
+it('gives both train limits, majors first, in the phases where minors have their own', () => {
+    const depot = new TrainDepot({
+        id: 'minors',
+        trains: [{ id: '2', name: '2', price: 100, distance: distance(2) }],
+        supply: [{ definitionId: '2', count: 1 }]
+    })
+    const phase = { startedBy: [], tileColors: ['yellow'], operatingRounds: 2 }
+    const phases = new PhaseTable(
+        [
+            { ...phase, id: 'I', trainLimit: 2 },
+            { ...phase, id: 'II', trainLimit: 4 },
+            { ...phase, id: 'III', trainLimit: 3 }
+        ],
+        depot
+    )
+    const shown = (chart: ReturnType<typeof createPhaseChart>) =>
+        chart.phases.map(({ trainLimit }) => trainLimit)
+
+    expect(
+        shown(
+            createPhaseChart({
+                phases,
+                depot,
+                trainLimits: { I: { minor: 2 }, II: { minor: 2, major: 4 }, III: { major: 3 } }
+            })
+        )
+    ).toEqual(['2', '4/2', '3'])
+    expect(shown(createPhaseChart({ phases, depot }))).toEqual([2, 4, 3])
+})
