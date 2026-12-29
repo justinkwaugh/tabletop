@@ -1,9 +1,4 @@
-import {
-    hasManualStagedSelection,
-    popHighestManualStagedSelection,
-    setStagedSelectionValue,
-    type StagedSelectionState
-} from '@tabletop/frontend-components'
+import { setStagedSelectionValue, type StagedSelectionState } from '@tabletop/frontend-components'
 import type { AxialCoordinates } from '@tabletop/common'
 import type { CompanyId } from '@tabletop/hill-country-grocers'
 
@@ -124,31 +119,4 @@ export function selectAuctionCompany(selection: AuctionSelection, companyId: Com
         companyId,
         'manual'
     )
-}
-
-export function hasManualSelection(
-    build: BuildSelection,
-    develop: DevelopSelection,
-    auction: AuctionSelection
-): boolean {
-    return (
-        hasManualStagedSelection<BuildSelectionValues>(build, BuildStageOrder) ||
-        hasManualStagedSelection<DevelopSelectionValues>(develop, DevelopStageOrder) ||
-        hasManualStagedSelection<AuctionSelectionValues>(auction, AuctionStageOrder)
-    )
-}
-
-export function popBuildSelection(selection: BuildSelection): BuildSelection {
-    return popHighestManualStagedSelection<BuildSelectionValues>(selection, BuildStageOrder)
-        .nextState
-}
-
-export function popDevelopSelection(selection: DevelopSelection): DevelopSelection {
-    return popHighestManualStagedSelection<DevelopSelectionValues>(selection, DevelopStageOrder)
-        .nextState
-}
-
-export function popAuctionSelection(selection: AuctionSelection): AuctionSelection {
-    return popHighestManualStagedSelection<AuctionSelectionValues>(selection, AuctionStageOrder)
-        .nextState
 }

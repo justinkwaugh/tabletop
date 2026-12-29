@@ -28,6 +28,8 @@
     const PRICE_Y = 52
     const PRICE_WIDTH = 36
     const PRICE_HEIGHT = 20
+    // From the tag's middle down to the baseline that centres the digits on it.
+    const PRICE_BASELINE = 5.5
 
     const chosenKeys = $derived(new Set(gameSession.chosenHexes.map(hexKey)))
     const targetKeys = $derived(new Set(gameSession.hexTargets.map(hexKey)))
@@ -171,7 +173,7 @@
                 rx="4"
                 class="price-tag"
             ></rect>
-            <text x={place.center.x} y={place.center.y + PRICE_Y} class="price"
+            <text x={place.center.x} y={place.center.y + PRICE_Y + PRICE_BASELINE} class="price"
                 >${gameSession.placementCost(place.coords)}</text
             >
             <title>{hexName(place.coords)}</title>
@@ -248,7 +250,6 @@
         font-size: 14px;
         font-weight: 700;
         text-anchor: middle;
-        dominant-baseline: central;
         pointer-events: none;
     }
 
