@@ -124,7 +124,7 @@ test('plays a card with two clicks after the opponents keep their hands', async 
         await expect(page.locator('.panel.active .player')).toHaveText(opponent)
         await area(page).locator('button', { hasText: 'Keep my hand' }).click()
     }
-    await expect(area(page)).toContainText('Choose a card to lead the trick')
+    await expect(area(page)).toContainText('Choose a card, then choose it again to play it')
     const card = page.locator('.hand .card.selectable').first()
     await card.click()
     await card.click()
@@ -158,7 +158,7 @@ test('shows a player their own discards only until the first card is led, and no
     await area(page).locator('button', { hasText: 'Keep my hand' }).click()
     await expect(page.locator('.me .plate .name')).toHaveText('Developer')
     await area(page).locator('button', { hasText: 'Keep my hand' }).click()
-    await expect(area(page)).toContainText('Choose a card to lead the trick')
+    await expect(area(page)).toContainText('Choose a card, then choose it again to play it')
     await expect(page.locator('.me .plate .name')).toHaveText('Bert')
     await expect(discards).toHaveCount(2)
     await expect(exchange.locator('.card')).toHaveCount(4)
@@ -216,7 +216,7 @@ test('returns the last buyer’s own cards to the stock when History steps back 
         await page.locator('.hand .card.selectable:not(.marked)').first().click()
     }
     await area(page).locator('button', { hasText: 'Exchange 2 cards' }).click()
-    await expect(area(page)).toContainText('Choose a card to lead the trick')
+    await expect(area(page)).toContainText('Choose a card, then choose it again to play it')
     await expect(page.locator('.me .plate .name')).toHaveText('Bert')
 
     const flown = page.locator('.table').evaluate(
@@ -303,7 +303,9 @@ test('lets the declarer of a solo upgrade it in the bid menu', async ({ page }) 
         .click()
     await area(page).locator('button', { hasText: 'Upgrade to Solo 8 in Preference' }).click()
     // In Preference the game names hearts, and the menu closes.
-    await expect(area(page)).toContainText('Choose to play Solo 8 in Preference, hearts trumps')
+    await expect(area(page)).toContainText(
+        'Choose whether to play Solo 8 in Preference (hearts trumps) or surrender.'
+    )
     await expect(bidMenu(page)).toHaveCount(0)
 })
 
@@ -325,7 +327,7 @@ test('offers the winner of a plain solo vira only its own bids in color and in P
     )
 })
 
-test('asks a player to choose, never to click or tap, with a mouse or on a phone', async ({
+test('prompts a player to choose, never to click or tap, with a mouse or on a phone', async ({
     page
 }) => {
     const prompts = [
@@ -334,7 +336,7 @@ test('asks a player to choose, never to click or tap, with a mouse or on a phone
         { scenario: 'Buy again', prompt: 'Or choose at least 1 card to exchange again' },
         {
             scenario: 'Early end',
-            prompt: 'Choose a card to lead the trick and choose it again to confirm, or drag it'
+            prompt: 'Choose a card, then choose it again to play it, or drag it onto the table.'
         }
     ]
     for (const viewport of [
@@ -347,15 +349,21 @@ test('asks a player to choose, never to click or tap, with a mouse or on a phone
             await expect(area(page)).toContainText(prompt)
             await expect(area(page)).not.toContainText(/\b(click|tap)/i)
         }
+        // The prompt follows To play cards, whose choices are named as in the other card games.
+        const gear = page.locator('.header').getByRole('button', { name: 'Settings' })
+        const settings = page.getByRole('dialog', { name: 'Settings' })
+        await gear.click()
+        await expect(settings.getByLabel('One click')).toHaveCount(2)
+        await expect(settings.getByLabel('Click and confirm')).toHaveCount(2)
+        await settings.getByLabel('One click').first().check()
+        await page.keyboard.press('Escape')
+        await expect(area(page)).toContainText('Choose a card to play, or drag it onto the table.')
+        await gear.click()
+        await settings.getByLabel('Click and confirm').first().check()
+        await page.keyboard.press('Escape')
         await page.locator('.hand .card.selectable').first().click()
         await expect(area(page)).toContainText('Choose the raised card again to play it')
         await expect(area(page)).not.toContainText(/\b(click|tap)/i)
-        await page.locator('.header').getByRole('button', { name: 'Settings' }).click()
-        const settings = page.getByRole('dialog', { name: 'Settings' })
-        await expect(settings.getByLabel('Choose once')).toHaveCount(2)
-        await expect(settings.getByLabel('Choose and confirm')).toHaveCount(2)
-        await expect(settings).not.toContainText(/\b(click|tap)/i)
-        await page.keyboard.press('Escape')
     }
 })
 
@@ -374,7 +382,9 @@ test('names trumps among the turned cards, and draws them first', async ({ page 
     await expect(exchange).toBeDisabled()
     await slots.nth(11).click({ position: { x: 6, y: 30 } })
     await area(page).locator('button', { hasText: 'Exchange 2 cards' }).click()
-    await expect(area(page)).toContainText('Choose to play Vingel 6, spades trumps')
+    await expect(area(page)).toContainText(
+        'Choose whether to play Vingel 6 (spades trumps) or surrender.'
+    )
     await expect(page.locator('[aria-label="Turned up for trumps"]')).toHaveCount(0)
     await expect(page.locator('.hand [data-card="spades-K"]')).toHaveCount(1)
     await expect(page.locator('.hand [data-card="hearts-9"]')).toHaveCount(1)
@@ -425,7 +435,7 @@ test('lets a köpmisär declarer buy exactly the same number again', async ({ pa
     await slots.nth(3).click({ position: { x: 6, y: 30 } })
     await expect(again).toHaveText('Exchange again: 3 cards')
     await again.click()
-    await expect(area(page)).toContainText('Choose to play Köpmisär 3, or surrender.')
+    await expect(area(page)).toContainText('Choose whether to play Köpmisär 3 or surrender.')
     await expect(page.locator('.header button.contract')).toHaveText(
         'Anna: Köpmisär 3, after omköp'
     )
@@ -578,7 +588,7 @@ test('bids on a phone from the printed table, a contract at a time', async ({ pa
     const cell = await menu.locator('.contract.shown').boundingBox()
     const foot = await panel.boundingBox()
     expect((cell?.y ?? 0) + (cell?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0)
-    // Under Choose and confirm the first tap picks, the second bids.
+    // Under Click and confirm the first tap picks, the second bids.
     await menu.getByRole('button', { name: 'Turné 7', exact: true }).click()
     const turne = panel.getByRole('button', { name: /^Turné 7:/ })
     await turne.click()
@@ -628,7 +638,7 @@ test('plays a gask as a misär, named as such', async ({ page }) => {
         await slots.nth(index).click({ position: { x: 6, y: 30 } })
     }
     await area(page).locator('button', { hasText: 'Discard 2 cards' }).click()
-    await expect(area(page)).toContainText('Choose to play Gask 1 as misär, or surrender.')
+    await expect(area(page)).toContainText('Choose whether to play Gask 1 as misär or surrender.')
     await page.locator('.header button.contract').hover()
     await expect(shownTerms(page)).toContainText('No trick, with 12 cards at no trumps')
 })
@@ -720,7 +730,9 @@ async function upgradeAndNameSpades(page: Page) {
         .click()
     await area(page).locator('button', { hasText: 'Upgrade to Solo 8' }).click()
     await area(page).locator('button', { hasText: 'Spades' }).click()
-    await expect(area(page)).toContainText('Choose to play Solo 8, spades trumps')
+    await expect(area(page)).toContainText(
+        'Choose whether to play Solo 8 (spades trumps) or surrender.'
+    )
 }
 
 test('redoes an undone bid, with Undo and Redo keeping their places', async ({ page }) => {
@@ -754,7 +766,9 @@ test('restarts a declarer’s turn after asking, and redoes it from a list of it
     await expect(list.locator('li').nth(0)).toContainText('upgraded to Solo 8')
     await expect(list.locator('li').nth(1)).toContainText('named spades trumps')
     await list.locator('button.step').nth(1).click()
-    await expect(area(page)).toContainText('Choose to play Solo 8, spades trumps')
+    await expect(area(page)).toContainText(
+        'Choose whether to play Solo 8 (spades trumps) or surrender.'
+    )
 })
 
 test('lists the steps Undo may go back through', async ({ page }) => {
@@ -779,7 +793,9 @@ test('offers undone steps to replay once the declarer has chosen otherwise', asy
     await reversal(page, 'Replay').click()
     const list = page.getByRole('dialog', { name: 'Replay up to' })
     await list.locator('button.step', { hasText: 'named spades trumps' }).click()
-    await expect(area(page)).toContainText('Choose to play Solo 9, spades trumps')
+    await expect(area(page)).toContainText(
+        'Choose whether to play Solo 9 (spades trumps) or surrender.'
+    )
 })
 
 test.describe('on a phone', () => {

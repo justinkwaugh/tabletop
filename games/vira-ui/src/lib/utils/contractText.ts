@@ -94,6 +94,17 @@ export function playedText(bid: ContractBid, trump: Suit | undefined, gaskMisar:
     return trump === undefined ? bidText(bid) : `${bidText(bid)}, ${suitName(trump)} trumps`
 }
 
+// The same in mid-sentence, where a comma would break it up: "8-spel in color (hearts trumps)".
+export function playedInSentence(
+    bid: ContractBid,
+    trump: Suit | undefined,
+    gaskMisar: boolean
+): string {
+    return gaskMisar || trump === undefined
+        ? playedText(bid, trump, gaskMisar)
+        : `${bidText(bid)} (${suitName(trump)} trumps)`
+}
+
 export function betarText(count: number): string {
     return count === 1 ? '1 bet' : `${count} betar`
 }

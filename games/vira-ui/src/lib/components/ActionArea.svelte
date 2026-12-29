@@ -75,9 +75,9 @@
             {#if gameSession.pickedCard}
                 Choose the raised card again to play it, or drag it onto the table.
             {:else}
-                Choose a card to {leading ? 'lead the trick' : 'play'}{gameSession.playsOnClick
-                    ? ''
-                    : ' and choose it again to confirm'}, or drag it onto the table.
+                {gameSession.playsOnClick
+                    ? 'Choose a card to play'
+                    : 'Choose a card, then choose it again to play it'}, or drag it onto the table.
             {/if}
         </p>
     {:else}

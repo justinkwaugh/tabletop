@@ -4,6 +4,7 @@ import { startTestGame } from '@tabletop/vira/testing'
 import {
     bidText,
     outcomeText,
+    playedInSentence,
     playedText,
     settlementText,
     signed,
@@ -22,6 +23,14 @@ describe('bid text', () => {
     it('adds the trumps once they are named', () => {
         const bid = { contract: Contract.Begar, colour: BidColour.Preference }
         expect(playedText(bid, Suit.Hearts, false)).toBe('Begär in Preference, hearts trumps')
+        expect(playedInSentence(bid, Suit.Hearts, false)).toBe(
+            'Begär in Preference (hearts trumps)'
+        )
+        expect(playedInSentence({ contract: Contract.KopMisar3 }, undefined, false)).toBe(
+            'Köpmisär 3'
+        )
+        const gask = { contract: Contract.Gask1, colour: BidColour.Plain }
+        expect(playedInSentence(gask, undefined, true)).toBe('Gask 1 as misär')
     })
 })
 

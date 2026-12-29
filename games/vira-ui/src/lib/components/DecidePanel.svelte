@@ -1,7 +1,12 @@
 <script lang="ts">
     import { ActionType, definitionOf, Exposure } from '@tabletop/vira'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { pinnarText, playedText, settlementText } from '$lib/utils/contractText.js'
+    import {
+        pinnarText,
+        playedInSentence,
+        playedText,
+        settlementText
+    } from '$lib/utils/contractText.js'
     import CardsPanel from './CardsPanel.svelte'
     import SurrenderButton from './SurrenderButton.svelte'
 
@@ -11,6 +16,9 @@
     const state = $derived(gameSession.gameState)
     const bid = $derived(state.bid)
     const played = $derived(bid ? playedText(bid, state.trump, state.gaskMisar) : 'your contract')
+    const playing = $derived(
+        bid ? playedInSentence(bid, state.trump, state.gaskMisar) : 'your contract'
+    )
     const cost = $derived(gameSession.surrenderCost)
     const choice = $derived(gameSession.cardChoice)
     const open = $derived(state.shownHandId === gameSession.myPlayer?.id)
@@ -25,7 +33,9 @@
 
 <div class="panel">
     <p>
-        Choose to play {played}, or surrender.{open && royale ? ' Your hand lies face up.' : ''}
+        Choose whether to play {playing} or surrender.{open && royale
+            ? ' Your hand lies face up.'
+            : ''}
         {#if cost}<span class="note">Surrendering {settlementText(cost)}.</span>{/if}
     </p>
     <div class="buttons">
