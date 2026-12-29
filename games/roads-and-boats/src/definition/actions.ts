@@ -43,6 +43,8 @@ export enum ActionType {
     CallForOrder = 'callForOrder',
     LetOrderStand = 'letOrderStand',
     Wait = 'wait',
+    PlanAhead = 'planAhead',
+    EndPlan = 'endPlan',
     AnswerPrayer = 'answerPrayer',
     ChooseSlot = 'chooseSlot',
 

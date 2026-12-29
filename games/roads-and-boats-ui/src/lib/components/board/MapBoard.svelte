@@ -48,6 +48,7 @@
     import LineGhost from './LineGhost.svelte'
     import MapGround from './MapGround.svelte'
     import MapMarks from './MapMarks.svelte'
+    import MapPlans from './MapPlans.svelte'
     import MapTargets from './MapTargets.svelte'
     import MapWays from './MapWays.svelte'
     import ShowSign from './ShowSign.svelte'
@@ -172,6 +173,7 @@
             <GoodsPile {pile} more={session.yielded?.(pile.place, pile.good)} />
         </g>
     {/each}
+    <MapPlans {gameState} {standing} />
     {#each animator.travelers as { id, stand } (id)}
         <g {@attach animator.piece(travelerKey(id))}><TransporterStand {stand} /></g>
     {/each}

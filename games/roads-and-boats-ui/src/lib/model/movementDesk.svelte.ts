@@ -257,17 +257,18 @@ export class MovementDesk {
         }
     }
 
-    isHeldUp(target: Destination): boolean {
+    isContested(target: Destination): boolean {
         const { session } = this
         const mover = this.moverFor(target)
-        return mover !== undefined && session.isHeldUp(this.crossingTo(target, mover))
+        return mover !== undefined && session.isContested(this.crossingTo(target, mover))
     }
 
     async goTo(target: Destination) {
         const { session, hand } = this
         const mover = this.moverFor(target)
-        if (mover && this.isHeldUp(target)) {
-            session.choose('held', this.crossingTo(target, mover))
+        const crossing = mover && this.crossingTo(target, mover)
+        if (crossing && session.isHeldUp(crossing)) {
+            session.choose('held', crossing)
             return
         }
         if (target.travel === Travel.Unload) return this.unload(target.at)
@@ -368,8 +369,9 @@ export class MovementDesk {
         const { hand } = session.cargo
         if (!hand) return
         const berths = groundOfBerths(session.gameState, [hand, carrier], false)
-        if (session.aheadOn(berths).length > 0) {
-            session.choose('held', { uncontested: berths, quiet: [] })
+        const crossing = { uncontested: berths, quiet: [] }
+        if (session.isHeldUp(crossing)) {
+            session.choose('held', crossing)
             return
         }
         await session.submit(

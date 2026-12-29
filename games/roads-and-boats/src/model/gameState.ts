@@ -5,6 +5,7 @@ import {
     GameState,
     HydratableGameState,
     HydratedTurnManager,
+    PlanStanding,
     PrngState,
     Visibility,
     assertExists,
@@ -164,7 +165,14 @@ export function lastNeutralBrickOn(map: string): number {
 
 export const RoadsAndBoatsGameStateValidator = Compile(RoadsAndBoatsGameState)
 
-export const RoadsAndBoatsProjectedState = Visibility.createProjectionSchema(RoadsAndBoatsGameState)
+export const RoadsAndBoatsProjectedState = Type.Evaluate(
+    Type.Intersect([
+        Visibility.createProjectionSchema(RoadsAndBoatsGameState),
+        // Set only in the position a player plans in, which is never the game itself: there nobody
+        // stands in the way of the planner, and nobody else plays on.
+        Type.Object({ planner: Type.Optional(Type.String()) })
+    ])
+)
 export type RoadsAndBoatsProjectedState = Type.Static<typeof RoadsAndBoatsProjectedState>
 const RoadsAndBoatsProjectedStateValidator = Compile(RoadsAndBoatsProjectedState)
 
@@ -189,6 +197,7 @@ export class HydratedRoadsAndBoatsGameState
     declare winningPlayerIds: string[]
     declare modules: Module[]
     declare oneAtATime?: true
+    declare planner?: string
     declare turn: number
     declare map: string
     declare layout?: MapLayout
@@ -227,6 +236,17 @@ export class HydratedRoadsAndBoatsGameState
 
     get playsTogether(): boolean {
         return !this.solo && !this.oneAtATime
+    }
+
+    override isActivePlayer(playerId: string): boolean {
+        return super.isActivePlayer(playerId) || this.isWaitingWithPlan(playerId)
+    }
+
+    private isWaitingWithPlan(playerId: string): boolean {
+        return (
+            this.machineState === MachineState.Working &&
+            this.findPlayerState(playerId)?.plansAhead === PlanStanding.Waits
+        )
     }
 
     plays(module: Module): boolean {

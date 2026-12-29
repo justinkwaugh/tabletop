@@ -231,14 +231,14 @@ export class ProductionDesk {
 
     ahead: string[] = $derived.by(() => {
         const { job, session } = this
-        return !job || isJob(job, 'manager') ? [] : session.aheadOn([job.tile])
+        return !job || isJob(job, 'manager') ? [] : session.inTheWayOn([job.tile])
     })
     // Others could still come first where each of those stands that could make room.
     cannotRetireYet: boolean = $derived.by(
         () =>
             this.ahead.length === 0 &&
             this.toRetire?.length === 0 &&
-            this.session.aheadOn(this.standing).length > 0
+            this.session.inTheWayOn(this.standing).length > 0
     )
     private standing: TileId[] = $derived.by(() =>
         (this.replaceable ?? []).map(({ place }) => tileOf(place))
@@ -420,7 +420,7 @@ export class ProductionDesk {
         const { toAnnounce } = session.order
         return this.replaceable?.filter(({ place }) => {
             const tile = tileOf(place)
-            return !toAnnounce.includes(tile) && session.aheadOn([tile]).length === 0
+            return !toAnnounce.includes(tile) && session.inTheWayOn([tile]).length === 0
         })
     })
     retired: Transporter | undefined = $derived.by(() =>

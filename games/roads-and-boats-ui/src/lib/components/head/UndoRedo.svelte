@@ -45,8 +45,8 @@
     })
 </script>
 
-{#snippet told(action: GameAction, named: boolean)}
-    <DeedLine {action} {named} />
+{#snippet undone(action: GameAction, named: boolean)}
+    <DeedLine {action} {named} planned={session.isPlanned(action)} />
 {/snippet}
 
 {#if usable}
@@ -86,7 +86,7 @@
                 id={undoListId}
                 anchor={undoButton}
                 width={330}
-                step={told}
+                step={undone}
                 onclose={() => undoList.close()}
             />
         {/if}
@@ -113,7 +113,7 @@
                 onclose={() => (session.replayListShown = false)}
             >
                 {#snippet step(replayStep, named)}
-                    {@render told(replayStep.describedAction, named)}
+                    <DeedLine action={replayStep.describedAction} {named} />
                 {/snippet}
             </ReplayList>
         {/if}

@@ -3,9 +3,15 @@ import * as Value from 'typebox/value'
 import { ActionReplayContext, ActionSource } from '@tabletop/common'
 import type { TitleResolver } from '../../lib/titleDefinition.js'
 import { InvalidActionError } from '../../lib/errors.js'
+import { plannedSteps } from '../../lib/plannedSteps.js'
 import { gameActionEnvelope } from '../../../runtime/titleValidation.js'
 
-type ActionRequest = { gameId: string; action: unknown; replayContext?: unknown }
+type ActionRequest = {
+    gameId: string
+    action: unknown
+    replayContext?: unknown
+    plan?: unknown
+}
 
 export default async function (title: TitleResolver, fastify: FastifyInstance) {
     fastify.post(
@@ -63,7 +69,7 @@ export default async function (title: TitleResolver, fastify: FastifyInstance) {
                 })
             }
 
-            const { replayContext } = body
+            const { replayContext, plan } = body
             if (replayContext !== undefined && !Value.Check(ActionReplayContext, replayContext)) {
                 throw new InvalidActionError({
                     actionType: type,
@@ -74,7 +80,8 @@ export default async function (title: TitleResolver, fastify: FastifyInstance) {
                 definition,
                 action,
                 user,
-                ...(replayContext ? { replayContext } : {})
+                ...(replayContext ? { replayContext } : {}),
+                ...(plan ? { plan: plannedSteps(plan) } : {})
             })
 
             return {

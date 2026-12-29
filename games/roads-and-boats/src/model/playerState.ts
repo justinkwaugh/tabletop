@@ -1,9 +1,9 @@
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
-import { Color, Hydratable, PlayerState } from '@tabletop/common'
+import { Color, Hydratable, PlanStanding, PlayerState } from '@tabletop/common'
 import { Subject } from '../components/research.js'
 import { PlaceId } from './land.js'
-import { Phase } from './phases.js'
+import { Phase, canPlanIn } from './phases.js'
 import { TileId } from './tiles.js'
 
 export type RoadsAndBoatsPlayerState = Type.Static<typeof RoadsAndBoatsPlayerState>
@@ -22,6 +22,8 @@ export const RoadsAndBoatsPlayerState = Type.Evaluate(
             begun: Type.Boolean(),
             waitingFor: Type.Array(Type.String()),
             waitingOn: Type.Array(TileId),
+            // Lets the order of play stand up to the wonder.
+            plansAhead: Type.Optional(Type.Enum(PlanStanding)),
             skipsWonder: Type.Boolean(),
             bricksBought: Type.Integer(),
             debt: Type.Integer()
@@ -47,6 +49,7 @@ export class HydratedRoadsAndBoatsPlayerState
     declare begun: boolean
     declare waitingFor: string[]
     declare waitingOn: TileId[]
+    declare plansAhead?: PlanStanding
     declare skipsWonder: boolean
     declare bricksBought: number
     declare debt: number
@@ -68,7 +71,8 @@ export class HydratedRoadsAndBoatsPlayerState
 
     startPhase(phase: Phase) {
         this.phase = phase
-        this.acceptsOrder = false
+        if (!canPlanIn(phase)) delete this.plansAhead
+        this.acceptsOrder = this.plansAhead !== undefined
         this.begun = false
         this.stopWaiting()
     }
@@ -76,6 +80,10 @@ export class HydratedRoadsAndBoatsPlayerState
     waitFor(playerIds: readonly string[], tiles: readonly TileId[]) {
         this.waitingFor = [...playerIds]
         this.waitingOn = [...tiles]
+    }
+
+    get isWaiting(): boolean {
+        return this.plansAhead === PlanStanding.Waits || this.waitingFor.length > 0
     }
 
     stopWaiting() {

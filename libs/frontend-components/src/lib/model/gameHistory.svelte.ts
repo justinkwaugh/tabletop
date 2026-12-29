@@ -187,6 +187,11 @@ export class GameHistory<T extends GameState, U extends HydratedGameState<T> & T
         this.gameContext = gameContext
     }
 
+    /** The live game goes on in another context. A position being viewed stays on screen. */
+    followSource(gameContext: GameContext<T, U>) {
+        this.gameContext = gameContext
+    }
+
     disable() {
         this.explicitlyDisabled = true
     }

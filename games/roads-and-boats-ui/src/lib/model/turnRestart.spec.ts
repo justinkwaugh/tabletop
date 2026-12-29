@@ -64,6 +64,17 @@ describe('restarting a turn', () => {
         expect(turnRestart(actions, 0, 'me')?.target).toBe(actions[2])
     })
 
+    it('counts nothing for where a plan begins and ends', () => {
+        const actions = history(
+            [ActionType.StartTurn],
+            [ActionType.Move, 'me', MOVEMENT],
+            [ActionType.PlanAhead, 'me'],
+            [ActionType.Move, 'me', MOVEMENT],
+            [ActionType.EndPlan, 'me']
+        )
+        expect(turnRestart(actions, 0, 'me')).toEqual({ target: actions[1], undoneCount: 2 })
+    })
+
     it('is not offered for a single Action, which Undo takes back', () => {
         const actions = history([ActionType.StartTurn], [ActionType.Move, 'me', MOVEMENT])
         expect(turnRestart(actions, 0, 'me')).toBeUndefined()

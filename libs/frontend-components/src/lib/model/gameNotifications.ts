@@ -5,9 +5,11 @@ import {
     GameNotificationAction,
     NotificationCategory,
     ProcessedActionReplay,
+    isPlanNotification,
     isReplayUpdateNotification,
     type GameNotification,
     type Notification,
+    type PlayerPlan,
     type PlayerReplayUpdate,
     type Visibility
 } from '@tabletop/common'
@@ -19,7 +21,7 @@ import {
     type NotificationEvent,
     type NotificationService
 } from '../services/notificationService.js'
-import { playerReplayUpdateFromWire } from '$lib/network/replayWire.js'
+import { playerPlanFromWire, playerReplayUpdateFromWire } from '$lib/network/replayWire.js'
 import { ServerActionHandling, type ReconciliationUpdate } from './gameReconciliation.js'
 
 interface NotificationDelivery {
@@ -30,6 +32,7 @@ interface NotificationDelivery {
     enqueue(update: ReconciliationUpdate): Promise<void>
     recover(): Promise<void>
     onReplayUpdate?(update: PlayerReplayUpdate): void
+    onPlan?(plan: PlayerPlan): void
     onDeleted(): void
 }
 
@@ -95,6 +98,11 @@ export class GameNotifications {
             if (notification.data.gameId === this.game.id) {
                 this.delivery.onReplayUpdate?.(playerReplayUpdateFromWire(notification.data.update))
             }
+            return
+        }
+        if (isPlanNotification(notification)) {
+            const { gameId, plan } = notification.data
+            if (gameId === this.game.id) this.delivery.onPlan?.(playerPlanFromWire(plan))
             return
         }
         if (

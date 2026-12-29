@@ -1,6 +1,6 @@
 import {
+    canAnswer,
     firstToPlay,
-    isAsked,
     isAtWork,
     isPaused,
     type HydratedRoadsAndBoatsGameState,
@@ -18,13 +18,13 @@ export function doingOf(
     state: HydratedRoadsAndBoatsGameState,
     player: HydratedRoadsAndBoatsPlayerState
 ): Doing {
-    const { playerId, phase, waitingFor } = player
+    const { playerId, phase, isWaiting } = player
     if (state.activePlayerIds.includes(playerId)) {
         if (isAtWork(state, player)) return Doing.Working
-        if (isAsked(state, player)) return Doing.Answering
+        if (canAnswer(state, player)) return Doing.Answering
     }
-    const isWaiting = state.oneAtATime
+    const waits = state.oneAtATime
         ? phase === firstToPlay(state)?.phase
-        : isPaused(state, playerId) || waitingFor.length > 0
-    return isWaiting ? Doing.Waiting : Doing.Done
+        : isPaused(state, playerId) || isWaiting
+    return waits ? Doing.Waiting : Doing.Done
 }

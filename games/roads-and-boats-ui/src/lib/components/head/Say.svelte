@@ -22,6 +22,8 @@
             const names = winners.map((playerId) => session.getPlayerName(playerId))
             return `${names.length > 0 ? joined(names) : 'Nobody'} won the game.`
         }
+        if (session.planning.isDone)
+            return 'The rest plays by itself. You can still change it with Undo.'
         return waitingWords(session).join(' ') || 'Waiting for the others.'
     })
 </script>

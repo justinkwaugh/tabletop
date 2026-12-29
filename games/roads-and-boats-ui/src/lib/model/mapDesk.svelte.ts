@@ -141,7 +141,7 @@ export class MapDesk {
                     ? this.flightWords(tileOf(place))
                     : this.wordsFor(TRAVEL_WORDS[target.travel], place, target.cost),
             cost: target.cost,
-            waits: movement.isHeldUp(target),
+            waits: movement.isContested(target),
             press: () => void movement.goTo(target)
         }
     }
@@ -239,19 +239,19 @@ export class MapDesk {
         return [...new Set(this.busyTiles())].map((tile) => ({
             tile,
             words: this.capitalized(tileWords(gameState, land, tile)),
-            waits: this.isHeldUp(tile),
+            waits: this.isContested(tile),
             spots: [],
             press: () => this.pressTile(tile)
         }))
     })
 
     // The player's own manager waits for nobody.
-    private isHeldUp(tile: TileId): boolean {
+    private isContested(tile: TileId): boolean {
         const { session } = this
         const { working, production } = session
         if (working === Phase.Movement) return false
         const managed = production.jobs.some((job) => isJob(job, 'manager') && job.tile === tile)
-        return !managed && session.aheadOn([tile]).length > 0
+        return !managed && session.isContested({ uncontested: [tile], quiet: [] })
     }
 
     private capitalized(words: string): string {

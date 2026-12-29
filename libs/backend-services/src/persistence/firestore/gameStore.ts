@@ -66,6 +66,7 @@ import {
     movesPlay,
     playersWithDeletedAccount,
     playersWithRenamedSeat,
+    type PlanEdit,
     type ReplayEdit,
     type ReplayEditResult
 } from '@tabletop/common'
@@ -86,6 +87,7 @@ import {
     GameData,
     GameInitialization,
     GameDataReader,
+    PlanCommit,
     PlayerReplayRead,
     ReplayReversal,
     UndoActionWindow
@@ -99,14 +101,21 @@ import { GameCacheKeys } from './gameCacheKeys.js'
 import { gameChatBookmarks } from './gameChatDocuments.js'
 import { nanoid } from 'nanoid'
 import { ActionChunk } from '../model/storedActionChunk.js'
+import { NO_WAITING_PLANS, type WaitingPlans } from '../model/storedPlan.js'
 import {
     GAME_STORAGE_ENCODING,
     storedActions,
+    storedPlan,
     storedReplay,
     storedState,
     type StoredJsonEncoding
 } from './storedJson.js'
-import { detachReplayMetadata, replayMetadataOf, withReplayFields } from './gameReplayMetadata.js'
+import {
+    detachHostFields,
+    replayMetadataOf,
+    waitingPlansOf,
+    withHostFields
+} from './gameHostFields.js'
 import {
     playerReplayState,
     replayPlanForActions,
@@ -121,6 +130,15 @@ import {
     type UserIdByPlayerId
 } from '../../games/replayLedger.js'
 import type { GameReplayMetadata, StoredPlayerReplay } from '../model/storedReplay.js'
+import {
+    planChange,
+    planDocumentsNeeded,
+    planOfUser,
+    type PlanChange,
+    type PlanDocuments,
+    type PlanEditOutcome,
+    type PlanKeeper
+} from '../../games/gamePlans.js'
 import * as Value from 'typebox/value'
 import {
     assertUndoActionStorageSupported,
@@ -710,6 +728,8 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             if (state) game.state = state
             return read({
                 game,
+                waitingPlans: waitingPlansOf(game),
+                plans: (playerIds) => this.readPlanDocuments(gameId, playerIds, transaction),
                 playerReplay: (playerId, knownRevision) =>
                     this.readPlayerReplay(
                         game,
@@ -748,7 +768,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             try {
                 const game = (await this.readDocument(doc)).data()
                 this.recordRead('game')
-                return game && withReplayFields(game)
+                return game && withHostFields(game)
             } catch (error) {
                 this.handleError(error, gameId)
             }
@@ -779,7 +799,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
 
                 return querySnapshot.map((doc) => {
                     const game = doc.data()
-                    return game && withReplayFields(game)
+                    return game && withHostFields(game)
                 })
             } catch (error) {
                 this.handleError(error, ids.join(','))
@@ -1307,19 +1327,22 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
         actions,
         state,
         validator,
-        replayContext
+        replayContext,
+        plans
     }: {
         game: Game
         actions: GameAction[]
         state: GameState
         validator: ActionUpdateValidator
         replayContext?: ActionReplayContext
+        plans?: PlanCommit
     }): Promise<{
         storedActions: GameAction[]
         updatedGame: Game
         relatedActions: GameAction[]
         priorState: GameState
         replayUpdates: ReplayPlayerUpdate[]
+        planChange?: PlanChange
     }> {
         const gameId = game.id
 
@@ -1335,6 +1358,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             relatedActions: GameAction[]
             priorState: GameState
             replayUpdates: ReplayPlayerUpdate[]
+            planChange?: PlanChange
             existingGame: Game
         }> => {
             const storedActions = actions.map((action) => structuredClone(action)) as StoredAction[]
@@ -1394,12 +1418,20 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                     replayPlanForActions({
                         metadata,
                         seats,
-                        actions: storedActions,
+                        actions: plans
+                            ? plans.keeper.withoutHostPlanning(storedActions)
+                            : storedActions,
                         context: replayContext,
                         gameEnded: state.result !== undefined,
                         moment: { actionCount: state.actionCount, now: updateDate }
                     })
             )
+            const planChange = await this.changePlans(transaction, {
+                game: existingGame,
+                state,
+                plans,
+                now: updateDate
+            })
 
             const updatedGame = structuredClone(existingGame)
             gameUpdates.updatedAt = updateDate
@@ -1467,6 +1499,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                 gameUpdates,
                 updatedGame,
                 replayChange,
+                planChange,
                 state
             })
 
@@ -1476,6 +1509,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                 relatedActions,
                 priorState: existingState,
                 replayUpdates,
+                planChange,
                 existingGame
             }
         }
@@ -1878,7 +1912,8 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
         redoneActions,
         state,
         validator,
-        replay
+        replay,
+        plans
     }: {
         gameId: string
         actions: GameAction[]
@@ -1886,12 +1921,14 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
         state: GameState
         validator: ActionUndoValidator
         replay?: ReplayReversal
+        plans?: PlanCommit
     }): Promise<{
         undoneActions: GameAction[]
         updatedGame: Game
         redoneActions: GameAction[]
         priorState: GameState
         replayUpdates: ReplayPlayerUpdate[]
+        planChange?: PlanChange
     }> {
         const storedActions = actions.map((action) => structuredClone(action)) as StoredAction[]
         const storedRedoneActions = redoneActions.map((action) =>
@@ -1909,6 +1946,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             redoneActions: GameAction[]
             priorState: GameState
             replayUpdates: ReplayPlayerUpdate[]
+            planChange?: PlanChange
             existingGame: Game
         }> => {
             const [storedGame, existingState] = await this.readGameAndState(gameId, transaction)
@@ -1983,6 +2021,12 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                               moment
                           })
                 ))
+            const planChange = await this.changePlans(transaction, {
+                game: existingGame,
+                state,
+                plans,
+                now: moment.now
+            })
 
             const updatedGame = structuredClone(existingGame) as Game
             gameUpdates.updatedAt = new Date()
@@ -2019,6 +2063,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                 gameUpdates,
                 updatedGame,
                 replayChange,
+                planChange,
                 state
             })
 
@@ -2028,6 +2073,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                 redoneActions,
                 priorState: existingState,
                 replayUpdates,
+                planChange,
                 existingGame
             }
         }
@@ -2177,11 +2223,13 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             gameUpdates,
             updatedGame,
             replayChange,
+            planChange,
             state
         }: {
             gameUpdates: Partial<Game>
             updatedGame: Game
             replayChange: ReplayLedgerChange | undefined
+            planChange: PlanChange | undefined
             state: GameState
         }
     ): ReplayPlayerUpdate[] {
@@ -2193,6 +2241,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             replayChange,
             gameDocument
         )
+        if (planChange) this.writePlanChange(transaction, gameId, planChange, gameDocument)
         transaction.update(this.games.doc(gameId), gameDocument)
         transaction.set(this.getStateCollection(gameId).doc(gameId), state)
         return replayUpdates
@@ -2216,6 +2265,129 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                 ? structuredClone(change.metadata.holders)
                 : FieldValue.delete()
         return change.updates
+    }
+
+    async findWaitingPlans(gameId: string): Promise<WaitingPlans> {
+        const game = await this.findGameById(gameId)
+        return game ? waitingPlansOf(game) : NO_WAITING_PLANS
+    }
+
+    /**
+     * An edit that leaves the next planned Action alone cannot change when the plan goes on. It
+     * leaves the Game as it is, and what is cached of it.
+     */
+    @Timed('store.editPlan')
+    async editPlan({
+        gameId,
+        playerId,
+        userId,
+        keeper,
+        expectedRevision,
+        steps
+    }: PlanEdit & {
+        gameId: string
+        playerId: string
+        userId: string
+        keeper: PlanKeeper
+    }): Promise<PlanEditOutcome> {
+        const edited = { userId, revision: expectedRevision + 1, steps: [...steps] }
+        const plan = planOfUser(playerId, edited, userId)
+        const editAlone = async (transaction: Transaction) => {
+            const documents = await this.readPlanDocuments(gameId, [playerId], transaction)
+            const current = planOfUser(playerId, documents.get(playerId), userId)
+            if (current.revision !== expectedRevision) return { plan: current, conflict: true }
+            const isNextUnchanged = steps.length > 0 && steps[0].id === current.steps.at(0)?.id
+            if (!isNextUnchanged) return undefined
+            const reference = this.getPlanCollection(gameId).doc(playerId)
+            transaction.set(reference, storedPlan.encode(edited, this.encoding))
+            return { plan, conflict: false }
+        }
+        const editWithGame = async (transaction: Transaction) => {
+            const [game, state] = await this.readGameAndState(gameId, transaction)
+            if (!game || !state) throw new NotFoundError({ type: 'Game', id: gameId })
+            const basis = { userId, revision: expectedRevision }
+            const change = await this.changePlans(transaction, {
+                game,
+                state,
+                plans: { keeper, writes: new Map([[playerId, { steps, basis }]]) },
+                now: new Date()
+            })
+            assertExists(change, 'An edit changes a plan')
+            const gameDocument: DocumentData = {}
+            this.writePlanChange(transaction, gameId, change, gameDocument)
+            transaction.update(this.games.doc(gameId), gameDocument)
+            return { plan, conflict: false, newlyDueAt: change.newlyDueAt }
+        }
+        const revisionKey = GameCacheKeys.revision(gameId)
+        try {
+            const outcome = await this.writeGame(gameId, [revisionKey], async () =>
+                this.runTransaction(editAlone)
+            )
+            if (outcome) return outcome
+            return await this.writeGame(
+                gameId,
+                [GameCacheKeys.game(gameId), revisionKey],
+                async () => this.runTransaction(editWithGame)
+            )
+        } catch (error) {
+            this.handleError(error, gameId)
+        }
+    }
+
+    private async changePlans(
+        transaction: Transaction,
+        {
+            game,
+            state,
+            plans,
+            now
+        }: { game: Game; state: GameState; plans: PlanCommit | undefined; now: Date }
+    ): Promise<PlanChange | undefined> {
+        if (!plans) return undefined
+        const { keeper, writes } = plans
+        const needed = planDocumentsNeeded(keeper, state, writes)
+        const waiting = waitingPlansOf(game)
+        if (needed.length === 0 && Object.keys(waiting).length === 0) return undefined
+        const documents = await this.readPlanDocuments(game.id, needed, transaction)
+        return planChange({ keeper, game, state, waiting, documents, writes, now })
+    }
+
+    private async readPlanDocuments(
+        gameId: string,
+        playerIds: readonly string[],
+        transaction?: Transaction
+    ): Promise<PlanDocuments> {
+        if (playerIds.length === 0) return new Map()
+        const plans = this.getPlanCollection(gameId)
+        const snapshots = await this.readAll(
+            playerIds.map((playerId) => plans.doc(playerId)),
+            transaction
+        )
+        this.recordRead('plan', snapshots.length)
+        return new Map(
+            snapshots.map((snapshot) => {
+                const data = snapshot.data()
+                return [snapshot.id, data ? storedPlan.decode(data) : undefined]
+            })
+        )
+    }
+
+    private writePlanChange(
+        transaction: Transaction,
+        gameId: string,
+        { waiting, documents }: PlanChange,
+        gameDocument: DocumentData
+    ) {
+        const plans = this.getPlanCollection(gameId)
+        for (const [playerId, plan] of documents) {
+            transaction.set(plans.doc(playerId), storedPlan.encode(plan, this.encoding))
+        }
+        gameDocument.waitingPlans =
+            Object.keys(waiting).length > 0 ? structuredClone(waiting) : FieldValue.delete()
+    }
+
+    private getPlanCollection(gameId: string): CollectionReference {
+        return this.firestore.collection('games').doc(gameId).collection('plans')
     }
 
     private replaySeats(game: Pick<Game, 'players'>): UserIdByPlayerId {
@@ -2600,7 +2772,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
     }
 
     private normalizeGame(game: Game): Game {
-        detachReplayMetadata(game)
+        detachHostFields(game)
         Value.Convert(Game, game)
         Value.Default(Game, game)
         return this.normalizeStoredGameConfig(game)
@@ -2838,7 +3010,7 @@ export const gameConverter = {
     },
     fromFirestore(snapshot: QueryDocumentSnapshot): Game {
         const data = snapshot.data() as Partial<StoredGame>
-        detachReplayMetadata(data)
+        detachHostFields(data)
         // remove flattened userIds
         delete data.userIds
 

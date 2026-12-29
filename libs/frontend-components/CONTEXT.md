@@ -85,7 +85,7 @@ Advancing a Primary Game Context with a locally processed User Action before hos
 Aligning a Primary Game Context with a host’s canonical accepted Action history after optimistic application or realtime updates.
 
 **Undo Candidate**:
-The User Action, or turn of Instructed Actions, currently offered by the Game Client for Undo under its local understanding of identity, Action origin, simultaneous grouping, and information barriers. Unsequenced Out-of-Turn Actions that still only stand are never candidates and never block another Player's candidate; a suffix reversal re-applies them, dropping any the restored position rejects or would act on at once. One the machine acted on in its own cascade counts like any other User Action. Instructed Actions are their Player's candidates and never block another Player's. For a Hosted Game, the candidate remains subject to host authorization.
+The User Action, or turn of Instructed Actions, currently offered by the Game Client for Undo under its local understanding of identity, Action origin, simultaneous grouping, and information barriers. Unsequenced Out-of-Turn Actions that still only stand are never candidates and never block another Player's candidate; a suffix reversal re-applies them, dropping any the restored position rejects or would act on at once. One the machine acted on in its own cascade counts like any other User Action. Instructed Actions are their Player's candidates and never block another Player's. For a Hosted Game, the candidate remains subject to host authorization. A Player's own Planned Actions come before any candidate, the last planned first.
 
 ## Action drafting
 
@@ -105,7 +105,7 @@ A Draft Entry created through explicit user input.
 A transient Draft Entry supplied by the Game Client without explicit user input. An Undo press never stops on it.
 
 **Undo**:
-The Game Client's single reversal control. While an Action Draft holds a Manual Draft Entry, Undo removes the latest one and any downstream Draft Entries that depend on it; otherwise it reverses the Undo Candidate in Processed Action history.
+The Game Client's single reversal control. While an Action Draft holds a Manual Draft Entry, Undo removes the latest one and any downstream Draft Entries that depend on it; otherwise it takes back the last Planned Action, and after those it reverses the Undo Candidate in Processed Action history.
 _Avoid_: Back
 
 ## Exploration

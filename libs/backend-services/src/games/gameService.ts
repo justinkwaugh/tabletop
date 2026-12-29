@@ -131,6 +131,10 @@ import {
     undoneReplayEntries,
     ReplayNotificationAction,
     type ActionReplayContext,
+    type PlanEdit,
+    type PlanEditResult,
+    type PlansToPlay,
+    type PlayerPlan,
     type PlayerReplayUpdate,
     type ReplayCaptureKind,
     type UndoneReplayCapture,
@@ -183,10 +187,25 @@ import { seatHandover, type SeatHolder } from './seatHandover.js'
 import {
     GameStore,
     type GameData,
+    type GameDataReader,
+    type PlanCommit,
     type ReplayReversal,
     type UndoActionWindow
 } from '../persistence/stores/gameStore.js'
 import type { ReplayPlayerUpdate } from './replayLedger.js'
+import {
+    PLAN_DELAY_MS,
+    PlanKeeper,
+    enqueuePlayPlans,
+    firstDueAt,
+    isMissed,
+    planOfUser,
+    plansDueBy,
+    type PlanUpdate,
+    type PlanWrites,
+    type PlayPlansTask
+} from './gamePlans.js'
+import type { WaitingPlans } from '../persistence/model/storedPlan.js'
 import type { GameFollowStore } from '../persistence/stores/gameFollowStore.js'
 import type { ChatStore } from '../persistence/stores/chatStore.js'
 import { UpdateValidationResult } from '../persistence/stores/validator.js'
@@ -261,6 +280,12 @@ export type PublishedUiSupportsReplay = (titleId: string) => Promise<boolean>
 const NOTHING_CAPTURED: UndoneReplayCapture = { mode: 'redo', entriesByPlayer: new Map() }
 
 type GameEmailRecipient = User & { email: string }
+
+type RecordedActions = Awaited<ReturnType<GameStore['addActionsToGame']>> & {
+    updatedState: GameState
+}
+
+type OwnUpdates = { replayUpdate?: PlayerReplayUpdate; plan?: PlayerPlan }
 
 export class GameService {
     // Tests instantiate GameService via Object.create(GameService.prototype) without running the constructor.
@@ -637,6 +662,9 @@ export class GameService {
         await this.forgetFormerSeatUnreadChat(formerUserId, game)
         if (game.activePlayerIds?.includes(playerId))
             await this.scheduleTurnNotifications(game, [playerId], FIRST_TURN_REMINDER_INDEX)
+        await this.settlePlansAfterHandover(game, playerId).catch((error: unknown) =>
+            console.error('Settling plans after a seat handover failed', { gameId: game.id, error })
+        )
     }
 
     async renamePlayerInGames(user: User): Promise<void> {
@@ -904,10 +932,14 @@ export class GameService {
         }
 
         const definition = this.getRequiredTitle(game)
-        const [canonicalEtag, seat] = await Promise.all([
+        const plansAhead = PlanKeeper.forTitle(definition) !== undefined
+        const [canonicalEtag, replaySeat] = await Promise.all([
             this.getGameEtag(gameId),
-            this.hostReplaySeat({ game, hostView, publishedUiSupportsReplay, user })
+            this.hostReplaySeat({ game, hostView, publishedUiSupportsReplay, user }),
+            plansAhead && this.replaceMissedTask(game)
         ])
+        const carriesPlan = !hostView && plansAhead
+        const seat = replaySeat ?? (carriesPlan ? this.replaySeat(game, user) : undefined)
         return createGameRepresentationEtag({
             canonicalEtag,
             game,
@@ -958,17 +990,18 @@ export class GameService {
                 publishedUiSupportsReplay,
                 user
             })
-            const [replay, actions] = await Promise.all([
+            const [replay, plan, actions] = await Promise.all([
                 seat && reader.playerReplay(seat.id),
+                hostView ? undefined : this.readOwnPlan(reader, user),
                 includeActions ||
                 (reader.game.state !== undefined && reader.game.state.actionChecksum === undefined)
                     ? reader.actions()
                     : []
             ])
-            return { game: reader.game, replay, actions }
+            return { game: reader.game, replay, plan, actions }
         })
         if (!data) return undefined
-        const { game, replay, actions } = data
+        const { game, replay, plan, actions } = data
         const definition = this.getRequiredTitle(game)
 
         if (game.state && game.state.actionChecksum === undefined) {
@@ -1048,9 +1081,10 @@ export class GameService {
                 countTiming('projection.history.projected', actions.length - projectedPrefix.length)
             }
         }
-        if (!replay) return representation
+        const own = plan ? { ...representation, plan } : representation
+        if (!replay) return own
         return {
-            ...representation,
+            ...own,
             hostReplaySupported: true,
             replayRevision: replay.revision,
             ...(replay.state ? { replayState: replay.state } : {})
@@ -1258,12 +1292,13 @@ export class GameService {
                 seat,
                 read: await reader.playerReplay(seat.id, replayRevision)
             }
-            return { game, actions, syncStatus, replay }
+            const plan = await this.readOwnPlan(reader, user)
+            return { game, actions, syncStatus, replay, plan }
         })
         if (!data) throw new GameNotFoundError({ id: gameId })
-        const { game, actions, syncStatus, replay } = data
+        const { game, actions, syncStatus, replay, plan } = data
         const definition = this.getRequiredTitle(game)
-        const representation = createGameSyncRepresentation({
+        const synced = createGameSyncRepresentation({
             game,
             status: syncStatus,
             actions,
@@ -1271,6 +1306,7 @@ export class GameService {
             visibility: definition.runtime.visibility,
             user
         })
+        const representation = plan ? { ...synced, plan } : synced
         if (!replay || replayRevision === undefined || replay.read.revision <= replayRevision) {
             return representation
         }
@@ -1805,12 +1841,14 @@ export class GameService {
         definition,
         action,
         user,
-        replayContext
+        replayContext,
+        plan
     }: {
         definition: GameDefinition
         action: GameAction
         user: User
         replayContext?: ActionReplayContext
+        plan?: GameAction[]
     }): Promise<ActionResultsRepresentation> {
         countTiming('game.action.attempts')
         const gameId = action.gameId
@@ -1856,113 +1894,49 @@ export class GameService {
                 game
             })
         )
-        const { processedActions, updatedState, indexOffset } = actionResult
-        countTiming('game.processedActions', processedActions.length)
-
-        // write the action and the updated state
-        const { storedActions, updatedGame, relatedActions, priorState, replayUpdates } =
-            await this.gameStore.addActionsToGame({
-                game: game,
-                actions: processedActions,
-                state: updatedState,
-                replayContext: player.userId === user.id ? replayContext : undefined,
-                validator: async (
-                    existingGame,
-                    existingState,
-                    newState,
-                    actions,
-                    gameUpdates,
-                    relatedActions
-                ) => {
-                    if (actions.length === 0) {
-                        return UpdateValidationResult.Cancel
-                    }
-
-                    if (existingGame.status !== GameStatus.Started) {
-                        throw new GameNotInProgressError({ id: gameId })
-                    }
-
-                    this.assertNotHeldUpByUndoVote(existingGame, player, user, action)
-
-                    const executedState = actionResult.actionCascade.before
-                    if (
-                        executedState.actionCount !== existingState.actionCount ||
-                        executedState.actionChecksum !== existingState.actionChecksum
-                    ) {
-                        throw new GameUpdateCollisionError({ id: gameId })
-                    }
-
-                    let newActionIndex = existingState.actionCount
-                    actions.forEach((action) => {
-                        action.index = newActionIndex
-                        newActionIndex += 1
-                    })
-
-                    const newActionCount = newActionIndex
-                    if (newActionCount != newState.actionCount) {
-                        throw new GameUpdateCollisionError({
-                            id: gameId
-                        })
-                    }
-
-                    relatedActions.push(...reconciledRace)
-
-                    // Lookup and verify the missing actions
-                    if (indexOffset > 0 && initialIndex !== undefined) {
-                        const startIndex = initialIndex
-                        const endIndex = initialIndex + indexOffset
-                        const missingActions = await this.gameStore.findActionRangeForGame({
-                            game: existingGame,
-                            startIndex,
-                            endIndex
-                        })
-
-                        if (missingActions.length !== indexOffset) {
-                            throw Error('Unable to find all missing actions')
-                        }
-
-                        if (
-                            !isOutOfTurnDeclaration(action) &&
-                            !missingActions.every(
-                                (missingAction) =>
-                                    missingAction.simultaneousGroupId === action.simultaneousGroupId
-                            )
-                        ) {
-                            throw Error(
-                                'Missing actions are not part of the sane simultaneous group'
-                            )
-                        }
-                        relatedActions.push(...missingActions)
-                    }
-
-                    gameUpdates.activePlayerIds = newState.activePlayerIds
-                    gameUpdates.progress = reportGameProgress(definition.runtime, newState)
-                    const lastPlayerAction = findLast(actions, (a) => a.playerId != undefined)
-                    if (lastPlayerAction && movesPlay(actions)) {
-                        gameUpdates.lastActionPlayerId = lastPlayerAction.playerId
-                    }
-                    // A finished Tournament Game is final, so an Undo Vote cannot pass after it ends.
-                    if (
-                        newState.result &&
-                        (existingGame.vote?.kind === PlayerVoteKind.Call || existingGame.tournament)
-                    ) {
-                        gameUpdates.vote = undefined
-                    }
-                    if (
-                        !existingState.result &&
-                        newState.result &&
-                        newState.result !== GameResult.Abandoned &&
-                        definition.runtime.scoring
-                    ) {
-                        gameUpdates.finalScores = definition.runtime.scoring.finalScores(newState)
-                    }
-
-                    return UpdateValidationResult.Proceed
-                }
+        const { indexOffset } = actionResult
+        const isOwnMove = player.userId === user.id
+        const plans = this.planCommit(definition, (keeper) =>
+            keeper.writesFor({
+                actions: [action],
+                plan: isOwnMove ? keeper.checked(action, plan) : []
             })
+        )
 
-        await this.wakeTournament(priorState, updatedGame)
-        await this.startStallCheck(updatedGame)
+        const recorded = await this.recordActions({
+            definition,
+            game,
+            actionResult,
+            replayContext: isOwnMove ? replayContext : undefined,
+            plans,
+            validate: (existingGame) =>
+                this.assertNotHeldUpByUndoVote(existingGame, player, user, action),
+            relatedActions: async (existingGame) => {
+                // Lookup and verify the missing actions
+                if (indexOffset <= 0 || initialIndex === undefined) return reconciledRace
+                const missingActions = await this.gameStore.findActionRangeForGame({
+                    game: existingGame,
+                    startIndex: initialIndex,
+                    endIndex: initialIndex + indexOffset
+                })
+
+                if (missingActions.length !== indexOffset) {
+                    throw Error('Unable to find all missing actions')
+                }
+
+                if (
+                    !isOutOfTurnDeclaration(action) &&
+                    !missingActions.every(
+                        (missingAction) =>
+                            missingAction.simultaneousGroupId === action.simultaneousGroupId
+                    )
+                ) {
+                    throw Error('Missing actions are not part of the sane simultaneous group')
+                }
+                return [...reconciledRace, ...missingActions]
+            }
+        })
+        const { updatedGame, storedActions, relatedActions, priorState } = recorded
 
         const announced = await this.announceActionResults({
             definition,
@@ -1973,20 +1947,142 @@ export class GameService {
             relatedActions,
             priorState
         })
-        const replayUpdate = await this.publishReplayUpdates(gameId, replayUpdates, user)
-        const representation = replayUpdate ? { ...announced, replayUpdate } : announced
+        return {
+            ...announced,
+            ...(await this.followUp({
+                definition,
+                game,
+                recorded,
+                user,
+                actingPlayerId: player.id
+            }))
+        }
+    }
 
-        await this.remindActivePlayers(representation.game, {
-            activePlayerIds: updatedState.activePlayerIds,
-            alreadyActivePlayerIds: priorState.activePlayerIds,
-            actingPlayerId: player.id
+    private async recordActions({
+        definition,
+        game,
+        actionResult,
+        replayContext,
+        plans,
+        validate,
+        relatedActions: findRelatedActions
+    }: {
+        definition: GameDefinition
+        game: Game
+        actionResult: ActionCascadeResult
+        replayContext?: ActionReplayContext
+        plans?: PlanCommit
+        validate?: (existingGame: Game) => void
+        relatedActions?: (existingGame: Game) => Promise<GameAction[]>
+    }): Promise<RecordedActions> {
+        const gameId = game.id
+        const { processedActions, updatedState } = actionResult
+        countTiming('game.processedActions', processedActions.length)
+        const stored = await this.gameStore.addActionsToGame({
+            game,
+            actions: processedActions,
+            state: updatedState,
+            replayContext,
+            plans,
+            validator: async (
+                existingGame,
+                existingState,
+                newState,
+                actions,
+                gameUpdates,
+                relatedActions
+            ) => {
+                if (actions.length === 0) {
+                    return UpdateValidationResult.Cancel
+                }
+
+                if (existingGame.status !== GameStatus.Started) {
+                    throw new GameNotInProgressError({ id: gameId })
+                }
+
+                validate?.(existingGame)
+
+                const executedState = actionResult.actionCascade.before
+                if (
+                    executedState.actionCount !== existingState.actionCount ||
+                    executedState.actionChecksum !== existingState.actionChecksum
+                ) {
+                    throw new GameUpdateCollisionError({ id: gameId })
+                }
+
+                let newActionIndex = existingState.actionCount
+                actions.forEach((action) => {
+                    action.index = newActionIndex
+                    newActionIndex += 1
+                })
+
+                const newActionCount = newActionIndex
+                if (newActionCount != newState.actionCount) {
+                    throw new GameUpdateCollisionError({
+                        id: gameId
+                    })
+                }
+
+                relatedActions.push(...((await findRelatedActions?.(existingGame)) ?? []))
+
+                gameUpdates.activePlayerIds = newState.activePlayerIds
+                gameUpdates.progress = reportGameProgress(definition.runtime, newState)
+                const lastPlayerAction = findLast(actions, (a) => a.playerId != undefined)
+                if (lastPlayerAction && movesPlay(actions)) {
+                    gameUpdates.lastActionPlayerId = lastPlayerAction.playerId
+                }
+                // A finished Tournament Game is final, so an Undo Vote cannot pass after it ends.
+                if (
+                    newState.result &&
+                    (existingGame.vote?.kind === PlayerVoteKind.Call || existingGame.tournament)
+                ) {
+                    gameUpdates.vote = undefined
+                }
+                if (
+                    !existingState.result &&
+                    newState.result &&
+                    newState.result !== GameResult.Abandoned &&
+                    definition.runtime.scoring
+                ) {
+                    gameUpdates.finalScores = definition.runtime.scoring.finalScores(newState)
+                }
+
+                return UpdateValidationResult.Proceed
+            }
+        })
+        await this.schedulePlans(gameId, stored.planChange?.newlyDueAt)
+        await this.wakeTournament(stored.priorState, stored.updatedGame)
+        await this.startStallCheck(stored.updatedGame)
+        return { ...stored, updatedState }
+    }
+
+    private async followUp({
+        definition,
+        game,
+        recorded: { updatedGame, updatedState, priorState, replayUpdates, planChange },
+        user,
+        actingPlayerId
+    }: {
+        definition: GameDefinition
+        game: Game
+        recorded: RecordedActions
+        user?: User
+        actingPlayerId?: string
+    }): Promise<OwnUpdates> {
+        const replayUpdate = await this.publishReplayUpdates(game.id, replayUpdates, user)
+        const plan = await this.publishPlans(game.id, planChange?.updates, user)
+
+        await this.remindActivePlayers(updatedGame, {
+            activePlayerIds: this.playersAtMove(definition, updatedState),
+            alreadyActivePlayerIds: this.playersAtMove(definition, priorState),
+            actingPlayerId
         })
 
-        if (!game.result && representation.game.result) {
-            await this.sendGameEndEmail(representation.game)
+        if (!game.result && updatedGame.result) {
+            await this.sendGameEndEmail(updatedGame)
         }
-
-        return representation
+        return { ...(replayUpdate ? { replayUpdate } : {}), ...(plan ? { plan } : {}) }
     }
 
     private async announceActionResults({
@@ -2716,6 +2812,7 @@ export class GameService {
             game,
             actions: actionResult.processedActions,
             state: actionResult.updatedState,
+            plans: this.planCommit(definition),
             validator: async (existingGame, existingState, newState, _actions, gameUpdates) => {
                 if (validate(existingGame, existingState) === UpdateValidationResult.Cancel) {
                     return UpdateValidationResult.Cancel
@@ -2766,6 +2863,7 @@ export class GameService {
             return [updatedGame, undefined]
         }
         await this.notifyGamePlayers(GameNotificationAction.Update, { game: updatedGame })
+        if (openVote?.kind === PlayerVoteKind.Undo) await this.resumePlans(updatedGame)
         return [updatedGame, openVote]
     }
 
@@ -2947,7 +3045,7 @@ export class GameService {
         let gameState = plan.state
         const priorActionCount = gameState.actionCount
         const priorChecksum = gameState.actionChecksum
-        const priorActivePlayerIds = gameState.activePlayerIds
+        const priorActivePlayerIds = this.playersAtMove(definition, gameState)
 
         const redoActions = []
         for (const [position, action] of actions.entries()) {
@@ -3026,7 +3124,7 @@ export class GameService {
             }
         })
         await this.remindActivePlayers(representation.game, {
-            activePlayerIds: gameState.activePlayerIds,
+            activePlayerIds: this.playersAtMove(definition, gameState),
             // A passed vote can change the position of a Player who keeps the turn.
             alreadyActivePlayerIds: resolvingVoteId === undefined ? priorActivePlayerIds : [],
             actingPlayerId
@@ -3065,17 +3163,26 @@ export class GameService {
     }): Promise<UndoResultsRepresentation> {
         const gameEngine = new GameEngine(definition.runtime)
         measureSync('engine.validate', () => gameEngine.validateCanonicalState(updatedState))
+        let closesVote = false
         const {
             undoneActions,
             updatedGame,
             redoneActions: processedRedoneActions,
-            replayUpdates
+            replayUpdates,
+            planChange
         } = await this.gameStore.undoActionsFromGame({
             gameId,
             actions,
             redoneActions,
             state: updatedState,
             replay,
+            plans: this.planCommit(definition, (keeper) =>
+                keeper.writesFor({
+                    undone: actions.filter(({ id }) =>
+                        redoneActions.every((redone) => redone.id !== id)
+                    )
+                })
+            ),
             validator: async (
                 existingGame,
                 existingState,
@@ -3133,9 +3240,14 @@ export class GameService {
                         gameUpdates.vote = undefined
                     }
                 }
+                closesVote =
+                    vote !== undefined && this.mayPlayPlans({ ...existingGame, ...gameUpdates })
                 return UpdateValidationResult.Proceed
             }
         })
+        await this.schedulePlans(gameId, planChange?.newlyDueAt)
+        if (closesVote) await this.resumePlans(updatedGame)
+
         const replayActions = [...retainedActions, ...processedRedoneActions]
         const actionReplay = {
             startIndex,
@@ -3174,7 +3286,12 @@ export class GameService {
             game: undoResults.game
         })
         const replayUpdate = await this.publishReplayUpdates(gameId, replayUpdates, user)
-        return replayUpdate ? { ...undoResults, replayUpdate } : undoResults
+        const plan = await this.publishPlans(gameId, planChange?.updates, user)
+        return {
+            ...undoResults,
+            ...(replayUpdate ? { replayUpdate } : {}),
+            ...(plan ? { plan } : {})
+        }
     }
 
     // Best effort: a capture that fails is dropped, never the undo it belongs to.
@@ -3196,9 +3313,12 @@ export class GameService {
         if (game.hotseat) return NOTHING_CAPTURED
         try {
             const projector = Visibility.getGameVisibility(game, definition.runtime)?.actions
+            const keeper = PlanKeeper.forTitle(definition)
             return undoneReplayEntries({
                 kind,
-                undone: actions,
+                undone: keeper
+                    ? actions.filter((action) => !keeper.isPlanningAction(action))
+                    : actions,
                 reappliedIds: new Set(redoneActions.map((action) => action.id)),
                 machineStates,
                 project: projector
@@ -3269,6 +3389,231 @@ export class GameService {
             ])
         }
         return result
+    }
+
+    @Retryable({
+        maxAttempts: 3,
+        value: [GameUpdateCollisionError]
+    })
+    @Timed('game.editPlan')
+    async editPlan({
+        definition,
+        user,
+        gameId,
+        expectedRevision,
+        steps
+    }: PlanEdit & {
+        definition: GameDefinition
+        user: User
+        gameId: string
+    }): Promise<PlanEditResult> {
+        const { keeper, player } = await this.requirePlanner({ definition, user, gameId })
+        const { newlyDueAt, ...result } = await this.gameStore.editPlan({
+            gameId,
+            playerId: player.id,
+            userId: user.id,
+            keeper,
+            expectedRevision,
+            steps: keeper.checked({ gameId, playerId: player.id }, steps)
+        })
+        if (!result.conflict) {
+            await this.schedulePlans(gameId, newlyDueAt)
+            await this.publishPlans(gameId, [{ userId: user.id, plan: result.plan }])
+        }
+        return result
+    }
+
+    @Retryable({
+        maxAttempts: 3,
+        value: [GameUpdateCollisionError]
+    })
+    @Timed('game.playOwnPlan')
+    async playOwnPlan({
+        definition,
+        user,
+        gameId
+    }: {
+        definition: GameDefinition
+        user: User
+        gameId: string
+    }): Promise<void> {
+        const { player } = await this.requirePlanner({ definition, user, gameId })
+        await this.playPlans(gameId, () => ({ playerIds: [player.id] }), player.id)
+    }
+
+    @Retryable({
+        maxAttempts: 3,
+        value: [GameUpdateCollisionError]
+    })
+    @Timed('game.playDuePlans')
+    async playDuePlans({ gameId, dueAt }: PlayPlansTask): Promise<void> {
+        await this.playPlans(gameId, (waiting) => {
+            const playerIds = plansDueBy(waiting, Math.max(Date.now(), dueAt))
+            return {
+                playerIds,
+                followers: Object.keys(waiting).filter((id) => waiting[id].dueAt === undefined),
+                failing: playerIds.filter((id) => waiting[id].fails)
+            }
+        })
+    }
+
+    private async playPlans(
+        gameId: string,
+        choose: (waiting: WaitingPlans) => PlansToPlay,
+        actingPlayerId?: string
+    ): Promise<void> {
+        const data = await this.gameStore.readGameData(gameId, async (reader) => {
+            const { game } = reader
+            const { state } = game
+            const keeper = PlanKeeper.forTitle(this.getRequiredTitle(game))
+            if (!state || !keeper || !this.mayPlayPlans(game)) return undefined
+            const toPlay = choose(reader.waitingPlans)
+            const { playerIds, followers = [] } = toPlay
+            if (!playerIds.some((playerId) => keeper.hasPlan(state, playerId))) return undefined
+            const documents = await reader.plans([...playerIds, ...followers])
+            return { keeper, position: { game, state, documents, ...toPlay } }
+        })
+        if (!data) return
+        const { game } = data.position
+        const definition = this.getRequiredTitle(game)
+        const played = measureSync('engine.playPlans', () => data.keeper.play(data.position))
+        if (!played) return
+        const { result: actionResult, writes } = played
+        const recorded = await this.recordActions({
+            definition,
+            game,
+            actionResult,
+            plans: this.planCommit(definition, () => writes),
+            validate: (existingGame) => {
+                if (!this.mayPlayPlans(existingGame)) {
+                    throw new GameUpdateCollisionError({ id: gameId })
+                }
+            }
+        })
+        try {
+            await this.publishActionResultsToPlayers({ definition, actionResult, ...recorded })
+            await this.followUp({ definition, game, recorded, actingPlayerId })
+        } catch (error) {
+            // The plans have been played, and playing them again would tell nobody more.
+            console.error('Telling the Players about their plans failed', { gameId, error })
+        }
+    }
+
+    /** Nothing moves on by itself while the Players decide what to take back. */
+    private mayPlayPlans({ status, vote }: Game): boolean {
+        return status === GameStatus.Started && vote?.kind !== PlayerVoteKind.Undo
+    }
+
+    private planCommit(
+        definition: GameDefinition,
+        writes: (keeper: PlanKeeper) => PlanWrites = () => new Map()
+    ): PlanCommit | undefined {
+        const keeper = PlanKeeper.forTitle(definition)
+        return keeper && { keeper, writes: writes(keeper) }
+    }
+
+    private async requirePlanner({
+        definition,
+        user,
+        gameId
+    }: {
+        definition: GameDefinition
+        user: User
+        gameId: string
+    }): Promise<{ keeper: PlanKeeper; player: Player }> {
+        const game = await this.requireGame(gameId)
+        this.assertGameTitle(game, definition)
+        const keeper = PlanKeeper.forTitle(definition)
+        if (!keeper || game.hotseat) {
+            throw new DisallowedActionError({
+                gameId,
+                actionId: 'plan',
+                reason: 'nobody plans ahead in this game'
+            })
+        }
+        return { keeper, player: this.findValidPlayerForUser({ user, game }) }
+    }
+
+    private async readOwnPlan(
+        { game, plans }: GameDataReader,
+        user: User
+    ): Promise<PlayerPlan | undefined> {
+        const seat = this.replaySeat(game, user)
+        const keeper = PlanKeeper.forTitle(this.getRequiredTitle(game))
+        if (!seat || !game.state || !keeper?.hasPlan(game.state, seat.id)) return undefined
+        const documents = await plans([seat.id])
+        return planOfUser(seat.id, documents.get(seat.id), user.id)
+    }
+
+    private async publishPlans(
+        gameId: string,
+        updates: readonly PlanUpdate[] = [],
+        user?: User
+    ): Promise<PlayerPlan | undefined> {
+        for (const { userId, plan } of updates) {
+            try {
+                await this.notificationService.sendNotification({
+                    notification: {
+                        id: nanoid(),
+                        type: NotificationCategory.Replay,
+                        action: ReplayNotificationAction.Plan,
+                        data: { gameId, plan }
+                    },
+                    topics: [userTopic(userId)],
+                    channels: [NotificationDistributionMethod.Topical]
+                })
+            } catch (error) {
+                console.error('Publishing a plan failed', { gameId, error })
+            }
+        }
+        return updates.find(({ userId }) => userId === user?.id)?.plan
+    }
+
+    private async schedulePlans(gameId: string, dueAt: number | undefined): Promise<void> {
+        if (dueAt === undefined) return
+        try {
+            await enqueuePlayPlans(this.taskService, { gameId, dueAt })
+        } catch (error) {
+            console.error('Failed to schedule playing plans', { gameId, dueAt, error })
+        }
+    }
+
+    /** Plans that fell due during a vote get their time again once it closes. */
+    private async resumePlans(game: Game): Promise<void> {
+        if (!PlanKeeper.forTitle(this.getRequiredTitle(game))) return
+        const waiting = await this.gameStore.findWaitingPlans(game.id)
+        if (firstDueAt(waiting) === undefined) return
+        await this.schedulePlans(game.id, Date.now() + PLAN_DELAY_MS)
+    }
+
+    private async replaceMissedTask(game: Game): Promise<void> {
+        const dueAt = firstDueAt(await this.gameStore.findWaitingPlans(game.id))
+        if (dueAt === undefined || !isMissed(dueAt) || !this.mayPlayPlans(game)) return
+        await this.schedulePlans(game.id, dueAt)
+    }
+
+    /** A plan ends with its maker's seat, and so does an undo vote that held up the others. */
+    @Retryable({
+        maxAttempts: 3,
+        value: [GameUpdateCollisionError]
+    })
+    private async settlePlansAfterHandover(game: Game, playerId: string): Promise<void> {
+        if (!PlanKeeper.forTitle(this.getRequiredTitle(game))) return
+        await this.playPlans(game.id, () => ({ playerIds: [playerId] }))
+        await this.resumePlans(game)
+    }
+
+    private async isPlayedFor({ id: gameId, typeId }: Game, playerId: string): Promise<boolean> {
+        const definition = this.getTitle(typeId)
+        const keeper = definition && PlanKeeper.forTitle(definition)
+        if (!keeper) return false
+        const state = (await this.getGame({ gameId, withState: true }))?.state
+        return state !== undefined && keeper.playsFor(state, playerId)
+    }
+
+    private playersAtMove(definition: GameDefinition, state: GameState): string[] {
+        const keeper = PlanKeeper.forTitle(definition)
+        return state.activePlayerIds.filter((playerId) => !keeper?.playsFor(state, playerId))
     }
 
     async backfillChecksum(state: GameState, actions: GameAction[]): Promise<number> {
@@ -3712,12 +4057,14 @@ export class GameService {
 
         try {
             const playerId = this.findValidPlayerForUser({ user, game }).id
+            const isPlayedFor = await this.isPlayedFor(game, playerId)
 
             // Make sure the game is still in play and it's still the user's turn
             if (
                 game.status !== GameStatus.Started ||
                 isSoloGame(game) ||
-                !game.activePlayerIds?.includes(playerId)
+                !game.activePlayerIds?.includes(playerId) ||
+                isPlayedFor
             ) {
                 return
             }

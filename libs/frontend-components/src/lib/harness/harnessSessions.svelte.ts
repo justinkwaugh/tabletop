@@ -2,13 +2,19 @@ import {
     assertExists,
     type GameState,
     type HydratedGameState,
+    type PlayerPlan,
     type Visibility
 } from '@tabletop/common'
 import type { GameUiDefinition } from '$lib/definition/gameUiDefinition.js'
 import type { GameSession } from '$lib/model/gameSession.svelte.js'
 import { BridgedContext } from '$lib/services/bridges/bridgedContext.svelte.js'
+import type { HostReplayLoad } from '$lib/network/tabletopApi.svelte.js'
 import type { HarnessAppContext } from './harnessContext.js'
-import { HarnessHostApi } from './harnessHostApi.js'
+import { HarnessHostApi, type HarnessHost } from './harnessHostApi.js'
+import { HarnessPlans } from './harnessPlans.js'
+import { HarnessReplayLists } from './harnessReplayLists.js'
+
+type Kept = Pick<HarnessHost, 'lists' | 'plans'>
 
 export class HarnessSessions {
     session: GameSession<GameState, HydratedGameState> | undefined = $state.raw()
@@ -18,6 +24,7 @@ export class HarnessSessions {
     error: string | undefined = $state()
     failedGameId: string | undefined = $state()
     private bridge?: BridgedContext
+    private readonly keptByGame = new Map<string, Kept>()
     private disposed = false
 
     constructor(
@@ -43,6 +50,8 @@ export class HarnessSessions {
             assertExists(game.state, 'Local game has no state')
             let api = this.app.api
             let hostPerspective: Visibility.Perspective | undefined
+            let hostReplay: HostReplayLoad | undefined
+            let plan: PlayerPlan | undefined
             if (protectedMode) {
                 assertExists(runtime.visibility, 'Protected mode requires a visibility definition')
                 if (
@@ -55,13 +64,16 @@ export class HarnessSessions {
                     view === 'host' || view === 'spectator'
                         ? { kind: 'spectator' }
                         : { kind: 'player', playerId: view }
-                api = new HarnessHostApi(gameService, runtime, hostPerspective)
+                const host = { gameService, notificationService, ...this.keptFor(gameId) }
+                api = new HarnessHostApi(host, runtime, hostPerspective)
                 const projected = await api.getGame(
                     gameId,
                     view === 'host' ? { hostView: true } : undefined
                 )
                 game = projected.game
                 actions = projected.actions
+                hostReplay = projected.hostReplay
+                plan = projected.plan
             }
             if (this.disposed) return
             assertExists(game.state, 'Game representation has no state')
@@ -84,9 +96,12 @@ export class HarnessSessions {
                 game,
                 state: game.state,
                 actions,
-                hostPerspective
+                hostPerspective,
+                hostReplay,
+                plan
             })
             this.session = session
+            if (protectedMode) session.listenToGame()
             if (protectedMode && view === 'host') await session.setPrivilegedGameViewEnabled(true)
             if (historyIndex !== undefined)
                 await session.history.goToActionIndex(historyIndex, {
@@ -104,6 +119,15 @@ export class HarnessSessions {
         } finally {
             this.loading = false
         }
+    }
+
+    private keptFor(gameId: string): Kept {
+        const kept = this.keptByGame.get(gameId) ?? {
+            lists: new HarnessReplayLists(),
+            plans: new HarnessPlans()
+        }
+        this.keptByGame.set(gameId, kept)
+        return kept
     }
 
     dispose() {

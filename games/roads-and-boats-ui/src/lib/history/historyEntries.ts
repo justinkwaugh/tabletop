@@ -86,8 +86,12 @@ function isEntry<Kind extends EntryKind>(
     return entry?.kind === kind
 }
 
-export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
-    const story = new Story()
+// Of a part of the history that does not begin with a turn it takes the phases of the players.
+export function historyEntries(
+    actions: readonly GameAction[],
+    phases: ReadonlyMap<string, Phase> = new Map()
+): HistoryEntry[] {
+    const story = new Story(phases)
     for (const action of actions) story.tell(action)
     return story
         .told()
@@ -99,8 +103,12 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
 
 class Story {
     private readonly entries: HistoryEntry[] = []
-    private phases = new Map<string, Phase>()
+    private phases: Map<string, Phase>
     private lit: EntryOf<'fires'> | undefined
+
+    constructor(phases: ReadonlyMap<string, Phase>) {
+        this.phases = new Map(phases)
+    }
 
     told(): HistoryEntry[] {
         return this.lit ? [...this.entries, this.lit] : this.entries

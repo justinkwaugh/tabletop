@@ -142,7 +142,7 @@ export class ConstructionDesk {
     tilesUsed: TileId[] = $derived.by(() =>
         this.here.length > 0 && this.session.focus !== undefined ? [this.session.focus] : []
     )
-    ahead: string[] = $derived.by(() => this.session.aheadOn(this.tilesUsed))
+    ahead: string[] = $derived.by(() => this.session.inTheWayOn(this.tilesUsed))
 
     private linesHere: LineWork[] = $derived.by(() =>
         this.here.filter((work): work is LineWork => work.kind in LINE_KINDS)
@@ -342,8 +342,8 @@ export class ConstructionDesk {
         const { session, me } = this
         if (me === undefined) return undefined
         const settled = { ...work, ...this.settlementOf(work) }
-        return groundOfWork(session.gameState, me, settled, session.land).find(
-            (tile) => session.aheadOn([tile]).length > 0
+        return groundOfWork(session.gameState, me, settled, session.land).find((tile) =>
+            session.isContested({ uncontested: [tile], quiet: [] })
         )
     }
 
@@ -379,7 +379,7 @@ export class ConstructionDesk {
         const { session, payer } = this
         if (this.ahead.length > 0) return
         const tile = this.contested(work)
-        if (tile !== undefined) {
+        if (tile !== undefined && !session.mayPlanAhead) {
             const isSchool =
                 isWork(work, WorkKind.Building) && work.building === BuildingType.BusinessSchool
             session.choose('held', { uncontested: [tile], quiet: [], isSchool })

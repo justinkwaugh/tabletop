@@ -10,6 +10,7 @@ import {
     deepFreeze
 } from '@tabletop/common'
 import { GameActionResults } from './gameActionResults.svelte.js'
+import type { PlanView } from './ownPlan.svelte.js'
 
 // This class holds everything needed to represent the current context of a game
 // for the UI.  It is UI specific because it uses Svelte's $state for reactivity.
@@ -28,6 +29,8 @@ export class GameContext<T extends GameState, U extends HydratedGameState<T> & T
     state: T
     actions: GameAction[]
     engine: GameEngine<T, U>
+    /** What the Player holds ahead of the others, where the context shows their plan played. */
+    plan?: PlanView<T> = $state.raw()
     private historyCheckpoint: HistoryCheckpoint = $state.raw({ actionCount: 0, actionChecksum: 0 })
 
     get historyStartIndex(): number {
@@ -102,10 +105,24 @@ export class GameContext<T extends GameState, U extends HydratedGameState<T> & T
             historyCheckpoint: this.historyCheckpoint
         })
         deepFreeze(cloned.game)
+        cloned.plan = this.plan
         return cloned
     }
 
+    planned(state: T, actions: GameAction[], plan: PlanView<T>): GameContext<T, U> {
+        const context = new GameContext({
+            runtime: this.runtime,
+            game: this.game,
+            state,
+            actions,
+            historyCheckpoint: this.historyCheckpoint
+        })
+        context.plan = plan
+        return context
+    }
+
     restoreFrom(context: GameContext<T, U>) {
+        this.plan = context.plan
         this.historyCheckpoint = context.historyCheckpoint
         this.game = context.game
         this.actions = context.actions

@@ -4,9 +4,14 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { actionWords } from '$lib/words/actionWords.js'
     import Name from '../ui/Name.svelte'
+    import Clock from '../ui/Clock.svelte'
     import DeedView from './DeedView.svelte'
 
-    let { action, named }: { action: GameAction; named: boolean } = $props()
+    let {
+        action,
+        named,
+        planned = false
+    }: { action: GameAction; named: boolean; planned?: boolean } = $props()
 
     const session = getGameSession()
 
@@ -20,7 +25,11 @@
 </script>
 
 <span class="line" class:opens={!named}
-    >{#if named && action.playerId !== undefined}<Name playerId={action.playerId} />{' '}{/if}
+    >{#if planned}<Clock
+            label="Waits for others"
+        />{' '}{/if}{#if named && action.playerId !== undefined}<Name
+            playerId={action.playerId}
+        />{' '}{/if}
     {#if deed}<DeedView {deed} fill={session.colorOf(action.playerId)} />{:else}{words}{/if}</span
 >
 
@@ -37,6 +46,7 @@
     }
 
     .opens :global(.deed > *) {
+        margin-inline: 2px;
         vertical-align: middle;
     }
 

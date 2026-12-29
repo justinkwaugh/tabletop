@@ -12,6 +12,7 @@ export type GameHistoryView<
     | 'capturePosition'
     | 'restorePosition'
     | 'createExplorationSource'
+    | 'followSource'
     | 'updateSourceGameContext'
 > & {
     readonly visibleContext: Pick<

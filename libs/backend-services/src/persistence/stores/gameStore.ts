@@ -14,6 +14,7 @@ import {
     LobbyScope,
     type ActionReplayContext,
     type PlayerReplayState,
+    type PlanEdit,
     type ReplayEdit,
     type ReplayEditResult,
     type ReplayRollback,
@@ -21,6 +22,14 @@ import {
 } from '@tabletop/common'
 import { UpdateValidationResult, UpdateValidator } from './validator.js'
 import type { ReplayPlayerUpdate } from '../../games/replayLedger.js'
+import type {
+    PlanChange,
+    PlanDocuments,
+    PlanEditOutcome,
+    PlanKeeper,
+    PlanWrites
+} from '../../games/gamePlans.js'
+import type { WaitingPlans } from '../model/storedPlan.js'
 import type {
     ActivityRevision,
     LobbyListings,
@@ -65,8 +74,12 @@ export type ReplayReversal =
     | { kind: 'rollback'; capture: UndoneReplayCapture; rollback: ReplayRollback }
     | { kind: 'supersede'; firstRemovedIndex: number; removedCount: number }
 
+export type PlanCommit = { readonly keeper: PlanKeeper; readonly writes: PlanWrites }
+
 export interface GameDataReader {
     readonly game: Game
+    readonly waitingPlans: WaitingPlans
+    plans(playerIds: readonly string[]): Promise<PlanDocuments>
     /** The player's lists, unless the reader already holds them at `knownRevision`. */
     playerReplay(playerId: string, knownRevision?: number): Promise<PlayerReplayRead>
     actions(): Promise<GameAction[]>
@@ -159,12 +172,14 @@ export interface GameStore {
         state: GameState
         validator?: ActionUpdateValidator
         replayContext?: ActionReplayContext
+        plans?: PlanCommit
     }): Promise<{
         storedActions: GameAction[]
         updatedGame: Game
         relatedActions: GameAction[]
         priorState: GameState
         replayUpdates: ReplayPlayerUpdate[]
+        planChange?: PlanChange
     }>
 
     voidTournamentGame(gameId: string, outcome: TournamentTableRelease): Promise<Game>
@@ -184,12 +199,14 @@ export interface GameStore {
         state: GameState
         validator?: ActionUndoValidator
         replay?: ReplayReversal
+        plans?: PlanCommit
     }): Promise<{
         undoneActions: GameAction[]
         updatedGame: Game
         redoneActions: GameAction[]
         priorState: GameState
         replayUpdates: ReplayPlayerUpdate[]
+        planChange?: PlanChange
     }>
 
     editPlayerReplay(edit: {
@@ -199,6 +216,18 @@ export interface GameStore {
         expectedRevision: number
         edit: ReplayEdit
     }): Promise<ReplayEditResult>
+
+    findWaitingPlans(gameId: string): Promise<WaitingPlans>
+
+    /** Throws a `GameUpdateCollisionError` when something else changed the plan meanwhile. */
+    editPlan(
+        edit: PlanEdit & {
+            gameId: string
+            playerId: string
+            userId: string
+            keeper: PlanKeeper
+        }
+    ): Promise<PlanEditOutcome>
 
     updateGame({
         game,

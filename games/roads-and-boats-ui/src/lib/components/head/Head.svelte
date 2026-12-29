@@ -3,7 +3,10 @@
     import { PHASE_WORDS } from '$lib/words/landWords.js'
     import { requestWords } from '$lib/words/prompts.js'
     import AidButton from '../aid/AidButton.svelte'
+    import Clock from '../ui/Clock.svelte'
+    import Home from '../ui/Home.svelte'
     import Name from '../ui/Name.svelte'
+    import Names from '../ui/Names.svelte'
     import PhaseStamp from './PhaseStamp.svelte'
     import PhaseTrack from './PhaseTrack.svelte'
     import Say from './Say.svelte'
@@ -11,6 +14,7 @@
     import UndoRedo from './UndoRedo.svelte'
 
     const session = getGameSession()
+    const { planning } = session
 
     const others = $derived(session.gameState.activePlayerIds)
     // While somebody waits for the others to reach the phase whose order is to be set again.
@@ -19,9 +23,16 @@
             ? session.order.requests.map(({ phase }) => `New order for ${PHASE_WORDS[phase]}`)
             : requestWords(session)
     )
+    const plans = $derived(
+        session.acting && planning.waitsFor.length > 0 && !planning.trouble && !planning.isDone
+    )
     const whose = $derived.by(() => {
         if (session.over) return 'End of game'
-        if (session.acting) return ['Your turn', ...news].join('. ')
+        if (planning.isDone) return 'Your turn is done'
+        if (session.acting) {
+            const change = planning.trouble && !session.compact ? ['Your plan has to change'] : []
+            return ['Your turn', ...change, ...news].join('. ')
+        }
         return others.length === 1 ? undefined : 'Waiting'
     })
 </script>
@@ -29,8 +40,19 @@
 {#snippet say()}
     <div class="say">
         {#if !session.isViewingHistory}
-            <span class="whose"
-                >{#if whose}{whose}{:else}<Name playerId={others[0]} />’s turn{/if}</span
+            <span class="whose" class:plans
+                >{#if whose}<span>{whose}</span>{:else}<Name playerId={others[0]} />’s turn{/if}
+                {#if plans}
+                    <span class="wait">
+                        <Clock size={17} label={session.compact ? 'Your plan waits for' : ''} />
+                        {#if session.compact}
+                            {#each planning.waitsFor as playerId (playerId)}<Home
+                                    {playerId}
+                                    size={20}
+                                />{/each}
+                        {:else}Your plan waits for <Names playerIds={planning.waitsFor} />{/if}
+                    </span>
+                {/if}</span
             >
         {/if}
         <Say />
@@ -93,6 +115,25 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         color: var(--rb-quiet);
+    }
+
+    .plans {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+    }
+
+    .plans > span {
+        flex: none;
+    }
+
+    .plans > .wait {
+        display: flex;
+        flex: 0 1 auto;
+        gap: 5px;
+        align-items: center;
+        min-width: 0;
+        margin-left: 5px;
     }
 
     .say > :global(p) {

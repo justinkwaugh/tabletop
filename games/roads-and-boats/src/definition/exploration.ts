@@ -1,10 +1,16 @@
 import type { ExplorationPopulation, GameExploration } from '@tabletop/common'
 import type { RoadsAndBoatsProjectedState } from '../model/gameState.js'
+import { amongOthers } from '../model/planning.js'
 
 // There one player plays for everybody.
 function toExplore(state: RoadsAndBoatsProjectedState): RoadsAndBoatsProjectedState {
     const isAlone = state.players.length === 1
-    return { ...structuredClone(state), ...(isAlone ? {} : { oneAtATime: true as const }) }
+    const { players, ...rest } = structuredClone(amongOthers(state))
+    return {
+        ...rest,
+        players: players.map(({ plansAhead: _plansAhead, ...player }) => player),
+        ...(isAlone ? {} : { oneAtATime: true as const })
+    }
 }
 
 // Nothing lies hidden: only the draws from the mines are not known beforehand.

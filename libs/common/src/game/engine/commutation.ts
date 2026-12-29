@@ -20,7 +20,7 @@ export function racesSequencedAction(
     )
 }
 
-function withoutActionPositions(state: GameState): Record<string, unknown> {
+export function withoutActionPositions(state: GameState): Record<string, unknown> {
     const { actionCount: _count, actionChecksum: _checksum, turnManager, ...rest } = state
     return {
         ...rest,

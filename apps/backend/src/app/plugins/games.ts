@@ -6,6 +6,7 @@ import CreateGame from '../routes/titleSpecific/create.js'
 import StartGame from '../routes/titleSpecific/start.js'
 import ApplyAction from '../routes/titleSpecific/action.js'
 import UndoAction from '../routes/titleSpecific/undo.js'
+import PlanAhead from '../routes/titleSpecific/plan.js'
 import ForkGame from '../routes/titleSpecific/fork.js'
 import PlayerVotes from '../routes/titleSpecific/vote.js'
 import { GameVersionMismatchError } from '../lib/errors.js'
@@ -72,6 +73,7 @@ const Games = async (fastify: FastifyInstance, opts: FastifyPluginOptions) => {
             await instance.register(CreateGame.bind(null, definitionFor))
             await instance.register(StartGame.bind(null, definitionFor))
             await instance.register(UndoAction.bind(null, definitionFor))
+            await instance.register(PlanAhead.bind(null, definitionFor))
             await instance.register(ForkGame.bind(null, definitionFor))
             await instance.register(PlayerVotes.bind(null, definitionFor))
             await instance.register(ApplyAction.bind(null, definitionFor))

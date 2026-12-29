@@ -154,9 +154,9 @@ export class CargoDesk {
         if (!this.open || focus === undefined) return []
         const berthsOf = (boats: readonly Transporter[]) => groundOfBerths(gameState, boats, true)
         const own = [focus, ...(hand ? berthsOf([hand]) : [])]
-        return session.aheadOn(own).length > 0 ? own : berthsOf(this.crew)
+        return session.inTheWayOn(own).length > 0 ? own : berthsOf(this.crew)
     })
-    ahead: string[] = $derived.by(() => this.session.aheadOn(this.tilesUsed))
+    ahead: string[] = $derived.by(() => this.session.inTheWayOn(this.tilesUsed))
 
     private canMove({ from, to, goods, geese = 0 }: Move): boolean {
         const { session, hand } = this
@@ -165,7 +165,7 @@ export class CargoDesk {
         const { playerId } = session.me
         const transfer = { transporterId: hand.id, from, to }
         const touched = isAloft(hand) ? [tileOf(to)] : groundOfTransfer(gameState, transfer)
-        if (session.aheadOn(touched).length > 0) return false
+        if (session.inTheWayOn(touched).length > 0) return false
         if (isAloft(hand)) {
             const falling = { transporterId: hand.id, to, goods, geese }
             return from === hand.id && dropProblem(gameState, playerId, falling, land) === undefined

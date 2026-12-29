@@ -19,6 +19,10 @@
             "types": "./src/game/engine/tests/noteGame.ts",
             "import": "./esm/game/engine/tests/noteGame.js"
         },
+        "./test-fixtures/paving-game": {
+            "types": "./src/game/engine/tests/pavingGame.ts",
+            "import": "./esm/game/engine/tests/pavingGame.js"
+        },
         "./node/collectible-factory": {
             "types": "./src/node/collectibleFactory.ts",
             "import": "./esm/node/collectibleFactory.js"

@@ -4,7 +4,7 @@ import {
     playerUndoRestriction,
     type GameAction
 } from '@tabletop/common'
-import { isEndPhase, isSkipPhase } from '@tabletop/roads-and-boats'
+import { isEndPhase, isEndPlan, isPlanAhead, isSkipPhase } from '@tabletop/roads-and-boats'
 
 export type TurnRestart = { target: GameAction; undoneCount: number }
 
@@ -20,6 +20,7 @@ export function turnRestart(
         if (isSkipPhase(action) && action.playerId !== playerId) continue
         if (action.source !== ActionSource.User) break
         if (isStandingDeclaration(actions, position) || action.playerId !== playerId) continue
+        if (isPlanAhead(action) || isEndPlan(action)) continue
         if (isEndPhase(action)) break
         first = position
         undoneCount++

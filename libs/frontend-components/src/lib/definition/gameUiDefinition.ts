@@ -11,6 +11,7 @@ import type {
     GameRuntime,
     GameState,
     HydratedGameState,
+    PlayerPlan,
     Visibility
 } from '@tabletop/common'
 import type { Component } from 'svelte'
@@ -59,6 +60,7 @@ export interface GameSessionConstructor<T extends GameState, U extends HydratedG
         debug?: boolean
         hostPerspective?: Visibility.Perspective
         hostReplay?: HostReplayLoad
+        plan?: PlayerPlan
     }): GameSession<T, U>
 }
 

@@ -3,6 +3,7 @@
     import { TILE_RADIUS, hexPath, tileCenter, type Point } from '$lib/map/geometry.js'
     import type { Spot } from '$lib/model/mapDesk.svelte.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { clockHands } from '$lib/pieces/clockHands.js'
 
     // What can be pressed on the map. A pointer presses the map itself, which knows the nearest
     // target; these take the keyboard and the words for a screen reader.
@@ -59,7 +60,7 @@
             <g transform="translate({at.x.toFixed(1)} {at.y.toFixed(1)})">
                 <circle class:wait={waits} r={good ? 50 : 35}></circle>
                 {#if waits}
-                    <path class="hands" d="M0 -17V1L12 10"></path>
+                    <path class="hands" d={clockHands(35)}></path>
                 {:else if good}
                     <image href={goodArt(good)} x="-29" y="-29" width="58" height="58"></image>
                     <rect class="rim" x="-29" y="-29" width="58" height="58" rx="3"></rect>

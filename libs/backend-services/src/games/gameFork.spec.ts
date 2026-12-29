@@ -230,6 +230,8 @@ function createService(source: ReturnType<typeof createSource>) {
         if (!game) return undefined
         return read({
             game,
+            waitingPlans: {},
+            plans: async () => new Map(),
             playerReplay: async () => ({ revision: 0 }),
             actions: () => store.findActionsForGame(game),
             actionRange: (startIndex, endIndex) =>

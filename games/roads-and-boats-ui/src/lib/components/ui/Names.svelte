@@ -5,6 +5,6 @@
 </script>
 
 {#each playerIds as playerId, index (playerId)}
-    {#if index > 0 && index === playerIds.length - 1}and{/if}
+    {#if index > 0 && index === playerIds.length - 1}{' '}and{/if}
     <Name {playerId} />
 {/each}

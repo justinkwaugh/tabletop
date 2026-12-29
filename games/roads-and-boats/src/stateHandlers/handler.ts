@@ -25,7 +25,7 @@ export abstract class RoadsAndBoatsStateHandler implements MachineStateHandler<
         const { playerId, simultaneousGroupId: group } = action
         return (
             playerId !== undefined &&
-            gameState.activePlayerIds.includes(playerId) &&
+            gameState.isActivePlayer(playerId) &&
             (!gameState.oneAtATime ||
                 this.available(gameState.getPlayerState(playerId), gameState).includes(type)) &&
             (group === undefined || group === simultaneousGroupId(gameState))
@@ -33,7 +33,7 @@ export abstract class RoadsAndBoatsStateHandler implements MachineStateHandler<
     }
 
     validActionsForPlayer(playerId: string, { gameState }: RoadsAndBoatsContext): ActionType[] {
-        return gameState.activePlayerIds.includes(playerId)
+        return gameState.isActivePlayer(playerId)
             ? this.available(gameState.getPlayerState(playerId), gameState)
             : []
     }

@@ -45,6 +45,7 @@ import {
     AnswerPrayer,
     ChooseSlot
 } from '../actions/phases.js'
+import { EndPlan, PlanAhead } from '../actions/planning.js'
 import { BuyBrick, PassWonder } from '../actions/wonder.js'
 import { GiveUpBoats } from '../actions/drought.js'
 import { FinishFleeing, Flee, MoveHome } from '../actions/flood.js'
@@ -95,6 +96,8 @@ export const RoadsAndBoatsApiActions = {
     [ActionType.CallForOrder]: CallForOrder,
     [ActionType.LetOrderStand]: LetOrderStand,
     [ActionType.Wait]: Wait,
+    [ActionType.PlanAhead]: PlanAhead,
+    [ActionType.EndPlan]: EndPlan,
     [ActionType.AnswerPrayer]: AnswerPrayer,
     [ActionType.ChooseSlot]: ChooseSlot,
     [ActionType.BuyBrick]: BuyBrick,

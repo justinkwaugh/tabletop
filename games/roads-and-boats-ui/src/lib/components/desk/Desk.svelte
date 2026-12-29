@@ -9,6 +9,7 @@
     import MakeGround from './MakeGround.svelte'
     import OpenGround from './OpenGround.svelte'
     import OrderGround from './OrderGround.svelte'
+    import PlanGround from './PlanGround.svelte'
     import PlantGround from './PlantGround.svelte'
     import TradeGround from './TradeGround.svelte'
     import WonderGround from './WonderGround.svelte'
@@ -22,6 +23,7 @@
 {#if scene?.kind === 'end'}<EndGround />
 {:else if scene?.kind === 'auction'}<AuctionGround />
 {:else if scene?.kind === 'order'}<OrderGround slots={scene.slots} phase={scene.phase} />
+{:else if scene?.kind === 'plan'}<PlanGround />
 {:else if scene?.kind === 'plants'}
     {#each desk.plants as { plant, fuels } (plant.id)}<PlantGround {plant} {fuels} />{/each}
 {:else if scene?.kind === 'exchange'}<ExchangeGround hand={scene.hand} partner={scene.partner} />

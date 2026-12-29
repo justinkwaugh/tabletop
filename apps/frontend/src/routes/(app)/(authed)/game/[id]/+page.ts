@@ -21,10 +21,8 @@ export const load: PageLoad = async ({ params, url, depends }) => {
     const { id } = params
 
     try {
-        let { game, actions, historyComplete, hostReplay } = await appContext.gameService.loadGame(
-            id,
-            { includeActions: false }
-        )
+        let { game, actions, historyComplete, hostReplay, plan } =
+            await appContext.gameService.loadGame(id, { includeActions: false })
         if (!game) {
             error(404, m.games_page_not_found())
         }
@@ -48,7 +46,7 @@ export const load: PageLoad = async ({ params, url, depends }) => {
         const sessionClass = runtime.sessionClass
         if (historyComplete === false && !sessionClass.supportsDeferredHistory) {
             const complete = await appContext.gameService.loadGame(id)
-            ;({ game, actions, historyComplete, hostReplay } = complete)
+            ;({ game, actions, historyComplete, hostReplay, plan } = complete)
             if (!game?.state) error(409, m.games_page_no_longer_available())
         }
 
@@ -71,7 +69,8 @@ export const load: PageLoad = async ({ params, url, depends }) => {
                 state: game.state,
                 actions,
                 historyComplete,
-                hostReplay
+                hostReplay,
+                plan
             })
         }
     } catch (e) {

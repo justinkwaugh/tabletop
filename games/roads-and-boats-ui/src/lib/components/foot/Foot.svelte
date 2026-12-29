@@ -42,7 +42,8 @@
 {/snippet}
 
 <div class="foot" class:bar={session.compact}>
-    {#if waits}<WaitingRow />
+    {#if waits}
+        <WaitingRow />
     {:else}
         <div class="row">
             {#if working === Phase.Production}

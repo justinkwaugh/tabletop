@@ -4,6 +4,7 @@ import type { Validator } from 'typebox/compile'
 import type { GameHydrator } from './gameHydrator.js'
 import type { GameMetadata } from './gameMetadata.js'
 import type { GameExploration } from './gameExploration.js'
+import type { GamePlanning } from './gamePlanning.js'
 import type { GameInitializer } from './gameInitializer.js'
 import type { MachineStateHandler } from '../engine/machineStateHandler.js'
 import type { GameAction, HydratedAction } from '../engine/gameAction.js'
@@ -32,6 +33,7 @@ export interface GameRuntime<
     randomnessVersion?: 1
     initializer: GameInitializer<T, U>
     exploration?: GameExploration<T>
+    planning?: GamePlanning<T>
     hydrator: GameHydrator<T, U>
     canonicalStateValidator?: Pick<Validator, 'Check'>
     playerColors: Color[]

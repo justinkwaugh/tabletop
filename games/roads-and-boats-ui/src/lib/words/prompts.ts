@@ -1,3 +1,4 @@
+import { PlanStanding } from '@tabletop/common'
 import {
     MachineState,
     Phase,
@@ -36,9 +37,12 @@ export function promptFor(session: Session): string {
                 ? 'Choose what to burn in your power plants.'
                 : 'Choose what to burn in your power plant.'
         case MachineState.SettingOrder:
-            return order.praying
-                ? 'Choose whether to keep praying at the temple.'
-                : 'Choose your place in the order of play.'
+            return [
+                order.praying
+                    ? 'Choose whether to keep praying at the temple.'
+                    : 'Choose your place in the order of play.',
+                ...pausedPlanWords(session)
+            ].join(' ')
         case MachineState.Trading:
             return session.trade.open
                 ? 'Choose whom to trade with and what to offer.'
@@ -298,7 +302,14 @@ export function waitingWords(session: Session): string[] {
         const names = playerIds.map((playerId) => session.getPlayerName(playerId))
         return `${joined(names)} ${playerIds.length > 1 ? 'are' : 'is'} ${work}.`
     })
-    return [...requestWords(session), ...waiting]
+    return [...requestWords(session), ...waiting, ...pausedPlanWords(session)]
+}
+
+// While the order is being set, the table shows nothing of what the player has planned.
+function pausedPlanWords({ machineState, me }: Session): string[] {
+    return machineState === MachineState.SettingOrder && me?.plansAhead === PlanStanding.Waits
+        ? ['Your plan goes on after that.']
+        : []
 }
 
 function waitingFor(session: Session): Waiting[] {
@@ -343,7 +354,9 @@ function howFar(state: HydratedRoadsAndBoatsGameState, playerId: string): string
 
 function workOf(state: HydratedRoadsAndBoatsGameState, playerId: string): string {
     const player = state.getPlayerState(playerId)
-    if (doingOf(state, player) !== Doing.Working) return 'answering an exchange offer'
+    const doing = doingOf(state, player)
+    if (doing === Doing.Waiting) return 'about to play on'
+    if (doing !== Doing.Working) return 'answering an exchange offer'
     return player.phase === Phase.Wonder
         ? 'deciding on the order of play'
         : PHASE_VERBS[player.phase]

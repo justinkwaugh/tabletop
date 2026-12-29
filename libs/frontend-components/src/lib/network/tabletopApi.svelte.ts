@@ -79,6 +79,9 @@ import {
     UndoVotePreview,
     type UndoVoteTarget,
     type LocaleTag,
+    type PlanEdit,
+    type PlanEditResult,
+    type PlayerPlan,
     type PlayerReplayState,
     type PlayerReplayUpdate,
     type ActionReplayContext,
@@ -106,6 +109,7 @@ import type {
     HasActiveGamesResponse,
     TokenResponse,
     UndoActionResponse,
+    PlanEditResponse,
     ReplayEditResponse,
     UndoVotePreviewResponse,
     UsernameSearchResponse,
@@ -120,7 +124,11 @@ import type {
     UsersResponse
 } from './responseTypes.js'
 import { APIError } from './errors.js'
-import { playerReplayStateFromWire, playerReplayUpdateFromWire } from './replayWire.js'
+import {
+    playerPlanFromWire,
+    playerReplayStateFromWire,
+    playerReplayUpdateFromWire
+} from './replayWire.js'
 import type { Credentials } from './requestTypes.js'
 import { checkVersion, resolveVersionChange, VersionChange } from './versionChecker.js'
 import { toast } from 'svelte-sonner'
@@ -133,6 +141,7 @@ export type GameLoadResult = {
     actions: GameAction[]
     historyComplete?: boolean
     hostReplay?: HostReplayLoad
+    plan?: PlayerPlan
 }
 
 export type HostReplayLoad = { revision: number; state?: PlayerReplayState }
@@ -148,6 +157,7 @@ export class TabletopApi {
     readonly supportsReproductionSeed?: boolean = true
     readonly supportsHostView?: boolean = true
     readonly supportsHostReplay?: boolean = true
+    readonly supportsPlanning?: boolean = true
     private static readonly API_PREFIX = '/api/v1'
     private readonly host: string
     private readonly sseHost: string
@@ -926,7 +936,8 @@ export class TabletopApi {
                           ...(replayState ? { state: playerReplayStateFromWire(replayState) } : {})
                       }
                   }
-                : {})
+                : {}),
+            ...this.planIn(response.payload)
         }
     }
 
@@ -1058,16 +1069,23 @@ export class TabletopApi {
     async applyAction(
         game: Game,
         action: GameAction,
-        replayContext?: ActionReplayContext
+        replayContext?: ActionReplayContext,
+        plan?: readonly GameAction[]
     ): Promise<{
         actions: GameAction[]
         game: Game
         missingActions?: GameAction[]
         replayUpdate?: PlayerReplayUpdate
+        plan?: PlayerPlan
     }> {
         const response = await this.titleRequest(game.typeId!)
             .post(
-                { gameId: game.id, action, ...(replayContext ? { replayContext } : {}) },
+                {
+                    gameId: game.id,
+                    action,
+                    ...(replayContext ? { replayContext } : {}),
+                    ...(plan ? { plan } : {})
+                },
                 `/game/${game.typeId}/action/${action.type}`
             )
             .unauthorized(this.on401)
@@ -1084,7 +1102,8 @@ export class TabletopApi {
             actions,
             game: responseGame,
             missingActions,
-            ...this.replayUpdateIn(response.payload)
+            ...this.replayUpdateIn(response.payload),
+            ...this.planIn(response.payload)
         }
     }
 
@@ -1100,6 +1119,7 @@ export class TabletopApi {
         redoneActions?: GameAction[]
         perspective?: Visibility.Perspective
         replayUpdate?: PlayerReplayUpdate
+        plan?: PlayerPlan
     }> {
         const response = await this.titleRequest(game.typeId!)
             .post({ gameId: game.id, actionId }, `/game/${game.typeId}/undo`)
@@ -1139,8 +1159,32 @@ export class TabletopApi {
             undoneActions,
             redoneActions,
             perspective,
-            ...this.replayUpdateIn(response.payload)
+            ...this.replayUpdateIn(response.payload),
+            ...this.planIn(response.payload)
         }
+    }
+
+    async editPlan(
+        game: Pick<Game, 'id' | 'typeId'>,
+        { expectedRevision, steps }: PlanEdit
+    ): Promise<PlanEditResult> {
+        const response = await this.titleRequest(game.typeId)
+            .post({ gameId: game.id, expectedRevision, steps }, `/game/${game.typeId}/plan`)
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<PlanEditResponse>()
+
+        const { plan, conflict } = response.payload
+        return { plan: playerPlanFromWire(plan), conflict }
+    }
+
+    /** Has the host play the User's plan as far as it goes. What it plays arrives like any move. */
+    async playPlan(game: Pick<Game, 'id' | 'typeId'>): Promise<void> {
+        await this.titleRequest(game.typeId)
+            .post({ gameId: game.id }, `/game/${game.typeId}/plan/play`)
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .res()
     }
 
     async editReplay(
@@ -1229,6 +1273,7 @@ export class TabletopApi {
         actions: GameAction[]
         checksum: number
         replayUpdate?: PlayerReplayUpdate
+        plan?: PlayerPlan
     }> {
         const response = await this.wretch
             .post(
@@ -1250,7 +1295,8 @@ export class TabletopApi {
             status: response.payload.status,
             actions,
             checksum: response.payload.checksum,
-            ...this.replayUpdateIn(response.payload)
+            ...this.replayUpdateIn(response.payload),
+            ...this.planIn(response.payload)
         }
     }
 
@@ -1779,6 +1825,10 @@ export class TabletopApi {
             Value.Assert(GameAction, convertedAction)
             return convertedAction
         })
+    }
+
+    private planIn({ plan }: { plan?: PlayerPlan }): { plan?: PlayerPlan } {
+        return plan ? { plan: playerPlanFromWire(plan) } : {}
     }
 
     private replayUpdateIn(payload: { replayUpdate?: PlayerReplayUpdate }): {

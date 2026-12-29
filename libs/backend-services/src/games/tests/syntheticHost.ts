@@ -8,7 +8,9 @@ import {
     Role,
     UserStatus,
     type ActionReplayContext,
+    type Game,
     type GameAction,
+    type GameDefinition,
     type GameState,
     type User,
     movesPlay
@@ -34,6 +36,13 @@ import type { NotificationService } from '../../notifications/notificationServic
 import { noGameFollows } from './noGameFollows.js'
 import { TurnReminderTask } from '../turnReminders.js'
 import * as Value from 'typebox/value'
+import { planChange, planDocumentsNeeded, planOfUser, type PlanChange } from '../gamePlans.js'
+import type { PlanCommit } from '../../persistence/stores/gameStore.js'
+import {
+    NO_WAITING_PLANS,
+    type StoredPlan,
+    type WaitingPlans
+} from '../../persistence/model/storedPlan.js'
 import {
     playerReplayState,
     replayPlanForActions,
@@ -54,7 +63,12 @@ export function syntheticUser(id: string): User {
     return { id, status: UserStatus.Active, roles: [Role.User], externalIds: [] }
 }
 
-export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 'p3'] } = {}) {
+type Table = { definition: GameDefinition; game: Game; state: GameState }
+
+function syntheticTable({
+    activeSeats = 1,
+    playerIds = ['p1', 'p2', 'p3']
+}: { activeSeats?: number; playerIds?: string[] } = {}): Table {
     const game = SyntheticRuntime.initializer.initializeGame(
         {
             id: 'standing',
@@ -84,7 +98,14 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         .map((player) => player.id)
         .filter((playerId) => playerId !== firstPlayerId)
     initial.activePlayerIds = [firstPlayerId, ...waitingPlayerIds].slice(0, activeSeats)
-    let state: GameState = initial.dehydrate()
+    return { definition: Definition, game, state: initial.dehydrate() }
+}
+
+export function createSyntheticHost(
+    seats: { activeSeats?: number; playerIds?: string[] } = {},
+    { definition, game, ...started }: Table = syntheticTable(seats)
+) {
+    let { state } = started
     const actions: GameAction[] = []
     const store = new FirestoreGameStore(
         RedisCacheService.prototype,
@@ -115,6 +136,35 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         }
         return structuredClone(change.updates)
     }
+    let waitingPlans: WaitingPlans = NO_WAITING_PLANS
+    const planDocuments = new Map<string, StoredPlan>()
+    const planReads: string[] = []
+    const readPlanDocuments = (playerIds: readonly string[]) => {
+        planReads.push(...playerIds)
+        return new Map(
+            playerIds.map((playerId) => [playerId, structuredClone(planDocuments.get(playerId))])
+        )
+    }
+    const changePlans = (plans: PlanCommit | undefined, newState: GameState) => {
+        if (!plans) return undefined
+        const { keeper, writes } = plans
+        return planChange({
+            keeper,
+            game: currentGame(false),
+            state: newState,
+            waiting: waitingPlans,
+            documents: readPlanDocuments(planDocumentsNeeded(keeper, newState, writes)),
+            writes,
+            now: new Date()
+        })
+    }
+    const commitPlanChange = (change: PlanChange | undefined) => {
+        if (!change) return
+        waitingPlans = structuredClone(change.waiting)
+        for (const [playerId, plan] of change.documents) {
+            planDocuments.set(playerId, structuredClone(plan))
+        }
+    }
     const currentGame = (withState: boolean) =>
         structuredClone({ ...game, state: withState ? state : undefined })
     vi.spyOn(store, 'findGameById').mockImplementation(async (_id, withState) =>
@@ -129,6 +179,8 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         if (!loaded) return undefined
         return read({
             game: loaded,
+            waitingPlans: structuredClone(waitingPlans),
+            plans: async (playerIds) => readPlanDocuments(playerIds),
             playerReplay: async (playerId, knownRevision) => {
                 const holder = validHolder(replayMetadata, replaySeats(), playerId, {
                     actionCount: state.actionCount,
@@ -164,7 +216,14 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         })
     })
     vi.spyOn(store, 'addActionsToGame').mockImplementation(
-        async ({ game: existing, actions: added, state: newState, validator, replayContext }) => {
+        async ({
+            game: existing,
+            actions: added,
+            state: newState,
+            validator,
+            replayContext,
+            plans
+        }) => {
             const gameUpdates = {}
             const relatedActions: GameAction[] = []
             const result = await validator(
@@ -177,10 +236,11 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             )
             expect(result).toBe(UpdateValidationResult.Proceed)
             const priorState = state
+            const change = changePlans(plans, newState)
             const replayPlan = replayPlanForActions({
                 metadata: replayMetadata,
                 seats: replaySeats(),
-                actions: added,
+                actions: plans ? plans.keeper.withoutHostPlanning(added) : added,
                 context: replayContext,
                 gameEnded: newState.result !== undefined,
                 moment: { actionCount: newState.actionCount, now: new Date() }
@@ -188,6 +248,7 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             const replayUpdates = commitReplayChange(
                 replayPlan?.finish(readReplayDocuments(replayPlan.reads))
             )
+            commitPlanChange(change)
             actions.push(...structuredClone(added))
             state = structuredClone(newState)
             Object.assign(game, gameUpdates, { updatedAt: nextWriteTime() })
@@ -202,12 +263,13 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
                 updatedGame: { ...existing, ...game, state: structuredClone(state) },
                 relatedActions,
                 priorState,
-                replayUpdates
+                replayUpdates,
+                planChange: change
             }
         }
     )
     vi.spyOn(store, 'undoActionsFromGame').mockImplementation(
-        async ({ actions: undone, redoneActions, state: newState, validator, replay }) => {
+        async ({ actions: undone, redoneActions, state: newState, validator, replay, plans }) => {
             const gameUpdates = {}
             const result = await validator(
                 currentGame(false),
@@ -218,6 +280,7 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             )
             expect(result).toBe(UpdateValidationResult.Proceed)
             const priorState = state
+            const change = changePlans(plans, newState)
             const moment = { actionCount: newState.actionCount, now: new Date() }
             const replayPlan =
                 replay?.kind === 'supersede'
@@ -239,6 +302,7 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             const replayUpdates = commitReplayChange(
                 replayPlan?.finish(readReplayDocuments(replayPlan.reads))
             )
+            commitPlanChange(change)
             const undoneIds = new Set(undone.map((action) => action.id))
             const retained = actions.filter((action) => !undoneIds.has(action.id))
             const redone = redoneActions.map((action, offset) => ({
@@ -254,7 +318,8 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
                 updatedGame: { ...game, ...gameUpdates, state: structuredClone(state) },
                 redoneActions: redone,
                 priorState,
-                replayUpdates
+                replayUpdates,
+                planChange: change
             }
         }
     )
@@ -272,6 +337,24 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             const { change, ...result } = plan.finish(readReplayDocuments(plan.reads))
             commitReplayChange(change)
             return result
+        }
+    )
+    vi.spyOn(store, 'findWaitingPlans').mockImplementation(async () =>
+        structuredClone(waitingPlans)
+    )
+    vi.spyOn(store, 'editPlan').mockImplementation(
+        async ({ playerId, userId, keeper, expectedRevision, steps }) => {
+            const current = planOfUser(playerId, planDocuments.get(playerId), userId)
+            if (current.revision !== expectedRevision) return { plan: current, conflict: true }
+            const basis = { userId, revision: expectedRevision }
+            const writes = new Map([[playerId, { steps, basis }]])
+            const change = changePlans({ keeper, writes }, state)
+            commitPlanChange(change)
+            return {
+                plan: planOfUser(playerId, planDocuments.get(playerId), userId),
+                conflict: false,
+                newlyDueAt: change?.newlyDueAt
+            }
         }
     )
     vi.spyOn(store, 'updateGame').mockImplementation(async ({ fields, validator }) => {
@@ -316,7 +399,7 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         tasks,
         notifications,
         RedisCacheService.prototype,
-        { [Definition.info.id]: Definition },
+        { [definition.info.id]: definition },
         noGameFollows
     )
     const step = (id: string, playerId: string): Step => ({
@@ -387,14 +470,14 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
     })
     const apply = (action: GameAction, replayContext?: ActionReplayContext) =>
         service.applyActionToGame({
-            definition: Definition,
+            definition,
             action,
             user: syntheticUser(action.playerId!),
             replayContext
         })
     const undo = (actionId: string, by: string | User, capturesReplay = false) =>
         service.undoAction({
-            definition: Definition,
+            definition,
             gameId: game.id,
             actionId,
             user: typeof by === 'string' ? syntheticUser(by) : by,
@@ -421,6 +504,11 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             metadata: () => replayMetadata,
             documents: () => replayDocuments,
             reads: () => replayReads
+        },
+        plans: {
+            waiting: () => waitingPlans,
+            documents: () => planDocuments,
+            reads: () => planReads
         }
     }
 }

@@ -82,6 +82,7 @@ const IN_PHASE: Record<Phase, readonly ActionType[]> = {
         ActionType.LandPlane,
         ActionType.TakeTrain,
         ActionType.Unload,
+        ActionType.PlanAhead,
         ...ANYWHERE
     ],
     [Phase.Building]: [
@@ -94,6 +95,7 @@ const IN_PHASE: Record<Phase, readonly ActionType[]> = {
         ActionType.BreakWall,
         ActionType.Strengthen,
         ActionType.BombBuilding,
+        ActionType.PlanAhead,
         ...ANYWHERE
     ],
     [Phase.Wonder]: []
@@ -114,7 +116,7 @@ const ABOUT_MANAGERS: readonly ActionType[] = [ActionType.UseManager, ActionType
 
 function isInGame(state: HydratedRoadsAndBoatsGameState, type: ActionType): boolean {
     if (type === ActionType.TakeTrain) return state.rails.length > 0
-    if (type === ActionType.Wait) return state.playsTogether
+    if (type === ActionType.Wait || type === ActionType.PlanAhead) return state.playsTogether
     if (type === ActionType.OfferExchange) return !state.solo
     const module = IN_MODULE[type]
     return module === undefined || state.plays(module)
@@ -127,6 +129,7 @@ export class WorkingStateHandler extends RoadsAndBoatsStateHandler {
             ...ABOUT_ORDER,
             ...ANSWERS,
             ActionType.WithdrawExchange,
+            ActionType.EndPlan,
             ActionType.SkipPhase
         ])
     ]
