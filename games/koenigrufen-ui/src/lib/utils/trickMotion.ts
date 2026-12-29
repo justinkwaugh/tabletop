@@ -5,7 +5,7 @@ export type WonTrick = { plays: TrickPlay[]; winnerId: string }
 export type ShownTrick = {
     // The trick in play.
     plays: TrickPlay[]
-    // The last trick won. It stays on the table, its winning card ringed, until a card is led to
+    // The last trick won. It stays on the table, its losing cards grey, until a card is led to
     // the next trick; then its winner takes it.
     won?: WonTrick
 }
