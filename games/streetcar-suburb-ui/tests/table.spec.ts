@@ -267,26 +267,27 @@ test('switching the board’s style redraws the ground and the pieces', async ({
     }
 })
 
-test('the lines behind buildings show through them until the view menu says not', async ({
+test('the lines behind buildings show through them where the view menu says so', async ({
     page
 }) => {
     await openScenario(page, 'Finished game')
     const choice = (name: string) => page.getByRole('menuitemcheckbox', { name })
-    await page.getByRole('button', { name: 'View options' }).click()
     const through = page.locator('svg.board .through')
-    // Three cubes in a pyramid hide too little for a line to be lost behind them.
+    await page.getByRole('button', { name: 'View options' }).click()
+    await otherPieces(page).click()
+    await expect(page.locator('svg.board [data-look^="building-"]').first()).toBeAttached()
+    await expect(choice('Lines through buildings')).not.toBeChecked()
+    await expect(through).toHaveCount(0)
+    await choice('Lines through buildings').click()
+    await expect(through.first()).toBeAttached()
+    // The menu offers it neither from above nor among cubes in pyramids, so nothing shows there.
+    await choice('Top-down view').click()
+    await expect(through).toHaveCount(0)
+    await choice('Top-down view').click()
+    await expect(through.first()).toBeAttached()
+    await otherPieces(page).click()
     await expect(page.locator('svg.board [data-look^="pyramid-"]').first()).toBeAttached()
     await expect(through).toHaveCount(0)
-    await choice('Cubes in pyramids').click()
-    for (const piece of ['stack', 'building']) {
-        await expect(page.locator(`svg.board [data-look^="${piece}-"]`).first()).toBeAttached()
-        await expect(choice('Lines through buildings')).toBeChecked()
-        await expect(through.first()).toBeAttached()
-        await choice('Lines through buildings').click()
-        await expect(through).toHaveCount(0)
-        await choice('Lines through buildings').click()
-        await otherPieces(page).click()
-    }
 })
 
 test('the view menu stands three cubes in a pyramid or one on another', async ({ page }) => {

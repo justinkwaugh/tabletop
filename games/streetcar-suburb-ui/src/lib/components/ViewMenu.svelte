@@ -12,8 +12,8 @@
     const GAP = 6
 
     type Icon = 'coordinates' | 'top' | 'through' | 'abstract' | 'town' | 'pyramid' | 'numbers'
-    // Each listed only where it changes something. From above nothing hides a line, and of the cubes
-    // only three one on another do.
+    // Each listed only where it changes something. Lines show through only in the tilted view, and of
+    // the cubes only three one on another do.
     const switches: {
         label: string
         icon: Icon

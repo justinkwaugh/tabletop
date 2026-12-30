@@ -346,24 +346,25 @@
         return stackOutline(item.color, item.height, stackVariant(item.id), projection)
     }
 
-    // The lines behind a building that hides at least half of a stretch running straight away from
-    // the viewer: a slanting stretch shows on either side of it, but that one is lost.
+    // The lines behind a building that hides at least a quarter of a stretch of one.
+    const HIDES = 0.25
     function hiddenBehind(item: Building) {
         const outline = outlineOf(item)
         const at = view.centre(item.cell)
         const hidden = (edge: EdgeId) => {
             const [a, b] = view.edgeEnds(edge).map(({ x, y }) => ({ x: x - at.x, y: y - at.y }))
-            return { share: shareHidden(outline, a, b), away: Math.abs(a.x - b.x) < 0.01 }
+            return shareHidden(outline, a, b)
         }
-        const behind = (edge: EdgeId) => hidden(edge).share > 0
-        const lost = (edge: EdgeId) => hidden(edge).away && hidden(edge).share >= 0.5
+        const behind = (edge: EdgeId) => hidden(edge) > 0
         const lines = players.flatMap(({ playerId }) => {
             const edges = (animator.lines.get(playerId) ?? []).filter(behind)
             return edges.length === 0 ? [] : [{ playerId, edges }]
         })
         const laying = animator.laying.filter((lay) => behind(lay.edge))
         const drawn = [...lines.flatMap(({ edges }) => edges), ...laying.map((lay) => lay.edge)]
-        return drawn.some(lost) ? { at, outline, lines, laying } : undefined
+        return drawn.some((edge) => hidden(edge) >= HIDES)
+            ? { at, outline, lines, laying }
+            : undefined
     }
 
     const recent = $derived(
@@ -624,10 +625,11 @@
     {@render through(item)}
 {/snippet}
 
-<!-- A line lost behind a building shows faintly through it, unless the viewer turns that off: which
-     buildings a line reaches decides the score. -->
+<!-- Where the viewer asks for it, a line partly hidden by a building shows faintly through it in
+     the tilted view. -->
 {#snippet through(item: Building)}
-    {@const behind = session.linesThroughBuildings ? hiddenBehind(item) : undefined}
+    {@const behind =
+        session.linesThroughBuildings && !view.topDown ? hiddenBehind(item) : undefined}
     {#if behind !== undefined}
         {@const { at, outline, lines, laying } = behind}
         <clipPath id="{uid}-cover-{item.cell}"><path d={pathOf(outline)}></path></clipPath>

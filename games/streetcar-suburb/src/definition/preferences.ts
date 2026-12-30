@@ -28,7 +28,7 @@ export const StreetcarPreferenceDefinition = {
             showCoordinates: false,
             topDownView: false,
             boardStyle: 'abstract',
-            linesThroughBuildings: true,
+            linesThroughBuildings: false,
             pyramids: true,
             numbersOnBuildings: true
         },
