@@ -242,7 +242,7 @@ test('a wild power is used as the suit chosen for it, and only that suit', async
     const suit = (name: string) => panel.getByRole('button', { name })
     const pyramid = (id: number) => page.locator(`[aria-label="Pyramid ${id}"]`)
     await page.locator('.fan .hit[aria-label="King of Rods"]').click()
-    await expect(panel).toContainText('use it as which suit?')
+    await expect(panel).toContainText('choose a suit')
     await expect(pyramid(10)).toHaveAttribute('aria-disabled', 'true')
 
     // As a cup it grows or adds. Undo steps back through the minion, the suit and the card, and
@@ -255,7 +255,7 @@ test('a wild power is used as the suit chosen for it, and only that suit', async
     await undo.click()
     await expect(panel).toContainText('choose a minion')
     await undo.click()
-    await expect(panel).toContainText('use it as which suit?')
+    await expect(panel).toContainText('choose a suit')
     await suit('Disc').click()
     await expect(panel.getByRole('img', { name: 'Disc' })).toBeVisible()
     await pyramid(10).dispatchEvent('click')

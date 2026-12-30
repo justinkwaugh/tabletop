@@ -235,7 +235,7 @@
                 <PromptWords text={ASK.turnOver} />
                 <NoUndo />
             {:else if session.choosingSuit}
-                <PromptWords text="use it as which suit?" />
+                <PromptWords text={ASK.suit} />
             {:else if session.choices.length === 0}
                 <PromptWords text={ASK.nothing} />
             {:else if session.selectedMinion === undefined && session.minionChoices.length > 0}
