@@ -1,0 +1,122 @@
+@import 'tailwindcss';
+@plugin 'flowbite/plugin';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --color-primary-50: #fff5f2;
+    --color-primary-100: #fff1ee;
+    --color-primary-200: #ffe4de;
+    --color-primary-300: #ffd5cc;
+    --color-primary-400: #ffbcad;
+    --color-primary-500: #fe795d;
+    --color-primary-600: #ef562f;
+    --color-primary-700: #eb4f27;
+    --color-primary-800: #cc4522;
+    --color-primary-900: #a5371b;
+
+    --color-secondary-50: #f0f9ff;
+    --color-secondary-100: #e0f2fe;
+    --color-secondary-200: #bae6fd;
+    --color-secondary-300: #7dd3fc;
+    --color-secondary-400: #38bdf8;
+    --color-secondary-500: #0ea5e9;
+    --color-secondary-600: #0284c7;
+    --color-secondary-700: #0369a1;
+    --color-secondary-800: #075985;
+    --color-secondary-900: #0c4a6e;
+}
+@source "../node_modules/flowbite-svelte/dist";
+@source "../node_modules/flowbite-svelte-icons/dist";
+@source "../../../libs/frontend-components/src/**/*.{html,js,svelte,ts}";
+@source "./**/*.{html,js,svelte,ts}";
+
+@layer base {
+    input[type='search']::-webkit-search-cancel-button {
+        display: none;
+    }
+}
+
+:root {
+    --cn-title: 'Cannes Marker', 'Cannes Barlow', sans-serif;
+    --cn-body: 'Cannes Barlow', 'Arial Narrow', sans-serif;
+    --cn-ticket: 'Cannes Share Tech', 'Courier New', monospace;
+    --cn-film: #100e0f;
+    --cn-hole: #77708f;
+    --cn-edge-print: #e8952f;
+    --cn-slate: #2a2d2e;
+    --cn-slate-low: #3d4142;
+    --cn-gold: #f5cf4d;
+    --cn-light: #f2ecdc;
+    --cn-dim: #aaa59a;
+    --cn-table: #f7f3e4;
+    --cn-paper: #fffdf5;
+    --cn-paper-low: #e6dfc9;
+    --cn-tape: #ece0bd;
+    --cn-ink: #1c1712;
+    --cn-quiet: #655b4c;
+    --cn-off: #a79f8d;
+    --cn-pencil: #c9301a;
+    --cn-wall: repeating-linear-gradient(
+        90deg,
+        #dfe5e0 0 34px,
+        #c9d9cf 34px 44px,
+        #dfe5e0 44px 56px,
+        #d3dfd7 56px 62px
+    );
+}
+
+.cn-key {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 2px solid var(--cn-ink);
+    border-radius: 5px;
+    font-family: var(--cn-body);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.05;
+    color: var(--cn-ink);
+    background: var(--cn-paper);
+    touch-action: manipulation;
+}
+
+.cn-key.main {
+    background: var(--cn-gold);
+}
+
+.cn-key:disabled {
+    border-color: var(--cn-off);
+    color: var(--cn-quiet);
+    background: var(--cn-paper-low);
+}
+
+.cn-key:not(:disabled):active {
+    translate: 0 1px;
+}
+
+.cn-key:focus-visible {
+    outline: 3px solid var(--cn-hole);
+    outline-offset: 1px;
+}
+
+@media (hover: hover) {
+    .cn-key:not(:disabled):hover {
+        background: #fff;
+    }
+
+    .cn-key.main:not(:disabled):hover {
+        background: #ffdf72;
+    }
+}
+
+.cn-key.marked {
+    font-family: var(--cn-title);
+    font-size: 19px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+}

@@ -1,0 +1,4412 @@
+{
+    "game": {
+        "id": "scenario-two-players",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "cannes",
+        "deleted": false,
+        "name": "two players",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "ann",
+                "name": "Thunderstruck_Merchant",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "bob",
+                "name": "QuartermasterOdalys",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "pirateShip": false,
+            "storedTiles": false
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 3758006212,
+        "activePlayerIds": ["bob"],
+        "createdAt": "2026-12-28T18:46:42.861Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-28T18:46:42.861Z",
+        "protectedInformation": true,
+        "progress": {
+            "fraction": 0,
+            "label": "34 tiles and 10 cigars left"
+        }
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "ZQUQzDFlJCie6iZLpkXio",
+        "gameId": "scenario-two-players",
+        "seed": 3758006212,
+        "prng": {
+            "seed": 3758006212,
+            "invocations": 774
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "cf17c8e67e84c50e2c8b94e2c4a8f79e8287f32f4afb8767af180b666499b0a1",
+            "invocations": 54
+        },
+        "masterSeed": "00000000000000000000000000000001",
+        "activePlayerIds": ["bob"],
+        "winningPlayerIds": [],
+        "actionCount": 73,
+        "actionChecksum": -1043093230,
+        "players": [
+            {
+                "playerId": "ann",
+                "color": "black",
+                "score": 0,
+                "rods": [
+                    {
+                        "q": 0,
+                        "r": 0,
+                        "side": 1
+                    },
+                    {
+                        "q": 0,
+                        "r": 1,
+                        "side": 2
+                    },
+                    {
+                        "q": 1,
+                        "r": -1,
+                        "side": 1
+                    },
+                    {
+                        "q": -1,
+                        "r": 2,
+                        "side": 1
+                    },
+                    {
+                        "q": 1,
+                        "r": -1,
+                        "side": 0
+                    }
+                ],
+                "schedule": {
+                    "people": 0,
+                    "beer": 2,
+                    "chip": 0,
+                    "computer": 1,
+                    "script": 0,
+                    "effects": 0,
+                    "star": 2,
+                    "action": 0,
+                    "girlie": 0,
+                    "sciFi": 0
+                },
+                "hand": [],
+                "handCount": 0
+            },
+            {
+                "playerId": "bob",
+                "color": "yellow",
+                "score": 0,
+                "rods": [
+                    {
+                        "q": 1,
+                        "r": 0,
+                        "side": 2
+                    },
+                    {
+                        "q": 0,
+                        "r": 1,
+                        "side": 1
+                    },
+                    {
+                        "q": 0,
+                        "r": 0,
+                        "side": 2
+                    },
+                    {
+                        "q": 0,
+                        "r": 2,
+                        "side": 2
+                    },
+                    {
+                        "q": 1,
+                        "r": -1,
+                        "side": 2
+                    }
+                ],
+                "schedule": {
+                    "people": 4,
+                    "beer": 0,
+                    "chip": 0,
+                    "computer": 0,
+                    "script": 0,
+                    "effects": 1,
+                    "star": 0,
+                    "action": 0,
+                    "girlie": 0,
+                    "sciFi": 0
+                },
+                "hand": ["party-1-invite-a.1", "beer-1.2"],
+                "handCount": 2
+            }
+        ],
+        "machineState": "LayingTiles",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "bob",
+                    "start": 52,
+                    "end": 62
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ann",
+                    "start": 61,
+                    "end": 71
+                },
+                {
+                    "type": "turn",
+                    "playerId": "bob",
+                    "start": 70
+                }
+            ],
+            "turnOrder": ["ann", "bob"],
+            "turnCounts": {
+                "ann": 6,
+                "bob": 5
+            },
+            "seriesKeeps": "latest"
+        },
+        "options": {
+            "pirateShip": false,
+            "storedTiles": false
+        },
+        "tiles": [
+            {
+                "tileId": "beer-2.1",
+                "hex": {
+                    "q": 0,
+                    "r": 1
+                },
+                "turns": 5
+            },
+            {
+                "tileId": "studio-action.1",
+                "hex": {
+                    "q": 1,
+                    "r": 1
+                },
+                "turns": 3
+            },
+            {
+                "tileId": "special-effects.1",
+                "hex": {
+                    "q": 1,
+                    "r": -1
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "chip-2.1",
+                "hex": {
+                    "q": -1,
+                    "r": 1
+                },
+                "turns": 4
+            },
+            {
+                "tileId": "people-1.1",
+                "hex": {
+                    "q": 0,
+                    "r": -1
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "studio-scifi.1",
+                "hex": {
+                    "q": -1,
+                    "r": 0
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "chip-1.1",
+                "hex": {
+                    "q": -1,
+                    "r": 2
+                },
+                "turns": 4
+            },
+            {
+                "tileId": "people-2.1",
+                "hex": {
+                    "q": 0,
+                    "r": 2
+                },
+                "turns": 2
+            },
+            {
+                "tileId": "contract.1",
+                "hex": {
+                    "q": 1,
+                    "r": -2
+                },
+                "turns": 2
+            },
+            {
+                "tileId": "computer.1",
+                "hex": {
+                    "q": -1,
+                    "r": 3
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "star.1",
+                "hex": {
+                    "q": 2,
+                    "r": -1
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "for-sale.1",
+                "hex": {
+                    "q": 0,
+                    "r": 3
+                },
+                "turns": 0
+            }
+        ],
+        "cigars": [],
+        "drawPile": {
+            "items": [
+                "party-0-invites.1",
+                "script.1",
+                "computer.2",
+                "studio-girlie.1",
+                "chip-1.2",
+                "people-1.2",
+                "party-2-invites-c.1",
+                "beer-1.1",
+                "party-2-invites-f.1",
+                "party-people.1",
+                "party-2-invites-a.1",
+                "party-2-invites-d.1",
+                "party-2-invites-e.1",
+                "party-1-invite-b.1",
+                "golf-left.1",
+                "party-beer.1",
+                "party-0-invites.2",
+                "party-chip.1",
+                "chip-1.3",
+                "party-2-invites-b.1"
+            ],
+            "remaining": 20
+        },
+        "discardPile": {
+            "items": [],
+            "remaining": 0
+        },
+        "popularity": {
+            "action": 13,
+            "girlie": 13,
+            "sciFi": 13
+        },
+        "turn": {
+            "tiles": 1,
+            "rods": 0,
+            "supplied": []
+        }
+    },
+    "actions": [
+        {
+            "id": "action-0",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "layTile",
+            "tileId": "beer-2.1",
+            "hex": {
+                "q": 0,
+                "r": 1
+            },
+            "turns": 5,
+            "createdAt": "2026-12-28T18:46:42.863Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 0,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 0
+                },
+                {
+                    "op": "add",
+                    "path": "/players/0/hand/1",
+                    "value": "beer-2.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-1",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "placeRod",
+            "link": {
+                "q": 0,
+                "r": 0,
+                "side": 1
+            },
+            "createdAt": "2026-12-28T18:46:42.865Z",
+            "index": 1,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1641676005
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/rods/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-2",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "startProducing",
+            "createdAt": "2026-12-28T18:46:42.866Z",
+            "index": 2,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1028900921
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                }
+            ]
+        },
+        {
+            "id": "TLRHqv1Dmy7d9GsEIn7un",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:42.867Z",
+            "metadata": {
+                "playerId": "ann",
+                "deliveries": [
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    }
+                ]
+            },
+            "index": 3,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1474623031
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/beer",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/supplied/0"
+                }
+            ]
+        },
+        {
+            "id": "action-4",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "endTurn",
+            "discards": {},
+            "createdAt": "2026-12-28T18:46:42.868Z",
+            "index": 4,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 39
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ann"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1568431538
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": ["party-2-invites-d.1", "party-2-invites-f.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ann",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile",
+                    "value": {
+                        "items": [],
+                        "remaining": 0
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 1,
+                        "supplied": ["beer-2.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "25Ta8JJ88E4grBkT90wa9",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:42.868Z",
+            "metadata": {
+                "playerId": "bob",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 5,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -677502766
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/28",
+                    "value": "party-1-invite-b.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/29",
+                    "value": "studio-action.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/30",
+                    "value": "people-1.2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 31
+                }
+            ]
+        },
+        {
+            "id": "action-6",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "layTile",
+            "tileId": "studio-action.1",
+            "hex": {
+                "q": 1,
+                "r": 1
+            },
+            "turns": 3,
+            "createdAt": "2026-12-28T18:46:42.870Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 6,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 276686337
+                },
+                {
+                    "op": "add",
+                    "path": "/players/1/hand/1",
+                    "value": "studio-action.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-7",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "placeRod",
+            "link": {
+                "q": 1,
+                "r": 0,
+                "side": 2
+            },
+            "createdAt": "2026-12-28T18:46:42.870Z",
+            "index": 7,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 7
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1851060080
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/rods/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-8",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "placeRod",
+            "link": {
+                "q": 1,
+                "r": 0,
+                "side": 1
+            },
+            "createdAt": "2026-12-28T18:46:42.871Z",
+            "index": 8,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 74
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 8
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 339040010
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/rods/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "TbC0IpaeLUXailVsGTKHc",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:42.871Z",
+            "metadata": {
+                "playerId": "bob",
+                "deliveries": [
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    }
+                ]
+            },
+            "index": 9,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 9
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -763864837
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/beer",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/supplied/0"
+                }
+            ]
+        },
+        {
+            "id": "action-10",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "endTurn",
+            "discards": {},
+            "createdAt": "2026-12-28T18:46:42.871Z",
+            "index": 10,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 109
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "bob"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 10
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -2098997733
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": ["people-1.2", "party-1-invite-b.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/bob",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile",
+                    "value": {
+                        "items": ["party-2-invites-d.1", "party-2-invites-f.1"],
+                        "remaining": 2
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 2,
+                        "supplied": ["beer-2.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "P8Gg2gNlbgZJV2ULS3fW1",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:42.872Z",
+            "metadata": {
+                "playerId": "ann",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 11,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 11
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 530522721
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/25",
+                    "value": "studio-girlie.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/26",
+                    "value": "script.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/27",
+                    "value": "special-effects.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 28
+                }
+            ]
+        },
+        {
+            "id": "action-12",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "layTile",
+            "tileId": "special-effects.1",
+            "hex": {
+                "q": 1,
+                "r": -1
+            },
+            "turns": 0,
+            "createdAt": "2026-12-28T18:46:42.873Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 12,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 12
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 772099114
+                },
+                {
+                    "op": "add",
+                    "path": "/players/0/hand/0",
+                    "value": "special-effects.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-13",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "placeRod",
+            "link": {
+                "q": 0,
+                "r": 1,
+                "side": 0
+            },
+            "createdAt": "2026-12-28T18:46:42.873Z",
+            "index": 13,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 13
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1734375449
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/rods/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-14",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "placeRod",
+            "link": {
+                "q": 1,
+                "r": -1,
+                "side": 1
+            },
+            "createdAt": "2026-12-28T18:46:42.873Z",
+            "index": 14,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 144
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 14
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 630317402
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/rods/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "nm9a0yCiKzxwKFpsa0wWo",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:42.873Z",
+            "metadata": {
+                "playerId": "ann",
+                "deliveries": [
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    }
+                ]
+            },
+            "index": 15,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 15
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1218930420
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/beer",
+                    "value": 2
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/supplied/0"
+                }
+            ]
+        },
+        {
+            "id": "action-16",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "endTurn",
+            "discards": {},
+            "createdAt": "2026-12-28T18:46:42.874Z",
+            "index": 16,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 179
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ann"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 16
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1670141348
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": ["script.1", "studio-girlie.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "ann",
+                        "start": 0,
+                        "end": 5
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ann",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/5"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 2,
+                        "supplied": ["beer-2.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "UhbXGR8MNQaLCGCvPKx7V",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:42.874Z",
+            "metadata": {
+                "playerId": "bob",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 17,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 17
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1564317805
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/22",
+                    "value": "for-sale.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/23",
+                    "value": "computer.2"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/24",
+                    "value": "chip-2.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 25
+                }
+            ]
+        },
+        {
+            "id": "action-18",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "layTile",
+            "tileId": "chip-2.1",
+            "hex": {
+                "q": -1,
+                "r": 1
+            },
+            "turns": 4,
+            "createdAt": "2026-12-28T18:46:42.875Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 18,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 18
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1853439251
+                },
+                {
+                    "op": "add",
+                    "path": "/players/1/hand/0",
+                    "value": "chip-2.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-19",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "placeRod",
+            "link": {
+                "q": 0,
+                "r": 0,
+                "side": 2
+            },
+            "createdAt": "2026-12-28T18:46:42.876Z",
+            "index": 19,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 19
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1177316818
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/rods/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-20",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "placeRod",
+            "link": {
+                "q": 1,
+                "r": -1,
+                "side": 2
+            },
+            "createdAt": "2026-12-28T18:46:42.877Z",
+            "index": 20,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 214
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 20
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1103710413
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/rods/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "7MEA7d8jVbX32uisJAxQH",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:42.877Z",
+            "metadata": {
+                "playerId": "bob",
+                "deliveries": [
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "chip-2.1",
+                        "good": "chip",
+                        "amount": 2
+                    }
+                ]
+            },
+            "index": 21,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 21
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -958218457
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/beer",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/chip",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/supplied",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "id": "action-22",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "endTurn",
+            "discards": {
+                "chip": 1
+            },
+            "createdAt": "2026-12-28T18:46:42.877Z",
+            "index": 22,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 249
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "bob"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 22
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -2077704166
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/chip",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": ["computer.2", "for-sale.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "bob",
+                        "start": 4,
+                        "end": 11
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/bob",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/7"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/6"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 2,
+                        "supplied": ["beer-2.1", "chip-2.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "1ys3LtBccaUtt3a3jpK8b",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:42.877Z",
+            "metadata": {
+                "playerId": "ann",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 23,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 23
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2019225623
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/19",
+                    "value": "party-2-invites-e.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/20",
+                    "value": "people-1.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/21",
+                    "value": "beer-1.2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 22
+                }
+            ]
+        },
+        {
+            "id": "action-24",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "layTile",
+            "tileId": "people-1.1",
+            "hex": {
+                "q": 0,
+                "r": -1
+            },
+            "turns": 0,
+            "createdAt": "2026-12-28T18:46:42.878Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 24,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 24
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 391932868
+                },
+                {
+                    "op": "add",
+                    "path": "/players/0/hand/1",
+                    "value": "people-1.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-25",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "placeRod",
+            "link": {
+                "q": -1,
+                "r": 1,
+                "side": 0
+            },
+            "createdAt": "2026-12-28T18:46:42.879Z",
+            "index": 25,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 25
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2038232972
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/rods/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-26",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "placeRod",
+            "link": {
+                "q": 0,
+                "r": -1,
+                "side": 0
+            },
+            "createdAt": "2026-12-28T18:46:42.879Z",
+            "index": 26,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 284
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 26
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 885693302
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/rods/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "56x9RhIRfQXn4b5G2Tk2Y",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:42.879Z",
+            "metadata": {
+                "playerId": "ann",
+                "deliveries": [
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "chip-2.1",
+                        "good": "chip",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "people-1.1",
+                        "good": "people",
+                        "amount": 1
+                    }
+                ]
+            },
+            "index": 27,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 27
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1950206942
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule",
+                    "value": {
+                        "people": 0,
+                        "beer": 4,
+                        "chip": 0,
+                        "computer": 0,
+                        "script": 0,
+                        "effects": 0,
+                        "star": 0,
+                        "action": 0,
+                        "girlie": 0,
+                        "sciFi": 0
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/supplied",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "id": "action-28",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "endTurn",
+            "discards": {
+                "chip": 2,
+                "beer": 2
+            },
+            "createdAt": "2026-12-28T18:46:42.880Z",
+            "index": 28,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 319
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ann"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 28
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 638771338
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/beer",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/chip",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": ["beer-1.2", "party-2-invites-e.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "ann",
+                        "start": 10,
+                        "end": 17
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ann",
+                    "value": 2
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/9"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/8"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 8
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 2,
+                        "supplied": ["beer-2.1", "chip-2.1", "people-1.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "Aq1TQ9ar7z0r0wxpSW3kZ",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:42.880Z",
+            "metadata": {
+                "playerId": "bob",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 29,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 29
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1805947242
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/16",
+                    "value": "golf-left.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/17",
+                    "value": "studio-scifi.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/18",
+                    "value": "party-beer.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 19
+                }
+            ]
+        },
+        {
+            "id": "action-30",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "layTile",
+            "tileId": "studio-scifi.1",
+            "hex": {
+                "q": -1,
+                "r": 0
+            },
+            "turns": 0,
+            "createdAt": "2026-12-28T18:46:42.881Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 30,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 30
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 290684231
+                },
+                {
+                    "op": "add",
+                    "path": "/players/1/hand/1",
+                    "value": "studio-scifi.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/5"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-31",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "placeRod",
+            "link": {
+                "q": 0,
+                "r": -1,
+                "side": 1
+            },
+            "createdAt": "2026-12-28T18:46:42.882Z",
+            "index": 31,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 31
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1134548096
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/rods/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-32",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "startProducing",
+            "createdAt": "2026-12-28T18:46:42.882Z",
+            "index": 32,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 354
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 32
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -2084064897
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                }
+            ]
+        },
+        {
+            "id": "ZcAjunt3BoBpIdxbva1OO",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:42.882Z",
+            "metadata": {
+                "playerId": "bob",
+                "deliveries": [
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "chip-2.1",
+                        "good": "chip",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "people-1.1",
+                        "good": "people",
+                        "amount": 1
+                    }
+                ]
+            },
+            "index": 33,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 33
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1726024310
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule",
+                    "value": {
+                        "people": 0,
+                        "beer": 4,
+                        "chip": 1,
+                        "computer": 0,
+                        "script": 0,
+                        "effects": 0,
+                        "star": 0,
+                        "action": 0,
+                        "girlie": 0,
+                        "sciFi": 0
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/supplied",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "id": "action-34",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "endTurn",
+            "discards": {
+                "chip": 3,
+                "beer": 2
+            },
+            "createdAt": "2026-12-28T18:46:42.883Z",
+            "index": 34,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 389
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "bob"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 34
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 399076818
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/beer",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/chip",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": ["party-beer.1", "golf-left.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "bob",
+                        "start": 16,
+                        "end": 23
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/bob",
+                    "value": 2
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/11"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/10"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 10
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 1,
+                        "supplied": ["beer-2.1", "chip-2.1", "people-1.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "HiwxNh8wCzPsxApcBIZ3z",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:42.883Z",
+            "metadata": {
+                "playerId": "ann",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 35,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 35
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1607487793
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/13",
+                    "value": "chip-1.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/14",
+                    "value": "party-2-invites-a.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/15",
+                    "value": "beer-1.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 16
+                }
+            ]
+        },
+        {
+            "id": "action-36",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "layTile",
+            "tileId": "chip-1.1",
+            "hex": {
+                "q": -1,
+                "r": 2
+            },
+            "turns": 4,
+            "createdAt": "2026-12-28T18:46:42.884Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 36,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 36
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1219942583
+                },
+                {
+                    "op": "add",
+                    "path": "/players/0/hand/2",
+                    "value": "chip-1.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/6"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-37",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "moveRod",
+            "from": {
+                "q": 0,
+                "r": 1,
+                "side": 0
+            },
+            "to": {
+                "q": 0,
+                "r": 1,
+                "side": 2
+            },
+            "createdAt": "2026-12-28T18:46:42.885Z",
+            "index": 37,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 37
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1495373643
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/rods/1/side",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-38",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "startProducing",
+            "createdAt": "2026-12-28T18:46:42.886Z",
+            "index": 38,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 424
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 38
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1797653093
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                }
+            ]
+        },
+        {
+            "id": "QxbEhTF0CExjIcAlTidQA",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:42.886Z",
+            "metadata": {
+                "playerId": "ann",
+                "deliveries": [
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "chip-2.1",
+                        "good": "chip",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "people-1.1",
+                        "good": "people",
+                        "amount": 1
+                    },
+                    {
+                        "tileId": "chip-1.1",
+                        "good": "chip",
+                        "amount": 1
+                    }
+                ]
+            },
+            "index": 39,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 39
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 407353325
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule",
+                    "value": {
+                        "people": 1,
+                        "beer": 4,
+                        "chip": 0,
+                        "computer": 0,
+                        "script": 0,
+                        "effects": 0,
+                        "star": 0,
+                        "action": 0,
+                        "girlie": 0,
+                        "sciFi": 0
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/supplied",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "id": "action-40",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "endTurn",
+            "discards": {
+                "chip": 3,
+                "beer": 3
+            },
+            "createdAt": "2026-12-28T18:46:42.886Z",
+            "index": 40,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 459
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ann"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 40
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 757124529
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/beer",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/chip",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": ["beer-1.1", "party-2-invites-a.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "ann",
+                        "start": 22,
+                        "end": 29
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ann",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/13"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/12"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 12
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 1,
+                        "supplied": ["beer-2.1", "chip-2.1", "people-1.1", "chip-1.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "0IbMDsA2PpdsHqDGATGvN",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:42.886Z",
+            "metadata": {
+                "playerId": "bob",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 41,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 41
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1461175608
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/10",
+                    "value": "people-2.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/11",
+                    "value": "party-2-invites-c.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/12",
+                    "value": "party-people.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 13
+                }
+            ]
+        },
+        {
+            "id": "action-42",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "layTile",
+            "tileId": "people-2.1",
+            "hex": {
+                "q": 0,
+                "r": 2
+            },
+            "turns": 2,
+            "createdAt": "2026-12-28T18:46:42.887Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 42,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 42
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1809423353
+                },
+                {
+                    "op": "add",
+                    "path": "/players/1/hand/2",
+                    "value": "people-2.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/7"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-43",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "moveRod",
+            "from": {
+                "q": 1,
+                "r": 0,
+                "side": 1
+            },
+            "to": {
+                "q": 0,
+                "r": 1,
+                "side": 1
+            },
+            "createdAt": "2026-12-28T18:46:42.888Z",
+            "index": 43,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 43
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1626405863
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/rods/1",
+                    "value": {
+                        "q": 1,
+                        "r": 0,
+                        "side": 1
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-44",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "moveRod",
+            "from": {
+                "q": 1,
+                "r": -1,
+                "side": 2
+            },
+            "to": {
+                "q": -1,
+                "r": 1,
+                "side": 1
+            },
+            "createdAt": "2026-12-28T18:46:42.889Z",
+            "index": 44,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 494
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 44
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1270788996
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/rods/3",
+                    "value": {
+                        "q": 1,
+                        "r": -1,
+                        "side": 2
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "DsujQP1TjvbRi4dkkY7sy",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:42.889Z",
+            "metadata": {
+                "playerId": "bob",
+                "deliveries": [
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "chip-2.1",
+                        "good": "chip",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "people-1.1",
+                        "good": "people",
+                        "amount": 1
+                    },
+                    {
+                        "tileId": "chip-1.1",
+                        "good": "chip",
+                        "amount": 1
+                    },
+                    {
+                        "tileId": "people-2.1",
+                        "good": "people",
+                        "amount": 2
+                    }
+                ]
+            },
+            "index": 45,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 45
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 168300488
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule",
+                    "value": {
+                        "people": 1,
+                        "beer": 4,
+                        "chip": 0,
+                        "computer": 0,
+                        "script": 0,
+                        "effects": 0,
+                        "star": 0,
+                        "action": 0,
+                        "girlie": 0,
+                        "sciFi": 0
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/supplied",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "id": "action-46",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "endTurn",
+            "discards": {
+                "chip": 3,
+                "beer": 5
+            },
+            "createdAt": "2026-12-28T18:46:42.890Z",
+            "index": 46,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 529
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "bob"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 46
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -256923120
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/beer",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/chip",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": ["party-people.1", "party-2-invites-c.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "bob",
+                        "start": 28,
+                        "end": 35
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/bob",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/15"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/14"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 14
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 2,
+                        "supplied": ["beer-2.1", "chip-2.1", "people-1.1", "chip-1.1", "people-2.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "BtQmLgGAV30QdJw7KKpit",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:42.890Z",
+            "metadata": {
+                "playerId": "ann",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 47,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 47
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 449301697
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile",
+                    "value": {
+                        "items": [
+                            "party-1-invite-a.1",
+                            "party-chip.1",
+                            "star.1",
+                            "party-0-invites.1",
+                            "party-2-invites-b.1",
+                            "computer.1",
+                            "chip-1.3",
+                            "chip-1.2",
+                            "contract.1",
+                            "party-0-invites.2"
+                        ],
+                        "remaining": 10
+                    }
+                }
+            ]
+        },
+        {
+            "id": "action-48",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "layTile",
+            "tileId": "contract.1",
+            "hex": {
+                "q": 1,
+                "r": -2
+            },
+            "turns": 2,
+            "createdAt": "2026-12-28T18:46:42.891Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 48,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 48
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1475365851
+                },
+                {
+                    "op": "add",
+                    "path": "/players/0/hand/1",
+                    "value": "contract.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/8"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-49",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "moveRod",
+            "from": {
+                "q": 0,
+                "r": -1,
+                "side": 0
+            },
+            "to": {
+                "q": -1,
+                "r": 2,
+                "side": 0
+            },
+            "createdAt": "2026-12-28T18:46:42.892Z",
+            "index": 49,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 49
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -395693553
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/rods/4",
+                    "value": {
+                        "q": 0,
+                        "r": -1,
+                        "side": 0
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-50",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "startProducing",
+            "createdAt": "2026-12-28T18:46:42.892Z",
+            "index": 50,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 564
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 50
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1364356694
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                }
+            ]
+        },
+        {
+            "id": "LkuyjhE9sBnYQyVBX3aQo",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:42.892Z",
+            "metadata": {
+                "playerId": "ann",
+                "deliveries": [
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "chip-2.1",
+                        "good": "chip",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "chip-1.1",
+                        "good": "chip",
+                        "amount": 1
+                    },
+                    {
+                        "tileId": "people-2.1",
+                        "good": "people",
+                        "amount": 2
+                    }
+                ]
+            },
+            "index": 51,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 51
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1045492110
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule",
+                    "value": {
+                        "people": 2,
+                        "beer": 3,
+                        "chip": 0,
+                        "computer": 0,
+                        "script": 0,
+                        "effects": 0,
+                        "star": 0,
+                        "action": 0,
+                        "girlie": 0,
+                        "sciFi": 0
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/supplied",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "id": "action-52",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "endTurn",
+            "discards": {
+                "chip": 3,
+                "beer": 4
+            },
+            "createdAt": "2026-12-28T18:46:42.893Z",
+            "index": 52,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 599
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ann"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 52
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -906027158
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/beer",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/chip",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": ["party-0-invites.2", "chip-1.2"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "ann",
+                        "start": 34,
+                        "end": 41
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ann",
+                    "value": 4
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/17"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/16"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 16
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 1,
+                        "supplied": ["beer-2.1", "chip-2.1", "chip-1.1", "people-2.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "nlZ8NUlpgFYfZQygJUqFk",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:42.893Z",
+            "metadata": {
+                "playerId": "bob",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 53,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 53
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -753589013
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile",
+                    "value": {
+                        "items": [
+                            "party-1-invite-a.1",
+                            "party-chip.1",
+                            "star.1",
+                            "party-0-invites.1",
+                            "party-2-invites-b.1",
+                            "computer.1",
+                            "chip-1.3"
+                        ],
+                        "remaining": 7
+                    }
+                }
+            ]
+        },
+        {
+            "id": "action-54",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "layTile",
+            "tileId": "computer.1",
+            "hex": {
+                "q": -1,
+                "r": 3
+            },
+            "turns": 0,
+            "createdAt": "2026-12-28T18:46:42.895Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 54,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 54
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1741295198
+                },
+                {
+                    "op": "add",
+                    "path": "/players/1/hand/1",
+                    "value": "computer.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/9"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-55",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "moveRod",
+            "from": {
+                "q": -1,
+                "r": 1,
+                "side": 1
+            },
+            "to": {
+                "q": 0,
+                "r": 2,
+                "side": 2
+            },
+            "createdAt": "2026-12-28T18:46:42.895Z",
+            "index": 55,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 55
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 508909825
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/rods/3",
+                    "value": {
+                        "q": -1,
+                        "r": 1,
+                        "side": 1
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-56",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "moveRod",
+            "from": {
+                "q": 0,
+                "r": -1,
+                "side": 1
+            },
+            "to": {
+                "q": 1,
+                "r": -1,
+                "side": 2
+            },
+            "createdAt": "2026-12-28T18:46:42.896Z",
+            "index": 56,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 634
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 56
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 275834999
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/rods/4",
+                    "value": {
+                        "q": 0,
+                        "r": -1,
+                        "side": 1
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "C8Gp2DmldQVaqLD9iab1f",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:42.896Z",
+            "metadata": {
+                "playerId": "bob",
+                "deliveries": [
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "chip-2.1",
+                        "good": "chip",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "people-2.1",
+                        "good": "people",
+                        "amount": 2
+                    }
+                ]
+            },
+            "index": 57,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 57
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 905323315
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule",
+                    "value": {
+                        "people": 4,
+                        "beer": 1,
+                        "chip": 0,
+                        "computer": 0,
+                        "script": 0,
+                        "effects": 0,
+                        "star": 0,
+                        "action": 0,
+                        "girlie": 0,
+                        "sciFi": 0
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/supplied",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "id": "action-58",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "make",
+            "tileId": "computer.1",
+            "createdAt": "2026-12-28T18:46:42.897Z",
+            "index": 58,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 58
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1539883787
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/chip",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/computer",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-59",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "make",
+            "tileId": "computer.1",
+            "createdAt": "2026-12-28T18:46:42.898Z",
+            "index": 59,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 59
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 216204701
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/chip",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/computer",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "action-60",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "make",
+            "tileId": "special-effects.1",
+            "createdAt": "2026-12-28T18:46:42.898Z",
+            "index": 60,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 60
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -976315279
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/computer",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/effects",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-61",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "endTurn",
+            "discards": {
+                "beer": 3,
+                "people": 2
+            },
+            "createdAt": "2026-12-28T18:46:42.898Z",
+            "index": 61,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 669
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "bob"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 61
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2028162534
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/people",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/beer",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": ["chip-1.3", "party-2-invites-b.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "bob",
+                        "start": 40,
+                        "end": 47
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/bob",
+                    "value": 4
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/19"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/18"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 18
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 2,
+                        "supplied": ["beer-2.1", "chip-2.1", "people-2.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "2L3Lyo0dMEqiFN7f4z7wb",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:42.898Z",
+            "metadata": {
+                "playerId": "ann",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 62,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 62
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -465976147
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile",
+                    "value": {
+                        "items": [
+                            "party-1-invite-a.1",
+                            "party-chip.1",
+                            "star.1",
+                            "party-0-invites.1"
+                        ],
+                        "remaining": 4
+                    }
+                }
+            ]
+        },
+        {
+            "id": "action-63",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "layTile",
+            "tileId": "star.1",
+            "hex": {
+                "q": 2,
+                "r": -1
+            },
+            "turns": 0,
+            "createdAt": "2026-12-28T18:46:42.900Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 63,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 63
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 83846890
+                },
+                {
+                    "op": "add",
+                    "path": "/players/0/hand/1",
+                    "value": "star.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/10"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-64",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "moveRod",
+            "from": {
+                "q": -1,
+                "r": 1,
+                "side": 0
+            },
+            "to": {
+                "q": -1,
+                "r": 2,
+                "side": 1
+            },
+            "createdAt": "2026-12-28T18:46:42.900Z",
+            "index": 64,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 64
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -802134549
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/rods/3",
+                    "value": {
+                        "q": -1,
+                        "r": 1,
+                        "side": 0
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-65",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "moveRod",
+            "from": {
+                "q": -1,
+                "r": 2,
+                "side": 0
+            },
+            "to": {
+                "q": 1,
+                "r": -1,
+                "side": 0
+            },
+            "createdAt": "2026-12-28T18:46:42.901Z",
+            "index": 65,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 704
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 65
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 397164677
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/rods/4",
+                    "value": {
+                        "q": -1,
+                        "r": 2,
+                        "side": 0
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "Xn7974IE04yumheNjfQIq",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:42.901Z",
+            "metadata": {
+                "playerId": "ann",
+                "deliveries": [
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    },
+                    {
+                        "tileId": "chip-1.1",
+                        "good": "chip",
+                        "amount": 1
+                    }
+                ]
+            },
+            "index": 66,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 66
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1327818884
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/beer",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/chip",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/supplied",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "id": "action-67",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "make",
+            "tileId": "star.1",
+            "createdAt": "2026-12-28T18:46:42.902Z",
+            "index": 67,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 67
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1921081451
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/people",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/star",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-68",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "make",
+            "tileId": "star.1",
+            "createdAt": "2026-12-28T18:46:42.902Z",
+            "index": 68,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 68
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1351071101
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/people",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/star",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "action-69",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "make",
+            "tileId": "computer.1",
+            "createdAt": "2026-12-28T18:46:42.903Z",
+            "index": 69,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 69
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -740560539
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/chip",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/computer",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-70",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "ann",
+            "type": "endTurn",
+            "discards": {
+                "beer": 1
+            },
+            "createdAt": "2026-12-28T18:46:42.903Z",
+            "index": 70,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 739
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ann"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 70
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1328354739
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/beer",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": ["party-0-invites.1", "party-chip.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "ann",
+                        "start": 46,
+                        "end": 53
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ann",
+                    "value": 5
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/21"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/20"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 20
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 2,
+                        "supplied": ["beer-2.1", "chip-1.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "vIHIB9cl35Mu7SbEA4FIm",
+            "gameId": "scenario-two-players",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:42.903Z",
+            "metadata": {
+                "playerId": "bob",
+                "drawn": 3,
+                "reshuffled": true
+            },
+            "index": 71,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/protectedPrng/invocations",
+                    "value": 33
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 71
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 669822086
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile",
+                    "value": {
+                        "items": ["party-1-invite-a.1"],
+                        "remaining": 1
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile",
+                    "value": {
+                        "items": [
+                            "party-2-invites-d.1",
+                            "party-2-invites-f.1",
+                            "people-1.2",
+                            "party-1-invite-b.1",
+                            "script.1",
+                            "studio-girlie.1",
+                            "computer.2",
+                            "for-sale.1",
+                            "beer-1.2",
+                            "party-2-invites-e.1",
+                            "party-beer.1",
+                            "golf-left.1",
+                            "beer-1.1",
+                            "party-2-invites-a.1",
+                            "party-people.1",
+                            "party-2-invites-c.1",
+                            "party-0-invites.2",
+                            "chip-1.2",
+                            "chip-1.3",
+                            "party-2-invites-b.1",
+                            "party-0-invites.1",
+                            "party-chip.1"
+                        ],
+                        "remaining": 22
+                    }
+                }
+            ]
+        },
+        {
+            "id": "action-72",
+            "gameId": "scenario-two-players",
+            "source": "user",
+            "playerId": "bob",
+            "type": "layTile",
+            "tileId": "for-sale.1",
+            "hex": {
+                "q": 0,
+                "r": 3
+            },
+            "turns": 0,
+            "createdAt": "2026-12-28T18:46:42.904Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 72,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 72
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 762297490
+                },
+                {
+                    "op": "add",
+                    "path": "/players/1/hand/2",
+                    "value": "for-sale.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/11"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        }
+    ]
+}
