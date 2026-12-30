@@ -73,7 +73,7 @@
         </svg>
         <span class="lines"
             >{score.lines} separate line{score.lines === 1 ? '' : 's'} × −{session.gameState
-                .penalty}</span
+                .penaltyPoints}</span
         >
         <span class="penalty" class:none={score.penalty === 0}
             >{score.penalty === 0 ? '0' : `−${score.penalty}`}</span

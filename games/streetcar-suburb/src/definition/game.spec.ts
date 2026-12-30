@@ -225,9 +225,10 @@ describe('Streetcar Suburb setup', () => {
     })
 
     it('stores the chosen penalty', () => {
-        expect(start(createGame()).penalty).toBe(10)
-        expect(start(createGame({ penalty: LinePenalty.Lower })).penalty).toBe(5)
-        expect(start(createGame({ penalty: LinePenalty.Higher })).penalty).toBe(15)
+        expect(start(createGame()).penalty).toBe(LinePenalty.Standard)
+        for (const penalty of Object.values(LinePenalty)) {
+            expect(start(createGame({ penalty })).penalty).toBe(penalty)
+        }
     })
 
     it('draws the first player at random, so either may draw red', () => {

@@ -20,7 +20,7 @@ import {
     type House
 } from './board.js'
 import { TOWN, EdgeId, type Cell, type CornerId } from './geometry.js'
-import { PenaltyPoints } from './penalty.js'
+import { LinePenalty, PENALTY_POINTS } from './penalty.js'
 import type { Score } from './score.js'
 
 export type StreetcarGameState = Type.Static<typeof StreetcarGameState>
@@ -31,7 +31,7 @@ export const StreetcarGameState = Type.Evaluate(
             players: Type.Array(StreetcarPlayerState, { minItems: 2, maxItems: 2 }),
             machineState: Type.Enum(MachineState),
             board: StreetcarBoard,
-            penalty: PenaltyPoints,
+            penalty: Type.Enum(LinePenalty),
             // What the player to act has done so far this turn: the edges drawn, and whether a
             // house is taken.
             drawn: Type.Array(EdgeId, { maxItems: 2 }),
@@ -58,7 +58,7 @@ export class HydratedStreetcarGameState
     declare result?: GameResult
     declare winningPlayerIds: string[]
     declare board: HydratedStreetcarBoard
-    declare penalty: PenaltyPoints
+    declare penalty: LinePenalty
     declare drawn: EdgeId[]
     declare removed: boolean
 
@@ -172,6 +172,11 @@ export class HydratedStreetcarGameState
         return this.board.buildingsTouching(this.cornersOf(playerId))
     }
 
+    // What each separate line costs.
+    get penaltyPoints(): number {
+        return PENALTY_POINTS[this.penalty]
+    }
+
     score(playerId: string): Score {
         const taken = this.getPlayerState(playerId).taken.map(houseColor)
         const reached = this.connectedBuildings(playerId)
@@ -183,7 +188,7 @@ export class HydratedStreetcarGameState
             return { color, houses, cubes, points: houses * cubes }
         })
         const lines = this.linesCount(playerId)
-        const penalty = lines * this.penalty
+        const penalty = lines * this.penaltyPoints
         const points = colors.reduce((sum, color) => sum + color.points, 0)
         return {
             colors,

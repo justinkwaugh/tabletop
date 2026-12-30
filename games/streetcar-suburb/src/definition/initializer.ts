@@ -15,7 +15,6 @@ import { MachineState } from './states.js'
 import { FirstPlayer, firstPlayerFromConfig, penaltyFromConfig } from './config.js'
 import { StreetcarColors } from './colors.js'
 import { CELL_COUNT } from '../model/geometry.js'
-import { PENALTY_POINTS } from '../model/penalty.js'
 import type { House } from '../model/board.js'
 
 export class StreetcarGameInitializer
@@ -54,7 +53,7 @@ export class StreetcarGameInitializer
                 machineState: MachineState.Developing,
                 turnManager,
                 board: { houses, buildings: [] },
-                penalty: PENALTY_POINTS[penaltyFromConfig(game.config)],
+                penalty: penaltyFromConfig(game.config),
                 drawn: [],
                 removed: false
             })

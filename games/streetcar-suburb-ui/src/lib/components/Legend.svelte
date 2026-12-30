@@ -10,7 +10,7 @@
     const chipId = `legend-${uid}`
     const OFFSET = 6
 
-    const penalty = $derived(session.gameState.penalty)
+    const penalty = $derived(session.gameState.penaltyPoints)
 
     // The popover mounts its contents only while open, so this runs each time it opens.
     const fitBelowHeader: Attachment<HTMLElement> = (node) => {
