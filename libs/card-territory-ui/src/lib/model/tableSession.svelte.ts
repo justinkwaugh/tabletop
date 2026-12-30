@@ -684,7 +684,7 @@ export abstract class CardTableSession<
     abstract readonly drawRoom: number
     abstract cardLetter(cardId: number, fromDiscard?: boolean): string | undefined
     // Where a card by the hand counts as being, for the coins it shows: in the hand, unless the
-    // title says it is about to be laid on the board, or is in play for the power it has there.
+    // title says it was turned over from the draw pile.
     coinPlaceInHand(_cardId: number, _inPlay: boolean): CoinPlace {
         return 'hand'
     }
