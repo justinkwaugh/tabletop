@@ -1,0 +1,1666 @@
+{
+ "game": {
+  "id": "scenario-first-year",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "horseless-carriage",
+  "deleted": false,
+  "name": "first year",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "ann",
+    "name": "TheMarbledMerchant",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "ben",
+    "name": "Wilhelmina_vdBerg",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "cleo",
+    "name": "cartographer_joe",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "dirk",
+    "name": "GrainAndGlory77",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 6,
+  "activePlayerIds": [
+   "ben",
+   "dirk",
+   "cleo",
+   "ann"
+  ],
+  "createdAt": "2026-12-29T22:48:04.034Z",
+  "storage": "remote",
+  "category": "standard",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "jhC__LM8_sIUKsJV8hAly",
+  "gameId": "scenario-first-year",
+  "seed": 3825307071,
+  "prng": {
+   "seed": 3825307071,
+   "invocations": 256
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "38ada24467f0d0c049dbada3ec3cb139f7eac68a743060654ce4b70c1bef00ed",
+   "invocations": 6
+  },
+  "masterSeed": "00000000000000000000000000000006",
+  "activePlayerIds": [
+   "ben",
+   "dirk",
+   "cleo",
+   "ann"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 19,
+  "actionChecksum": 1232854415,
+  "players": [
+   {
+    "playerId": "ann",
+    "color": "yellow",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "stations": [
+      {
+       "x": 3,
+       "y": 4,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      }
+     ],
+     "indicators": []
+    },
+    "building": "planning",
+    "research": {
+     "reliability": 1,
+     "speed": 1,
+     "design": 0,
+     "range": 1,
+     "safety": 0
+    },
+    "assembly": 1,
+    "gantt": 4,
+    "wealth": 0,
+    "playedCards": []
+   },
+   {
+    "playerId": "ben",
+    "color": "red",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "stations": [
+      {
+       "x": 0,
+       "y": 4,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 5,
+       "y": 7,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      }
+     ],
+     "indicators": []
+    },
+    "building": "planning",
+    "research": {
+     "reliability": 0,
+     "speed": 1,
+     "design": 1,
+     "range": 1,
+     "safety": 0
+    },
+    "assembly": 1,
+    "gantt": 0,
+    "wealth": 0,
+    "playedCards": []
+   },
+   {
+    "playerId": "cleo",
+    "color": "green",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "stations": [
+      {
+       "x": 0,
+       "y": 4,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 5,
+       "y": 7,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      }
+     ],
+     "indicators": []
+    },
+    "building": "planning",
+    "research": {
+     "reliability": 0,
+     "speed": 1,
+     "design": 0,
+     "range": 1,
+     "safety": 1
+    },
+    "assembly": 1,
+    "gantt": 0,
+    "wealth": 0,
+    "playedCards": []
+   },
+   {
+    "playerId": "dirk",
+    "color": "blue",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "stations": [
+      {
+       "x": 5,
+       "y": 5,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 8,
+       "y": 7,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      }
+     ],
+     "indicators": []
+    },
+    "building": "planning",
+    "research": {
+     "reliability": 1,
+     "speed": 1,
+     "design": 0,
+     "range": 1,
+     "safety": 0
+    },
+    "assembly": 1,
+    "gantt": 0,
+    "wealth": 0,
+    "playedCards": []
+   }
+  ],
+  "machineState": "Building",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "ann",
+     "start": 13,
+     "end": 15
+    },
+    {
+     "type": "turn",
+     "playerId": "ben",
+     "start": 14,
+     "end": 16
+    },
+    {
+     "type": "turn",
+     "playerId": "cleo",
+     "start": 15,
+     "end": 17
+    },
+    {
+     "type": "turn",
+     "playerId": "dirk",
+     "start": 16,
+     "end": 18
+    }
+   ],
+   "turnOrder": [
+    "ben",
+    "dirk",
+    "cleo",
+    "ann"
+   ],
+   "turnCounts": {
+    "ann": 2,
+    "ben": 2,
+    "cleo": 2,
+    "dirk": 2
+   },
+   "seriesKeeps": "latest"
+  },
+  "introductory": false,
+  "oneAtATime": false,
+  "year": 1,
+  "tracks": {
+   "bottom": "speed",
+   "left": "range",
+   "obsolete": "bottom",
+   "offBoard": [
+    "safety",
+    "reliability",
+    "design"
+   ]
+  },
+  "minimums": {
+   "reliability": 0,
+   "speed": 0,
+   "design": 0,
+   "range": 0,
+   "safety": 0
+  },
+  "market": [
+   {
+    "x": 0,
+    "y": 0,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 1
+    }
+   },
+   {
+    "x": 1,
+    "y": 1,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 2,
+    "y": 0,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 0,
+    "y": 2,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   }
+  ],
+  "prices": [
+   6,
+   0,
+   0,
+   0
+  ],
+  "timecard": {
+   "clocks": 32,
+   "flipped": false
+  },
+  "researched": [],
+  "windows": [],
+  "cardsInPlay": []
+ },
+ "actions": [
+  {
+   "id": "a0",
+   "gameId": "scenario-first-year",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "build-0",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 3,
+      "y": 4,
+      "rotation": 3,
+      "mirrored": false,
+      "id": "0-1",
+      "type": "research"
+     },
+     {
+      "x": 2,
+      "y": 2,
+      "rotation": 1,
+      "mirrored": false,
+      "id": "0-2",
+      "type": "planning"
+     }
+    ],
+    "indicators": []
+   },
+   "createdAt": "2026-12-29T22:48:04.070Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 11
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/order"
+    }
+   ]
+  },
+  {
+   "id": "V7BxdnuOUNWUlhT4Meh2l",
+   "gameId": "scenario-first-year",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "ann",
+   "createdAt": "2026-12-29T22:48:04.071Z",
+   "metadata": {
+    "year": 0,
+    "order": {
+     "stations": [
+      {
+       "x": 3,
+       "y": 4,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      }
+     ],
+     "indicators": []
+    }
+   },
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -110999630
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/factory/stations",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/0/order",
+     "value": {
+      "stations": [
+       {
+        "x": 3,
+        "y": 4,
+        "rotation": 3,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 2,
+        "y": 2,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "a2",
+   "gameId": "scenario-first-year",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "build-0",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 0,
+      "y": 4,
+      "rotation": 3,
+      "mirrored": false,
+      "id": "0-1",
+      "type": "research"
+     },
+     {
+      "x": 5,
+      "y": 7,
+      "rotation": 2,
+      "mirrored": false,
+      "id": "0-2",
+      "type": "planning"
+     }
+    ],
+    "indicators": []
+   },
+   "createdAt": "2026-12-29T22:48:04.107Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 46
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2070883558
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/order"
+    }
+   ]
+  },
+  {
+   "id": "DOG6MAlL2lraAY7PFExDJ",
+   "gameId": "scenario-first-year",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "ben",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:04.108Z",
+   "metadata": {
+    "year": 0,
+    "order": {
+     "stations": [
+      {
+       "x": 0,
+       "y": 4,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 5,
+       "y": 7,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      }
+     ],
+     "indicators": []
+    }
+   },
+   "index": 3,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2027932458
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/factory/stations",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/1/order",
+     "value": {
+      "stations": [
+       {
+        "x": 0,
+        "y": 4,
+        "rotation": 3,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 5,
+        "y": 7,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "a4",
+   "gameId": "scenario-first-year",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "build-0",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 0,
+      "y": 4,
+      "rotation": 3,
+      "mirrored": false,
+      "id": "0-1",
+      "type": "research"
+     },
+     {
+      "x": 5,
+      "y": 7,
+      "rotation": 1,
+      "mirrored": false,
+      "id": "0-2",
+      "type": "planning"
+     }
+    ],
+    "indicators": []
+   },
+   "createdAt": "2026-12-29T22:48:04.136Z",
+   "index": 4,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 81
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -46659463
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/order"
+    }
+   ]
+  },
+  {
+   "id": "PJ1FFIDFWPwH6EoMGsWqA",
+   "gameId": "scenario-first-year",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "cleo",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:04.136Z",
+   "metadata": {
+    "year": 0,
+    "order": {
+     "stations": [
+      {
+       "x": 0,
+       "y": 4,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 5,
+       "y": 7,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      }
+     ],
+     "indicators": []
+    }
+   },
+   "index": 5,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 415774506
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/factory/stations",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/2/order",
+     "value": {
+      "stations": [
+       {
+        "x": 0,
+        "y": 4,
+        "rotation": 3,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 5,
+        "y": 7,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "a6",
+   "gameId": "scenario-first-year",
+   "source": "user",
+   "playerId": "dirk",
+   "simultaneousGroupId": "build-0",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 5,
+      "y": 5,
+      "rotation": 1,
+      "mirrored": false,
+      "id": "0-1",
+      "type": "research"
+     },
+     {
+      "x": 8,
+      "y": 7,
+      "rotation": 3,
+      "mirrored": false,
+      "id": "0-2",
+      "type": "planning"
+     }
+    ],
+    "indicators": []
+   },
+   "createdAt": "2026-12-29T22:48:04.162Z",
+   "index": 6,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 116
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "dirk"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -354177570
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/order"
+    }
+   ]
+  },
+  {
+   "id": "0kX70dVtj7Wvg9XOK3XN7",
+   "gameId": "scenario-first-year",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "dirk",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:04.162Z",
+   "metadata": {
+    "year": 0,
+    "order": {
+     "stations": [
+      {
+       "x": 5,
+       "y": 5,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 8,
+       "y": 7,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      }
+     ],
+     "indicators": []
+    }
+   },
+   "index": 7,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 151
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 7
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 445567607
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/factory/stations",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/3/order",
+     "value": {
+      "stations": [
+       {
+        "x": 5,
+        "y": 5,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 8,
+        "y": 7,
+        "rotation": 3,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Building"
+    }
+   ]
+  },
+  {
+   "id": "Vu7ghyheWNRup48exILIL",
+   "gameId": "scenario-first-year",
+   "source": "system",
+   "type": "openMarket",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:04.162Z",
+   "metadata": {
+    "neutral": [
+     {
+      "cardId": "neutral-01",
+      "quadrant": 1,
+      "arrival": {
+       "x": 0,
+       "y": 0,
+       "vehicle": "truck",
+       "count": 1
+      }
+     },
+     {
+      "cardId": "neutral-02",
+      "quadrant": 1,
+      "arrival": {
+       "x": 1,
+       "y": 1,
+       "vehicle": "family",
+       "count": 1
+      }
+     },
+     {
+      "cardId": "neutral-03",
+      "quadrant": 1,
+      "arrival": {
+       "x": 2,
+       "y": 0,
+       "vehicle": "family",
+       "count": 1
+      }
+     },
+     {
+      "cardId": "neutral-05",
+      "quadrant": 1,
+      "arrival": {
+       "x": 0,
+       "y": 2,
+       "vehicle": "family",
+       "count": 1
+      }
+     },
+     {
+      "cardId": "neutral-06",
+      "quadrant": 1,
+      "arrival": {
+       "x": 0,
+       "y": 0,
+       "vehicle": "family",
+       "count": 1
+      }
+     }
+    ],
+    "prices": [
+     6,
+     0,
+     0,
+     0
+    ]
+   },
+   "index": 8,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 186
+    },
+    {
+     "op": "replace",
+     "path": "/protectedPrng/invocations",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 8
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2104142644
+    },
+    {
+     "op": "replace",
+     "path": "/market",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/prices/0",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "ZB2zrK2NayY1RrFaleg4x",
+   "gameId": "scenario-first-year",
+   "source": "system",
+   "type": "startYear",
+   "createdAt": "2026-12-29T22:48:04.164Z",
+   "metadata": {
+    "year": 1
+   },
+   "index": 9,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 9
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -71791960
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0"
+    },
+    {
+     "op": "replace",
+     "path": "/year",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "a10",
+   "gameId": "scenario-first-year",
+   "source": "user",
+   "playerId": "ann",
+   "type": "advanceResearch",
+   "ownerId": "ann",
+   "track": "reliability",
+   "createdAt": "2026-12-29T22:48:04.165Z",
+   "metadata": {
+    "level": 1,
+    "clock": false
+   },
+   "index": 10,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 10
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 2030992028
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/research/reliability",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ann",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "a11",
+   "gameId": "scenario-first-year",
+   "source": "user",
+   "playerId": "ben",
+   "type": "advanceResearch",
+   "ownerId": "ben",
+   "track": "design",
+   "createdAt": "2026-12-29T22:48:04.166Z",
+   "metadata": {
+    "level": 1,
+    "clock": false
+   },
+   "index": 11,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 11
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1803154197
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/research/design",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ben",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "a12",
+   "gameId": "scenario-first-year",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "advanceResearch",
+   "ownerId": "cleo",
+   "track": "safety",
+   "createdAt": "2026-12-29T22:48:04.167Z",
+   "metadata": {
+    "level": 1,
+    "clock": false
+   },
+   "index": 12,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 12
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1736054868
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/research/safety",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/cleo",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "a13",
+   "gameId": "scenario-first-year",
+   "source": "user",
+   "playerId": "dirk",
+   "type": "advanceResearch",
+   "ownerId": "dirk",
+   "track": "reliability",
+   "createdAt": "2026-12-29T22:48:04.168Z",
+   "metadata": {
+    "level": 1,
+    "clock": false
+   },
+   "index": 13,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "dirk"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 13
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 32854308
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/research/reliability",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Researching"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/dirk",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/focus"
+    }
+   ]
+  },
+  {
+   "id": "a14",
+   "gameId": "scenario-first-year",
+   "source": "user",
+   "playerId": "ann",
+   "type": "passFocus",
+   "createdAt": "2026-12-29T22:48:04.169Z",
+   "index": 14,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 14
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2024352317
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "ann",
+      "start": 9,
+      "end": 11
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ann",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/focus/passed/0"
+    }
+   ]
+  },
+  {
+   "id": "a15",
+   "gameId": "scenario-first-year",
+   "source": "user",
+   "playerId": "ben",
+   "type": "setFocus",
+   "slot": 0,
+   "createdAt": "2026-12-29T22:48:04.170Z",
+   "metadata": {
+    "charts": 3
+   },
+   "index": 15,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 15
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2137864754
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/gantt",
+     "value": 3
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "ben",
+      "start": 10,
+      "end": 12
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ben",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/focus/slots/0",
+     "value": null
+    }
+   ]
+  },
+  {
+   "id": "a16",
+   "gameId": "scenario-first-year",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "setFocus",
+   "slot": 2,
+   "createdAt": "2026-12-29T22:48:04.171Z",
+   "metadata": {
+    "charts": 2
+   },
+   "index": 16,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 16
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -792841805
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/gantt",
+     "value": 2
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "cleo",
+      "start": 11,
+      "end": 13
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/cleo",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/focus/slots/2",
+     "value": null
+    }
+   ]
+  },
+  {
+   "id": "a17",
+   "gameId": "scenario-first-year",
+   "source": "user",
+   "playerId": "dirk",
+   "type": "setFocus",
+   "slot": 1,
+   "createdAt": "2026-12-29T22:48:04.172Z",
+   "metadata": {
+    "charts": 1
+   },
+   "index": 17,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 221
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "dirk"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 17
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1956254041
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/gantt",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "SettingFocus"
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "dirk",
+      "start": 12,
+      "end": 14
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4/end"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/dirk",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/focus/slots/1",
+     "value": null
+    }
+   ]
+  },
+  {
+   "id": "Hop99e905mA7OfYO1q8Sh",
+   "gameId": "scenario-first-year",
+   "source": "system",
+   "type": "settleFocus",
+   "createdAt": "2026-12-29T22:48:04.172Z",
+   "metadata": {
+    "before": [
+     "ann",
+     "ben",
+     "cleo",
+     "dirk"
+    ],
+    "after": [
+     "ben",
+     "dirk",
+     "cleo",
+     "ann"
+    ]
+   },
+   "index": 18,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 18
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -148246787
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/building",
+     "value": "built"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/building",
+     "value": "built"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/building",
+     "value": "built"
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/building",
+     "value": "built"
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnOrder",
+     "value": [
+      "ann",
+      "ben",
+      "cleo",
+      "dirk"
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/focus",
+     "value": {
+      "slots": [
+       "ben",
+       "dirk",
+       "cleo",
+       null
+      ],
+      "passed": [
+       "ann"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

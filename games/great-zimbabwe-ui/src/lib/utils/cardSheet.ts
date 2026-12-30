@@ -97,7 +97,15 @@ function technologySheet(state: HydratedZimbabweGameState, cardId: TechnologyCar
         holderId: held?.playerId,
         facts: [
             ...(held
-                ? [{ label: 'Price', text: `${held.price} cattle a good, paid onto this card` }]
+                ? [
+                      {
+                          label: 'Price',
+                          text:
+                              held.price === undefined
+                                  ? `Set with the first ${craftsman.name.toLowerCase()} placed`
+                                  : `${held.price} cattle a good, paid onto this card`
+                      }
+                  ]
                 : []),
             ...onCard(held?.cattle ?? 0),
             {

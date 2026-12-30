@@ -21,6 +21,7 @@ import {
     settle,
     watchErrors
 } from './harness.js'
+import { cargoOf } from './seats.js'
 
 const NARROW = { ...PHONE, viewport: { width: 360, height: 720 } }
 
@@ -41,9 +42,6 @@ function doubtTheOrder(state: RoadsAndBoatsGameState, playerId: string) {
         if (player.playerId === playerId) player.acceptsOrder = false
     }
 }
-
-const cargoOf = (page: Page, id: string) =>
-    page.evaluate((one) => window.roadsSession.gameState.transporter(one).cargo, id)
 
 test('a transporter that carries another still lays bricks', async ({ page }) => {
     await openScenario(page, 'Lay bricks', (state) => {

@@ -57,7 +57,8 @@ import type {
 import type {
     GameVersionProvider,
     GetGameOptions,
-    RealtimeTokenOptions
+    RealtimeTokenOptions,
+    UndoExtent
 } from '$lib/network/tabletopApi.svelte.js'
 import type { Credentials } from '$lib/network/requestTypes.js'
 import type {
@@ -82,6 +83,7 @@ export class DummyRemoteApiService implements RemoteApiService {
     readonly supportsHostView?: boolean = true
     readonly supportsHostReplay?: boolean = false
     readonly supportsPlanning?: boolean = false
+    readonly supportsKeepingOnUndo?: boolean = false
     private fail(method: string): never {
         throw new Error(`DummyRemoteApiService.${method} is not implemented`)
     }
@@ -461,7 +463,8 @@ export class DummyRemoteApiService implements RemoteApiService {
 
     async undoAction(
         _game: Game,
-        _actionId: string
+        _actionId: string,
+        _extent?: UndoExtent
     ): Promise<{
         actionReplay?: ProcessedActionReplay
         canonicalReplay: CanonicalActionReplay

@@ -1,0 +1,246 @@
+{
+ "game": {
+  "id": "scenario-first-departments",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "horseless-carriage",
+  "deleted": false,
+  "name": "first departments",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "ann",
+    "name": "TheMarbledMerchant",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "ben",
+    "name": "Wilhelmina_vdBerg",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "cleo",
+    "name": "cartographer_joe",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "dirk",
+    "name": "GrainAndGlory77",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 6,
+  "activePlayerIds": [
+   "ann",
+   "ben",
+   "cleo",
+   "dirk"
+  ],
+  "createdAt": "2026-12-29T22:48:04.034Z",
+  "storage": "remote",
+  "category": "standard",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "jhC__LM8_sIUKsJV8hAly",
+  "gameId": "scenario-first-departments",
+  "seed": 3825307071,
+  "prng": {
+   "seed": 3825307071,
+   "invocations": 11
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "38ada24467f0d0c049dbada3ec3cb139f7eac68a743060654ce4b70c1bef00ed",
+   "invocations": 0
+  },
+  "masterSeed": "00000000000000000000000000000006",
+  "activePlayerIds": [
+   "ann",
+   "ben",
+   "cleo",
+   "dirk"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "ann",
+    "color": "yellow",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "stations": [],
+     "indicators": []
+    },
+    "building": "planning",
+    "research": {
+     "reliability": 0,
+     "speed": 1,
+     "design": 0,
+     "range": 1,
+     "safety": 0
+    },
+    "assembly": 1,
+    "gantt": 4,
+    "wealth": 0,
+    "playedCards": []
+   },
+   {
+    "playerId": "ben",
+    "color": "red",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "stations": [],
+     "indicators": []
+    },
+    "building": "planning",
+    "research": {
+     "reliability": 0,
+     "speed": 1,
+     "design": 0,
+     "range": 1,
+     "safety": 0
+    },
+    "assembly": 1,
+    "gantt": 3,
+    "wealth": 0,
+    "playedCards": []
+   },
+   {
+    "playerId": "cleo",
+    "color": "green",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "stations": [],
+     "indicators": []
+    },
+    "building": "planning",
+    "research": {
+     "reliability": 0,
+     "speed": 1,
+     "design": 0,
+     "range": 1,
+     "safety": 0
+    },
+    "assembly": 1,
+    "gantt": 2,
+    "wealth": 0,
+    "playedCards": []
+   },
+   {
+    "playerId": "dirk",
+    "color": "blue",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "stations": [],
+     "indicators": []
+    },
+    "building": "planning",
+    "research": {
+     "reliability": 0,
+     "speed": 1,
+     "design": 0,
+     "range": 1,
+     "safety": 0
+    },
+    "assembly": 1,
+    "gantt": 1,
+    "wealth": 0,
+    "playedCards": []
+   }
+  ],
+  "machineState": "Building",
+  "turnManager": {
+   "series": [],
+   "turnOrder": [
+    "ann",
+    "ben",
+    "cleo",
+    "dirk"
+   ],
+   "turnCounts": {
+    "ann": 0,
+    "ben": 0,
+    "cleo": 0,
+    "dirk": 0
+   },
+   "seriesKeeps": "latest"
+  },
+  "introductory": false,
+  "oneAtATime": false,
+  "year": 0,
+  "tracks": {
+   "bottom": "speed",
+   "left": "range",
+   "obsolete": "bottom",
+   "offBoard": [
+    "safety",
+    "reliability",
+    "design"
+   ]
+  },
+  "minimums": {
+   "reliability": 0,
+   "speed": 0,
+   "design": 0,
+   "range": 0,
+   "safety": 0
+  },
+  "market": [],
+  "prices": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "timecard": {
+   "clocks": 32,
+   "flipped": false
+  },
+  "researched": [],
+  "windows": [],
+  "cardsInPlay": []
+ },
+ "actions": []
+}

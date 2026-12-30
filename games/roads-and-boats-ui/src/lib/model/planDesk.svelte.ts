@@ -11,6 +11,7 @@ import { deedOf, withDeed, type Deed } from '$lib/history/deeds.js'
 import { traceOf } from '$lib/history/trace.js'
 import { historyEntries } from '$lib/history/historyEntries.js'
 import { unplayedIn, type Unplayed } from '$lib/map/unplayed.js'
+import { isAbout, newTransporterOf } from './ofTransporter.js'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
 
 // What waits for the same players. What waits for nobody but follows on from it is part of it.
@@ -106,11 +107,11 @@ export class PlanDesk {
               ]
     }
 
-    unplayed: Unplayed | undefined = $derived.by(() =>
-        this.session.plannedSteps.length > 0
-            ? unplayedIn(this.session.gameState, this.session.recordedGameState)
-            : undefined
-    )
+    unplayed: Unplayed | undefined = $derived.by(() => {
+        const { me, gameState, recordedGameState } = this.session
+        if (me === undefined || gameState === recordedGameState) return undefined
+        return unplayedIn(gameState, recordedGameState, me.playerId)
+    })
 
     private plannedIds: ReadonlySet<string> = $derived.by(() => {
         const { actions } = this.session
@@ -123,8 +124,15 @@ export class PlanDesk {
         return actionIds.some((id) => this.plannedIds.has(id))
     }
 
+    // Where the player was to get a transporter, what they planned with it goes too.
     leaveOut() {
-        if (this.failed) this.session.dropPlannedStep(this.failed.id)
+        const { failed, session } = this
+        if (failed === undefined) return
+        const lost = newTransporterOf(failed, session.gameState)
+        const steps = session.plannedSteps
+            .map(({ action }) => action)
+            .filter((action) => action.id === failed.id || (lost && isAbout(action, lost)))
+        session.dropPlannedSteps(steps.map(({ id }) => id))
     }
 
     private isNobodyElse(waitsFor: readonly string[], last: StillToCome): boolean {

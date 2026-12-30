@@ -30,6 +30,7 @@
     import Houses from './Houses.svelte'
     import Journey from './Journey.svelte'
     import Others from './Others.svelte'
+    import TakeBack from './TakeBack.svelte'
     import TileSign from './TileSign.svelte'
     import PieceRing from './PieceRing.svelte'
     import River from './River.svelte'
@@ -231,6 +232,7 @@
         {#if sides}<div class="boats"><Others {tile} places={around} /></div>
         {:else}<Others {tile} places={around} />{/if}
         <Journey />
+        {#if !session.sideways}<TakeBack />{/if}
     {/snippet}
     {#if sides}
         <div class="afloat" class:rising={spring} class:west={spring?.isWest}>

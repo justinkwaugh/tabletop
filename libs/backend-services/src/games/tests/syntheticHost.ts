@@ -475,11 +475,17 @@ export function createSyntheticHost(
             user: syntheticUser(action.playerId!),
             replayContext
         })
-    const undo = (actionId: string, by: string | User, capturesReplay = false) =>
+    const undo = (
+        actionId: string,
+        by: string | User,
+        capturesReplay = false,
+        extent: { keptActionIds?: readonly string[]; undoneStepIds?: readonly string[] } = {}
+    ) =>
         service.undoAction({
             definition,
             gameId: game.id,
             actionId,
+            ...extent,
             user: typeof by === 'string' ? syntheticUser(by) : by,
             capturesReplay
         })

@@ -5,9 +5,9 @@
     import { goodArt } from '$lib/images/art.js'
     import { byWorth } from '$lib/model/worth.js'
     import { atTile, transporterWords } from '$lib/words/landWords.js'
-    import Clock from '../ui/Clock.svelte'
     import Fleet from '../ui/Fleet.svelte'
     import Icon from '../ui/Icon.svelte'
+    import CellClock from './CellClock.svelte'
     import { inView } from './inView.js'
 
     let {
@@ -15,6 +15,7 @@
         chosen,
         done = false,
         steps,
+        goesBack = false,
         verb = 'Choose',
         onpress
     }: {
@@ -22,6 +23,7 @@
         chosen: boolean
         done?: boolean
         steps?: number
+        goesBack?: boolean
         verb?: string
         onpress: () => void
     } = $props()
@@ -42,7 +44,7 @@
 
 <button
     type="button"
-    class:done
+    class:done={done && !goesBack}
     aria-pressed={chosen}
     {@attach inView(chosen)}
     aria-label="{verb} the {transporterWords(transporter)} {atTile(
@@ -51,7 +53,7 @@
         tile
     )}{done ? ', done moving' : isAloft(transporter) ? ', in the air' : ''}{isUnplayed
         ? ', waits for others'
-        : ''}"
+        : ''}{goesBack ? ', goes back too' : ''}"
     style:background-image="url({groundArt(terrain, session.land.isSea(tile))})"
     onclick={() => {
         session.map.seek()
@@ -62,8 +64,9 @@
     <span class="load">
         {#each load as good, index (index)}<img src={goodArt(good)} alt="" />{/each}
     </span>
-    {#if isUnplayed}<span class="clock"><Clock size={20} /></span>{/if}
-    {#if done}<span class="mark"><Icon name="check" size={12} weight={4.4} /></span>
+    {#if isUnplayed}<CellClock />{/if}
+    {#if goesBack}<span class="mark back"><Icon name="restart" size={13} weight={3.6} /></span>
+    {:else if done}<span class="mark"><Icon name="check" size={12} weight={4.4} /></span>
     {:else if isAloft(transporter)}<span class="mark"
             ><Icon name="up" size={12} weight={4.4} /></span
         >
@@ -123,13 +126,6 @@
         display: none;
     }
 
-    .clock {
-        position: absolute;
-        top: -5px;
-        left: -5px;
-        display: flex;
-    }
-
     .mark {
         position: absolute;
         top: -5px;
@@ -142,5 +138,12 @@
         border-radius: 50%;
         font: 900 13px/1 var(--rb-cut);
         background: var(--rb-paper);
+    }
+
+    .back {
+        min-width: 23px;
+        height: 23px;
+        color: var(--rb-paper);
+        background: var(--rb-ink);
     }
 </style>

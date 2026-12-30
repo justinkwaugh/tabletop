@@ -5,7 +5,12 @@ import type { GameAction, PlanEdit, PlanEditResult, PlayerPlan } from '@tabletop
 export type PlanChange = (steps: readonly GameAction[]) => readonly GameAction[]
 
 /** A change that shows already, and that the host hears of once it is confirmed. */
-export type ProposedPlanChange = { confirm(): void; withdraw(): void }
+export type ProposedPlanChange = {
+    confirm(): void
+    /** Confirms it unless the host has made it already. */
+    confirmIfMissing(): void
+    withdraw(): void
+}
 
 export type HostedPlanSession = {
     edit(edit: PlanEdit): Promise<PlanEditResult>
@@ -48,12 +53,22 @@ export class HostedPlan {
 
     propose(change: PlanChange): ProposedPlanChange {
         this.changes = [...this.changes, change]
-        return {
-            confirm: () => {
-                this.lastEdit = this.lastEdit.then(() => this.send(change))
-            },
-            withdraw: () => this.settle(change)
+        const confirm = () => {
+            this.lastEdit = this.lastEdit.then(() => this.send(change))
         }
+        const withdraw = () => this.settle(change)
+        const confirmIfMissing = () => {
+            const steps = this.changes
+                .filter((other) => other !== change)
+                .reduce((before, other) => other(before), this.keptSteps)
+            const changed = change(steps)
+            const isMade =
+                changed.length === steps.length &&
+                changed.every((step, index) => step === steps[index])
+            if (isMade) withdraw()
+            else confirm()
+        }
+        return { confirm, confirmIfMissing, withdraw }
     }
 
     private settle(change: PlanChange) {

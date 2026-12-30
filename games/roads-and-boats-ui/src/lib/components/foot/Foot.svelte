@@ -14,9 +14,6 @@
         session
 
     const { working, focus } = $derived(session)
-    const fleet = $derived(
-        cargo.fleet.filter((one) => movement.canGo(one) || (hasMoved(one) && !one.aboard))
-    )
     const left = $derived.by(() => {
         if (working === Phase.Production) return production.toDo.length
         if (working === Phase.Movement) return movement.unmoved
@@ -65,13 +62,14 @@
                     />
                 {/each}
             {:else if working === Phase.Movement}
-                {#each fleet as transporter (transporter.id)}
+                {#each movement.fleet as transporter (transporter.id)}
                     <TransporterCell
                         {transporter}
                         chosen={cargo.hand?.id === transporter.id}
                         done={!isAloft(transporter) &&
                             (!movement.canGo(transporter) || movement.stepsLeft(transporter) === 0)}
                         steps={hasMoved(transporter) ? movement.stepsLeft(transporter) : undefined}
+                        goesBack={movement.along.includes(transporter)}
                         onpress={() => cargo.toggle(transporter)}
                     />
                 {/each}

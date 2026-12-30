@@ -51,9 +51,11 @@ import { PlantDesk } from './plantDesk.svelte.js'
 import { ProductionDesk } from './productionDesk.svelte.js'
 import { TradeDesk } from './tradeDesk.svelte.js'
 import { WonderDesk } from './wonderDesk.svelte.js'
-import { restaged } from './restaged.js'
+import type { Barred, UndoTable } from './playedAgain.js'
+import { inHand, restaged } from './restaged.js'
 import { sceneAside, sceneOf, type Scene } from './scene.js'
 import { spoilerOf } from './spoiler.js'
+import { transporterUndo, type TransporterUndo } from './transporterUndo.js'
 import { turnRestart, type TurnRestart } from './turnRestart.js'
 import { undoReach } from './undoReach.js'
 import {
@@ -196,11 +198,14 @@ export class RoadsAndBoatsGameSession extends GameSession<
 
     private isUndoing = false
 
-    override async undoCommittedAction(target?: GameAction): Promise<void> {
+    override async undoCommittedAction(
+        target?: GameAction,
+        kept?: readonly GameAction[]
+    ): Promise<void> {
         if (this.isUndoing) return
         this.isUndoing = true
         try {
-            await super.undoCommittedAction(target)
+            await super.undoCommittedAction(target, kept)
             await this.waitForVisibleTransitionSettled()
         } finally {
             this.isUndoing = false
@@ -213,11 +218,16 @@ export class RoadsAndBoatsGameSession extends GameSession<
 
     override willUndo(action: GameAction): void {
         const { playerId, index } = action
-        const selection = action.id === this.undoableAction?.id ? restaged(action) : undefined
+        const selection = this.selectionAfterUndo(action)
         this.returning =
             selection && playerId !== undefined && index !== undefined
                 ? { playerId, index, selection }
                 : undefined
+    }
+
+    private selectionAfterUndo(action: GameAction): Selection | undefined {
+        if (this.takenBack !== undefined) return inHand(this.takenBack)
+        return action.id === this.undoableAction?.id ? restaged(action) : undefined
     }
 
     override shouldAutoStepAction(action: GameAction, next?: GameAction): boolean {
@@ -458,13 +468,41 @@ export class RoadsAndBoatsGameSession extends GameSession<
     protected override undoableActions(options: { stopAtReveal: boolean }): GameAction[] {
         const actions = super.undoableActions(options)
         if (this.me === undefined || !this.gameState.playsTogether) return actions
-        const { game, state, perspective } = this.actionTarget
+        const { state } = this.actionTarget
+        return undoReach(this.undoTable(state), actions, this.me.playerId)
+    }
+
+    private undoTable(state: RoadsAndBoatsProjectedState): UndoTable {
+        const { runtime, actionTarget } = this
+        const { game, perspective } = actionTarget
         const isPlanned = (action: GameAction) => this.isPlanned(action)
-        return undoReach(
-            { runtime: this.runtime, game, state, perspective, isPlanned },
-            actions,
-            this.me.playerId
+        return { runtime, game, state, perspective, isPlanned }
+    }
+
+    // Asked for one transporter at a time: what others did since has to be played again for it.
+    undoOf(transporterId: string): TransporterUndo | Barred | undefined {
+        const { me, plannedSteps: steps } = this
+        if (this.working !== Phase.Movement || me === undefined || !this.canKeepOnUndo) {
+            return undefined
+        }
+        const actions = super.undoableActions({ stopAtReveal: false })
+        return transporterUndo(
+            this.undoTable(this.gameState.dehydrate()),
+            { playerId: me.playerId, actions, steps },
+            transporterId
         )
+    }
+
+    private takenBack: string | undefined
+
+    async takeBack(transporterId: string, { target, kept }: TransporterUndo) {
+        if (this.busy) return
+        this.takenBack = transporterId
+        try {
+            await this.undoCommittedAction(target, kept)
+        } finally {
+            this.takenBack = undefined
+        }
     }
 
     turnRestart: TurnRestart | undefined = $derived.by(() => {

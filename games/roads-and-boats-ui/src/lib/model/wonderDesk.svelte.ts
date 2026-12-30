@@ -17,6 +17,7 @@ import {
     isLaidBefore,
     isWonderComplete,
     laidAnyway,
+    lastPhaseOf,
     mergeGoods,
     paidGoods,
     rivalsAtWonder,
@@ -262,6 +263,6 @@ export class WonderDesk {
     }
 
     private isEndOfBuilding(action: GameAction): boolean {
-        return isEndPhase(action) && action.phase === Phase.Building
+        return isEndPhase(action) && lastPhaseOf(action) === Phase.Building
     }
 }

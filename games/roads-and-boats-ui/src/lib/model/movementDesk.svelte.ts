@@ -35,9 +35,12 @@ import {
     type Position,
     type Transporter
 } from '@tabletop/roads-and-boats'
+import { moverOf } from './ofTransporter.js'
 import { byGood } from './worth.js'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
+import { isBarred, type Barred } from './playedAgain.js'
 import type { Crossing } from './stagedSelection.js'
+import { sincePhaseBegan, type TransporterUndo } from './transporterUndo.js'
 
 export enum Travel {
     Drive = 'drive',
@@ -61,6 +64,38 @@ export class MovementDesk {
     hand: Transporter | undefined = $derived.by(() =>
         this.session.working === Phase.Movement ? this.session.cargo.hand : undefined
     )
+
+    private outcome: TransporterUndo | Barred | undefined = $derived.by(() =>
+        this.hand ? this.session.undoOf(this.hand.id) : undefined
+    )
+    barred: Barred | undefined = $derived.by(() =>
+        isBarred(this.outcome) ? this.outcome : undefined
+    )
+    private undo: TransporterUndo | undefined = $derived.by(() =>
+        isBarred(this.outcome) ? undefined : this.outcome
+    )
+    canTakeBack: boolean = $derived.by(() => this.undo !== undefined)
+    along: Transporter[] = $derived.by(() =>
+        this.session.cargo.fleet.filter(({ id }) => this.undo?.along.includes(id))
+    )
+
+    fleet: Transporter[] = $derived.by(() => {
+        const { me, cargo, actions } = this.session
+        if (!me) return []
+        const busy = new Set(sincePhaseBegan(actions, me.playerId).map(moverOf))
+        return cargo.fleet.filter(
+            (one) =>
+                this.canGo(one) ||
+                this.along.includes(one) ||
+                busy.has(one.id) ||
+                (one.aboard === undefined && hasMoved(one))
+        )
+    })
+
+    async takeBackMoves() {
+        const { hand, undo } = this
+        if (hand && undo) await this.session.takeBack(hand.id, undo)
+    }
 
     // Its time to go ashore is now, before either moves, but there is no place for it.
     isStuckHere: boolean = $derived.by(() => {

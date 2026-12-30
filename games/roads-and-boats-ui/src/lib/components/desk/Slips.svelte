@@ -168,10 +168,14 @@
                         >
                     {/if}
                     {#if order.mayWait}
-                        <button type="button" class="rb-button ink" onclick={() => order.wait()}
-                            >Wait</button
+                        <button
+                            type="button"
+                            class="rb-button"
+                            class:ink={order.toAnnounce.length === 0}
+                            onclick={() => order.wait()}>Wait</button
                         >
-                    {:else if order.toAnnounce.length > 0}
+                    {/if}
+                    {#if order.toAnnounce.length > 0}
                         <button
                             type="button"
                             class="rb-button ink"

@@ -54,6 +54,19 @@ export const move = (page: Page, transporterId: string, to: TileId) =>
         )
     )
 
+export async function choose(page: Page, transporterId: string) {
+    await page.evaluate((id) => {
+        const { cargo, gameState } = window.roadsSession
+        cargo.take(gameState.transporter(id))
+    }, transporterId)
+    await settle(page)
+}
+
+export const placeOf = (page: Page, id: string) =>
+    page.evaluate((one) => window.roadsSession.gameState.transporter(one).place, id)
+export const cargoOf = (page: Page, id: string) =>
+    page.evaluate((one) => window.roadsSession.gameState.transporter(one).cargo, id)
+
 export const planned = (page: Page) =>
     page.evaluate(() => window.roadsSession.plannedSteps.map(({ action }) => action.type))
 export const undo = (page: Page) => press(page, /^Undo$/)

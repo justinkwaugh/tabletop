@@ -2,7 +2,6 @@ import { ActionSource, type GameAction, type Prng } from '@tabletop/common'
 import {
     chooseSpecialistBlock,
     godBlock,
-    grantedTechnology,
     pricingRight,
     sunMonuments,
     useSpecialistBlock
@@ -15,7 +14,12 @@ import { SPECIALIST_IDS, SpecialistId } from '../components/specialists.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { Board } from '../model/board.js'
-import { craftsmanSites, heldTechnology, placeableTypes } from '../model/craftsmen.js'
+import {
+    craftsmanSites,
+    placeableTypes,
+    placementSetsPrice,
+    pricedTechnologiesOf
+} from '../model/craftsmen.js'
 import type { HydratedZimbabweGameState } from '../model/gameState.js'
 import { generosityOf, largestGift, minimumGift } from '../model/generosity.js'
 import { buildBlock, monumentSites } from '../model/monuments.js'
@@ -88,8 +92,7 @@ function card(state: HydratedZimbabweGameState, playerId: string, random: Prng) 
                 cell:
                     godId === GodId.Anyanwu
                         ? pick(random, sunMonuments(state, playerId))?.cell
-                        : undefined,
-                price: grantedTechnology(godId) === undefined ? undefined : pick(random, PRICES)
+                        : undefined
             })
         }
     }
@@ -140,7 +143,7 @@ function craftsman(state: HydratedZimbabweGameState, playerId: string, random: P
         craftsmanType: type,
         cell: site.cell,
         turned: site.turned,
-        price: heldTechnology(state, playerId, type) ? undefined : pick(random, PRICES)
+        price: placementSetsPrice(state, playerId, type) ? pick(random, PRICES) : undefined
     })
 }
 
@@ -154,7 +157,7 @@ function prices(state: HydratedZimbabweGameState, playerId: string, random: Prng
     if (pricingRight(state, playerId) === undefined || random.random() < 0.8) return undefined
     const technology = pick(
         random,
-        state.technologiesOf(playerId).filter((held) => held.price < 3)
+        pricedTechnologiesOf(state, playerId).filter((held) => held.price < 3)
     )
     if (!technology) return undefined
     return act(state, playerId, {

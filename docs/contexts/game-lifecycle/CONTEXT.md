@@ -144,7 +144,7 @@ The latest Action in a Game Instance's Canonical Action History that moved play 
 A request to remove an eligible User Action and its resulting Action-history suffix from a Game Instance.
 
 **Authorized Undo**:
-An approved Undo that reverses the affected Processed Actions, reapplies the User Actions of the same Simultaneous Action Group made by Players other than the target Action's, and establishes a new Canonical Action History.
+An approved Undo that reverses the affected Processed Actions, reapplies the User Actions of the same Simultaneous Action Group made by Players other than the target Action's and those later Actions of the target Action's own Player that the Undo Request says to keep, and establishes a new Canonical Action History.
 
 A Game Owner has no elevated Undo authority. An administrator may bypass Player ownership and information-revelation restrictions, but still targets a User Action.
 

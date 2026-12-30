@@ -13,6 +13,7 @@ import {
     freeSlots,
     holdersOf,
     holdupOf,
+    lastIdlePhase,
     managersToAnnounce,
     phaseRank,
     type OrderCall,
@@ -156,11 +157,13 @@ export class OrderDesk {
 
     async endPhase({ skipWonder = false } = {}) {
         const { session } = this
-        const { working: phase } = session
-        if (phase === undefined || !session.canAct(ActionType.EndPhase)) return
+        const { me, gameState, working: phase } = session
+        if (!me || phase === undefined || !session.canAct(ActionType.EndPhase)) return
+        const through = lastIdlePhase(gameState, me.playerId)
         await session.submit(
             session.createPlayerAction(EndPhase, {
                 phase,
+                ...(through ? { through } : {}),
                 ...(skipWonder ? { skipWonder: true } : {})
             })
         )

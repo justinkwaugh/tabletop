@@ -15,7 +15,7 @@ Committed actions are not local staged selections and must stay in game action h
 
 ## Undo
 
-A Game UI's reversal controls sit at the right end of the turn header (see [game UI layout](game-ui-layout.md)): [`Restart turn`](#restart-turn), then the `Undo` button, then [`Redo`](#redo).
+A Game UI's reversal controls sit at the right end of the turn header (see [game UI layout](game-ui-layout.md)): [`Restart turn`](#restart-turn), then the `Undo` button, then [`Redo`](#redo). Only [Undo for one piece](#undo-for-one-piece) has its place beside the piece.
 
 **Every new game draws Undo and Redo, with the Redo and Replay list**: opened by holding `Redo` or pressing `Replay`, it describes each step. It also declares the `replay` client capability, so the host keeps its players' lists. A game of one Action per turn needs the list too: an undo vote puts each player's undone Actions into their Replay queue, not their Redo, and the list is the only way to play them again.
 
@@ -35,7 +35,7 @@ Auto selections never absorb a press: when only auto selections remain, Undo goe
 
 A press records at most one Action. A UI never submits a chain of Actions for one choice: a step that follows from the player's choice with nothing left to decide is a System Action the game logic takes in that Action's cascade, so one Undo reverses the whole choice.
 
-Pressing Undo repeatedly therefore walks back through the staged selection one manual step at a time, then through committed actions. Players reverse every step through Undo, so no panel renders a `Back` or step-cancel button of its own. A toggle is a selection, not a reversal control: choosing a selected piece or target again may deselect it.
+Pressing Undo repeatedly therefore walks back through the staged selection one manual step at a time, then through committed actions. Players reverse every step through Undo, so no panel renders a `Back` or step-cancel button of its own. [Undo for one piece](#undo-for-one-piece) is no such button: it takes back what is recorded or planned, never a step of a selection. A toggle is a selection, not a reversal control: choosing a selected piece or target again may deselect it.
 
 A free-form draft is the exception to one step per press: a decision the player shapes by trying things, such as drawing train routes, is a single manual stage that each press replaces, so one Undo drops the whole draft rather than replaying every adjustment. Its panel may offer a reset to the suggested starting point, such as Auto returning to the best run found, which drops the stage the same way; it chooses where to start, not which step to cancel.
 
@@ -69,6 +69,17 @@ A title whose turns span several Actions offers `Restart turn` just before Undo,
 Show it only when it would undo more than Undo does, and hide it when the turn's start is past what the player may undo or another player acted during the turn; it never restarts part of a turn. A press always opens a confirmation naming the turn and how many actions it undoes: [Redo](#redo) brings them back one press at a time, or through a step of its list, and only until the player acts. A pending staged selection is dropped with the turn.
 
 The 18xx family offers it in the shared turn header for operating and stock turns. `libs/18xx-ui/src/lib/session/turnRestart.ts` reads the turn from Action history, walking back from the Undo Candidate to the Action that opened it. An operating turn resumed after an interrupting stock round is not restarted, since other players may have acted inside it. A finished turn can still be restarted while Undo reaches its last action, before the next player acts.
+
+### Undo for one piece
+
+Where a player's pieces act apart from each other, a title can also offer to undo what one of them did, whatever the others have done since: `undoCommittedAction(target, kept)` undoes the player's Actions from `target` on and leaves those in `kept`, planned ones too, in one request. The host undoes all of them and plays the kept ones again, with those of the other players, so the result is always one the player could have reached by Undo and by making the same choices again. When one of them can no longer be played, the host refuses and nothing is undone. Redo brings back only what is gone.
+
+- Offer it with the piece itself, while it is chosen, never in the header, whose `Undo` stays as it is. The piece stays chosen, back where it was.
+- It is one press without a confirmation, as Redo brings it back. What else has to go back, since it built on what the piece did, is named on the button and marked before the press.
+- Work out `kept` by playing the kept Actions again in the client, from the published `gameState` and `actions`. When what another player did would no longer be possible, show a notice in place of the button that says who and why.
+- Offer it only while `canKeepOnUndo` is set: a Site Frontend from before it cannot ask the host to keep anything.
+
+`games/roads-and-boats-ui` offers it for each transporter (`transporterUndo.ts`, `TakeBack.svelte`).
 
 ### Redo
 
@@ -116,7 +127,7 @@ A title outside the 18xx family draws the list with `ReplayList` from `@tabletop
 
 Where a title lets a held-up Player [play on](host-side-replay.md#9-planned-actions), what they plan counts as done in everything above. `actions` holds it behind the recorded history, and Undo, its list and Restart turn take it back like any other Action:
 
-- Undo takes back planned Actions first, the last one first, and then recorded ones. An Undo of a recorded Action takes the whole plan along, since the plan built on it. When nothing recorded lies between the start of a plan and its first Action, taking that Action back ends the plan.
+- Undo takes back planned Actions first, the last one first, and then recorded ones. An Undo of a recorded Action takes the whole plan along, since the plan built on it; only [Undo for one piece](#undo-for-one-piece) says which planned Actions stay. When nothing recorded lies between the start of a plan and its first Action, taking that Action back ends the plan.
 - An Action the plan can no longer play stays among `undoableTargets`, with those behind it.
 - Redo brings planned Actions back one by one after those the lists hold. They are kept in the session only, so a reload loses them; the lists of what was played outlast it as always. They never join the Replay queue.
 - The Player's next Action joins the plan when others hold it up, or when it builds on something planned; otherwise it is played at once. After a planned Action that failed it takes the failed one's place, and the rest of the plan is tried after it. A title may leave out more than the failed one, as Roads & Boats does at the wonder, where a new brick or Done takes the place of every brick that can no longer be paid for.

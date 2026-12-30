@@ -283,7 +283,10 @@ They are user clicks in the Replay or Redo list, at most a handful per queue. Re
     - `replayState?: PlayerReplayState` — the viewer's own seat only; absent with an empty queue.
     - `replayRevision?: number` — present whenever `hostReplaySupported` is, with or without a queue.
 2. **`POST /game/:titleId/action/:actionType`**: request gains optional `replayContext?: ActionReplayContext`; the result gains optional `replayUpdate?: PlayerReplayUpdate`, present when the caller's queue changed.
-3. **`POST /game/:titleId/undo`**: the result gains optional `replayUpdate?: PlayerReplayUpdate` for the caller's seat. `vote/approve` is unchanged: the vote strip belongs to the Site Frontend, not to a Game Session, so the approver hears of their queue as every other player does, by the `Replay` notification. If that is missed, a `checkSync` that loads the game (their history is behind as well) or the next load brings it; a `checkSync` whose checksums match compares nothing, as the cost table in section 5 has it.
+3. **`POST /game/:titleId/undo`**: the request takes optional `undoneStepIds: string[]`, planned Actions of the target's Player that leave their plan in the same transaction (section 9). The result gains optional `replayUpdate?: PlayerReplayUpdate` for the caller's seat.
+    - **`POST /game/:titleId/undo/keeping`** is the same Undo with `keptActionIds: string[]`, at most 400 later Actions of the target's Player that stay. The host reapplies them with those of the other Players and puts only what is gone into Redo. An id that is not among the Actions the Undo reaches is ignored: it is a planned Action, or one that another device has undone. The Undo is refused as a whole, with a 400, when a kept Action is the target or another Player's, when one of the Actions to reapply can no longer be played, or when they would end the game.
+    - It has a path of its own because an earlier host would ignore the field and undo everything. That host answers 404 and undoes nothing. A session asks for it only when its API says `supportsKeepingOnUndo`.
+    - `vote/approve` is unchanged: the vote strip belongs to the Site Frontend, not to a Game Session, so the approver hears of their queue as every other player does, by the `Replay` notification. If that is missed, a `checkSync` that loads the game (their history is behind as well) or the next load brings it; a `checkSync` whose checksums match compares nothing, as the cost table in section 5 has it.
 4. **`POST /api/v1/game/checkSync`**: request gains optional `replayRevision?: number`; the result gains optional `replayUpdate?: PlayerReplayUpdate`, returned when the game was loaded to answer and the caller's revision is behind.
 5. **New routes** (`apps/backend/src/app/routes/api/game/replay.ts`), for a verified user seated in the game:
     - `POST /api/v1/game/:gameId/replay/dismiss` — body `{ actionId: string, expectedRevision: number, trimBeforeIndex?: number }`
@@ -368,9 +371,9 @@ A title in which Players act at the same time, yet hold each other up, can let a
 
 ### What a title gives
 
-`GameRuntime.planning` (`GamePlanning`, `libs/common/src/game/definition/gamePlanning.ts`): which Actions can be planned, whether a Player waits for their plan or has the turn back, the position they plan in, which planned Actions the game has overtaken (`isOvertaken`, such as the end of a phase that has ended without them), which arrays in the State mean the same in any order (`unordered`), which Actions finish the turn or a part of it (`finishes`), and the title's own planning Actions. Two more are optional: whether what is left of a plan is for later in the game (`isForLater`), and whether its Player wants to be asked before a step is played (`asksFirst`). A title without `planning` does no extra work on the host or in the client.
+`GameRuntime.planning` (`GamePlanning`, `libs/common/src/game/definition/gamePlanning.ts`): which Actions can be planned, whether a Player waits for their plan or has the turn back, the position they plan in, which planned Actions the game has overtaken (`isOvertaken`, such as the end of a phase that has ended without them), which arrays in the State mean the same in any order (`unordered`), which Actions finish the turn or a part of it (`finishes`), and the title's own planning Actions. Three more are optional: whether what is left of a plan is for later in the game (`isForLater`), whether its Player wants to be asked before a step is played (`asksFirst`), and what a Player who has planned nothing yet is shown in place of the recorded position (`previewState`), so that they choose from what they can plan with. An Exploration started from that shows the recorded position. A title without `planning` does no extra work on the host or in the client.
 
-- The position to plan in is the recorded one with its Player free to act. It exists in memory only.
+- The position to plan in is the recorded one with its Player free to act. A title may also play out in it what the others leave to the game, as Roads & Boats does with the factories they stand at. It exists in memory only.
 - `foreseePlan`, `actionTiming`, `planProgress`, `nextPlanMove`, `playPlans` and `startedPlans` (`libs/common/src/game/engine/plannedActions.ts`) are the rules host, client and dev harness share.
 - Planning Actions are recorded like any other, so that the other Players are not kept waiting, and they say nothing of what is planned. Each has a `PlanningRole`: the Player's client sends `Starts`, the host makes `GoesOn`, `Ends` and `Fails`.
 
@@ -380,8 +383,8 @@ A title in which Players act at the same time, yet hold each other up, can let a
 2. Steps are played in order, as ordinary Actions of their Player. The Actions, the State and what is left of the plan are written in one transaction, against the plan's revision, so a step is recorded once, or is taken back, never both.
 3. The first step that fails stops the plan and hands the turn back. The steps before it have been played or stand, those behind it wait.
 4. A plan can be for later (`isForLater`), as bricks planned while others still build. Until then it is held, whatever becomes of its steps. After that the Player may have asked to be asked first (`asksFirst`): the host then hands the turn back in place of playing the step, with the plan as it stands but without the Actions that finish the turn. Their answer is a change to the plan: with steps that no longer ask it goes on, and what they take back is not played.
-5. A plan stands only while `standing` says so, which the State alone decides. An Undo Vote that takes back moves of its Player puts those in Replay and leaves the plan. When a rollback takes back the Action that started it, the plan is over.
-6. A plan reaches its own Player only: over `userTopic` and in the answers to their own requests. The host checks that every step is an Action of that Player that the title allows to be planned, and takes at most 53 steps and 32 KB. The client stops at 50 and keeps the other three for the Actions that finish a part of the turn (`finishes`), so that a full plan can still be planned to the end of the turn. Whether a step is any good shows when it is played.
+5. A plan stands only while `standing` says so, which the State alone decides. An Undo that keeps later Actions leaves the plan when the Action that started it is among them. The planned Actions its Player takes back with it (`undoneStepIds`) leave the plan in the transaction of the Undo, so that none of them is played in between. An Undo Vote that takes back moves of its Player puts those in Replay and leaves the plan. When a rollback takes back the Action that started it, the plan is over.
+6. A plan reaches its own Player only: over `userTopic` and in the answers to their own requests. The host checks that every step is an Action of that Player that the title allows to be planned, and takes at most 54 steps and 32 KB. The client stops at 50 and keeps the other four for the Actions that finish a part of the turn (`finishes`), so that a full plan can still be planned to the end of the turn. Whether a step is any good shows when it is played.
 7. Redo and Replay come and go beside a plan and never change it. The host adds no planning Action to either.
 
 ### When the host plays it
@@ -396,6 +399,8 @@ Whenever the Game changes, by an Action, an Undo or a vote, the host works out f
 | becomes possible again          | It is due 60 seconds after that change, with a task of its own.                                    |
 | no longer works                 | The same as when it becomes possible, for an Undo may still mend it. Then the turn is handed back. |
 | is one to be asked about        | The same.                                                                                          |
+
+What counts is whether the move is possible before and after the whole change. An Undo that keeps the Action which let another Player's plan go on leaves that plan due when it was.
 
 The task (`/tasks/games/playPlans`, `GameService.playDuePlans`) plays every plan that is due, in the order of the table, each as far as it goes, and writes all of it once. A plan that is freed by that is played in the same go. Nothing polls: a plan that waits costs one read of its document whenever the Game changes, one that is for later costs nothing until its time comes, and a Game without plans costs nothing.
 
@@ -444,6 +449,8 @@ gcloud tasks queues create game-plans --location=us-central1 \
 ```
 
 Then backend, Site Frontend, and the title's Logic and UI together. A client never sends a plan to a host that would refuse it, since `supportsPlanning` is published after the routes.
+
+The Undo that keeps later Actions is additive, in the same order: the backend with `/undo/keeping`, the Site Frontend, and then the UI of a title that offers it. No other title has to be republished. A UI Artifact of that kind in a tab with an earlier Site Frontend does not offer it. While the Site Frontend asks for it, a backend that goes back to before it answers 404: the player sees an error and nothing is undone.
 
 Once Games hold plans, none of the three may go back to a version without planning: the recorded planning Actions and the State they leave could not be read. Nor may the backend go back below the version that knows `isForLater` and `asksFirst` once a title that gives them is out: it would play the steps without asking, and hand turns back for plans whose time has not come.
 

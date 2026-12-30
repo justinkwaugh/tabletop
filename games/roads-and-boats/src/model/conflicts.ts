@@ -17,7 +17,7 @@ import { tileOf, type Land, type PlaceId } from './land.js'
 import { managersToAnnounce } from './managers.js'
 import { launchSites, waysOf } from './movement.js'
 import { isPlaceHolder, suggestPayment, type Payment } from './payment.js'
-import { PHASES, Phase, canPlanIn, phaseRank } from './phases.js'
+import { PHASES, Phase, phaseRank } from './phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from './playerState.js'
 import { batchesLeft } from './production.js'
 import { trainStops } from './rails.js'
@@ -166,8 +166,7 @@ export function undecidedOn(state: State, phase: Phase): string[] {
         .filter((player) => {
             const at = phaseRank(player.phase)
             // Whoever plans is still asked about the order of the wonder once they come to it.
-            const isDecided =
-                player.plansAhead !== undefined && canPlanIn(phase) && phase !== Phase.Wonder
+            const isDecided = player.letsOrderStand && phase !== Phase.Wonder
             return !isDecided && (at < rank || (at === rank && !player.acceptsOrder))
         })
         .map(({ playerId }) => playerId)

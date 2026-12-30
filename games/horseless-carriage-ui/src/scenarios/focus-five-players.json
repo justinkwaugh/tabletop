@@ -1,0 +1,5788 @@
+{
+ "game": {
+  "id": "scenario-focus-five-players",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "horseless-carriage",
+  "deleted": false,
+  "name": "focus five players",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "ann",
+    "name": "TheMarbledMerchant",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "ben",
+    "name": "Wilhelmina_vdBerg",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "cleo",
+    "name": "cartographer_joe",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "dirk",
+    "name": "GrainAndGlory77",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "eva",
+    "name": "Maximiliane Ostrowski",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 2,
+  "activePlayerIds": [
+   "ann"
+  ],
+  "createdAt": "2026-12-29T22:48:11.121Z",
+  "storage": "remote",
+  "category": "standard",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "4H5KRhCBWGPWGfQBUgrfn",
+  "gameId": "scenario-focus-five-players",
+  "seed": 918595571,
+  "prng": {
+   "seed": 918595571,
+   "invocations": 642
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "68d7df7c81e83d0fcbdd69589db27b1a6b1cc40c8120e67aadb89ed004f15ebf",
+   "invocations": 12
+  },
+  "masterSeed": "00000000000000000000000000000002",
+  "activePlayerIds": [
+   "ann"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 52,
+  "actionChecksum": -1502668415,
+  "players": [
+   {
+    "playerId": "ann",
+    "color": "green",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "kind": "expansion",
+       "x": 11,
+       "y": 12,
+       "rotation": 2,
+       "mirrored": true
+      }
+     ],
+     "stations": [
+      {
+       "x": 0,
+       "y": 4,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      },
+      {
+       "x": 6,
+       "y": 4,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "truckLine"
+      },
+      {
+       "x": 8,
+       "y": 1,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "paint"
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-4",
+       "type": "battery"
+      },
+      {
+       "x": 8,
+       "y": 10,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-5",
+       "type": "brakes"
+      },
+      {
+       "x": 10,
+       "y": 4,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-6",
+       "type": "planning"
+      }
+     ],
+     "indicators": [
+      {
+       "x": 7,
+       "y": 2,
+       "dimension": "design",
+       "stationId": "1-3"
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "dimension": "reliability",
+       "stationId": "1-4"
+      },
+      {
+       "x": 10,
+       "y": 10,
+       "dimension": "safety",
+       "stationId": "1-5"
+      }
+     ]
+    },
+    "building": "built",
+    "research": {
+     "reliability": 1,
+     "speed": 0,
+     "design": 0,
+     "range": 1,
+     "safety": 2
+    },
+    "assembly": 1,
+    "gantt": 7,
+    "wealth": 0,
+    "playedCards": [
+     "vauxhall-14"
+    ]
+   },
+   {
+    "playerId": "ben",
+    "color": "red",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "kind": "expansion",
+       "x": 9,
+       "y": 12,
+       "rotation": 2,
+       "mirrored": false
+      }
+     ],
+     "stations": [
+      {
+       "x": 5,
+       "y": 9,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      },
+      {
+       "x": 4,
+       "y": 3,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "familyLine"
+      },
+      {
+       "x": 8,
+       "y": 1,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 8,
+       "y": 5,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "battery"
+      },
+      {
+       "x": 9,
+       "y": 7,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-4",
+       "type": "paint"
+      },
+      {
+       "x": 0,
+       "y": 0,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "1-5",
+       "type": "engine"
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "1-6",
+       "type": "brakes"
+      },
+      {
+       "x": 9,
+       "y": 10,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-7",
+       "type": "planning"
+      }
+     ],
+     "indicators": [
+      {
+       "x": 8,
+       "y": 4,
+       "dimension": "reliability",
+       "stationId": "1-3"
+      },
+      {
+       "x": 8,
+       "y": 9,
+       "dimension": "design",
+       "stationId": "1-4"
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "dimension": "range",
+       "stationId": "1-5"
+      },
+      {
+       "x": 0,
+       "y": 6,
+       "dimension": "safety",
+       "stationId": "1-6"
+      }
+     ]
+    },
+    "building": "built",
+    "research": {
+     "reliability": 0,
+     "speed": 1,
+     "design": 1,
+     "range": 1,
+     "safety": 1
+    },
+    "assembly": 1,
+    "gantt": 2,
+    "wealth": 6,
+    "playedCards": [
+     "fiat-02"
+    ]
+   },
+   {
+    "playerId": "cleo",
+    "color": "yellow",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "kind": "expansion",
+       "x": 5,
+       "y": -8,
+       "rotation": 1,
+       "mirrored": true
+      }
+     ],
+     "stations": [
+      {
+       "x": 2,
+       "y": 4,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 5,
+       "y": 9,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      },
+      {
+       "x": 4,
+       "y": 1,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "truckLine"
+      },
+      {
+       "x": 9,
+       "y": 4,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "brakes"
+      },
+      {
+       "x": 10,
+       "y": 1,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-4",
+       "type": "battery"
+      },
+      {
+       "x": 5,
+       "y": 6,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-5",
+       "type": "research"
+      },
+      {
+       "x": 8,
+       "y": 9,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-6",
+       "type": "planning"
+      }
+     ],
+     "indicators": [
+      {
+       "x": 1,
+       "y": 1,
+       "dimension": "safety",
+       "stationId": "1-3"
+      },
+      {
+       "x": 11,
+       "y": 3,
+       "dimension": "reliability",
+       "stationId": "1-4"
+      }
+     ]
+    },
+    "building": "built",
+    "research": {
+     "reliability": 1,
+     "speed": 1,
+     "design": 1,
+     "range": 1,
+     "safety": 1
+    },
+    "assembly": 1,
+    "gantt": 5,
+    "wealth": 0,
+    "playedCards": [
+     "benz-10"
+    ]
+   },
+   {
+    "playerId": "dirk",
+    "color": "blue",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "kind": "expansion",
+       "x": 12,
+       "y": 6,
+       "rotation": 2,
+       "mirrored": true
+      }
+     ],
+     "stations": [
+      {
+       "x": 5,
+       "y": 7,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 6,
+       "y": 4,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      },
+      {
+       "x": 3,
+       "y": 1,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "truckLine"
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 9,
+       "y": 2,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "brakes"
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-4",
+       "type": "battery"
+      },
+      {
+       "x": 8,
+       "y": 4,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-5",
+       "type": "engine"
+      }
+     ],
+     "indicators": [
+      {
+       "x": 10,
+       "y": 1,
+       "dimension": "safety",
+       "stationId": "1-3"
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "dimension": "reliability",
+       "stationId": "1-4"
+      },
+      {
+       "x": 9,
+       "y": 8,
+       "dimension": "range",
+       "stationId": "1-5"
+      }
+     ]
+    },
+    "building": "built",
+    "research": {
+     "reliability": 1,
+     "speed": 1,
+     "design": 0,
+     "range": 1,
+     "safety": 1
+    },
+    "assembly": 1,
+    "gantt": 3,
+    "wealth": 7,
+    "playedCards": [
+     "ford-10"
+    ]
+   },
+   {
+    "playerId": "eva",
+    "color": "purple",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "kind": "expansion",
+       "x": 12,
+       "y": 1,
+       "rotation": 1,
+       "mirrored": true
+      }
+     ],
+     "stations": [
+      {
+       "x": 5,
+       "y": 7,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 2,
+       "y": 5,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      },
+      {
+       "x": 7,
+       "y": 3,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "familyLine"
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 9,
+       "y": 7,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "brakes"
+      },
+      {
+       "x": 9,
+       "y": 1,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-4",
+       "type": "battery"
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-5",
+       "type": "planning"
+      }
+     ],
+     "indicators": [
+      {
+       "x": 11,
+       "y": 8,
+       "dimension": "safety",
+       "stationId": "1-3"
+      },
+      {
+       "x": 9,
+       "y": 0,
+       "dimension": "reliability",
+       "stationId": "1-4"
+      }
+     ]
+    },
+    "building": "built",
+    "research": {
+     "reliability": 1,
+     "speed": 0,
+     "design": 0,
+     "range": 1,
+     "safety": 2
+    },
+    "assembly": 1,
+    "gantt": 2,
+    "wealth": 6,
+    "playedCards": [
+     "peugeot-02"
+    ]
+   }
+  ],
+  "machineState": "SettingFocus",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "ann",
+     "start": 45,
+     "end": 47
+    },
+    {
+     "type": "turn",
+     "playerId": "cleo",
+     "start": 46,
+     "end": 49
+    },
+    {
+     "type": "turn",
+     "playerId": "ben",
+     "start": 48,
+     "end": 50
+    },
+    {
+     "type": "turn",
+     "playerId": "dirk",
+     "start": 49,
+     "end": 51
+    },
+    {
+     "type": "turn",
+     "playerId": "eva",
+     "start": 50,
+     "end": 52
+    },
+    {
+     "type": "turn",
+     "playerId": "ann",
+     "start": 51
+    }
+   ],
+   "turnOrder": [
+    "ann",
+    "cleo",
+    "ben",
+    "dirk",
+    "eva"
+   ],
+   "turnCounts": {
+    "ann": 4,
+    "ben": 5,
+    "cleo": 4,
+    "dirk": 5,
+    "eva": 5
+   },
+   "seriesKeeps": "latest"
+  },
+  "introductory": false,
+  "oneAtATime": false,
+  "year": 2,
+  "tracks": {
+   "bottom": "reliability",
+   "left": "range",
+   "obsolete": "left",
+   "offBoard": [
+    "speed",
+    "design",
+    "safety"
+   ]
+  },
+  "minimums": {
+   "reliability": 0,
+   "speed": 0,
+   "design": 0,
+   "range": 0,
+   "safety": 1
+  },
+  "market": [
+   {
+    "x": 2,
+    "y": 0,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 0,
+    "y": 0,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 0,
+    "y": 2,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 2,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 0,
+    "y": 1,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 2,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 1,
+    "y": 0,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 2,
+    "y": 1,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 1
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 0,
+     "truck": 1
+    }
+   },
+   {
+    "x": 1,
+    "y": 3,
+    "sparks": {
+     "family": 0,
+     "sports": 1,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 1,
+     "truck": 0
+    }
+   },
+   {
+    "x": 1,
+    "y": 2,
+    "sparks": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 7,
+    "y": 1,
+    "sparks": {
+     "family": 0,
+     "sports": 1,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 1,
+     "truck": 0
+    }
+   },
+   {
+    "x": 4,
+    "y": 6,
+    "sparks": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 5,
+    "y": 0,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 2,
+    "y": 4,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 1,
+    "y": 1,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   }
+  ],
+  "prices": [
+   3,
+   4,
+   6,
+   0
+  ],
+  "timecard": {
+   "clocks": 40,
+   "flipped": false
+  },
+  "researched": [],
+  "windows": [],
+  "cardsInPlay": [],
+  "focus": {
+   "slots": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "passed": []
+  }
+ },
+ "actions": [
+  {
+   "id": "a0",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "build-0",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 0,
+      "y": 4,
+      "rotation": 1,
+      "mirrored": false,
+      "id": "0-1",
+      "type": "research"
+     },
+     {
+      "x": 3,
+      "y": 4,
+      "rotation": 1,
+      "mirrored": false,
+      "id": "0-2",
+      "type": "planning"
+     }
+    ],
+    "indicators": []
+   },
+   "createdAt": "2026-12-29T22:48:11.147Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 12
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/order"
+    }
+   ]
+  },
+  {
+   "id": "5wJSXPcR1YUg8HmXw9AN4",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "ann",
+   "createdAt": "2026-12-29T22:48:11.147Z",
+   "metadata": {
+    "year": 0,
+    "order": {
+     "stations": [
+      {
+       "x": 0,
+       "y": 4,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 3,
+       "y": 4,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      }
+     ],
+     "indicators": []
+    }
+   },
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -110999630
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/factory/stations",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/0/order",
+     "value": {
+      "stations": [
+       {
+        "x": 0,
+        "y": 4,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 3,
+        "y": 4,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "a2",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "build-0",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 5,
+      "y": 9,
+      "rotation": 3,
+      "mirrored": false,
+      "id": "0-1",
+      "type": "research"
+     },
+     {
+      "x": 2,
+      "y": 4,
+      "rotation": 2,
+      "mirrored": false,
+      "id": "0-2",
+      "type": "planning"
+     }
+    ],
+    "indicators": []
+   },
+   "createdAt": "2026-12-29T22:48:11.173Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 47
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 777342200
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/order"
+    }
+   ]
+  },
+  {
+   "id": "eCXMW0ARDQ5HufODiCGnj",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "ben",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:11.173Z",
+   "metadata": {
+    "year": 0,
+    "order": {
+     "stations": [
+      {
+       "x": 5,
+       "y": 9,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 2,
+       "y": 4,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      }
+     ],
+     "indicators": []
+    }
+   },
+   "index": 3,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 770026292
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/factory/stations",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/1/order",
+     "value": {
+      "stations": [
+       {
+        "x": 5,
+        "y": 9,
+        "rotation": 3,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 2,
+        "y": 4,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "a4",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "build-0",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 2,
+      "y": 4,
+      "rotation": 1,
+      "mirrored": false,
+      "id": "0-1",
+      "type": "research"
+     },
+     {
+      "x": 5,
+      "y": 9,
+      "rotation": 1,
+      "mirrored": false,
+      "id": "0-2",
+      "type": "planning"
+     }
+    ],
+    "indicators": []
+   },
+   "createdAt": "2026-12-29T22:48:11.198Z",
+   "index": 4,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 82
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1334701355
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/order"
+    }
+   ]
+  },
+  {
+   "id": "KVVGU4PKrm2t112btVeCU",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "cleo",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:11.198Z",
+   "metadata": {
+    "year": 0,
+    "order": {
+     "stations": [
+      {
+       "x": 2,
+       "y": 4,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 5,
+       "y": 9,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      }
+     ],
+     "indicators": []
+    }
+   },
+   "index": 5,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1434594696
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/factory/stations",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/2/order",
+     "value": {
+      "stations": [
+       {
+        "x": 2,
+        "y": 4,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 5,
+        "y": 9,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "a6",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "dirk",
+   "simultaneousGroupId": "build-0",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 5,
+      "y": 7,
+      "rotation": 2,
+      "mirrored": false,
+      "id": "0-1",
+      "type": "research"
+     },
+     {
+      "x": 6,
+      "y": 4,
+      "rotation": 2,
+      "mirrored": false,
+      "id": "0-2",
+      "type": "planning"
+     }
+    ],
+    "indicators": []
+   },
+   "createdAt": "2026-12-29T22:48:11.223Z",
+   "index": 6,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 117
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "dirk"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1535158292
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/order"
+    }
+   ]
+  },
+  {
+   "id": "BqaZPOGuHxxqXcLqLiOCr",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "dirk",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:11.223Z",
+   "metadata": {
+    "year": 0,
+    "order": {
+     "stations": [
+      {
+       "x": 5,
+       "y": 7,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 6,
+       "y": 4,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      }
+     ],
+     "indicators": []
+    }
+   },
+   "index": 7,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 7
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1410476101
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/factory/stations",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/3/order",
+     "value": {
+      "stations": [
+       {
+        "x": 5,
+        "y": 7,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 6,
+        "y": 4,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "a8",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "eva",
+   "simultaneousGroupId": "build-0",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 5,
+      "y": 7,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "0-1",
+      "type": "research"
+     },
+     {
+      "x": 2,
+      "y": 5,
+      "rotation": 1,
+      "mirrored": false,
+      "id": "0-2",
+      "type": "planning"
+     }
+    ],
+    "indicators": []
+   },
+   "createdAt": "2026-12-29T22:48:11.248Z",
+   "index": 8,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 152
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "eva"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 8
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1973595005
+    },
+    {
+     "op": "replace",
+     "path": "/players/4/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/4/order"
+    }
+   ]
+  },
+  {
+   "id": "CCvHmTLFf9S0nC8VvUE6N",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "eva",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:11.248Z",
+   "metadata": {
+    "year": 0,
+    "order": {
+     "stations": [
+      {
+       "x": 5,
+       "y": 7,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 2,
+       "y": 5,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      }
+     ],
+     "indicators": []
+    }
+   },
+   "index": 9,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 187
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 9
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1492248684
+    },
+    {
+     "op": "replace",
+     "path": "/players/4/factory/stations",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/players/4/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/4/order",
+     "value": {
+      "stations": [
+       {
+        "x": 5,
+        "y": 7,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 2,
+        "y": 5,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Building"
+    }
+   ]
+  },
+  {
+   "id": "teFGrxiAiwkxOSS1FHQLf",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "openMarket",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:11.248Z",
+   "metadata": {
+    "neutral": [
+     {
+      "cardId": "neutral-03",
+      "quadrant": 1,
+      "arrival": {
+       "x": 2,
+       "y": 0,
+       "vehicle": "family",
+       "count": 1
+      }
+     },
+     {
+      "cardId": "neutral-01",
+      "quadrant": 1,
+      "arrival": {
+       "x": 0,
+       "y": 0,
+       "vehicle": "truck",
+       "count": 1
+      }
+     },
+     {
+      "cardId": "neutral-05",
+      "quadrant": 1,
+      "arrival": {
+       "x": 0,
+       "y": 2,
+       "vehicle": "family",
+       "count": 1
+      }
+     },
+     {
+      "cardId": "neutral-07",
+      "quadrant": 1,
+      "arrival": {
+       "x": 0,
+       "y": 1,
+       "vehicle": "family",
+       "count": 1
+      }
+     },
+     {
+      "cardId": "neutral-06",
+      "quadrant": 1,
+      "arrival": {
+       "x": 0,
+       "y": 0,
+       "vehicle": "family",
+       "count": 1
+      }
+     },
+     {
+      "cardId": "neutral-04",
+      "quadrant": 1,
+      "arrival": {
+       "x": 1,
+       "y": 0,
+       "vehicle": "family",
+       "count": 1
+      }
+     }
+    ],
+    "prices": [
+     6,
+     0,
+     0,
+     0
+    ]
+   },
+   "index": 10,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 222
+    },
+    {
+     "op": "replace",
+     "path": "/protectedPrng/invocations",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 10
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 174494883
+    },
+    {
+     "op": "replace",
+     "path": "/market",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/prices/0",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "EuEdtPKXNu65OHAXdqRgk",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "startYear",
+   "createdAt": "2026-12-29T22:48:11.248Z",
+   "metadata": {
+    "year": 1
+   },
+   "index": 11,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 11
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1645115696
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0"
+    },
+    {
+     "op": "replace",
+     "path": "/year",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "a12",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "ann",
+   "type": "advanceResearch",
+   "ownerId": "ann",
+   "track": "reliability",
+   "createdAt": "2026-12-29T22:48:11.249Z",
+   "metadata": {
+    "level": 1,
+    "clock": false
+   },
+   "index": 12,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 12
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -208482393
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/research/reliability",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ann",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "a13",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "ben",
+   "type": "advanceResearch",
+   "ownerId": "ben",
+   "track": "design",
+   "createdAt": "2026-12-29T22:48:11.250Z",
+   "metadata": {
+    "level": 1,
+    "clock": false
+   },
+   "index": 13,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 13
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1793227049
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/research/design",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ben",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "a14",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "advanceResearch",
+   "ownerId": "cleo",
+   "track": "reliability",
+   "createdAt": "2026-12-29T22:48:11.250Z",
+   "metadata": {
+    "level": 1,
+    "clock": false
+   },
+   "index": 14,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 14
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 331219504
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/research/reliability",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/cleo",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "a15",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "dirk",
+   "type": "advanceResearch",
+   "ownerId": "dirk",
+   "track": "reliability",
+   "createdAt": "2026-12-29T22:48:11.251Z",
+   "metadata": {
+    "level": 1,
+    "clock": false
+   },
+   "index": 15,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "dirk"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 15
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 343544381
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/research/reliability",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/dirk",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "a16",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "eva",
+   "type": "advanceResearch",
+   "ownerId": "eva",
+   "track": "reliability",
+   "createdAt": "2026-12-29T22:48:11.251Z",
+   "metadata": {
+    "level": 1,
+    "clock": false
+   },
+   "index": 16,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "eva"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 16
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1146545728
+    },
+    {
+     "op": "replace",
+     "path": "/players/4/research/reliability",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Researching"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/eva",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/focus"
+    }
+   ]
+  },
+  {
+   "id": "a17",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "ann",
+   "type": "passFocus",
+   "createdAt": "2026-12-29T22:48:11.252Z",
+   "index": 17,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 17
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 529348948
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "ann",
+      "start": 11,
+      "end": 13
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ann",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/focus/passed/0"
+    }
+   ]
+  },
+  {
+   "id": "a18",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "ben",
+   "type": "setFocus",
+   "slot": 2,
+   "createdAt": "2026-12-29T22:48:11.253Z",
+   "metadata": {
+    "charts": 4
+   },
+   "index": 18,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 18
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1673607438
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/gantt",
+     "value": 4
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "ben",
+      "start": 12,
+      "end": 14
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ben",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/focus/slots/2",
+     "value": null
+    }
+   ]
+  },
+  {
+   "id": "a19",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "passFocus",
+   "createdAt": "2026-12-29T22:48:11.253Z",
+   "index": 19,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 19
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1151069020
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "cleo",
+      "start": 13,
+      "end": 15
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/cleo",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/focus/passed/1"
+    }
+   ]
+  },
+  {
+   "id": "a20",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "dirk",
+   "type": "passFocus",
+   "createdAt": "2026-12-29T22:48:11.254Z",
+   "index": 20,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "dirk"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 20
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1767260490
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "dirk",
+      "start": 14,
+      "end": 16
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/dirk",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/focus/passed/2"
+    }
+   ]
+  },
+  {
+   "id": "a21",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "eva",
+   "type": "setFocus",
+   "slot": 4,
+   "createdAt": "2026-12-29T22:48:11.255Z",
+   "metadata": {
+    "charts": 1
+   },
+   "index": 21,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 257
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "eva"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 21
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1654882737
+    },
+    {
+     "op": "replace",
+     "path": "/players/4/gantt",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "SettingFocus"
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "eva",
+      "start": 15,
+      "end": 17
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/eva",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/focus/slots/4",
+     "value": null
+    }
+   ]
+  },
+  {
+   "id": "97NNPI8aaoimghkiLLDUR",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "settleFocus",
+   "createdAt": "2026-12-29T22:48:11.255Z",
+   "metadata": {
+    "before": [
+     "ann",
+     "ben",
+     "cleo",
+     "dirk",
+     "eva"
+    ],
+    "after": [
+     "ann",
+     "cleo",
+     "ben",
+     "dirk",
+     "eva"
+    ]
+   },
+   "index": 22,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 22
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 836777154
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/building",
+     "value": "built"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/building",
+     "value": "built"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/building",
+     "value": "built"
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/building",
+     "value": "built"
+    },
+    {
+     "op": "replace",
+     "path": "/players/4/building",
+     "value": "built"
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnOrder",
+     "value": [
+      "ann",
+      "ben",
+      "cleo",
+      "dirk",
+      "eva"
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/focus",
+     "value": {
+      "slots": [
+       null,
+       null,
+       "ben",
+       null,
+       "eva"
+      ],
+      "passed": [
+       "ann",
+       "cleo",
+       "dirk"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a23",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "build-1",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 6,
+      "y": 4,
+      "rotation": 1,
+      "mirrored": false,
+      "id": "1-1",
+      "type": "truckLine"
+     },
+     {
+      "x": 8,
+      "y": 1,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "1-2",
+      "type": "smallDealer"
+     },
+     {
+      "x": 5,
+      "y": 1,
+      "rotation": 2,
+      "mirrored": false,
+      "id": "1-3",
+      "type": "paint"
+     },
+     {
+      "x": 3,
+      "y": 0,
+      "rotation": 2,
+      "mirrored": false,
+      "id": "1-4",
+      "type": "battery"
+     },
+     {
+      "x": 8,
+      "y": 10,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "1-5",
+      "type": "brakes"
+     },
+     {
+      "x": 10,
+      "y": 4,
+      "rotation": 2,
+      "mirrored": false,
+      "id": "1-6",
+      "type": "planning"
+     }
+    ],
+    "indicators": [
+     {
+      "x": 7,
+      "y": 2,
+      "dimension": "design",
+      "stationId": "1-3"
+     },
+     {
+      "x": 3,
+      "y": 2,
+      "dimension": "reliability",
+      "stationId": "1-4"
+     },
+     {
+      "x": 10,
+      "y": 10,
+      "dimension": "safety",
+      "stationId": "1-5"
+     }
+    ],
+    "expansion": {
+     "x": 11,
+     "y": 12,
+     "rotation": 2,
+     "mirrored": true
+    }
+   },
+   "createdAt": "2026-12-29T22:48:11.431Z",
+   "index": 23,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 292
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 23
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1081586079
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/order"
+    }
+   ]
+  },
+  {
+   "id": "IfXpa0bvgqtQVV1YZIYtt",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "ann",
+   "createdAt": "2026-12-29T22:48:11.431Z",
+   "metadata": {
+    "year": 1,
+    "order": {
+     "stations": [
+      {
+       "x": 6,
+       "y": 4,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "truckLine"
+      },
+      {
+       "x": 8,
+       "y": 1,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 5,
+       "y": 1,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "paint"
+      },
+      {
+       "x": 3,
+       "y": 0,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-4",
+       "type": "battery"
+      },
+      {
+       "x": 8,
+       "y": 10,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-5",
+       "type": "brakes"
+      },
+      {
+       "x": 10,
+       "y": 4,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-6",
+       "type": "planning"
+      }
+     ],
+     "indicators": [
+      {
+       "x": 7,
+       "y": 2,
+       "dimension": "design",
+       "stationId": "1-3"
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "dimension": "reliability",
+       "stationId": "1-4"
+      },
+      {
+       "x": 10,
+       "y": 10,
+       "dimension": "safety",
+       "stationId": "1-5"
+      }
+     ],
+     "expansion": {
+      "x": 11,
+      "y": 12,
+      "rotation": 2,
+      "mirrored": true
+     }
+    }
+   },
+   "index": 24,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 24
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1086256778
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/factory",
+     "value": {
+      "floors": [
+       {
+        "kind": "main",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "mirrored": false
+       }
+      ],
+      "stations": [
+       {
+        "x": 0,
+        "y": 4,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 3,
+        "y": 4,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/0/order",
+     "value": {
+      "stations": [
+       {
+        "x": 6,
+        "y": 4,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "1-1",
+        "type": "truckLine"
+       },
+       {
+        "x": 8,
+        "y": 1,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "1-2",
+        "type": "smallDealer"
+       },
+       {
+        "x": 5,
+        "y": 1,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "1-3",
+        "type": "paint"
+       },
+       {
+        "x": 3,
+        "y": 0,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "1-4",
+        "type": "battery"
+       },
+       {
+        "x": 8,
+        "y": 10,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "1-5",
+        "type": "brakes"
+       },
+       {
+        "x": 10,
+        "y": 4,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "1-6",
+        "type": "planning"
+       }
+      ],
+      "indicators": [
+       {
+        "x": 7,
+        "y": 2,
+        "dimension": "design",
+        "stationId": "1-3"
+       },
+       {
+        "x": 3,
+        "y": 2,
+        "dimension": "reliability",
+        "stationId": "1-4"
+       },
+       {
+        "x": 10,
+        "y": 10,
+        "dimension": "safety",
+        "stationId": "1-5"
+       }
+      ],
+      "expansion": {
+       "x": 11,
+       "y": 12,
+       "rotation": 2,
+       "mirrored": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "a25",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "build-1",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 4,
+      "y": 1,
+      "rotation": 2,
+      "mirrored": false,
+      "id": "1-1",
+      "type": "truckLine"
+     },
+     {
+      "x": 9,
+      "y": 4,
+      "rotation": 3,
+      "mirrored": false,
+      "id": "1-2",
+      "type": "smallDealer"
+     },
+     {
+      "x": 2,
+      "y": 1,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "1-3",
+      "type": "brakes"
+     },
+     {
+      "x": 10,
+      "y": 1,
+      "rotation": 3,
+      "mirrored": false,
+      "id": "1-4",
+      "type": "battery"
+     },
+     {
+      "x": 5,
+      "y": 6,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "1-5",
+      "type": "research"
+     },
+     {
+      "x": 8,
+      "y": 9,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "1-6",
+      "type": "planning"
+     }
+    ],
+    "indicators": [
+     {
+      "x": 1,
+      "y": 1,
+      "dimension": "safety",
+      "stationId": "1-3"
+     },
+     {
+      "x": 11,
+      "y": 3,
+      "dimension": "reliability",
+      "stationId": "1-4"
+     }
+    ],
+    "expansion": {
+     "x": 5,
+     "y": -8,
+     "rotation": 1,
+     "mirrored": true
+    }
+   },
+   "createdAt": "2026-12-29T22:48:11.581Z",
+   "index": 25,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 327
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 25
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1279296198
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/order"
+    }
+   ]
+  },
+  {
+   "id": "DdSUlS4s5WdHWIHyBINFi",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "cleo",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:11.582Z",
+   "metadata": {
+    "year": 1,
+    "order": {
+     "stations": [
+      {
+       "x": 4,
+       "y": 1,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "truckLine"
+      },
+      {
+       "x": 9,
+       "y": 4,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 2,
+       "y": 1,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "brakes"
+      },
+      {
+       "x": 10,
+       "y": 1,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-4",
+       "type": "battery"
+      },
+      {
+       "x": 5,
+       "y": 6,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-5",
+       "type": "research"
+      },
+      {
+       "x": 8,
+       "y": 9,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-6",
+       "type": "planning"
+      }
+     ],
+     "indicators": [
+      {
+       "x": 1,
+       "y": 1,
+       "dimension": "safety",
+       "stationId": "1-3"
+      },
+      {
+       "x": 11,
+       "y": 3,
+       "dimension": "reliability",
+       "stationId": "1-4"
+      }
+     ],
+     "expansion": {
+      "x": 5,
+      "y": -8,
+      "rotation": 1,
+      "mirrored": true
+     }
+    }
+   },
+   "index": 26,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 26
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -80794313
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/factory",
+     "value": {
+      "floors": [
+       {
+        "kind": "main",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "mirrored": false
+       }
+      ],
+      "stations": [
+       {
+        "x": 2,
+        "y": 4,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 5,
+        "y": 9,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/2/order",
+     "value": {
+      "stations": [
+       {
+        "x": 4,
+        "y": 1,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "1-1",
+        "type": "truckLine"
+       },
+       {
+        "x": 9,
+        "y": 4,
+        "rotation": 3,
+        "mirrored": false,
+        "id": "1-2",
+        "type": "smallDealer"
+       },
+       {
+        "x": 2,
+        "y": 1,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "1-3",
+        "type": "brakes"
+       },
+       {
+        "x": 10,
+        "y": 1,
+        "rotation": 3,
+        "mirrored": false,
+        "id": "1-4",
+        "type": "battery"
+       },
+       {
+        "x": 5,
+        "y": 6,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "1-5",
+        "type": "research"
+       },
+       {
+        "x": 8,
+        "y": 9,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "1-6",
+        "type": "planning"
+       }
+      ],
+      "indicators": [
+       {
+        "x": 1,
+        "y": 1,
+        "dimension": "safety",
+        "stationId": "1-3"
+       },
+       {
+        "x": 11,
+        "y": 3,
+        "dimension": "reliability",
+        "stationId": "1-4"
+       }
+      ],
+      "expansion": {
+       "x": 5,
+       "y": -8,
+       "rotation": 1,
+       "mirrored": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "a27",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "build-1",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 4,
+      "y": 3,
+      "rotation": 2,
+      "mirrored": false,
+      "id": "1-1",
+      "type": "familyLine"
+     },
+     {
+      "x": 8,
+      "y": 1,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "1-2",
+      "type": "smallDealer"
+     },
+     {
+      "x": 8,
+      "y": 5,
+      "rotation": 2,
+      "mirrored": false,
+      "id": "1-3",
+      "type": "battery"
+     },
+     {
+      "x": 9,
+      "y": 7,
+      "rotation": 2,
+      "mirrored": false,
+      "id": "1-4",
+      "type": "paint"
+     },
+     {
+      "x": 0,
+      "y": 0,
+      "rotation": 1,
+      "mirrored": false,
+      "id": "1-5",
+      "type": "engine"
+     },
+     {
+      "x": 0,
+      "y": 4,
+      "rotation": 1,
+      "mirrored": false,
+      "id": "1-6",
+      "type": "brakes"
+     },
+     {
+      "x": 9,
+      "y": 10,
+      "rotation": 3,
+      "mirrored": false,
+      "id": "1-7",
+      "type": "planning"
+     }
+    ],
+    "indicators": [
+     {
+      "x": 8,
+      "y": 4,
+      "dimension": "reliability",
+      "stationId": "1-3"
+     },
+     {
+      "x": 8,
+      "y": 9,
+      "dimension": "design",
+      "stationId": "1-4"
+     },
+     {
+      "x": 4,
+      "y": 0,
+      "dimension": "range",
+      "stationId": "1-5"
+     },
+     {
+      "x": 0,
+      "y": 6,
+      "dimension": "safety",
+      "stationId": "1-6"
+     }
+    ],
+    "expansion": {
+     "x": 9,
+     "y": 12,
+     "rotation": 2,
+     "mirrored": false
+    }
+   },
+   "createdAt": "2026-12-29T22:48:11.776Z",
+   "index": 27,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 362
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 27
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1174223610
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/order"
+    }
+   ]
+  },
+  {
+   "id": "ePB4KrU1cfOD4evNgGofn",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "ben",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:11.777Z",
+   "metadata": {
+    "year": 1,
+    "order": {
+     "stations": [
+      {
+       "x": 4,
+       "y": 3,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "familyLine"
+      },
+      {
+       "x": 8,
+       "y": 1,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 8,
+       "y": 5,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "battery"
+      },
+      {
+       "x": 9,
+       "y": 7,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-4",
+       "type": "paint"
+      },
+      {
+       "x": 0,
+       "y": 0,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "1-5",
+       "type": "engine"
+      },
+      {
+       "x": 0,
+       "y": 4,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "1-6",
+       "type": "brakes"
+      },
+      {
+       "x": 9,
+       "y": 10,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-7",
+       "type": "planning"
+      }
+     ],
+     "indicators": [
+      {
+       "x": 8,
+       "y": 4,
+       "dimension": "reliability",
+       "stationId": "1-3"
+      },
+      {
+       "x": 8,
+       "y": 9,
+       "dimension": "design",
+       "stationId": "1-4"
+      },
+      {
+       "x": 4,
+       "y": 0,
+       "dimension": "range",
+       "stationId": "1-5"
+      },
+      {
+       "x": 0,
+       "y": 6,
+       "dimension": "safety",
+       "stationId": "1-6"
+      }
+     ],
+     "expansion": {
+      "x": 9,
+      "y": 12,
+      "rotation": 2,
+      "mirrored": false
+     }
+    }
+   },
+   "index": 28,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 28
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1317131905
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/factory",
+     "value": {
+      "floors": [
+       {
+        "kind": "main",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "mirrored": false
+       }
+      ],
+      "stations": [
+       {
+        "x": 5,
+        "y": 9,
+        "rotation": 3,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 2,
+        "y": 4,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/1/order",
+     "value": {
+      "stations": [
+       {
+        "x": 4,
+        "y": 3,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "1-1",
+        "type": "familyLine"
+       },
+       {
+        "x": 8,
+        "y": 1,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "1-2",
+        "type": "smallDealer"
+       },
+       {
+        "x": 8,
+        "y": 5,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "1-3",
+        "type": "battery"
+       },
+       {
+        "x": 9,
+        "y": 7,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "1-4",
+        "type": "paint"
+       },
+       {
+        "x": 0,
+        "y": 0,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "1-5",
+        "type": "engine"
+       },
+       {
+        "x": 0,
+        "y": 4,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "1-6",
+        "type": "brakes"
+       },
+       {
+        "x": 9,
+        "y": 10,
+        "rotation": 3,
+        "mirrored": false,
+        "id": "1-7",
+        "type": "planning"
+       }
+      ],
+      "indicators": [
+       {
+        "x": 8,
+        "y": 4,
+        "dimension": "reliability",
+        "stationId": "1-3"
+       },
+       {
+        "x": 8,
+        "y": 9,
+        "dimension": "design",
+        "stationId": "1-4"
+       },
+       {
+        "x": 4,
+        "y": 0,
+        "dimension": "range",
+        "stationId": "1-5"
+       },
+       {
+        "x": 0,
+        "y": 6,
+        "dimension": "safety",
+        "stationId": "1-6"
+       }
+      ],
+      "expansion": {
+       "x": 9,
+       "y": 12,
+       "rotation": 2,
+       "mirrored": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "a29",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "dirk",
+   "simultaneousGroupId": "build-1",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 3,
+      "y": 1,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "1-1",
+      "type": "truckLine"
+     },
+     {
+      "x": 0,
+      "y": 3,
+      "rotation": 1,
+      "mirrored": false,
+      "id": "1-2",
+      "type": "smallDealer"
+     },
+     {
+      "x": 9,
+      "y": 2,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "1-3",
+      "type": "brakes"
+     },
+     {
+      "x": 1,
+      "y": 0,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "1-4",
+      "type": "battery"
+     },
+     {
+      "x": 8,
+      "y": 4,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "1-5",
+      "type": "engine"
+     }
+    ],
+    "indicators": [
+     {
+      "x": 10,
+      "y": 1,
+      "dimension": "safety",
+      "stationId": "1-3"
+     },
+     {
+      "x": 2,
+      "y": 2,
+      "dimension": "reliability",
+      "stationId": "1-4"
+     },
+     {
+      "x": 9,
+      "y": 8,
+      "dimension": "range",
+      "stationId": "1-5"
+     }
+    ],
+    "expansion": {
+     "x": 12,
+     "y": 6,
+     "rotation": 2,
+     "mirrored": true
+    }
+   },
+   "createdAt": "2026-12-29T22:48:11.925Z",
+   "index": 29,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 397
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "dirk"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 29
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -318588064
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/order"
+    }
+   ]
+  },
+  {
+   "id": "HbxM8JPY4cPeMYWIT3vAy",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "dirk",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:11.926Z",
+   "metadata": {
+    "year": 1,
+    "order": {
+     "stations": [
+      {
+       "x": 3,
+       "y": 1,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "truckLine"
+      },
+      {
+       "x": 0,
+       "y": 3,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 9,
+       "y": 2,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "brakes"
+      },
+      {
+       "x": 1,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-4",
+       "type": "battery"
+      },
+      {
+       "x": 8,
+       "y": 4,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-5",
+       "type": "engine"
+      }
+     ],
+     "indicators": [
+      {
+       "x": 10,
+       "y": 1,
+       "dimension": "safety",
+       "stationId": "1-3"
+      },
+      {
+       "x": 2,
+       "y": 2,
+       "dimension": "reliability",
+       "stationId": "1-4"
+      },
+      {
+       "x": 9,
+       "y": 8,
+       "dimension": "range",
+       "stationId": "1-5"
+      }
+     ],
+     "expansion": {
+      "x": 12,
+      "y": 6,
+      "rotation": 2,
+      "mirrored": true
+     }
+    }
+   },
+   "index": 30,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 30
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1618086831
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/factory",
+     "value": {
+      "floors": [
+       {
+        "kind": "main",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "mirrored": false
+       }
+      ],
+      "stations": [
+       {
+        "x": 5,
+        "y": 7,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 6,
+        "y": 4,
+        "rotation": 2,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/3/order",
+     "value": {
+      "stations": [
+       {
+        "x": 3,
+        "y": 1,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "1-1",
+        "type": "truckLine"
+       },
+       {
+        "x": 0,
+        "y": 3,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "1-2",
+        "type": "smallDealer"
+       },
+       {
+        "x": 9,
+        "y": 2,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "1-3",
+        "type": "brakes"
+       },
+       {
+        "x": 1,
+        "y": 0,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "1-4",
+        "type": "battery"
+       },
+       {
+        "x": 8,
+        "y": 4,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "1-5",
+        "type": "engine"
+       }
+      ],
+      "indicators": [
+       {
+        "x": 10,
+        "y": 1,
+        "dimension": "safety",
+        "stationId": "1-3"
+       },
+       {
+        "x": 2,
+        "y": 2,
+        "dimension": "reliability",
+        "stationId": "1-4"
+       },
+       {
+        "x": 9,
+        "y": 8,
+        "dimension": "range",
+        "stationId": "1-5"
+       }
+      ],
+      "expansion": {
+       "x": 12,
+       "y": 6,
+       "rotation": 2,
+       "mirrored": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "a31",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "eva",
+   "simultaneousGroupId": "build-1",
+   "type": "submitBuild",
+   "order": {
+    "stations": [
+     {
+      "x": 7,
+      "y": 3,
+      "rotation": 1,
+      "mirrored": false,
+      "id": "1-1",
+      "type": "familyLine"
+     },
+     {
+      "x": 5,
+      "y": 0,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "1-2",
+      "type": "smallDealer"
+     },
+     {
+      "x": 9,
+      "y": 7,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "1-3",
+      "type": "brakes"
+     },
+     {
+      "x": 9,
+      "y": 1,
+      "rotation": 0,
+      "mirrored": false,
+      "id": "1-4",
+      "type": "battery"
+     },
+     {
+      "x": 2,
+      "y": 3,
+      "rotation": 3,
+      "mirrored": false,
+      "id": "1-5",
+      "type": "planning"
+     }
+    ],
+    "indicators": [
+     {
+      "x": 11,
+      "y": 8,
+      "dimension": "safety",
+      "stationId": "1-3"
+     },
+     {
+      "x": 9,
+      "y": 0,
+      "dimension": "reliability",
+      "stationId": "1-4"
+     }
+    ],
+    "expansion": {
+     "x": 12,
+     "y": 1,
+     "rotation": 1,
+     "mirrored": true
+    }
+   },
+   "createdAt": "2026-12-29T22:48:12.081Z",
+   "index": 31,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 432
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "eva"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 31
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1917832454
+    },
+    {
+     "op": "replace",
+     "path": "/players/4/building",
+     "value": "planning"
+    },
+    {
+     "op": "remove",
+     "path": "/players/4/order"
+    }
+   ]
+  },
+  {
+   "id": "2zksUgSh0JBG4lrI8plMH",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "finishBuild",
+   "builderId": "eva",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:12.081Z",
+   "metadata": {
+    "year": 1,
+    "order": {
+     "stations": [
+      {
+       "x": 7,
+       "y": 3,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "familyLine"
+      },
+      {
+       "x": 5,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 9,
+       "y": 7,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "brakes"
+      },
+      {
+       "x": 9,
+       "y": 1,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-4",
+       "type": "battery"
+      },
+      {
+       "x": 2,
+       "y": 3,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-5",
+       "type": "planning"
+      }
+     ],
+     "indicators": [
+      {
+       "x": 11,
+       "y": 8,
+       "dimension": "safety",
+       "stationId": "1-3"
+      },
+      {
+       "x": 9,
+       "y": 0,
+       "dimension": "reliability",
+       "stationId": "1-4"
+      }
+     ],
+     "expansion": {
+      "x": 12,
+      "y": 1,
+      "rotation": 1,
+      "mirrored": true
+     }
+    }
+   },
+   "index": 32,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 467
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 32
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2028178606
+    },
+    {
+     "op": "replace",
+     "path": "/players/4/factory",
+     "value": {
+      "floors": [
+       {
+        "kind": "main",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "mirrored": false
+       }
+      ],
+      "stations": [
+       {
+        "x": 5,
+        "y": 7,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "0-1",
+        "type": "research"
+       },
+       {
+        "x": 2,
+        "y": 5,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "0-2",
+        "type": "planning"
+       }
+      ],
+      "indicators": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/4/building",
+     "value": "submitted"
+    },
+    {
+     "op": "add",
+     "path": "/players/4/order",
+     "value": {
+      "stations": [
+       {
+        "x": 7,
+        "y": 3,
+        "rotation": 1,
+        "mirrored": false,
+        "id": "1-1",
+        "type": "familyLine"
+       },
+       {
+        "x": 5,
+        "y": 0,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "1-2",
+        "type": "smallDealer"
+       },
+       {
+        "x": 9,
+        "y": 7,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "1-3",
+        "type": "brakes"
+       },
+       {
+        "x": 9,
+        "y": 1,
+        "rotation": 0,
+        "mirrored": false,
+        "id": "1-4",
+        "type": "battery"
+       },
+       {
+        "x": 2,
+        "y": 3,
+        "rotation": 3,
+        "mirrored": false,
+        "id": "1-5",
+        "type": "planning"
+       }
+      ],
+      "indicators": [
+       {
+        "x": 11,
+        "y": 8,
+        "dimension": "safety",
+        "stationId": "1-3"
+       },
+       {
+        "x": 9,
+        "y": 0,
+        "dimension": "reliability",
+        "stationId": "1-4"
+       }
+      ],
+      "expansion": {
+       "x": 12,
+       "y": 1,
+       "rotation": 1,
+       "mirrored": true
+      }
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Building"
+    }
+   ]
+  },
+  {
+   "id": "Dx6opv2hGgjXdFmZO5YPS",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "printBrochures",
+   "createdAt": "2026-12-29T22:48:12.082Z",
+   "metadata": {
+    "players": [
+     {
+      "playerId": "ann",
+      "ganttBefore": 5,
+      "gantt": 7,
+      "clock": false,
+      "brochures": [
+       {
+        "dealerId": "1-2",
+        "type": "smallDealer",
+        "specs": {
+         "reliability": 1,
+         "speed": 0,
+         "design": 1,
+         "range": 0,
+         "safety": 1
+        },
+        "makes": {
+         "family": 0,
+         "sports": 0,
+         "truck": 1
+        },
+        "window": "small",
+        "meetsMinimums": true
+       }
+      ]
+     },
+     {
+      "playerId": "cleo",
+      "ganttBefore": 3,
+      "gantt": 5,
+      "clock": false,
+      "brochures": [
+       {
+        "dealerId": "1-2",
+        "type": "smallDealer",
+        "specs": {
+         "reliability": 1,
+         "speed": 0,
+         "design": 0,
+         "range": 0,
+         "safety": 1
+        },
+        "makes": {
+         "family": 0,
+         "sports": 0,
+         "truck": 1
+        },
+        "window": "small",
+        "meetsMinimums": true
+       }
+      ]
+     },
+     {
+      "playerId": "ben",
+      "ganttBefore": 0,
+      "gantt": 2,
+      "clock": false,
+      "brochures": [
+       {
+        "dealerId": "1-2",
+        "type": "smallDealer",
+        "specs": {
+         "reliability": 1,
+         "speed": 0,
+         "design": 1,
+         "range": 1,
+         "safety": 1
+        },
+        "makes": {
+         "family": 1,
+         "sports": 0,
+         "truck": 0
+        },
+        "window": "small",
+        "meetsMinimums": true
+       }
+      ]
+     },
+     {
+      "playerId": "dirk",
+      "ganttBefore": 2,
+      "gantt": 3,
+      "clock": false,
+      "brochures": [
+       {
+        "dealerId": "1-2",
+        "type": "smallDealer",
+        "specs": {
+         "reliability": 1,
+         "speed": 0,
+         "design": 0,
+         "range": 1,
+         "safety": 1
+        },
+        "makes": {
+         "family": 0,
+         "sports": 0,
+         "truck": 1
+        },
+        "window": "small",
+        "meetsMinimums": true
+       }
+      ]
+     },
+     {
+      "playerId": "eva",
+      "ganttBefore": 0,
+      "gantt": 2,
+      "clock": false,
+      "brochures": [
+       {
+        "dealerId": "1-2",
+        "type": "smallDealer",
+        "specs": {
+         "reliability": 1,
+         "speed": 0,
+         "design": 0,
+         "range": 0,
+         "safety": 1
+        },
+        "makes": {
+         "family": 1,
+         "sports": 0,
+         "truck": 0
+        },
+        "window": "small",
+        "meetsMinimums": true
+       }
+      ]
+     }
+    ],
+    "timecard": {
+     "clocks": 40,
+     "flipped": false
+    }
+   },
+   "index": 33,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 33
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -377691911
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/gantt",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/gantt",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/gantt",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/gantt",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/players/4/gantt",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    }
+   ]
+  },
+  {
+   "id": "a34",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "eva",
+   "type": "sellCars",
+   "dealerId": "1-2",
+   "niche": {
+    "x": 0,
+    "y": 0
+   },
+   "window": {
+    "x": -1,
+    "y": 0,
+    "width": 2,
+    "height": 1
+   },
+   "createdAt": "2026-12-29T22:48:12.084Z",
+   "metadata": {
+    "rect": {
+     "x": -1,
+     "y": 0,
+     "width": 2,
+     "height": 1
+    },
+    "isNewWindow": true,
+    "sold": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    },
+    "price": 6,
+    "proceeds": 6,
+    "wealth": 6
+   },
+   "index": 34,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "eva"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 34
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -841228766
+    },
+    {
+     "op": "replace",
+     "path": "/players/4/wealth",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/series/4",
+     "value": {
+      "type": "turn",
+      "playerId": "eva",
+      "start": 20,
+      "end": 22
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/series/5",
+     "value": {
+      "type": "turn",
+      "playerId": "eva",
+      "start": 33
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/eva",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/buyers/family",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/windows/0"
+    }
+   ]
+  },
+  {
+   "id": "a35",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "dirk",
+   "type": "sellCars",
+   "dealerId": "1-2",
+   "niche": {
+    "x": 0,
+    "y": 0
+   },
+   "window": {
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 2
+   },
+   "createdAt": "2026-12-29T22:48:12.086Z",
+   "metadata": {
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 1,
+     "height": 2
+    },
+    "isNewWindow": true,
+    "sold": {
+     "family": 0,
+     "sports": 0,
+     "truck": 1
+    },
+    "price": 6,
+    "proceeds": 7,
+    "wealth": 7
+   },
+   "index": 35,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "dirk"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 35
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 307473372
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/wealth",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/3",
+     "value": {
+      "type": "turn",
+      "playerId": "dirk",
+      "start": 19,
+      "end": 21
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/dirk",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/buyers/truck",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/windows/1"
+    }
+   ]
+  },
+  {
+   "id": "a36",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "ben",
+   "type": "sellCars",
+   "dealerId": "1-2",
+   "niche": {
+    "x": 2,
+    "y": 0
+   },
+   "window": {
+    "x": 2,
+    "y": 0,
+    "width": 2,
+    "height": 1
+   },
+   "createdAt": "2026-12-29T22:48:12.087Z",
+   "metadata": {
+    "rect": {
+     "x": 2,
+     "y": 0,
+     "width": 2,
+     "height": 1
+    },
+    "isNewWindow": true,
+    "sold": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    },
+    "price": 6,
+    "proceeds": 6,
+    "wealth": 6
+   },
+   "index": 36,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 502
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 36
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -307534056
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/wealth",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Selling"
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/1",
+     "value": {
+      "type": "turn",
+      "playerId": "ben",
+      "start": 17,
+      "end": 19
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ben",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/buyers/family",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/windows/2"
+    }
+   ]
+  },
+  {
+   "id": "y9dMRvn4xoeLxVOOga19E",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "closeMarket",
+   "createdAt": "2026-12-29T22:48:12.088Z",
+   "metadata": {
+    "year": 1,
+    "wealth": {
+     "ann": 0,
+     "ben": 6,
+     "cleo": 0,
+     "dirk": 7,
+     "eva": 6
+    },
+    "isLastYear": false
+   },
+   "index": 37,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 537
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 37
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1724922984
+    },
+    {
+     "op": "replace",
+     "path": "/windows",
+     "value": [
+      {
+       "playerId": "eva",
+       "dealerId": "1-2",
+       "rect": {
+        "x": -1,
+        "y": 0,
+        "width": 2,
+        "height": 1
+       },
+       "sold": {
+        "family": 1,
+        "sports": 0,
+        "truck": 0
+       }
+      },
+      {
+       "playerId": "dirk",
+       "dealerId": "1-2",
+       "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 2
+       },
+       "sold": {
+        "family": 0,
+        "sports": 0,
+        "truck": 1
+       }
+      },
+      {
+       "playerId": "ben",
+       "dealerId": "1-2",
+       "rect": {
+        "x": 2,
+        "y": 0,
+        "width": 2,
+        "height": 1
+       },
+       "sold": {
+        "family": 1,
+        "sports": 0,
+        "truck": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fcaOYrCJFpOA6EQ2bBXOg",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "advanceExpectations",
+   "createdAt": "2026-12-29T22:48:12.088Z",
+   "metadata": {
+    "axis": "bottom",
+    "scrapped": "safety",
+    "minimum": 1,
+    "introduced": "reliability",
+    "startsAt": 0,
+    "innovations": [
+     {
+      "dimension": "reliability",
+      "points": 4,
+      "lead": 1
+     },
+     {
+      "dimension": "design",
+      "points": 1,
+      "lead": 1
+     },
+     {
+      "dimension": "speed",
+      "points": 0,
+      "lead": 0
+     }
+    ]
+   },
+   "index": 38,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 38
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2059342415
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "replace",
+     "path": "/tracks",
+     "value": {
+      "bottom": "safety",
+      "left": "range",
+      "obsolete": "bottom",
+      "offBoard": [
+       "speed",
+       "design",
+       "reliability"
+      ]
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/minimums/safety",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "a39",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "ann",
+   "type": "playCard",
+   "cardId": "vauxhall-14",
+   "quadrant": 1,
+   "createdAt": "2026-12-29T22:48:12.090Z",
+   "index": 39,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 39
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1960428587
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "ann",
+      "start": 16,
+      "end": 18
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ann",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/cardsInPlay/0"
+    }
+   ]
+  },
+  {
+   "id": "a40",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "playCard",
+   "cardId": "benz-10",
+   "quadrant": 1,
+   "createdAt": "2026-12-29T22:48:12.091Z",
+   "index": 40,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 40
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 821563290
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "cleo",
+      "start": 18,
+      "end": 20
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/cleo",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/cardsInPlay/1"
+    }
+   ]
+  },
+  {
+   "id": "a41",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "ben",
+   "type": "playCard",
+   "cardId": "fiat-02",
+   "quadrant": 4,
+   "createdAt": "2026-12-29T22:48:12.092Z",
+   "index": 41,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 41
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -581929151
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/2",
+     "value": {
+      "type": "turn",
+      "playerId": "ben",
+      "start": 35,
+      "end": 37
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ben",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/cardsInPlay/2"
+    }
+   ]
+  },
+  {
+   "id": "a42",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "dirk",
+   "type": "playCard",
+   "cardId": "ford-10",
+   "quadrant": 2,
+   "createdAt": "2026-12-29T22:48:12.093Z",
+   "index": 42,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "dirk"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 42
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2080005398
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/1",
+     "value": {
+      "type": "turn",
+      "playerId": "dirk",
+      "start": 34,
+      "end": 36
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/dirk",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/cardsInPlay/3"
+    }
+   ]
+  },
+  {
+   "id": "a43",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "eva",
+   "type": "playCard",
+   "cardId": "peugeot-02",
+   "quadrant": 1,
+   "createdAt": "2026-12-29T22:48:12.093Z",
+   "index": 43,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 572
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "eva"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 43
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -932107428
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "PlayingCards"
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "eva",
+      "start": 33,
+      "end": 35
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/eva",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/cardsInPlay/4"
+    }
+   ]
+  },
+  {
+   "id": "SDpvi7Dc15jSlvSqBJMcl",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "growDemand",
+   "revealsInfo": true,
+   "createdAt": "2026-12-29T22:48:12.093Z",
+   "metadata": {
+    "cards": [
+     {
+      "playerId": "ann",
+      "cardId": "vauxhall-14",
+      "quadrant": 1,
+      "sparks": [
+       {
+        "x": 2,
+        "y": 1,
+        "vehicle": "truck",
+        "count": 1
+       }
+      ],
+      "clocks": 0
+     },
+     {
+      "playerId": "cleo",
+      "cardId": "benz-10",
+      "quadrant": 1,
+      "sparks": [
+       {
+        "x": 1,
+        "y": 3,
+        "vehicle": "sports",
+        "count": 1
+       }
+      ],
+      "clocks": 0
+     },
+     {
+      "playerId": "eva",
+      "cardId": "peugeot-02",
+      "quadrant": 1,
+      "sparks": [
+       {
+        "x": 1,
+        "y": 2,
+        "vehicle": "family",
+        "count": 1
+       }
+      ],
+      "clocks": 0
+     },
+     {
+      "playerId": "dirk",
+      "cardId": "ford-10",
+      "quadrant": 2,
+      "sparks": [
+       {
+        "x": 7,
+        "y": 1,
+        "vehicle": "sports",
+        "count": 1
+       }
+      ],
+      "clocks": 0
+     },
+     {
+      "playerId": "ben",
+      "cardId": "fiat-02",
+      "quadrant": 4,
+      "sparks": [
+       {
+        "x": 4,
+        "y": 6,
+        "vehicle": "family",
+        "count": 1
+       }
+      ],
+      "clocks": 0
+     }
+    ],
+    "buyers": [
+     {
+      "x": 2,
+      "y": 1,
+      "vehicle": "truck",
+      "count": 1
+     },
+     {
+      "x": 1,
+      "y": 3,
+      "vehicle": "sports",
+      "count": 1
+     },
+     {
+      "x": 1,
+      "y": 2,
+      "vehicle": "family",
+      "count": 1
+     },
+     {
+      "x": 7,
+      "y": 1,
+      "vehicle": "sports",
+      "count": 1
+     },
+     {
+      "x": 4,
+      "y": 6,
+      "vehicle": "family",
+      "count": 1
+     }
+    ],
+    "neutral": [
+     {
+      "cardId": "neutral-04",
+      "quadrant": 2,
+      "arrival": {
+       "x": 5,
+       "y": 0,
+       "vehicle": "family",
+       "count": 1
+      }
+     },
+     {
+      "cardId": "neutral-03",
+      "quadrant": 3,
+      "arrival": {
+       "x": 2,
+       "y": 4,
+       "vehicle": "family",
+       "count": 1
+      }
+     },
+     {
+      "cardId": "neutral-02",
+      "quadrant": 1,
+      "arrival": {
+       "x": 1,
+       "y": 1,
+       "vehicle": "family",
+       "count": 1
+      }
+     },
+     {
+      "cardId": "neutral-07",
+      "quadrant": 1,
+      "arrival": {
+       "x": 0,
+       "y": 1,
+       "vehicle": "family",
+       "count": 1
+      }
+     },
+     {
+      "cardId": "neutral-05",
+      "quadrant": 1,
+      "arrival": {
+       "x": 0,
+       "y": 2,
+       "vehicle": "family",
+       "count": 1
+      }
+     }
+    ],
+    "pricesBefore": [
+     6,
+     0,
+     0,
+     0
+    ],
+    "prices": [
+     3,
+     4,
+     6,
+     0
+    ],
+    "timecard": {
+     "clocks": 40,
+     "flipped": false
+    }
+   },
+   "index": 44,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 607
+    },
+    {
+     "op": "replace",
+     "path": "/protectedPrng/invocations",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 44
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -850639796
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/playedCards/0"
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/playedCards/0"
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/playedCards/0"
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/playedCards/0"
+    },
+    {
+     "op": "remove",
+     "path": "/players/4/playedCards/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/2/buyers/family",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/market/3/buyers/family",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/market/12"
+    },
+    {
+     "op": "remove",
+     "path": "/market/11"
+    },
+    {
+     "op": "remove",
+     "path": "/market/10"
+    },
+    {
+     "op": "remove",
+     "path": "/market/9"
+    },
+    {
+     "op": "remove",
+     "path": "/market/8"
+    },
+    {
+     "op": "remove",
+     "path": "/market/7"
+    },
+    {
+     "op": "remove",
+     "path": "/market/6"
+    },
+    {
+     "op": "remove",
+     "path": "/market/5"
+    },
+    {
+     "op": "replace",
+     "path": "/prices",
+     "value": [
+      6,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/cardsInPlay",
+     "value": [
+      {
+       "playerId": "ann",
+       "cardId": "vauxhall-14",
+       "quadrant": 1
+      },
+      {
+       "playerId": "cleo",
+       "cardId": "benz-10",
+       "quadrant": 1
+      },
+      {
+       "playerId": "ben",
+       "cardId": "fiat-02",
+       "quadrant": 4
+      },
+      {
+       "playerId": "dirk",
+       "cardId": "ford-10",
+       "quadrant": 2
+      },
+      {
+       "playerId": "eva",
+       "cardId": "peugeot-02",
+       "quadrant": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "Sjgm9l2QrpRQWkM5PHtzD",
+   "gameId": "scenario-focus-five-players",
+   "source": "system",
+   "type": "startYear",
+   "createdAt": "2026-12-29T22:48:12.094Z",
+   "metadata": {
+    "year": 2
+   },
+   "index": 45,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 45
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1801536647
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "replace",
+     "path": "/year",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "a46",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "ann",
+   "type": "advanceResearch",
+   "ownerId": "ann",
+   "track": "safety",
+   "createdAt": "2026-12-29T22:48:12.095Z",
+   "metadata": {
+    "level": 2,
+    "clock": false
+   },
+   "index": 46,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 46
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1213768115
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/research/safety",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "ann",
+      "start": 38,
+      "end": 40
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ann",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "a47",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "advanceResearch",
+   "ownerId": "cleo",
+   "track": "design",
+   "createdAt": "2026-12-29T22:48:12.096Z",
+   "metadata": {
+    "level": 1,
+    "clock": false
+   },
+   "index": 47,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 47
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1093619463
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/research/design",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/researched/0"
+    }
+   ]
+  },
+  {
+   "id": "a48",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "advanceResearch",
+   "ownerId": "cleo",
+   "track": "speed",
+   "createdAt": "2026-12-29T22:48:12.097Z",
+   "metadata": {
+    "level": 1,
+    "clock": false
+   },
+   "index": 48,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 48
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1324790004
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/research/speed",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "cleo",
+      "start": 39,
+      "end": 41
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/cleo",
+     "value": 3
+    },
+    {
+     "op": "add",
+     "path": "/researched/0",
+     "value": {
+      "ownerId": "cleo",
+      "track": "design"
+     }
+    }
+   ]
+  },
+  {
+   "id": "a49",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "ben",
+   "type": "advanceResearch",
+   "ownerId": "ben",
+   "track": "speed",
+   "createdAt": "2026-12-29T22:48:12.098Z",
+   "metadata": {
+    "level": 1,
+    "clock": false
+   },
+   "index": 49,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 49
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -41153685
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/research/speed",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "ben",
+      "start": 40,
+      "end": 42
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ben",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "id": "a50",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "dirk",
+   "type": "advanceResearch",
+   "ownerId": "dirk",
+   "track": "speed",
+   "createdAt": "2026-12-29T22:48:12.099Z",
+   "metadata": {
+    "level": 1,
+    "clock": false
+   },
+   "index": 50,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "dirk"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 50
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1856725168
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/research/speed",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "dirk",
+      "start": 41,
+      "end": 43
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/dirk",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "id": "a51",
+   "gameId": "scenario-focus-five-players",
+   "source": "user",
+   "playerId": "eva",
+   "type": "advanceResearch",
+   "ownerId": "eva",
+   "track": "safety",
+   "createdAt": "2026-12-29T22:48:12.101Z",
+   "metadata": {
+    "level": 2,
+    "clock": false
+   },
+   "index": 51,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "eva"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 51
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1923619077
+    },
+    {
+     "op": "replace",
+     "path": "/players/4/research/safety",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Researching"
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "eva",
+      "start": 42,
+      "end": 44
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/eva",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/focus"
+    }
+   ]
+  }
+ ]
+}

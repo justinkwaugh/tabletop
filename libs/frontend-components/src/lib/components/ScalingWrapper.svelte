@@ -100,6 +100,8 @@
         allowFullscreenShortcut,
         maxScale = 1,
         maxFitScale = 1,
+        centered = false,
+        origin,
         insetTop = 0,
         coveredBottom = 0,
         overpan = 'none',
@@ -131,6 +133,14 @@
         maxScale?: number
         /** The largest scale the content rests at when fitted, up to maxScale; zooming can still reach maxScale. */
         maxFitScale?: number
+        /** Rest content lower than the view in the middle of it, as in full screen, not at its top. */
+        centered?: boolean
+        /**
+         * Where the content's top left corner lies in the game's own coordinates, in content units.
+         * On a board that grows or shrinks at its left or top, a view that is zoomed in then stays
+         * on what it showed.
+         */
+        origin?: Point
         /** Screen pixels at the top kept clear when fitting, focusing and resting the content, for overlaid controls. */
         insetTop?: number
         /**
@@ -185,11 +195,14 @@
     let viewAnimationFrame: number | undefined
     let viewRenderFrame: number | undefined
     let viewAnimationRequestId = 0
+    // The animation that ends at the resting view, wherever that is by then.
+    let fitRequestId: number | undefined
     let currentTranslateX = $state(0)
     let currentTranslateY = $state(0)
     // The cover the content may be moved clear of: at once what is there, and while it goes, what is left.
     let leavingCover = 0
     let coverFrame: number | undefined
+    let placedOrigin: Point = { x: 0, y: 0 }
     let placedView: PlacedView = { size: { width: 0, height: 0 }, centerY: 0, expanded: false }
     let fullscreenLayer: HTMLDialogElement | undefined = $state()
     // Inline, out of reach of the rules games write for the dialogs of their own table.
@@ -318,6 +331,12 @@
     })
 
     $effect(() => {
+        const { x, y } = origin ?? { x: 0, y: 0 }
+
+        untrack(() => followOrigin({ x, y }))
+    })
+
+    $effect(() => {
         coveredBottom
 
         untrack(followCover)
@@ -406,7 +425,8 @@
         const scaledHeight = contentHeight * clampedScale
         const defaultTranslateX = getOffsetX(scaledWidth)
         const defaultTranslateY =
-            insetTop + (expanded ? Math.max(0, (availableHeight() - scaledHeight) / 2) : 0)
+            insetTop +
+            (expanded || centered ? Math.max(0, (availableHeight() - scaledHeight) / 2) : 0)
         const rangeX =
             scaledWidth > wrapperWidth
                 ? { min: wrapperWidth - scaledWidth, max: 0 }
@@ -768,6 +788,28 @@
         )
     }
 
+    function isAtRest() {
+        return initialized && Math.abs(currentScale - restScale) < EPSILON
+    }
+
+    // The size is read at once, as its observer tells only after the corner has moved.
+    function followOrigin(next: Point) {
+        const shift = { x: next.x - placedOrigin.x, y: next.y - placedOrigin.y }
+        placedOrigin = next
+        if (!initialized || isAtRest() || (shift.x === 0 && shift.y === 0)) return
+        if (activeFocusTarget) {
+            const { rect } = activeFocusTarget
+            activeFocusTarget.rect = { ...rect, x: rect.x - shift.x, y: rect.y - shift.y }
+        }
+        contentWidth = measuredContent.clientWidth
+        contentHeight = measuredContent.clientHeight
+        applyView(
+            currentScale,
+            currentTranslateX + shift.x * currentScale,
+            currentTranslateY + shift.y * currentScale
+        )
+    }
+
     function followCover() {
         cancelCoverFrame()
         const from = leavingCover
@@ -892,7 +934,9 @@
 
         const nextMinScale = computeContainScale()
         const nextRestScale = computeRestScale(nextMinScale)
-        const wasAtRestScale = initialized && Math.abs(currentScale - restScale) < EPSILON
+        const wasAtRestScale = isAtRest()
+        const isFitting =
+            viewAnimationFrame !== undefined && fitRequestId === viewAnimationRequestId
         const previousView = placedView
         const centerPoint = initialized
             ? getViewportCenterContentPoint(previousView.size.width / 2, previousView.centerY)
@@ -906,6 +950,11 @@
         minScale = nextMinScale
         restScale = nextRestScale
         updateDiscreteLevels(nextMinScale)
+
+        if (isFitting) {
+            fitToContent({ animate: true })
+            return
+        }
 
         if (activeFocusTarget) {
             const targetView = getViewForFocusTarget(activeFocusTarget)
@@ -1066,14 +1115,19 @@
         return currentScale <= minScale + EPSILON
     }
 
+    /** The part of the content's plane in view below insetTop, in content units, as reactive state. It reaches past the content where the view does. */
+    export function viewRect(): FocusRect {
+        return {
+            x: -currentTranslateX / currentScale,
+            y: (insetTop - currentTranslateY) / currentScale,
+            width: wrapperWidth / currentScale,
+            height: availableHeight() / currentScale
+        }
+    }
+
     export function captureView() {
         const scale = currentScale
-        const rect = {
-            x: -currentTranslateX / scale,
-            y: (insetTop - currentTranslateY) / scale,
-            width: wrapperWidth / scale,
-            height: availableHeight() / scale
-        }
+        const rect = viewRect()
         return (options: FitOptions = {}) =>
             focusRect(rect, { maxScale: scale, padding: 0, animate: options.animate })
     }
@@ -1095,6 +1149,7 @@
         )
 
         showProgrammaticView(targetView, options.animate)
+        if (options.animate) fitRequestId = viewAnimationRequestId
     }
 
     export function focusRect(rect: FocusRect, options: FocusOptions = {}) {
@@ -1753,6 +1808,7 @@
 
     .zoom-controls {
         display: flex;
+        flex-direction: var(--zoom-controls-direction, row);
         gap: 8px;
         margin: var(--zoom-controls-margin, 0);
         padding: var(--zoom-controls-padding, 4px 8px);

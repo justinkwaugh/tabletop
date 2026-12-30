@@ -73,6 +73,7 @@ const IN_PHASE: Record<Phase, readonly ActionType[]> = {
         ActionType.BreedDonkeys,
         ActionType.UseManager,
         ActionType.LeaveManager,
+        ActionType.PlanAhead,
         ...ANYWHERE
     ],
     [Phase.Movement]: [

@@ -1,9 +1,11 @@
 import { assertExists, type GameAction } from '@tabletop/common'
 import {
+    Phase,
     TRANSPORTER_NAMES,
     isBoard,
     isBombBuilding,
     isBreakWall,
+    isBreedDonkeys,
     isBuild,
     isBuildBridge,
     isBuildPowerLine,
@@ -15,30 +17,42 @@ import {
     isEndPhase,
     isFly,
     isLandPlane,
+    isMakeTransporter,
     isMove,
     isMoveGoods,
     isPlaceHolder,
+    isProduce,
+    isResearch,
     isStrengthen,
     isTakeTrain,
     isUnload,
+    isUpgradeFactory,
     type HydratedRoadsAndBoatsGameState,
     type MoveGoods
 } from '@tabletop/roads-and-boats'
-import { goodsWords } from './goodWords.js'
+import { goodName, goodsWords } from './goodWords.js'
 import { PHASE_VERBS, aBuilding } from './landWords.js'
 
 type State = HydratedRoadsAndBoatsGameState
 
 export function lostWords(state: State, action: GameAction): string {
     if (isEndPhase(action)) return `You cannot finish ${PHASE_VERBS[action.phase]} yet.`
+    if (isBuyBrick(action) && state.getPlayerState(action.playerId).phase !== Phase.Wonder) {
+        return 'You can build something before you lay the bricks you planned.'
+    }
     const journey = lostJourney(state, action)
     if (journey) {
-        const { kind } = state.transporter(journey.transporterId)
-        return `The ${TRANSPORTER_NAMES[kind]} can no longer ${journey.work}.`
+        return `The ${nameIn(state, journey.transporterId)} can no longer ${journey.work}.`
     }
     const work = lostWork(action)
     assertExists(work, `Nothing says what ${action.type} was to do`)
     return `You can no longer ${work}.`
+}
+
+// It can be gone, or not have been made after all.
+function nameIn({ transporters }: State, transporterId: string): string {
+    const transporter = transporters.find(({ id }) => id === transporterId)
+    return transporter ? TRANSPORTER_NAMES[transporter.kind] : 'transporter'
 }
 
 function lostJourney(
@@ -57,8 +71,7 @@ function lostJourney(
     if (isDropGoods(action)) return by(action, 'drop its goods there')
     if (isUnload(action)) return by(action, 'be unloaded there')
     if (isBoard(action)) {
-        const { kind } = state.transporter(action.carrierId)
-        return by(action, `go onto the ${TRANSPORTER_NAMES[kind]}`)
+        return by(action, `go onto the ${nameIn(state, action.carrierId)}`)
     }
     return undefined
 }
@@ -70,6 +83,11 @@ function lostTransfer({ from, to, goods }: MoveGoods): string {
 }
 
 function lostWork(action: GameAction): string | undefined {
+    if (isProduce(action)) return `make ${goodName(action.good, 2)} there`
+    if (isMakeTransporter(action)) return 'make a transporter there'
+    if (isResearch(action)) return 'do that research'
+    if (isUpgradeFactory(action)) return 'improve that factory'
+    if (isBreedDonkeys(action)) return 'breed donkeys there'
     if (isBuild(action)) return `build ${aBuilding(action.building)} there`
     if (isDigShaft(action)) return 'dig a new mine shaft there'
     if (isBuildRoad(action)) return 'build that road'

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ActionSource } from './gameAction.js'
 import { CALL_GAME_ACTION_TYPE } from './callGame.js'
 import {
+    canOutliveUndo,
     isOtherPlayersGroupAction,
     isUndoTargetAt,
     latestPlayerUndoTarget,
@@ -311,5 +312,14 @@ describe('Undo of Instructed Actions', () => {
         expect(actions.filter((_, position) => startsUndoableMove(actions, position, 'b'))).toEqual(
             [actions[3]]
         )
+    })
+})
+
+describe('canOutliveUndo', () => {
+    it('is for the Player’s own later Actions, not for the target or the cascade', () => {
+        const actions = history({ playerId: 'a' }, system, { playerId: 'b' }, { playerId: 'a' })
+        const [target, ...later] = actions.map((action) => ({ ...action, id: `${action.index}` }))
+        expect(later.map((action) => canOutliveUndo(action, target))).toEqual([false, false, true])
+        expect(canOutliveUndo(target, target)).toBe(false)
     })
 })

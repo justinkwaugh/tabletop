@@ -1,4 +1,4 @@
-import { MAX_PLAN_LENGTH, MAX_PLANNED_STEPS } from '@tabletop/common'
+import { assertExists, MAX_PLAN_LENGTH, MAX_PLANNED_STEPS } from '@tabletop/common'
 import { done, pave } from '@tabletop/common/test-fixtures/paving-game'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { named, PavingTable, settled, type PavingSession } from './tests/pavingTable.fixture.js'
@@ -22,9 +22,17 @@ describe('Playing on while others hold a Player up', () => {
             await settled(session)
         }
     }
-    const undo = async (target = session.undoableAction) => {
-        await session.undoCommittedAction(target)
+    const undo = async (target = session.undoableAction, ...kept: string[]) => {
+        await session.undoCommittedAction(
+            target,
+            kept.map((name) => shownAction(name))
+        )
         await settled(session)
+    }
+    const shownAction = (name: string) => {
+        const action = session.actions.find((one) => named(one) === name)
+        assertExists(action, `No ${name} on screen`)
+        return action
     }
     const redo = async () => {
         await session.redo()
@@ -113,6 +121,57 @@ describe('Playing on while others hold a Player up', () => {
         expect(session.recordedGameState.paved).toEqual({ a: 'p2', c: 'p2' })
     })
 
+    describe('when the others will still change what there is to plan with', () => {
+        beforeEach(async () => {
+            table.close()
+            table = new PavingTable('p2', { leftForLast: { a: 'p1' } })
+            session = await table.open()
+        })
+
+        it('shows that before anything is planned', async () => {
+            expect(fields(session.gameState)).toBe('a')
+            expect(fields(session.recordedGameState)).toBe('')
+            expect(isPlanning()).toBe(false)
+            expect(session.mayPlanAhead).toBe(true)
+        })
+
+        it('plays and plans from there as ever', async () => {
+            await play(pave('x', 'p2'))
+            expect(table.history).toEqual(['p2-x'])
+            expect(fields(session.gameState)).toBe('ax')
+            expect(targets()).toEqual(['p2-x'])
+            await play(pave('b', 'p2'))
+            expect(table.plan).toEqual(['p2-b'])
+            expect(fields(session.gameState)).toBe('abx')
+            await undo()
+            expect(table.plan).toEqual([])
+            await undo()
+            expect(table.history).toEqual([])
+            expect(fields(session.gameState)).toBe('a')
+        })
+
+        it('is explored from the game as it is, until something is planned', async () => {
+            await session.startExploring()
+            await settled(session)
+            expect(session.isExploring).toBe(true)
+            expect(fields(session.gameState)).toBe('')
+            session.explorations.endExploring()
+            await settled(session)
+            expect(fields(session.gameState)).toBe('a')
+            await play(pave('b', 'p2'))
+            await session.startExploring()
+            await settled(session)
+            expect(fields(session.gameState)).toBe('ab')
+        })
+
+        it('shows it once it has come to that without a second time', async () => {
+            await elsewhere(done('p1'))
+            expect(fields(session.gameState)).toBe('a')
+            expect(session.recordedGameState.paved).toEqual({ a: 'p1' })
+            expect(session.shown.every((shown) => shown.endsWith(': a'))).toBe(true)
+        })
+    })
+
     it('has a plan played that came due while the game was not open', async () => {
         await play(pave('a', 'p2'))
         table.close()
@@ -147,7 +206,7 @@ describe('Playing on while others hold a Player up', () => {
         it('puts what the Player does instead in its place', async () => {
             await play(pave('d', 'p2'))
             expect(table.history).toEqual(['planAhead', 'p1-b', 'p2-d'])
-            session.dropPlannedStep('p2-b')
+            session.dropPlannedSteps(['p2-b'])
             await settled(session)
             expect(steps()).toEqual(['p2-a played', 'p2-c played'])
             expect(table.plan).toEqual(['p2-a', 'p2-c'])
@@ -181,7 +240,7 @@ describe('Playing on while others hold a Player up', () => {
             await play(pave('b', 'p2'))
             expect(table.history.at(-1)).toBe('planAhead')
             expect(table.plan).toEqual(['p2-b', 'p2-a'])
-            session.dropPlannedStep('p2-a')
+            session.dropPlannedSteps(['p2-a'])
             await settled(session)
             await elsewhere(done('p1'))
             expect(table.history.slice(5)).toEqual(['p1-done', 'p2-b', 'endPlan'])
@@ -189,7 +248,7 @@ describe('Playing on while others hold a Player up', () => {
         })
 
         it('goes on in the game once nothing is left of it', async () => {
-            session.dropPlannedStep('p2-a')
+            session.dropPlannedSteps(['p2-a'])
             await settled(session)
             expect(isPlanning()).toBe(false)
             expect(targets()).toEqual(['p2-d'])
@@ -234,7 +293,8 @@ describe('Playing on while others hold a Player up', () => {
 
         beforeEach(async () => {
             table.close()
-            table = new PavingTable('p2', Object.fromEntries(held.map((field) => [field, 'p1'])))
+            const reserved = Object.fromEntries(held.map((field) => [field, 'p1']))
+            table = new PavingTable('p2', { reserved })
             session = await table.open()
             await play(pave(full[0], 'p2'))
             table.close()
@@ -321,6 +381,82 @@ describe('Playing on while others hold a Player up', () => {
         expect(fields(session.gameState)).toBe('a')
     })
 
+    describe('an Undo that keeps later Actions', () => {
+        beforeEach(async () => {
+            await play(pave('x', 'p2'), pave('a', 'p2'), pave('y', 'p2'), pave('b', 'p2'))
+            await elsewhere(pave('z', 'p3'))
+        })
+
+        it('leaves what was played and what is planned, and Redo brings the rest back', async () => {
+            await undo(shownAction('p2-x'), 'planAhead', 'p2-y', 'p2-a', 'p2-b')
+            expect(table.history).toEqual(['planAhead', 'p2-y', 'p3-z'])
+            expect(table.plan).toEqual(['p2-a', 'p2-b'])
+            expect(fields(session.gameState)).toBe('abyz')
+            expect(steps()).toEqual(['p2-a played', 'p2-b played'])
+            await redo()
+            expect(fields(session.gameState)).toBe('abxyz')
+            expect(session.redoableAction).toBeUndefined()
+        })
+
+        it.each([
+            ['in one request', false, 0],
+            ['in two where the host is from before', true, 1]
+        ])('can take one step out of the plan as well, %s', async (_, isOld, edits) => {
+            table.api.leavesPlanOnUndo = isOld
+            const editPlan = vi.spyOn(table.api, 'editPlan')
+            await undo(shownAction('p2-x'), 'planAhead', 'p2-y', 'p2-b')
+            expect(editPlan).toHaveBeenCalledTimes(edits)
+            expect(table.plan).toEqual(['p2-b'])
+            expect(fields(session.gameState)).toBe('byz')
+            await redo()
+            await redo()
+            expect(fields(session.gameState)).toBe('abxyz')
+            expect(table.plan).toHaveLength(2)
+        })
+
+        it('takes out a step that the host has yet to hear of', async () => {
+            const { promise, resolve } = Promise.withResolvers<void>()
+            table.api.beforeEdit = () => promise
+            vi.spyOn(table.api, 'editPlan')
+            await play(pave('c', 'p2'))
+            await undo(shownAction('p2-x'), 'planAhead', 'p2-y', 'p2-a', 'p2-b')
+            expect(table.history).toEqual(['planAhead', 'p2-y', 'p3-z'])
+            resolve()
+            await vi.waitFor(() => expect(table.api.editPlan).toHaveBeenCalledTimes(2))
+            await settled(session)
+            expect(table.plan).toEqual(['p2-a', 'p2-b'])
+            expect(steps()).toEqual(['p2-a played', 'p2-b played'])
+        })
+
+        it('can take one step out of the plan alone', async () => {
+            await undo(shownAction('p2-a'), 'p2-b')
+            expect(table.history).toEqual(['p2-x', 'planAhead', 'p2-y', 'p3-z'])
+            expect(table.plan).toEqual(['p2-b'])
+            expect(fields(session.gameState)).toBe('bxyz')
+            await redo()
+            expect(fields(session.gameState)).toBe('abxyz')
+        })
+
+        it('leaves all as it was when it does not reach the host', async () => {
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+            table.api.isOffline = true
+            await undo(shownAction('p2-x'), 'planAhead', 'p2-y', 'p2-b')
+            table.api.isOffline = false
+            expect(table.plan).toEqual(['p2-a', 'p2-b'])
+            expect(fields(session.gameState)).toBe('abxyz')
+            expect(session.redoableAction).toBeUndefined()
+            error.mockRestore()
+        })
+
+        it('is not for a site that cannot ask the host for it', async () => {
+            expect(session.canKeepOnUndo).toBe(true)
+            table.api.supportsKeepingOnUndo = false
+            expect(session.canKeepOnUndo).toBe(false)
+            await expect(undo(shownAction('p2-x'), 'p2-y')).rejects.toThrow('cannot keep')
+            expect(fields(session.gameState)).toBe('abxyz')
+        })
+    })
+
     it('keeps the plan when an Undo does not reach the host', async () => {
         const error = vi.spyOn(console, 'error').mockImplementation(() => {})
         await play(pave('x', 'p2'), pave('a', 'p2'), pave('b', 'p2'))
@@ -401,7 +537,8 @@ describe('Playing on while others hold a Player up', () => {
             ])
 
         beforeEach(async () => {
-            await play(pave('a', 'p2'), { ...pave('b', 'p2'), after: 1 }, done('p2'))
+            const asking = { ...pave('b', 'p2'), after: 1 }
+            await play(pave('a', 'p2'), asking, done('p2'))
         })
 
         it('has finished until there is a reason to ask', async () => {

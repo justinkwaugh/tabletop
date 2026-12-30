@@ -1,49 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { ActionSource, GameEngine, type GameAction } from '@tabletop/common'
-import {
-    ActionType,
-    Good,
-    Phase,
-    RoadsAndBoatsRuntime,
-    simultaneousGroupId,
-    HydratedRoadsAndBoatsGameState
-} from '@tabletop/roads-and-boats'
-import { playedTogether } from '../../testing/playedTogether.js'
-import { scenarioFile } from '../../testing/scenarios.js'
+import { ActionType, Good, Phase } from '@tabletop/roads-and-boats'
+import { hands, movedTogether, type Step } from '../../testing/playedTogether.js'
 import { undoReach } from './undoReach.js'
-
-type Step = { type: ActionType; playerId: string } & Record<string, unknown>
 
 const MINT = '1,4/0'
 const PASTURE = '2,7/0'
 
 function reachAfter(...steps: Step[]) {
-    const engine = new GameEngine(RoadsAndBoatsRuntime)
-    const { game, state: opening } = scenarioFile('movement')
-    playedTogether(opening)
-    let state = opening
-    const actions: GameAction[] = []
-    for (const [index, step] of steps.entries()) {
-        const action = {
-            id: `step ${index}`,
-            gameId: game.id,
-            source: ActionSource.User,
-            simultaneousGroupId: simultaneousGroupId(new HydratedRoadsAndBoatsGameState(state)),
-            ...step
-        }
-        const result = engine.executeCanonicalAction({ game, state, action })
-        state = result.updatedState
-        actions.push(...result.processedActions)
-    }
-    const table = { runtime: RoadsAndBoatsRuntime, game, state }
+    const { table, actions } = movedTogether(steps)
     return undoReach(table, actions, 'ann').map(({ id }) => id)
-}
-
-function hands(transporterId: string, from: string, to: string, good: Good): Step {
-    const [playerId] = transporterId.split(':')
-    const goods = [{ good, count: 1 }]
-    return { type: ActionType.MoveGoods, playerId, transporterId, from, to, goods }
 }
 
 const unload = (good: Good) => hands('ann:10', 'ann:10', MINT, good)
