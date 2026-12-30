@@ -1,6 +1,6 @@
 # Card-territory table: interaction visual contract
 
-What every title on the shared table (Zarcana, Zark City, Gnostica) shows and does alike. A title's own contract, in its UI package's `docs/`, holds only what it adds.
+What every title on the shared table (Zarcana, Zark City) shows and does alike. A title's own contract, in its UI package's `docs/`, holds only what it adds.
 
 ## Visual intents
 
