@@ -1,13 +1,13 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 // Plays through a hand in the dev harness, where one person takes every seat in turn.
 
-async function createGame(page: Page) {
+async function createGame(page: Page, others = ['Bert', 'Cora']) {
     await page.goto('/')
     await page.locator('button', { hasText: '+' }).first().click()
     await page.getByPlaceholder('choose a name for your game').fill('Smoke')
     const names = page.getByPlaceholder('player name')
-    for (const [index, name] of ['Bert', 'Cora'].entries()) {
+    for (const [index, name] of others.entries()) {
         await names.nth(index + 1).fill(name)
     }
     await page
@@ -969,6 +969,123 @@ test.describe('on a phone', () => {
         expect(title).toMatch(/ of (clubs|diamonds|hearts|spades)$/)
     })
 
+    // The boxes that the text of each element `selector` finds is drawn in.
+    const textBoxes = (page: Page, selector: string) =>
+        page.locator(selector).evaluateAll((elements) =>
+            elements.flatMap((element) => {
+                const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+                const boxes: {
+                    text: string
+                    left: number
+                    right: number
+                    top: number
+                    bottom: number
+                }[] = []
+                while (text.nextNode()) {
+                    const range = document.createRange()
+                    range.selectNodeContents(text.currentNode)
+                    const { left, right, top, bottom } = range.getBoundingClientRect()
+                    if (right > left) {
+                        const content = text.currentNode.textContent?.trim() ?? ''
+                        boxes.push({ text: content, left, right, top, bottom })
+                    }
+                }
+                return boxes
+            })
+        )
+
+    const PhoneSizes = [
+        { width: 360, height: 640 },
+        { width: 390, height: 844 },
+        { width: 430, height: 932 }
+    ]
+    const LongNames = ['Maximiliana Featherstonehaugh', 'Bartholomew Wolfeschlegelstein']
+
+    test('shortens a long name at a side seat, clear of the table’s centre', async ({ page }) => {
+        await createGame(page, LongNames)
+        const expectClearCentre = async () => {
+            for (const size of PhoneSizes) {
+                await page.setViewportSize(size)
+                await expect(page.locator('.table.portrait')).toBeVisible()
+                const plates = await page.locator('.seat.left .plate, .seat.right .plate').all()
+                expect(plates).toHaveLength(2)
+                const centre = await textBoxes(page, '.strip')
+                expect(centre.length).toBeGreaterThan(0)
+                for (const plate of plates) {
+                    const box = await plate.boundingBox()
+                    if (!box) throw new Error('The plate should show')
+                    const covered = centre.filter(
+                        ({ left, right, top, bottom }) =>
+                            left < box.x + box.width &&
+                            right > box.x &&
+                            top < box.y + box.height &&
+                            bottom > box.y
+                    )
+                    expect.soft(covered, `at ${size.width}x${size.height}`).toEqual([])
+                }
+            }
+        }
+        // One long name sits at the left, then the other at the right.
+        await expect(page.locator('.seat.left .name')).toHaveText(LongNames[1])
+        await expectClearCentre()
+        await page.setViewportSize({ width: 1280, height: 900 })
+        await begarInPreference(page).click()
+        await pressInArea(page, /^Bid Begär in Preference/)
+        await expect(page.locator('.seat.right .name')).toHaveText(LongNames[0])
+        await expectClearCentre()
+    })
+
+    test('keeps a long name inside its column of the hand summary', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 900 })
+        await createGame(page, LongNames)
+        await winBegar(page)
+        await pressInArea(page, /^Keep my hand/)
+        await area(page).getByRole('button', { name: 'Surrender' }).click()
+        await page
+            .getByRole('dialog', { name: 'Surrender' })
+            .getByRole('button', { name: 'Surrender' })
+            .click()
+        await expect(page.locator('.summary')).toBeVisible()
+        for (const size of PhoneSizes) {
+            await page.setViewportSize(size)
+            await expect(page.locator('.table.portrait')).toBeVisible()
+            const outside = await page
+                .locator('.summary thead th[scope="col"]')
+                .evaluateAll((columns) =>
+                    columns.flatMap((column) => {
+                        const range = document.createRange()
+                        range.selectNodeContents(column)
+                        const name = range.getBoundingClientRect()
+                        const box = column.getBoundingClientRect()
+                        return name.left < box.left - 0.5 || name.right > box.right + 0.5
+                            ? [column.textContent]
+                            : []
+                    })
+                )
+            expect.soft(outside, `at ${size.width}x${size.height}`).toEqual([])
+        }
+    })
+
+    test('keeps every seat as tall when play starts', async ({ page }) => {
+        const rows = () =>
+            page
+                .locator('.table .facts')
+                .evaluateAll((facts) =>
+                    facts.map((row) => (row instanceof HTMLElement ? row.offsetHeight : 0))
+                )
+        await openScenario(page, 'Buy again')
+        await expect(page.locator('.table .facts')).toHaveCount(3)
+        await expect(page.locator('.table .won')).toHaveCount(0)
+        const before = await rows()
+        await pressInArea(page, /^Play$/)
+        for (const player of ['Björn', 'Cecilia']) {
+            await expect(page.locator('.me .plate .name')).toHaveText(player)
+            await pressInArea(page, /^Keep my hand/)
+        }
+        await expect(page.locator('.table .won')).toHaveCount(3)
+        expect(await rows()).toEqual(before)
+    })
+
     test('shows a hand’s whole summary on a short phone, the stock in one row', async ({
         page
     }) => {
@@ -1663,6 +1780,14 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     })
 }
 
+// Keeps the table in one player's view, as in a hosted game, whoever is to act.
+async function viewAs(page: Page, player: string) {
+    await page.locator('#harness-options').click()
+    await page.getByText('Protected mode', { exact: true }).click()
+    await page.getByLabel('Protected view').selectOption({ label: player })
+    await expect(page.locator('.me .plate .name')).toHaveText(player)
+}
+
 test('shows another player’s exchange with no more backs than there are cards', async ({
     page
 }) => {
@@ -1670,10 +1795,7 @@ test('shows another player’s exchange with no more backs than there are cards'
     await markCards(page, 8)
     await pressInArea(page, /^Exchange 8 cards/)
     await expect(area(page)).toContainText('Exchange again')
-    await page.locator('#harness-options').click()
-    await page.getByText('Protected mode', { exact: true }).click()
-    await page.getByLabel('Protected view').selectOption({ label: 'Björn' })
-    await expect(page.locator('.me .plate .name')).toHaveText('Björn')
+    await viewAs(page, 'Björn')
     await historyButton(page, 'step backwards').click()
     await page.waitForTimeout(500)
     const film = await filmCards(page, () =>
@@ -1710,6 +1832,42 @@ async function filmPlayedCard(page: Page) {
         raised.evaluate((element: HTMLElement) => element.click())
     )
     return { name, film }
+}
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test.describe(`my own card taken back, motion preference ${reducedMotion}`, () => {
+        test.use({ contextOptions: { reducedMotion } })
+
+        test('stays in view from the trick to my hand', async ({ page }) => {
+            await leadAfterOpponentsBuy(page)
+            const leader = (await page.locator('.me .plate .name').textContent()) ?? ''
+            const takeBack = {
+                Undo: page.locator('.header').getByRole('button', { name: 'Undo', exact: true }),
+                history: historyButton(page, 'step backwards')
+            }
+            const { name } = await filmPlayedCard(page)
+            await viewAs(page, leader)
+            await page.keyboard.press('Escape')
+            for (const [way, button] of Object.entries(takeBack).toReversed()) {
+                await expect(page.locator('.vira-table')).toHaveAttribute('aria-busy', 'false')
+                await expect(page.locator('.trick .card')).toHaveCount(1)
+                const film = await filmCards(page, () => button.click())
+                const places = film.frames.map(({ cards }) =>
+                    (cards[name] ?? []).map(({ place }) => place).join()
+                )
+                expect
+                    .soft(
+                        places.filter((place, index) => place !== places[index - 1]),
+                        way
+                    )
+                    .toEqual(['trick', 'flying', 'hand'])
+                if (way === 'history') {
+                    await historyButton(page, 'go to current').click()
+                    await expect(page.locator('.trick .card')).toHaveCount(1)
+                }
+            }
+        })
+    })
 }
 
 // Three cards to the first trick, and the lead to the second.
@@ -1766,6 +1924,43 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
                         .soft(cardsSeenTwice(film), `step ${index + 1}: ${name} ${modifiers}`)
                         .toEqual([])
                 }
+            })
+
+            test('keeps each card taken back in view until it is in the hand again', async ({
+                page
+            }) => {
+                await leadAfterOpponentsBuy(page)
+                if (keep) {
+                    await setKeepTricks(page)
+                }
+                const played: string[] = []
+                const playCards = async () => {
+                    played.length = 0
+                    for (let count = 1; count <= FirstLeads; count++) {
+                        played.push((await filmPlayedCard(page)).name)
+                    }
+                }
+                const takeBack = async (way: string, button: Locator) => {
+                    for (const name of played.toReversed()) {
+                        const film = await filmCards(page, () => button.click())
+                        const last = film.frames.at(-1)?.cards[name] ?? []
+                        expect
+                            .soft(
+                                last.map(({ place }) => place),
+                                `${way}: ${name}`
+                            )
+                            .toEqual(['hand'])
+                        expect.soft(cardsThatVanished(film), `${way}: ${name}`).toEqual([])
+                        expect.soft(cardsSeenTwice(film), `${way}: ${name}`).toEqual([])
+                    }
+                }
+                await playCards()
+                await takeBack(
+                    'Undo',
+                    page.locator('.header').getByRole('button', { name: 'Undo', exact: true })
+                )
+                await playCards()
+                await takeBack('history', historyButton(page, 'step backwards'))
             })
         })
     }

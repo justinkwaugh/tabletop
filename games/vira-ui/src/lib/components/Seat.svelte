@@ -87,6 +87,7 @@
         display: flex;
         align-items: center;
         gap: 6px;
+        max-width: var(--plate-room, none);
         padding: 3px 12px 2px;
         border-radius: 999px;
         font-weight: 700;
@@ -95,12 +96,19 @@
         background-clip: padding-box;
     }
 
+    .name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
     .active .plate {
         outline: 3px solid #f2c94c;
         outline-offset: 2px;
     }
 
     .chip {
+        flex: none;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -116,7 +124,8 @@
         align-items: center;
         gap: 6px;
         font-size: 0.8rem;
-        min-height: 1.2em;
+        /* As tall without the pile of tricks as with it, so nothing moves when play starts. */
+        min-height: 30px;
     }
 
     .badge {

@@ -232,7 +232,8 @@ export class TrickAnimator {
                 from: { element, cardWidth },
                 to,
                 at: 0,
-                duration: FAST_FLIGHT
+                duration: FAST_FLIGHT,
+                stays: true
             }
         ]
     }

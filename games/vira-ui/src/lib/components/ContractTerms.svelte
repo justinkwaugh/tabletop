@@ -180,7 +180,7 @@
         border-radius: 8px;
         background: rgb(13 30 45 / 0.97);
         color: #f1e7cf;
-        box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
+        box-shadow: 0 6px 0 rgb(0 0 0 / 0.35);
         font-size: 0.85rem;
         font-weight: 400;
         line-height: 1.35;

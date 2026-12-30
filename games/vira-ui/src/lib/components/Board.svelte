@@ -173,6 +173,7 @@
     /* Below the zoom controls, which sit in the top right corner on phones, and narrow enough to
        leave the table's centre between them. */
     .portrait .seat {
+        --plate-room: 220px;
         --backs-room: 120px;
         --open-step: 15px;
         top: var(--seat-top);
@@ -226,7 +227,7 @@
        the summary itself takes the pointer. */
     .hand-summary {
         position: absolute;
-        inset: 16px 0 256px;
+        inset: 16px 0 267px;
         z-index: 5;
         display: flex;
         flex-direction: column;

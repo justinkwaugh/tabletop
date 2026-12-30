@@ -222,6 +222,7 @@
     }
 
     thead th {
+        overflow-wrap: anywhere;
         border-bottom: 3px solid var(--seat);
     }
 
