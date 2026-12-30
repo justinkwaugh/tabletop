@@ -160,11 +160,13 @@
                 >{/if}
             {@render button('Cancel', () => session.cancelMode(), true)}</span
         >
-    {:else if session.canStart}
-        <span>Place a small pyramid on any territory</span>
     {:else if session.isChoosingOption}
         <span
-            ><PromptWords text="Play or activate a card," />
+            ><PromptWords
+                text={session.canStart
+                    ? 'Place a small pyramid on any territory,'
+                    : 'Play or activate a card,'}
+            />
             <span class="piece"
                 >or {#if session.canDraw}
                     <button

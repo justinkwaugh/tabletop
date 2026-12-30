@@ -239,6 +239,7 @@ for (const [slug, cardId, facing] of POWERS) {
             [C(5), D(5)],
             [S(5), R(5), S(4)]
         ],
-        discard: [R(2), S(2), Major.Star]
+        // The Doppelganger is the Star, last discarded.
+        discard: [R(2), S(2), cardId === Major.Star ? Major.Sun : Major.Star]
     })
 }
