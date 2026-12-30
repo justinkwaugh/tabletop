@@ -2,6 +2,7 @@
     import { Suit } from '@tabletop/coiffeur-jass'
     import { Signs1850 } from '$lib/images/cards1850.generated.js'
     import type { CardStyle } from '$lib/utils/cardFaces.js'
+    import CardPicture from './CardPicture.svelte'
 
     // The suit signs: cut from the pack of 1850 in its style, otherwise Swiss or French, drawn flat so many can sit on the table at little cost: lines
     // that end at an outline are cut to length here, not clipped.
@@ -14,9 +15,7 @@
     const SixTurns = [0, 60, 120, 180, 240, 300]
 </script>
 
-{#if style === 'swiss1850'}
-    <img class="suit" src={Signs1850[suit]} alt="" draggable="false" />
-{:else}
+{#snippet drawn()}
     <svg class="suit" viewBox="0 0 24 24" aria-hidden="true">
         {#if style === 'french'}
             {#if suit === Suit.Acorns}
@@ -125,6 +124,12 @@
             </g>
         {/if}
     </svg>
+{/snippet}
+
+{#if style === 'swiss1850'}
+    <CardPicture src={Signs1850[suit]} fallback={drawn} />
+{:else}
+    {@render drawn()}
 {/if}
 
 <style>

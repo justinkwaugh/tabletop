@@ -1,8 +1,7 @@
 import { Faces1850, Signs1850 } from '$lib/images/cards1850.generated.js'
 import type { CardStyle } from './cardFaces.js'
 
-// A card face that fails to load is asked for again, a little later each time, before the card
-// gives up and shows its index instead.
+// A picture that fails to load is asked for again, a little later each time.
 export const CardArtRetries = 3
 export const CardArtRetryDelayMs = 600
 
