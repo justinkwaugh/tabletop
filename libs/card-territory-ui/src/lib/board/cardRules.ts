@@ -43,10 +43,10 @@ export type ExtraCard = {
 // its tall cards are. A title sets them once, as it loads (setCardRules); they default to the
 // tarot's names, without coins or art. A tarot title takes its art from
 // @tabletop/card-territory-ui/tarot (TAROT_ART), which no other title loads.
-// Where a card is drawn, for the coins it shows there: in a hand (or played from one), or on the
-// board (or about to be laid there, as a card picked from the hand to lay shows what it will do
-// on the board). Zarcana's royalty is wild in the hand, and only its suit on the board.
-export type CoinPlace = 'hand' | 'board'
+// Where a card is drawn, for the coins it shows there: in a hand (or played from one), on the
+// board, or turned over from the draw pile to be used at once. Zarcana's royalty is wild, but only
+// its suit where the Fool turned it over.
+export type CoinPlace = 'hand' | 'board' | 'turnedOver'
 
 export type CardRules = {
     coinFaces: (cardId: number, place: CoinPlace) => readonly (CoinFace | undefined)[]
