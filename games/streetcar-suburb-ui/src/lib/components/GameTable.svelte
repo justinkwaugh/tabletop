@@ -1,6 +1,5 @@
 <script lang="ts">
     import { untrack } from 'svelte'
-    import type { Attachment } from 'svelte/attachments'
     import { devicePixelRatio } from 'svelte/reactivity/window'
     import { MediaQuery } from 'svelte/reactivity'
     import {
@@ -77,19 +76,7 @@
         columns.scrollTo({ left: 0, behavior: 'smooth' })
     }
 
-    // The shared wrapper exposes full screen only as its dialog becoming modal.
     let expanded = $state(false)
-    const watchExpansion: Attachment<HTMLElement> = (node) => {
-        const dialog = node.closest('dialog')
-        if (!dialog) return
-        const read = () => {
-            expanded = dialog.matches(':modal')
-        }
-        const observer = new MutationObserver(read)
-        observer.observe(dialog, { attributes: true, attributeFilter: ['role'] })
-        read()
-        return () => observer.disconnect()
-    }
 </script>
 
 <CustomFont fontFamily="Streetcar Righteous" url={Righteous} format="woff2" />
@@ -102,17 +89,15 @@
     {/if}
 {/snippet}
 
-{#snippet toggles()}
-    <ViewMenu />
-{/snippet}
-
 <!-- The menu heads the panel and opens down over it: below the action card there is too little
      room. -->
 {#snippet beside()}
-    <div class="side-toggles flex justify-end">
-        <ViewMenu drop="down" />
+    <div class="beside" class:on-page={!expanded}>
+        <div class="flex justify-end">
+            <ViewMenu drop="down" />
+        </div>
+        <TurnCard />
     </div>
-    <TurnCard />
 {/snippet}
 
 <div class="sc-table" bind:this={table} style:--sc-table={TABLE}>
@@ -175,6 +160,8 @@
             </div>
             <div class="board-side grow-0 overflow-hidden pt-2">
                 <ScalingWrapper
+                    bind:expanded
+                    beside={sideways.current ? beside : undefined}
                     justify={sideways.current ? 'right' : 'center'}
                     controls={sideways.current ? 'bottom-right' : 'bottom-left'}
                     maxScale={zoom.maxScale}
@@ -184,29 +171,20 @@
                 >
                     <Board controlsBelow={!sideways.current} />
                     {#snippet overlay()}
-                        {#if sideways.current}
-                            <div class="beside pointer-events-auto absolute top-0 z-10">
-                                {@render beside()}
-                            </div>
-                        {:else}
-                            <div
-                                class="pointer-events-auto absolute right-3 bottom-2 z-10 flex items-center gap-1.5"
-                            >
-                                {@render toggles()}
+                        {#if !sideways.current}
+                            <div class="pointer-events-auto absolute right-3 bottom-2 z-10">
+                                <ViewMenu />
                             </div>
                         {/if}
                     {/snippet}
                     {#snippet toolbar()}
-                        <!-- Full screen is a modal dialog, so the turn controls must come inside it. -->
-                        <div {@attach watchExpansion}>
-                            {#if expanded}
-                                <!-- The dialog paints its own dim backdrop, so full screen redraws the table behind the board. -->
-                                <div class="fullscreen-backdrop" aria-hidden="true"></div>
-                                <div class="fullscreen-controls">
-                                    {@render turnControls()}
-                                </div>
-                            {/if}
-                        </div>
+                        {#if expanded}
+                            <!-- The table drawn round the board, as the page draws it. -->
+                            <div class="full-screen-table" aria-hidden="true"></div>
+                            <div class="full-screen-controls">
+                                {@render turnControls()}
+                            </div>
+                        {/if}
                     {/snippet}
                 </ScalingWrapper>
             </div>
@@ -223,6 +201,15 @@
         color: var(--sc-table-ink);
         font-family: var(--sc-body);
         font-weight: 500;
+        --beside-width: min(250px, 36vw);
+        /* The zoom buttons sit on a panel. */
+        --zoom-controls-border: 0;
+        --zoom-controls-radius: 999px;
+        --zoom-controls-padding: 4px 12px;
+        --zoom-controls-background: var(--sc-panel);
+        --zoom-controls-shadow: var(--sc-control-shadow);
+        --zoom-controls-color: var(--sc-ink);
+        --zoom-controls-off-color: var(--sc-control-off);
     }
 
     /* Each page of the columns keeps its own edge. */
@@ -237,16 +224,19 @@
         min-height: 40dvh;
     }
 
-    /* Compact, over the zoom controls, and scrolling if a very short screen can't hold them. */
+    /* Compact, over the zoom buttons, and scrolling if a very short screen can't hold them. */
     .beside {
-        --beside-width: min(250px, 36vw);
-        right: calc(-1 * (var(--beside-width) + 8px));
-        bottom: 42px;
-        width: var(--beside-width);
         display: flex;
         flex-direction: column;
         gap: 6px;
+        width: var(--beside-width);
+        height: calc(100% - 46px);
         overflow-y: auto;
+    }
+
+    /* As full screen's padding parts it from the edge. */
+    .beside.on-page {
+        margin-right: 8px;
     }
 
     .beside :global(.turn-card) {
@@ -261,34 +251,20 @@
         font-size: 16px;
     }
 
-    /* The wrapper sets the surface's padding inline, so this must override it. */
     @media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+        /* The zoom buttons stand out from the board's corner, under the panel beside it: no corner
+           of the board's own is clear of its lots at every size. */
+        .sc-table {
+            --zoom-controls-margin: 0 calc(-1 * var(--beside-width)) 8px 0;
+        }
+
         .board-side {
             min-height: 0;
             padding-top: 0;
         }
-
-        .sc-table :global(.scaling-surface) {
-            padding-right: calc(min(250px, 36vw) + 16px) !important;
-        }
-
-        /* In line with the panel over them. */
-        .sc-table :global(div:has(> button[aria-label='Zoom in'])) {
-            margin: 0 8px 4px 0;
-        }
     }
 
-    /* The wrapper draws its zoom buttons on a glass bar; here they sit on a panel. */
-    .sc-table :global(div:has(> button[aria-label='Zoom in'])) {
-        border: 0;
-        border-radius: 999px;
-        padding-inline: 12px;
-        background: var(--sc-panel);
-        box-shadow: var(--sc-control-shadow);
-        color: var(--sc-ink);
-    }
-
-    .fullscreen-backdrop {
+    .full-screen-table {
         background: var(--sc-table);
         position: fixed;
         inset: 0;
@@ -296,7 +272,7 @@
         pointer-events: none;
     }
 
-    .fullscreen-controls {
+    .full-screen-controls {
         padding-block: 8px;
     }
 </style>

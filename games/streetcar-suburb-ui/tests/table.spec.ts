@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { assertExists } from '@tabletop/common'
 import {
     actionCount,
     createGame,
@@ -91,29 +92,40 @@ test.describe('on a phone', () => {
     })
 })
 
-test.describe('on a phone held sideways', () => {
-    test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+for (const [width, height] of [
+    [844, 390],
+    [667, 331]
+] as const) {
+    test.describe(`on a phone held sideways, ${width} × ${height}`, () => {
+        test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
 
-    test('the board takes the full height, the controls beside it', async ({ page }) => {
-        await openScenario(page, 'Town underway')
-        for (const full of [false, true]) {
-            if (full) await page.getByRole('button', { name: 'Enter full screen' }).tap()
-            await settle(page)
-            const boxOf = async (selector: string) => {
-                const box = await page.locator(selector).boundingBox()
-                expect(box).not.toBeNull()
-                return box!
+        test('the board takes the full height, the turn card and controls beside it', async ({
+            page
+        }) => {
+            await openScenario(page, 'Town underway')
+            const boxOf = async (target: Locator) => {
+                const box = await target.boundingBox()
+                assertExists(box, 'It is on the page')
+                return box
             }
-            const surface = await boxOf('.scaling-surface')
-            const plate = await boxOf('.plate-under')
-            const zoom = await boxOf('div:has(> button[aria-label="Zoom in"])')
-            const card = await boxOf('.beside .turn-card')
-            expect(plate.height).toBeGreaterThan(surface.height * 0.78)
-            expect(zoom.x).toBeGreaterThan(plate.x + plate.width)
-            expect(zoom.y).toBeGreaterThan(card.y + card.height)
-        }
+            for (const full of [false, true]) {
+                if (full) await page.getByRole('button', { name: 'Enter full screen' }).tap()
+                await settle(page)
+                const plate = await boxOf(page.locator('.plate-under'))
+                const card = await boxOf(page.locator('.turn-card'))
+                const room = full ? height : height - (await boxOf(page.locator('.board-side'))).y
+                expect(plate.height).toBeGreaterThan(room * 0.7)
+                expect(card.x).toBeGreaterThan(plate.x + plate.width)
+                for (const name of ['Zoom in', 'Zoom out', /^(Enter|Exit) full screen$/]) {
+                    const button = await boxOf(page.getByRole('button', { name }))
+                    expect(button.x).toBeGreaterThan(plate.x + plate.width)
+                    expect(button.y).toBeGreaterThan(card.y + card.height)
+                    expect(button.y + button.height).toBeLessThanOrEqual(height)
+                }
+            }
+        })
     })
-})
+}
 
 test('taking a house raises the buildings round it', async ({ page }) => {
     await openScenario(page, 'Building boom')
