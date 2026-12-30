@@ -19,20 +19,20 @@ import {
 import { grown, soft, softTexture, TOWN_PAINTS } from './houses.js'
 import { TOWN_LIGHT } from './townLight.js'
 
-const M = { wall: 0, trim: 1, pane: 2, door: 3, leaf: 4, leafDark: 5, deck: 6 } as const
+export const M = { wall: 0, trim: 1, pane: 2, door: 3, leaf: 4, leafDark: 5, deck: 6 } as const
 
-const OPENINGS: Record<HouseColor, { pane: string; door: string }> = {
+export const OPENINGS: Record<HouseColor, { pane: string; door: string }> = {
     [HouseColor.Blue]: { pane: '#163a78', door: '#cfe0f7' },
     [HouseColor.Yellow]: { pane: '#8a5a0a', door: '#7a4d08' },
     [HouseColor.Black]: { pane: '#b4bac6', door: '#8f949f' },
     [HouseColor.White]: { pane: '#6d7f95', door: '#6d7f95' }
 }
-const LEAF = '#5a9e3c'
-const LEAF_DARK = '#47893a'
+export const LEAF = '#5a9e3c'
+export const LEAF_DARK = '#47893a'
 const DECK = '#d3b98f'
 
 // Where the front wall stands, the street before it at a lesser y.
-const FRONT = -TOWER.halfDepth
+export const FRONT = -TOWER.halfDepth
 const FLAT_WINDOW = { at: 0.115, half: 0.062, foot: 0.062, head: 0.2 }
 const SHOP_WINDOW = { x0: -0.2, x1: 0.06, foot: 0.05, head: 0.215, lights: 3 }
 const AWNING = { x0: -0.222, x1: 0.082, top: 0.315, out: 0.06, drop: 0.05, hang: 0.024, stripes: 6 }
@@ -169,7 +169,8 @@ function outOf(p: Vec): number {
         Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - TOWER.corner
     )
 }
-const slab = (p: Vec, out: number, z0: number, z1: number) => Math.max(out, z0 - p.z, p.z - z1)
+export const slab = (p: Vec, out: number, z0: number, z1: number) =>
+    Math.max(out, z0 - p.z, p.z - z1)
 
 // What a floor has on the walls from it up: over the street, a band at the floor and the flats'
 // windows; on the ground, the shop and the front door.
@@ -193,7 +194,8 @@ function roofing(p: Vec, top: number): Hit {
         hit(Math.min(cornice, coping), M.trim)
     )
 }
-const bedded = (p: Vec, index: number, top: number) => bed(p, index, top + CROWN.rise - 0.012)
+export const bedded = (p: Vec, index: number, top: number) =>
+    bed(p, index, top + CROWN.rise - 0.012)
 
 function towerField(height: number): Field {
     const top = wallsAt(height)

@@ -5,6 +5,7 @@ import { drawGround, drawPrintedBoard } from './ground.js'
 import { drawHouse } from './houses.js'
 import { drawCyclist, drawStreetcar } from './riders.js'
 import { drawSign } from './signs.js'
+import { drawLowTower, LOW_TOWERS } from './lowTowers.js'
 import { drawTower, type TowerPart } from './towers.js'
 import { drawPuff } from './dust.js'
 import { drawCube, drawDisc, drawPyramid, drawLoneCube, drawStack } from './abstract.js'
@@ -69,7 +70,9 @@ export function pieceLooks(): PieceLookDrawing[] {
         })
         const tower = (name: string, color: HouseColor, part: TowerPart) =>
             look(name, town, (supersample) =>
-                drawTower(color, part, projection, PIECE_PIXELS, supersample)
+                LOW_TOWERS !== undefined && 'height' in part
+                    ? drawLowTower(LOW_TOWERS, color, part, projection, PIECE_PIXELS, supersample)
+                    : drawTower(color, part, projection, PIECE_PIXELS, supersample)
             )
         return [
             ...Array.from({ length: HEADINGS }, (_, heading) => [
