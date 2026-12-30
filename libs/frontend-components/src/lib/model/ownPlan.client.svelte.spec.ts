@@ -121,6 +121,57 @@ describe('Playing on while others hold a Player up', () => {
         expect(session.recordedGameState.paved).toEqual({ a: 'p2', c: 'p2' })
     })
 
+    describe('when the others will still change what there is to plan with', () => {
+        beforeEach(async () => {
+            table.close()
+            table = new PavingTable('p2', { leftForLast: { a: 'p1' } })
+            session = await table.open()
+        })
+
+        it('shows that before anything is planned', async () => {
+            expect(fields(session.gameState)).toBe('a')
+            expect(fields(session.recordedGameState)).toBe('')
+            expect(isPlanning()).toBe(false)
+            expect(session.mayPlanAhead).toBe(true)
+        })
+
+        it('plays and plans from there as ever', async () => {
+            await play(pave('x', 'p2'))
+            expect(table.history).toEqual(['p2-x'])
+            expect(fields(session.gameState)).toBe('ax')
+            expect(targets()).toEqual(['p2-x'])
+            await play(pave('b', 'p2'))
+            expect(table.plan).toEqual(['p2-b'])
+            expect(fields(session.gameState)).toBe('abx')
+            await undo()
+            expect(table.plan).toEqual([])
+            await undo()
+            expect(table.history).toEqual([])
+            expect(fields(session.gameState)).toBe('a')
+        })
+
+        it('is explored from the game as it is, until something is planned', async () => {
+            await session.startExploring()
+            await settled(session)
+            expect(session.isExploring).toBe(true)
+            expect(fields(session.gameState)).toBe('')
+            session.explorations.endExploring()
+            await settled(session)
+            expect(fields(session.gameState)).toBe('a')
+            await play(pave('b', 'p2'))
+            await session.startExploring()
+            await settled(session)
+            expect(fields(session.gameState)).toBe('ab')
+        })
+
+        it('shows it once it has come to that without a second time', async () => {
+            await elsewhere(done('p1'))
+            expect(fields(session.gameState)).toBe('a')
+            expect(session.recordedGameState.paved).toEqual({ a: 'p1' })
+            expect(session.shown.every((shown) => shown.endsWith(': a'))).toBe(true)
+        })
+    })
+
     it('has a plan played that came due while the game was not open', async () => {
         await play(pave('a', 'p2'))
         table.close()
@@ -155,7 +206,7 @@ describe('Playing on while others hold a Player up', () => {
         it('puts what the Player does instead in its place', async () => {
             await play(pave('d', 'p2'))
             expect(table.history).toEqual(['planAhead', 'p1-b', 'p2-d'])
-            session.dropPlannedStep('p2-b')
+            session.dropPlannedSteps(['p2-b'])
             await settled(session)
             expect(steps()).toEqual(['p2-a played', 'p2-c played'])
             expect(table.plan).toEqual(['p2-a', 'p2-c'])
@@ -189,7 +240,7 @@ describe('Playing on while others hold a Player up', () => {
             await play(pave('b', 'p2'))
             expect(table.history.at(-1)).toBe('planAhead')
             expect(table.plan).toEqual(['p2-b', 'p2-a'])
-            session.dropPlannedStep('p2-a')
+            session.dropPlannedSteps(['p2-a'])
             await settled(session)
             await elsewhere(done('p1'))
             expect(table.history.slice(5)).toEqual(['p1-done', 'p2-b', 'endPlan'])
@@ -197,7 +248,7 @@ describe('Playing on while others hold a Player up', () => {
         })
 
         it('goes on in the game once nothing is left of it', async () => {
-            session.dropPlannedStep('p2-a')
+            session.dropPlannedSteps(['p2-a'])
             await settled(session)
             expect(isPlanning()).toBe(false)
             expect(targets()).toEqual(['p2-d'])
@@ -242,7 +293,8 @@ describe('Playing on while others hold a Player up', () => {
 
         beforeEach(async () => {
             table.close()
-            table = new PavingTable('p2', Object.fromEntries(held.map((field) => [field, 'p1'])))
+            const reserved = Object.fromEntries(held.map((field) => [field, 'p1']))
+            table = new PavingTable('p2', { reserved })
             session = await table.open()
             await play(pave(full[0], 'p2'))
             table.close()

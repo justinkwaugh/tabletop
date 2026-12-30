@@ -244,7 +244,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
 
     plannedSteps: readonly PlannedStep<T>[] = $derived(this.standingPlan?.steps ?? [])
 
-    /** The game as it stands for everybody, without what the Player has planned. */
+    /** The game as it stands for everybody, without what the Player has planned or foresees. */
     recordedGameState: U = $derived.by(() =>
         this.standingPlan
             ? this.runtime.hydrator.hydrateState(this.standingPlan.recorded)
@@ -1352,7 +1352,9 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
 
         if (!this.canExplore) return
         this.history.stopHistoryPlayback()
-        const source = this.history.createExplorationSource()
+        // What the others only leave has yet to happen in the game that is explored.
+        const isPreview = this.ownPlan?.isPreview === true && !this.history.inHistory
+        const source = isPreview ? this.gameContext.clone() : this.history.createExplorationSource()
         this.explorationReturnPosition = this.history.capturePosition()
         this.explorationReturnPerspective = this.explorationPerspective()
         try {
@@ -1616,8 +1618,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         }
     }
 
-    dropPlannedStep(actionId: string) {
-        if (!this.busy && !this.isViewingHistory) this.ownPlan?.drop(actionId)
+    dropPlannedSteps(actionIds: readonly string[]) {
+        if (!this.busy && !this.isViewingHistory) this.ownPlan?.drop(actionIds)
     }
 
     /**

@@ -25,13 +25,15 @@ import {
 } from '../../../index.js'
 
 // Everybody paves fields at the same time. A field that is reserved belongs to its holder first, so
-// others wait for it until the holder is done for the round.
+// others wait for it until the holder is done for the round. What a Player has left for last they pave
+// on their way out.
 const PavingGameSchema = Type.Object({
     ...GameState.properties,
     machineState: Type.Literal('paving'),
     round: Type.Integer(),
     paved: Type.Record(Type.String(), Type.String()),
     reserved: Type.Record(Type.String(), Type.String()),
+    leftForLast: Type.Record(Type.String(), Type.String()),
     done: Type.Array(Type.String()),
     // Those who pave only later in the round.
     late: Type.Array(Type.String()),
@@ -53,6 +55,7 @@ export class HydratedPavingGameState
     declare round: number
     declare paved: Record<string, string>
     declare reserved: Record<string, string>
+    declare leftForLast: Record<string, string>
     declare done: string[]
     declare late: string[]
     declare plans: Record<string, PlanStanding>
@@ -110,6 +113,7 @@ class HydratedDone extends HydratableAction<typeof Done> {
     apply(state: HydratedPavingGameState): void {
         assert(!state.done.includes(this.playerId), 'That player is done')
         state.done.push(this.playerId)
+        state.paved = withLast(state, ({ playerId }) => playerId === this.playerId)
         delete state.plans[this.playerId]
     }
 }
@@ -150,6 +154,17 @@ class HydratedEndPlan extends HydratableAction<typeof EndPlan> {
     }
 }
 
+function withLast(
+    { paved, leftForLast, players }: PavingGameState,
+    leaves: (player: PlayerState) => boolean
+): Record<string, string> {
+    const leaving = players.filter(leaves).map(({ playerId }) => playerId)
+    const last = Object.entries(leftForLast).filter(
+        ([field, playerId]) => leaving.includes(playerId) && paved[field] === undefined
+    )
+    return { ...paved, ...Object.fromEntries(last) }
+}
+
 class PavingPlanning implements GamePlanning<PavingGameState> {
     readonly unordered = ['done']
     canPlan({ type }: GameAction): boolean {
@@ -164,7 +179,15 @@ class PavingPlanning implements GamePlanning<PavingGameState> {
     planningState(state: PavingGameState, playerId: string): PavingGameState | undefined {
         if (state.done.includes(playerId)) return undefined
         const plans = { ...state.plans, [playerId]: PlanStanding.CalledBack }
-        return { ...structuredClone(state), planner: playerId, plans, activePlayerIds: [playerId] }
+        const paved = withLast(state, (other) => other.playerId !== playerId)
+        const planned = { planner: playerId, plans, paved, activePlayerIds: [playerId] }
+        return { ...structuredClone(state), ...planned }
+    }
+    previewState(state: PavingGameState, playerId: string): PavingGameState | undefined {
+        if (state.done.includes(playerId)) return undefined
+        const paved = withLast(state, (other) => other.playerId !== playerId)
+        const isSame = Object.keys(paved).length === Object.keys(state.paved).length
+        return isSame ? undefined : { ...structuredClone(state), paved }
     }
     isOvertaken(): boolean {
         return false
@@ -210,6 +233,7 @@ class Initializer extends BaseGameInitializer<PavingGameState, HydratedPavingGam
             round: 1,
             paved: {},
             reserved: { a: 'p1', b: 'p1', c: 'p3' },
+            leftForLast: {},
             done: [],
             late: [],
             plans: {},

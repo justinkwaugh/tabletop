@@ -5,9 +5,9 @@
     import { goodArt } from '$lib/images/art.js'
     import { byWorth } from '$lib/model/worth.js'
     import { atTile, transporterWords } from '$lib/words/landWords.js'
-    import Clock from '../ui/Clock.svelte'
     import Fleet from '../ui/Fleet.svelte'
     import Icon from '../ui/Icon.svelte'
+    import CellClock from './CellClock.svelte'
     import { inView } from './inView.js'
 
     let {
@@ -64,7 +64,7 @@
     <span class="load">
         {#each load as good, index (index)}<img src={goodArt(good)} alt="" />{/each}
     </span>
-    {#if isUnplayed}<span class="clock"><Clock size={20} /></span>{/if}
+    {#if isUnplayed}<CellClock />{/if}
     {#if goesBack}<span class="mark back"><Icon name="restart" size={13} weight={3.6} /></span>
     {:else if done}<span class="mark"><Icon name="check" size={12} weight={4.4} /></span>
     {:else if isAloft(transporter)}<span class="mark"
@@ -124,13 +124,6 @@
 
     .load img:nth-child(n + 5) {
         display: none;
-    }
-
-    .clock {
-        position: absolute;
-        top: -5px;
-        left: -5px;
-        display: flex;
     }
 
     .mark {

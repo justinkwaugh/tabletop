@@ -14,6 +14,11 @@ export interface GamePlanning<T extends GameState = GameState> {
     standing(state: T, playerId: string): PlanStanding | undefined
     /** The position the Player plans in, or undefined where there is nothing to plan just now. */
     planningState(state: T, playerId: string): T | undefined
+    /**
+     * What a Player who plans nothing is shown in place of the recorded position, where some of that
+     * is no longer to be counted on in a plan. Undefined where the recorded position will do.
+     */
+    previewState?(state: T, playerId: string): T | undefined
     /** Whether the position has overtaken a planned Action, so that nothing is left to play. */
     isOvertaken(state: T, action: GameAction): boolean
     /**

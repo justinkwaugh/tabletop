@@ -9,7 +9,7 @@ import {
     settle,
     watchErrors
 } from './harness.js'
-import { move, planned, press, sitAs } from './seats.js'
+import { choose, move, placeOf, planned, press, sitAs } from './seats.js'
 
 test.beforeEach(({ page }) => watchErrors(page))
 test.afterEach(({ page }) => expectNoErrors(page))
@@ -18,15 +18,6 @@ const DONKEY = 'ann:7'
 const RAFT = 'ann:9'
 const ASHORE = 'Unload the donkey on the northeast bank'
 
-async function choose(page: Page, transporterId: string) {
-    await page.evaluate((id) => {
-        const { cargo, gameState } = window.roadsSession
-        cargo.take(gameState.transporter(id))
-    }, transporterId)
-    await settle(page)
-}
-const placeOf = (page: Page, id: string) =>
-    page.evaluate((one) => window.roadsSession.gameState.transporter(one).place, id)
 const inHand = (page: Page) => page.evaluate(() => window.roadsSession.cargo.hand?.id)
 const button = (page: Page) => page.getByRole('button', { name: /^Undo (its moves|the )/ })
 

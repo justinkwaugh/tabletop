@@ -56,7 +56,7 @@ Every action type that may cross the serialized boundary must be registered in t
 
 A title whose Players act at the same time but hold each other up may add `runtime.planning` ([`GamePlanning`](../libs/common/src/game/definition/gamePlanning.ts)), which lets a held-up Player play on. The host keeps what they plan and plays it once the position allows it; [planned Actions](host-side-replay.md#9-planned-actions) specifies the rules, the timing and the client. The title provides:
 
-- which Actions can be planned, and a position to plan in: the recorded one with its Player free to act. It must be worked out from the State alone, on the host as in the client, and is never stored.
+- which Actions can be planned, and a position to plan in: the recorded one with its Player free to act, and with what the others leave to the game played out if the title wants that. It must be worked out from the State alone, on the host as in the client, and is never stored.
 - which planned Actions the position has overtaken, so that they are passed over (`isOvertaken`), and which arrays in its State come to the same in any order (`unordered`), so that an Action played before a plan is known to come to the same as one played after it.
 - which Actions finish the turn or a part of it, for which a full plan still has room (`finishes`).
 - where it needs them, whether what is left of a plan is for later in the game (`isForLater`) and whether its Player wants to be asked before a step is played (`asksFirst`).

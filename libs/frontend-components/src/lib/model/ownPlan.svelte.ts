@@ -73,6 +73,8 @@ type Outlook<T extends GameState> = {
     readonly history: readonly GameAction[]
     readonly playerId?: string
     readonly steps: readonly GameAction[]
+    /** Whether there is a plan. Without one there can still be something to foresee. */
+    readonly stands: boolean
     readonly foresight?: PlanForesight<T>
 }
 
@@ -110,6 +112,11 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
         this.show()
     }
 
+    /** Whether what is on screen is only what the others leave, with nothing planned. */
+    get isPreview(): boolean {
+        return this.context !== undefined && !this.outlook.stands
+    }
+
     accept(plan: PlayerPlan | undefined) {
         this.hosted.accept(plan)
     }
@@ -129,7 +136,7 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
             return undefined
         }
         this.undone = []
-        const stands = this.outlook.foresight !== undefined
+        const { stands } = this.outlook
         if (timing === 'planned') {
             const step = asPlanned($state.snapshot(action))
             const context = this.planContext()
@@ -160,9 +167,9 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
         this.change(kind, (steps) => change(steps).map(asPlanned))
     }
 
-    drop(actionId: string) {
+    drop(actionIds: readonly string[]) {
         this.undone = []
-        this.change('undo', (steps) => steps.filter(({ id }) => id !== actionId))
+        this.change('undo', (steps) => steps.filter(({ id }) => !actionIds.includes(id)))
     }
 
     /**
@@ -324,22 +331,28 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
     private lookOut(): Outlook<T> {
         const { state: recorded, actions: history } = this.recorded
         const context = this.planContext()
-        if (context === undefined) return { recorded, history, steps: [] }
+        if (context === undefined) return { recorded, history, steps: [], stands: false }
         const { playerId } = context
         const standing = this.planning.standing(recorded, playerId)
         const steps = standing === undefined ? [] : this.unplayed(this.hosted.steps, playerId)
-        return { recorded, history, playerId, steps, foresight: this.foresee(context, steps) }
+        const stands = this.hasPlan(context, steps)
+        const foresight = this.foresee(context, steps)
+        return { recorded, history, playerId, steps, stands, foresight }
     }
 
     /** Whoever has the turn back with nothing left of their plan plays on in the game as it is. */
+    private hasPlan({ state, playerId }: PlanContext<T, U>, steps: readonly GameAction[]): boolean {
+        const standing = this.planning.standing(state, playerId)
+        return standing === PlanStanding.Waits || (standing !== undefined && steps.length > 0)
+    }
+
     private foresee(
         context: PlanContext<T, U>,
         steps: readonly GameAction[]
     ): PlanForesight<T> | undefined {
-        const standing = this.planning.standing(context.state, context.playerId)
-        const stands =
-            standing === PlanStanding.Waits || (standing !== undefined && steps.length > 0)
-        return stands ? foreseePlan(context, steps) : undefined
+        if (this.hasPlan(context, steps)) return foreseePlan(context, steps)
+        const start = this.planning.previewState?.(context.state, context.playerId)
+        return start && { start, outcomes: [] }
     }
 
     private show() {

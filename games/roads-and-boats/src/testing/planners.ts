@@ -15,7 +15,7 @@ import {
     type Prng
 } from '@tabletop/common'
 import { isEndPlan } from '../actions/planning.js'
-import { isBuyBrick, laidAnyway } from '../actions/wonder.js'
+import { laidAnyway } from '../actions/wonder.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import {
@@ -28,9 +28,9 @@ import { engine, type Move, type Table } from './table.js'
 
 // Players who plan whatever they are held up in, and a host that plays their plans for them.
 export class Planners {
-    played = 0
+    // Every type of Action that the host has played out of a plan, in order.
+    readonly played: ActionType[] = []
     handedBack = 0
-    bricksPlayed = 0
     askedAtWonder = 0
     private readonly plans = new Map<string, readonly GameAction[]>()
     private count = 0
@@ -69,18 +69,31 @@ export class Planners {
         return engine.runtime.planning?.standing(this.table.state, playerId)
     }
 
+    // Whoever has nothing to plan can still be asked something in the game as it is.
     private viewOf(playerId: string): RoadsAndBoatsProjectedState {
-        const foreseen = foreseePlan(this.contextOf(playerId), this.planOf(playerId))
-        return foreseen?.outcomes.at(-1)?.state ?? foreseen?.start ?? this.table.state
+        const { state } = this.table
+        const plan = this.planOf(playerId)
+        const foreseen = foreseePlan(this.contextOf(playerId), plan)
+        const view = foreseen?.outcomes.at(-1)?.state ?? foreseen?.start ?? state
+        const isPlanning = this.standingOf(playerId) === PlanStanding.Waits || plan.length > 0
+        return isPlanning || view.activePlayerIds.includes(playerId) ? view : state
     }
 
     private canPlay(playerId: string): boolean {
-        const isAble =
+        if (!this.isAble(playerId)) return false
+        const goesOn = nextPlanMove(this.contextOf(playerId), this.planOf(playerId)) !== undefined
+        return goesOn || this.progressOf(playerId) === 'asks' || this.hasTurn(playerId)
+    }
+
+    private isAble(playerId: string): boolean {
+        return (
             this.table.state.activePlayerIds.includes(playerId) ||
             this.standingOf(playerId) === PlanStanding.Waits
-        if (!isAble) return false
-        const isAsked = this.progressOf(playerId) === 'asks'
-        return isAsked || this.viewOf(playerId).activePlayerIds.includes(playerId)
+        )
+    }
+
+    private hasTurn(playerId: string): boolean {
+        return this.viewOf(playerId).activePlayerIds.includes(playerId)
     }
 
     private progressOf(playerId: string): PlanProgress['kind'] {
@@ -92,11 +105,21 @@ export class Planners {
         for (let moves = 1 + this.random.randInt(8); moves > 0; moves--) {
             this.goOn(playerId)
             const progress = this.progressOf(playerId)
-            if (progress === 'broken') this.plans.delete(playerId)
+            if (progress === 'broken') this.giveWay(playerId)
             if (progress === 'asks') this.layAnyway(playerId)
-            if (!this.canPlay(playerId)) return
+            if (!this.isAble(playerId) || !this.hasTurn(playerId)) return
             this.take(playerId)
         }
+        this.goOn(playerId)
+    }
+
+    // Gives up the plan, or only the step in it that no longer works.
+    private giveWay(playerId: string) {
+        const plan = this.planOf(playerId)
+        const progress = planProgress(this.contextOf(playerId), plan)
+        const isOnlyThat = progress.kind === 'broken' && this.random.randInt(2) === 0
+        this.plans.set(playerId, isOnlyThat ? plan.filter((step) => step !== progress.step) : [])
+        this.goOn(playerId)
     }
 
     private layAnyway(playerId: string) {
@@ -122,11 +145,20 @@ export class Planners {
             if (this.standingOf(playerId) === undefined) {
                 const start = createPlanningAction(this.contextOf(playerId), PlanningRole.Starts)
                 this.table.act(playerId, moveOf(start))
+                this.plans.delete(playerId)
             }
-            this.plans.set(playerId, [...this.planOf(playerId), step])
+            this.add(playerId, step)
         } else if (step.type !== ActionType.Wait && engine.runtime.planning?.canPlan(step)) {
             throw Error(`${step.type} in turn ${this.table.state.turn}: ${timing.invalid}`)
         }
+    }
+
+    // What a player does while a step no longer works comes before that one.
+    private add(playerId: string, step: GameAction) {
+        const plan = this.planOf(playerId)
+        const broken = foreseePlan(this.contextOf(playerId), plan)?.broken
+        const position = broken ? plan.indexOf(broken) : plan.length
+        this.plans.set(playerId, plan.toSpliced(position, 0, step))
     }
 
     private goOn(playerId: string) {
@@ -134,10 +166,10 @@ export class Planners {
             const move = nextPlanMove(this.contextOf(playerId), this.planOf(playerId))
             if (move === undefined) return
             assert(moves < 100, 'A plan comes to an end')
+            const played = moveOf(move.action)
             if (isEndPlan(move.action)) this.handedBack += 1
-            else this.played += 1
-            if (isBuyBrick(move.action)) this.bricksPlayed += 1
-            this.table.act(playerId, moveOf(move.action))
+            else this.played.push(played.type)
+            this.table.act(playerId, played)
             this.plans.set(playerId, move.rest)
         }
     }

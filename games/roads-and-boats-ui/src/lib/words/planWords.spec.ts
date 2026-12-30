@@ -16,6 +16,11 @@ const transporterId = 'ann:7'
 const goods = [{ good: Good.Boards, count: 2 }]
 
 const LOST: Partial<Record<ActionType, [details: Record<string, unknown>, words: string]>> = {
+    [ActionType.Produce]: [{ good: Good.Boards }, 'You can no longer make boards there.'],
+    [ActionType.MakeTransporter]: [{}, 'You can no longer make a transporter there.'],
+    [ActionType.Research]: [{}, 'You can no longer do that research.'],
+    [ActionType.UpgradeFactory]: [{}, 'You can no longer improve that factory.'],
+    [ActionType.BreedDonkeys]: [{}, 'You can no longer breed donkeys there.'],
     [ActionType.MoveGoods]: [
         { transporterId, from: '1,4/0', to: transporterId, goods },
         'The donkey can no longer load 2 boards.'
@@ -42,7 +47,7 @@ const LOST: Partial<Record<ActionType, [details: Record<string, unknown>, words:
     [ActionType.BreakWall]: [{}, 'You can no longer break that wall.'],
     [ActionType.Strengthen]: [{}, 'You can no longer strengthen that building.'],
     [ActionType.BombBuilding]: [{}, 'You can no longer bomb that building.'],
-    [ActionType.BuyBrick]: [{}, 'You can no longer pay for the bricks you planned.'],
+    [ActionType.BuyBrick]: [{}, 'You can build something before you lay the bricks you planned.'],
     [ActionType.EndPhase]: [{ phase: Phase.Movement }, 'You cannot finish moving yet.']
 }
 
@@ -57,6 +62,25 @@ describe('what a plan can no longer do', () => {
     it.each(plannable)('is told for %s', (type) => {
         const [details, words] = LOST[type] ?? [{}, undefined]
         expect(lostWords(state, recordedAction(type, 'ann', details))).toBe(words)
+    })
+
+    it('is about the price once the player is at the wonder', () => {
+        const atWonder = scenario('online-wait-for-others')
+        atWonder.getPlayerState('ann').phase = Phase.Wonder
+        expect(lostWords(atWonder, recordedAction(ActionType.BuyBrick, 'ann'))).toBe(
+            'You can no longer pay for the bricks you planned.'
+        )
+    })
+
+    it('can be told of a transporter that is not there any more', () => {
+        const words = (type: ActionType) => {
+            const details = { transporterId: 'ann:19', carrierId: 'ann:20', path: [] }
+            return lostWords(state, recordedAction(type, 'ann', details))
+        }
+        expect(words(ActionType.Move)).toBe('The transporter can no longer go there.')
+        expect(words(ActionType.Board)).toBe(
+            'The transporter can no longer go onto the transporter.'
+        )
     })
 
     it('tells unloading and passing on apart', () => {

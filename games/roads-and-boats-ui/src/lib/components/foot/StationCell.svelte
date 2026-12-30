@@ -6,14 +6,18 @@
     import { buildingName } from '$lib/words/landWords.js'
     import Fleet from '../ui/Fleet.svelte'
     import Icon from '../ui/Icon.svelte'
+    import CellClock from './CellClock.svelte'
     import { inView } from './inView.js'
 
     let { station, chosen }: { station: Station; chosen: boolean } = $props()
 
     const session = getGameSession()
-    const { production } = session
+    const { production, planning } = session
 
     const { job, building } = $derived(station)
+    const isUnplayed = $derived(
+        building !== undefined && planning.unplayed?.buildingIds.has(building.id) === true
+    )
     const label = $derived.by(() => {
         if (isJob(job, 'research')) return 'Research'
         if (isJob(job, 'breeding')) return 'Breed donkeys'
@@ -33,7 +37,7 @@
     class:done={job === undefined}
     aria-pressed={chosen}
     {@attach inView(chosen)}
-    aria-label={label}
+    aria-label="{label}{isUnplayed ? ', waits for others' : ''}"
     title={label}
     onclick={() => {
         session.map.seek()
@@ -53,6 +57,7 @@
                 />{/each}
         </span>
     {/if}
+    {#if isUnplayed}<CellClock />{/if}
     {#if mark}<span class="mark"><Icon name={mark} size={12} weight={4.4} /></span>{/if}
 </button>
 

@@ -18,6 +18,7 @@ import {
     isPlaceHolder,
     isSinkLand,
     isSkipPhase,
+    lastPhaseOf,
     isStartTurn,
     mergeGoods,
     paidGoods,
@@ -194,8 +195,9 @@ class Story {
         this.lit.fires.push({ playerId, good })
     }
 
-    private leavePhase({ id, playerId, phase, metadata }: EndPhase | SkipPhase) {
-        this.phases.set(playerId, phaseAfter(phase))
+    private leavePhase(action: EndPhase | SkipPhase) {
+        const { id, playerId, phase, metadata } = action
+        this.phases.set(playerId, phaseAfter(isEndPhase(action) ? lastPhaseOf(action) : phase))
         const goodsOf = (runs: readonly { goods: Goods }[] = []) =>
             mergeGoods(...runs.map(({ goods }) => goods))
         const made = goodsOf(metadata?.made)

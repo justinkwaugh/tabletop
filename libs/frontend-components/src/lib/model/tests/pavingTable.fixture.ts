@@ -4,7 +4,8 @@ import {
     GameStorage,
     NotificationCategory,
     type Game,
-    type GameAction
+    type GameAction,
+    type GameState
 } from '@tabletop/common'
 import {
     createPavingGame,
@@ -37,6 +38,10 @@ export class PavingSession extends GameSession<PavingGameState, HydratedPavingGa
 const uiRuntime = {
     ...pavingGameRuntime,
     sessionClass: PavingSession,
+    exploration: {
+        createFromCanonicalState: <T extends GameState>(state: T) => state,
+        createFromProjectedState: <T extends GameState>({ state }: { state: T }) => state
+    },
     colorizer: new DefaultColorizer(),
     gameUI: {
         load: async () => {
@@ -100,12 +105,15 @@ export class PavingTable {
 
     constructor(
         readonly playerId: string,
-        reserved: Record<string, string> = {}
+        {
+            reserved = {},
+            leftForLast = {}
+        }: Partial<Pick<PavingGameState, 'reserved' | 'leftForLast'>> = {}
     ) {
         const { game, state } = structuredClone(opening)
         this.stored = {
             game: { ...game, storage: GameStorage.Remote, protectedInformation: true },
-            state: { ...state, reserved: { ...state.reserved, ...reserved } },
+            state: { ...state, reserved: { ...state.reserved, ...reserved }, leftForLast },
             actions: []
         }
         const gameService: HarnessHost['gameService'] = {

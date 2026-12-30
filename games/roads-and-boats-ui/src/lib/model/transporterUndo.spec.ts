@@ -171,6 +171,26 @@ describe('what one transporter did with a plan waiting', () => {
     })
 })
 
+describe('what one transporter did in a turn planned from its production on', () => {
+    const scenario = 'production'
+    const loads = hands(DONKEY, '0,4/0', DONKEY, Good.Boards)
+    const done = { type: ActionType.EndPhase, playerId: 'ann', phase: Phase.Production }
+    const steps = [loads, done, wagonGoes, goes(DONKEY, PIT), goes('ann:6', '-1,4/0')]
+
+    it('goes back to where the movement began', () => {
+        expect(undoAfter(DONKEY, steps, { planned: 5, scenario })).toEqual({
+            target: 'step 3',
+            kept: ['step 0', 'step 1', 'step 2', 'step 4'],
+            along: []
+        })
+    })
+
+    it('is nothing when it did something in the production only', () => {
+        const others = [loads, done, wagonGoes]
+        expect(undoAfter(DONKEY, others, { planned: 3, scenario })).toBeUndefined()
+    })
+})
+
 describe('what one transporter did that another player went on from', () => {
     it('stays when they had waited for it', () => {
         const unloads = hands('ben:10', 'ben:10', '1,2/0', Good.Boards)

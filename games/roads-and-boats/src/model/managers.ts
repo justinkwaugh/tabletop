@@ -34,8 +34,9 @@ function isShared(state: State, playerId: string, tile: TileId): boolean {
 }
 
 // Whoever shares the factories waits for the owners of managers there to say whether these work
-// (designer, forum threads 3240376 and 3758406).
+// (designer, forum threads 3240376 and 3758406). In a plan nobody else is left to wait.
 export function managersToAnnounce(state: State): { tile: TileId; playerId: string }[] {
+    if (state.planner !== undefined) return []
     const owners = state.transporters
         .filter(({ cargo }) => countIn(cargo, Good.Manager) > 0)
         .map(({ playerId, place }) => ({ playerId, tile: tileOf(place) }))
@@ -49,8 +50,8 @@ export function managersToAnnounce(state: State): { tile: TileId; playerId: stri
     )
 }
 
-export function mustAnnounce(state: State, playerId: string, tiles: readonly TileId[]): boolean {
+export function mustAnnounce(state: State, playerId: string, tiles?: readonly TileId[]): boolean {
     return managersToAnnounce(state).some(
-        (owner) => owner.playerId === playerId && tiles.includes(owner.tile)
+        (owner) => owner.playerId === playerId && (tiles?.includes(owner.tile) ?? true)
     )
 }

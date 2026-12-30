@@ -63,11 +63,15 @@ export function transporterUndo(
         return isOthers ? { barredBy: barrier } : undefined
     }
 
-    const planned = phase.findIndex((action) => table.isPlanned?.(action))
-    const undone = planned < 0 ? since : phase.slice(Math.min(first, planned))
+    const planned = actions.findIndex((action) => table.isPlanned?.(action))
+    const undone = planned < 0 ? since : actions.slice(Math.min(actions.indexOf(target), planned))
     const again = playAgain(table, undone, playerId, transporterId)
     if (isBarred(again)) return again
-    const plan = planAgain(table, playerId, steps, again)
+    const later = steps.findIndex(
+        ({ action, status }) => status !== 'played' || phase.some(({ id }) => id === action.id)
+    )
+    const untilPhase = later < 0 ? steps : steps.slice(0, later)
+    const plan = planAgain(table, playerId, steps.slice(untilPhase.length), again, untilPhase)
     const kept = [...again.kept, ...plan.kept]
     const { planning } = table.runtime
     return {
@@ -105,38 +109,42 @@ function planAgain(
     { runtime, game, perspective }: UndoTable,
     playerId: string,
     steps: Turn['steps'],
-    { state, without: gone }: PlayedAgain
+    { state, without: gone }: PlayedAgain,
+    untilPhase: Turn['steps']
 ): Pick<PlayedAgain, 'kept' | 'without'> {
     const context = { engine: new GameEngine(runtime), game, state, playerId, perspective }
     const without = new Set(gone)
     const worked = new Set(
         steps.filter(({ status }) => status === 'played').map(({ action }) => action.id)
     )
-    const leaveOut = (
-        plan: readonly GameAction[],
-        mover: string | undefined,
-        from = 0
-    ): readonly GameAction[] =>
-        plan.filter((step, index) => index < from || moverOf(step) !== mover)
-    let kept = [...gone].reduce<readonly GameAction[]>(
-        (plan, mover) => leaveOut(plan, mover),
-        steps.map(({ action }) => action)
-    )
+    const before = untilPhase.map(({ action }) => action)
+    let kept = steps.map(({ action }) => action).filter((step) => !isOfOneOf(step, gone))
     for (;;) {
-        const foresight = foreseePlan(context, kept)
-        const stopped = foresight && (setsOffWith(foresight, without) ?? foresight.broken)
+        const foresight = foreseePlan(context, [...before, ...kept])
+        const stopped =
+            foresight && (setsOffWith(foresight, without, before.length) ?? foresight.broken)
         const mover = stopped && worked.has(stopped.id) ? moverOf(stopped) : undefined
-        if (stopped === undefined || mover === undefined) return { kept, without }
-        kept = leaveOut(kept, mover, kept.indexOf(stopped))
+        if (stopped === undefined || mover === undefined) {
+            return { kept: [...before, ...kept], without }
+        }
+        const from = kept.indexOf(stopped)
+        kept = kept.filter((step, index) => index < from || moverOf(step) !== mover)
         without.add(mover)
     }
 }
 
+function isOfOneOf(action: GameAction, transporterIds: ReadonlySet<string>): boolean {
+    const mover = moverOf(action)
+    return mover !== undefined && transporterIds.has(mover)
+}
+
 function setsOffWith(
     { start, outcomes }: PlanForesight<RoadsAndBoatsProjectedState>,
-    passengerIds: ReadonlySet<string>
+    passengerIds: ReadonlySet<string>,
+    first: number
 ): GameAction | undefined {
     return outcomes.find(({ step }, index) => {
+        if (index < first) return false
         const mover = moverOf(step)
         const before = outcomes[index - 1]?.state ?? start
         return mover !== undefined && carriesOneOf(before, mover, passengerIds)

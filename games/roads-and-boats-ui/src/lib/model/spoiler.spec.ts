@@ -9,7 +9,7 @@ type Step = { type: ActionType } & Record<string, unknown>
 
 const MINT = '1,4/0'
 const DONKEY = 'ann:7'
-const gold = (count: number) => [{ good: Good.Gold, count }]
+const WAGON = 'cleo:6'
 
 const toMint: Step = {
     type: ActionType.Move,
@@ -17,19 +17,30 @@ const toMint: Step = {
     path: [{ place: MINT }],
     geese: 0
 }
-const loadsGold: Step = {
+const COIN = [{ good: Good.Coins, count: 1 }]
+const loadsCoin: Step = {
     type: ActionType.MoveGoods,
     transporterId: DONKEY,
     from: MINT,
     to: DONKEY,
-    goods: gold(1)
+    goods: COIN
 }
-const makesCoins: Step = {
+// With the coin that lies there gone, the mint makes ann another one, unless cleo has that made.
+const takesCoin: Step = { ...loadsCoin, transporterId: WAGON, to: WAGON }
+const makesCoin: Step = {
     type: ActionType.Produce,
     buildingId: '1,4#0',
     good: Good.Coins,
-    to: MINT,
-    payment: [{ from: MINT, goods: [...gold(2), { good: Good.Fuel, count: 1 }] }]
+    to: WAGON,
+    payment: [
+        {
+            from: MINT,
+            goods: [
+                { good: Good.Gold, count: 2 },
+                { good: Good.Fuel, count: 1 }
+            ]
+        }
+    ]
 }
 const done: Step = { type: ActionType.EndPhase, phase: Phase.Production }
 
@@ -75,24 +86,24 @@ describe('who made a planned action impossible', () => {
     it('is found past what the player and others did since', () => {
         const { play, spoiler } = table()
         play('ann', { type: ActionType.PlanAhead })
-        play('cleo', makesCoins, done)
+        play('cleo', takesCoin, makesCoin, done)
         play('ann', toMint)
-        expect(spoiler(loadsGold)).toMatchObject({ type: ActionType.Produce, playerId: 'cleo' })
+        expect(spoiler(loadsCoin)).toMatchObject({ type: ActionType.Produce, playerId: 'cleo' })
     })
 
     it('is found while what was planned before the action still waits', () => {
         const { play, spoiler } = table()
         play('ann', { type: ActionType.PlanAhead })
-        play('cleo', makesCoins, done)
-        expect(spoiler(toMint, loadsGold)).toMatchObject({ playerId: 'cleo' })
+        play('cleo', takesCoin, makesCoin, done)
+        expect(spoiler(toMint, loadsCoin)).toMatchObject({ playerId: 'cleo' })
     })
 
     it('is nobody when it was so before the player planned', () => {
         const { play, spoiler } = table()
-        play('cleo', makesCoins)
+        play('cleo', takesCoin, makesCoin)
         play('ann', { type: ActionType.PlanAhead })
         play('cleo', done)
         play('ann', toMint)
-        expect(spoiler(loadsGold)).toBeUndefined()
+        expect(spoiler(loadsCoin)).toBeUndefined()
     })
 })

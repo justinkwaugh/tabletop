@@ -22,12 +22,13 @@ import { strandedBoats } from '../model/drought.js'
 import { isEndangered, newHomes, refuges, rescuersOf, sinks } from '../model/flood.js'
 import { tileOf, type Land, type PlaceId } from '../model/land.js'
 import type { HydratedRoadsAndBoatsGameState } from '../model/gameState.js'
-import { leavingSites, mustUnload } from '../model/fleet.js'
+import { countedAs, leavingSites, mustUnload } from '../model/fleet.js'
 import { homePlaces } from '../model/homes.js'
 import { managersToAnnounce } from '../model/managers.js'
 import { geeseThatMustFollow, waysOf, willingGeese } from '../model/movement.js'
 import { freeSlots, isAnnouncing, isOnlyAskedForOrder, settingOf } from '../model/order.js'
 import { Phase } from '../model/phases.js'
+import { lastIdlePhase } from '../model/planning.js'
 import { trainStops, faresFor } from '../model/rails.js'
 import { plain } from '../model/stacks.js'
 import type { TileId } from '../model/tiles.js'
@@ -156,7 +157,8 @@ function workMove(state: State, playerId: string, random: Prng): BotMove {
     if (rivals(state, playerId, land).length > 0 && random.randInt(3) === 0) {
         return { type: ActionType.Wait }
     }
-    return { type: ActionType.EndPhase, phase: player.phase }
+    const through = lastIdlePhase(state, playerId)
+    return { type: ActionType.EndPhase, phase: player.phase, ...(through ? { through } : {}) }
 }
 
 function exchangeMove(
@@ -260,7 +262,8 @@ function productionMove(
             ...(donkey ? { donkeyId: donkey.id } : {}),
             ...(sites ? { at: pick(sites, random) } : {}),
             ...(retired ? { retireId: retired.id, ...leaving(state, retired, land) } : {}),
-            ...(isOneTooMany ? { scrapped: true } : {})
+            ...(isOneTooMany ? { scrapped: true } : {}),
+            ...countedAs(state, playerId, building.id)
         })
     }
     for (const { place, payment } of research) {

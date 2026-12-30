@@ -25,17 +25,25 @@ export function actingPlayer(
 }
 
 // Whoever acts in a phase has accepted the order of play for it.
+export function actInTurn(
+    state: HydratedRoadsAndBoatsGameState,
+    playerId: string
+): HydratedRoadsAndBoatsPlayerState {
+    const player = actingPlayer(state, playerId, MachineState.Working)
+    assert(!isPaused(state, playerId), 'The order of play is about to be set')
+    acceptOrder(state, player)
+    player.begun = true
+    return player
+}
+
 export function actInPhase(
     state: HydratedRoadsAndBoatsGameState,
     playerId: string,
     ...phases: readonly Phase[]
 ): HydratedRoadsAndBoatsPlayerState {
-    const player = actingPlayer(state, playerId, MachineState.Working)
-    assert(phases.includes(player.phase), 'That belongs to another phase')
-    assert(!isPaused(state, playerId), 'The order of play is about to be set')
-    acceptOrder(state, player)
-    player.begun = true
-    return player
+    const { phase } = actingPlayer(state, playerId, MachineState.Working)
+    assert(phases.includes(phase), 'That belongs to another phase')
+    return actInTurn(state, playerId)
 }
 
 export function assertUncontested(

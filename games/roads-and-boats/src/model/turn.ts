@@ -3,6 +3,7 @@ import * as Type from 'typebox'
 import { BuildingType, isPrimary } from '../components/buildings.js'
 import { Good, Goods, WOOD, countIn } from '../components/goods.js'
 import { crewAt, joinedBanks } from './access.js'
+import { producersOn } from './conflicts.js'
 import type { Building, Firing, HydratedRoadsAndBoatsGameState } from './gameState.js'
 import { PlaceId, tileOf, type Land } from './land.js'
 import { isPaused } from './order.js'
@@ -235,23 +236,50 @@ function breedGeese(state: State, land: Land): TileId[] {
     return tiles
 }
 
+function tilesOf(state: State, playerId: string): TileId[] {
+    return [...new Set(state.transportersOf(playerId).map(({ place }) => tileOf(place)))]
+}
+
 export function leaveProduction(state: State, playerId: string): Unattended {
-    const tiles = [...new Set(state.transportersOf(playerId).map(({ place }) => tileOf(place)))]
     return joinUnattended(
-        tiles
-            .filter((tile) => !isStillProducedOn(state, playerId, tile))
+        tilesOf(state, playerId)
+            .filter((tile) => producersOn(state, playerId, [tile]).length === 0)
             .map((tile) => runUnattended(state, tile))
     )
 }
 
-function isStillProducedOn(state: State, playerId: string, tile: TileId): boolean {
-    return state
-        .transportersOn(tile)
-        .some(
-            (transporter) =>
-                transporter.playerId !== playerId &&
-                state.getPlayerState(transporter.playerId).phase === Phase.Production
-        )
+// Where others are the last to leave. That is not so where the player still produces too.
+function leftToOthers(
+    state: State,
+    { playerId, phase }: HydratedRoadsAndBoatsPlayerState
+): TileId[] {
+    const own = phase === Phase.Production ? tilesOf(state, playerId) : []
+    const others = state.players.filter(
+        (other) => other.playerId !== playerId && other.phase === Phase.Production
+    )
+    return [...new Set(others.flatMap((other) => tilesOf(state, other.playerId)))].filter(
+        (tile) => !own.includes(tile)
+    )
+}
+
+export function finishForOthers(state: State, player: HydratedRoadsAndBoatsPlayerState) {
+    const land = state.land()
+    for (const tile of leftToOthers(state, player)) runUnattended(state, tile, land)
+}
+
+// The same only where the player stands too. Says whether that has changed anything.
+export function finishBeside(state: State, player: HydratedRoadsAndBoatsPlayerState): boolean {
+    const own = tilesOf(state, player.playerId)
+    const { made, wasted } = joinUnattended(
+        leftToOthers(state, player)
+            .filter((tile) => own.includes(tile))
+            .map((tile) => runUnattended(state, tile))
+    )
+    return made.length + wasted.length > 0
+}
+
+export function isPlanning(state: State, player: HydratedRoadsAndBoatsPlayerState): boolean {
+    return state.planner === player.playerId || player.plansAhead === PlanStanding.Waits
 }
 
 export function leavePhase(state: State, player: HydratedRoadsAndBoatsPlayerState): Unattended {
@@ -262,9 +290,12 @@ export function leavePhase(state: State, player: HydratedRoadsAndBoatsPlayerStat
         for (const transporter of state.transportersOf(playerId)) delete transporter.leftBehind
     }
     state.exchanges = state.exchanges.filter(({ fromId }) => fromId !== playerId)
-    const isPlanning = player.plansAhead === PlanStanding.Waits
+    const waits = player.plansAhead === PlanStanding.Waits
+    // With their turn back in production a player can still ask for a new order of the movement.
+    const keepsOrder = player.letsOrderStand || isPlanning(state, player)
     player.startPhase(phaseAfter(phase))
+    if (keepsOrder && player.phase !== Phase.Wonder) player.keepOrder()
     // With a new order on its way there is nothing to ask a planner at the wonder.
-    if (isPlanning && isPaused(state, playerId)) player.plansAhead = PlanStanding.Waits
+    if (waits && isPaused(state, playerId)) player.plansAhead = PlanStanding.Waits
     return left
 }

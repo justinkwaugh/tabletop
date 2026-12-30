@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { DESK, PHONE, actionCount, expectNoErrors, openScenario, watchErrors } from './harness.js'
-import { finish, move, planned, press, sitAs, undo } from './seats.js'
+import { finish, move, placeOf, planned, press, sitAs, undo } from './seats.js'
 
 test.use(DESK)
 test.beforeEach(({ page }) => watchErrors(page))
@@ -10,8 +10,14 @@ const MINT = '1,4'
 
 const recorded = (page: Page) =>
     page.evaluate(() => window.roadsSession.recordedGameState.actionCount)
-const tileOfPiece = (page: Page, id: string) =>
-    page.evaluate((one) => window.roadsSession.gameState.transporter(one).place, id)
+
+// What lies at the mint, and what it would still make there.
+async function takeCoins(page: Page) {
+    await page.getByRole('button', { name: /^Choose your wagon/ }).click()
+    await press(page, /^Load coin/)
+    await page.getByRole('button', { name: 'Make in the mint' }).click()
+    await press(page, /^Make 1 coin/)
+}
 
 test('a move that others hold up is planned, and what is free is played at once', async ({
     page
@@ -30,10 +36,10 @@ test('a move that others hold up is planned, and what is free is played at once'
     expect(await recorded(page)).toBe(before + 1)
 
     await sitAs(page, 'cleo')
-    expect(await tileOfPiece(page, 'ann:7')).toBe('0,4/0')
-    expect(await tileOfPiece(page, 'ann:8')).toBe('0,4/0')
+    expect(await placeOf(page, 'ann:7')).toBe('0,4/0')
+    expect(await placeOf(page, 'ann:8')).toBe('0,4/0')
     await finish(page)
-    await expect.poll(() => tileOfPiece(page, 'ann:7')).toBe('1,4/0')
+    await expect.poll(() => placeOf(page, 'ann:7')).toBe('1,4/0')
 })
 
 test('Undo takes back what is planned before anything that was played', async ({ page }) => {
@@ -50,9 +56,9 @@ test('Undo takes back what is planned before anything that was played', async ({
         await undo(page)
         expect(await planned(page)).toEqual(left)
     }
-    expect(await tileOfPiece(page, 'ann:8')).toBe('0,4/0')
+    expect(await placeOf(page, 'ann:8')).toBe('0,4/0')
     await undo(page)
-    expect(await tileOfPiece(page, 'ann:8')).toBe('0,3/0')
+    expect(await placeOf(page, 'ann:8')).toBe('0,3/0')
     expect(await actionCount(page)).toBe(0)
 })
 
@@ -72,9 +78,9 @@ test('Undo reaches what was played before somebody else was done, past a plan', 
     expect(await listed()).toBe(2)
     await undo(page)
     expect(await planned(page)).toEqual([])
-    const home = await tileOfPiece(page, 'ann:8')
+    const home = await placeOf(page, 'ann:8')
     await undo(page)
-    expect(await tileOfPiece(page, 'ann:8')).not.toBe(home)
+    expect(await placeOf(page, 'ann:8')).not.toBe(home)
 })
 
 test('a planned step that somebody spoils can be left out, and the rest goes on', async ({
@@ -83,39 +89,39 @@ test('a planned step that somebody spoils can be left out, and the rest goes on'
     await openScenario(page, 'Online wait for others')
     await sitAs(page, 'ann')
     await move(page, 'ann:7', MINT)
-    await press(page, /^Load gold/)
+    await press(page, /^Load coin/)
     await move(page, 'ann:6', MINT)
 
     await sitAs(page, 'cleo')
-    await press(page, /^Make/)
+    await takeCoins(page)
     await finish(page)
 
     await sitAs(page, 'ann')
     const slip = page.locator('.slip')
     await expect(slip).toContainText('ProfessorPlumbob')
-    await expect(slip).toContainText('The donkey can no longer load 1 gold.')
+    await expect(slip).toContainText('The donkey can no longer load 1 coin.')
     await expect(page.getByText('Your plan has to change')).toBeVisible()
-    expect(await tileOfPiece(page, 'ann:7')).toBe('1,4/0')
+    expect(await placeOf(page, 'ann:7')).toBe('1,4/0')
     await press(page, 'Leave it out')
     await expect(slip).toHaveCount(0)
-    expect(await tileOfPiece(page, 'ann:6')).toBe('1,4/0')
+    expect(await placeOf(page, 'ann:6')).toBe('1,4/0')
 })
 
 test('a slip names who spoiled a step while the one before it still waits', async ({ page }) => {
     await openScenario(page, 'Online wait for others')
     await sitAs(page, 'ann')
     await move(page, 'ann:7', MINT)
-    await press(page, /^Load gold/)
+    await press(page, /^Load coin/)
     expect(await planned(page)).toEqual(['move', 'moveGoods'])
 
     await sitAs(page, 'cleo')
-    await press(page, /^Make/)
+    await takeCoins(page)
 
     await sitAs(page, 'ann')
     expect(await planned(page)).toEqual(['move', 'moveGoods'])
     const slip = page.locator('.slip')
     await expect(slip).toContainText('ProfessorPlumbob')
-    await expect(slip).toContainText('The donkey can no longer load 1 gold.')
+    await expect(slip).toContainText('The donkey can no longer load 1 coin.')
 })
 
 for (const [screen, use] of Object.entries({ desktop: DESK, phone: PHONE })) {
