@@ -21,7 +21,7 @@ import {
     settle,
     watchErrors
 } from './harness.js'
-import { cargoOf } from './seats.js'
+import { cargoOf, sitAs } from './seats.js'
 
 const NARROW = { ...PHONE, viewport: { width: 360, height: 720 } }
 
@@ -42,6 +42,13 @@ function doubtTheOrder(state: RoadsAndBoatsGameState, playerId: string) {
         if (player.playerId === playerId) player.acceptsOrder = false
     }
 }
+
+test('the badge of the player whose turn it is holds the whole possessive', async ({ page }) => {
+    await openScenario(page, 'Dried up sea')
+    await sitAs(page, 'ann')
+    await expect(page.locator('.whose b')).toHaveText('ProfessorPlumbob’s')
+    await expect(page.locator('.whose')).toHaveText('ProfessorPlumbob’s turn')
+})
 
 test('a transporter that carries another still lays bricks', async ({ page }) => {
     await openScenario(page, 'Lay bricks', (state) => {

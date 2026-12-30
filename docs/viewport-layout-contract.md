@@ -264,6 +264,11 @@ label keeps its unscrolled position against the page and widens the document, le
 page, site header included, scroll sideways into blank space. `tests/tableLayout.spec.ts` in
 `libs/frontend-components` checks the page stays at the screen width.
 
+The same labels must not reach the table scroller itself: one inside a panel that scrolls, but
+with no positioned ancestor there, keeps its unscrolled place against the table scroller, stretches
+it, and the whole table scrolls up and down. Position every scrolling pane, such as the side tabs'
+`contentClass`, the game column and the end pane (`games/ur-1830-bc-ui`'s `GameTable.svelte`).
+
 This is bundled rendering with no host-bridge change. Every Game UI Artifact bundles
 `DefaultTableLayout`, the 18xx titles through `@tabletop/18xx-ui`, so each title keeps the wide
 page until it is republished. The 18xx phone body (`GameTable` in `@tabletop/18xx-ui`) and
