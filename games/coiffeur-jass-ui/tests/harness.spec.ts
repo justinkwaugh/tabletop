@@ -306,3 +306,18 @@ test('settles the tied row after the last deal', async ({ page }) => {
     )
     await expect(page.locator('.score-sheet .tied')).toHaveCount(0)
 })
+
+test('shows the pack of 1850 when it is chosen', async ({ page }) => {
+    await createGame(page)
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByLabel('Swiss, 1850').check()
+    await page.keyboard.press('Escape')
+    const pictures = page.locator('.hand .card .art')
+    await expect(pictures).toHaveCount(12)
+    await expect(async () => {
+        const loaded = await pictures.evaluateAll((images) =>
+            images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0)
+        )
+        expect(loaded).toBe(true)
+    }).toPass()
+})

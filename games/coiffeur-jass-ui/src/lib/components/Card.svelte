@@ -1,6 +1,12 @@
 <script lang="ts">
     import { card, Suit } from '@tabletop/coiffeur-jass'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import {
+        CardArtRetries,
+        CardArtRetryDelayMs,
+        cardArt,
+        retriedArt
+    } from '$lib/utils/cardImages.js'
     import SuitIcon from './SuitIcon.svelte'
 
     let {
@@ -26,6 +32,24 @@
     // French hearts and diamonds print their indices in red.
     const red = $derived(style === 'french' && (suit === Suit.Roses || suit === Suit.Bells))
 
+    const art = $derived(cardArt(cardId, style))
+    // A picture that fails to load is asked for again a few times; until it comes the card shows
+    // its index.
+    let failure = $state({ art: '', attempt: 0, gaveUp: false })
+    const attempt = $derived(failure.art === art ? failure.attempt : 0)
+    const gaveUp = $derived(failure.art === art && failure.gaveUp)
+
+    function retry(failed: string) {
+        const next = attempt + 1
+        if (next > CardArtRetries) {
+            failure = { art: failed, attempt, gaveUp: true }
+            return
+        }
+        setTimeout(() => {
+            failure = { art: failed, attempt: next, gaveUp: false }
+        }, CardArtRetryDelayMs * next)
+    }
+
     // A card that cannot be chosen stays focusable, so the keyboard can still open it to look.
     function activate() {
         if (selectable) onclick?.()
@@ -50,11 +74,22 @@
             <span class="rank">{rank}</span>
             <span class="small"><SuitIcon {suit} {style} /></span>
         </span>
-        <span class="pip"><SuitIcon {suit} {style} /></span>
-        <span class="index bottom">
-            <span class="rank">{rank}</span>
-            <span class="small"><SuitIcon {suit} {style} /></span>
-        </span>
+        {#if !art}
+            <span class="pip"><SuitIcon {suit} {style} /></span>
+            <span class="index bottom">
+                <span class="rank">{rank}</span>
+                <span class="small"><SuitIcon {suit} {style} /></span>
+            </span>
+        {/if}
+        {#if art && !gaveUp}
+            <img
+                class="art"
+                src={retriedArt(art, attempt)}
+                alt=""
+                draggable="false"
+                onerror={() => retry(art)}
+            />
+        {/if}
     </span>
 </svelte:element>
 
@@ -141,6 +176,14 @@
         width: 52%;
         aspect-ratio: 1;
         transform: translate(-50%, -50%);
+    }
+
+    .art {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        user-select: none;
     }
 
     .card[aria-disabled='true'] {

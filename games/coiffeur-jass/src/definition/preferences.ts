@@ -8,9 +8,14 @@ export const CoiffeurJassPreferences = Type.Object(
         // A won trick stays on the table until a card is led to the next, in place of clearing to
         // its winner's pile once it has been seen.
         keepTricks: Type.Boolean(),
-        // Swiss suits and indices (acorns, shields, roses, bells; Ober, Under), or the French ones
-        // familiar in North America (clubs, spades, hearts, diamonds; Queen, Jack).
-        cardStyle: Type.Union([Type.Literal('swiss'), Type.Literal('french')]),
+        // Swiss suits and indices (acorns, shields, roses, bells; Ober, Under), drawn or as printed
+        // in a pack of 1850, or the French ones familiar in North America (clubs, spades, hearts,
+        // diamonds; Queen, Jack).
+        cardStyle: Type.Union([
+            Type.Literal('swiss'),
+            Type.Literal('swiss1850'),
+            Type.Literal('french')
+        ]),
         // The card under the mouse in the player's hand rises, and the cards beside it part so more
         // of it shows.
         liftOnHover: Type.Boolean(),
