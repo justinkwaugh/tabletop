@@ -1,5 +1,6 @@
 import type { GameAction } from '@tabletop/common'
 import {
+    isBoard,
     isDropGoods,
     isFly,
     isLandPlane,
@@ -22,4 +23,8 @@ const KINDS = [isMove, isFly, isDropGoods, isLandPlane, isTakeTrain, isUnload, i
 
 export function isOfTransporter(action: GameAction): action is OfTransporter {
     return KINDS.some((isOne) => isOne(action))
+}
+
+export function moverOf(action: GameAction): string | undefined {
+    return isOfTransporter(action) || isBoard(action) ? action.transporterId : undefined
 }

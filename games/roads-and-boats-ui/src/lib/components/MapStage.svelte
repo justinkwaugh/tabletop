@@ -12,6 +12,7 @@
     import WonderButton from './WonderButton.svelte'
     import MapBoard, { MAP_SCALE, boxInView, mapBox } from './board/MapBoard.svelte'
     import Strip from './desk/Strip.svelte'
+    import TakeBack from './desk/TakeBack.svelte'
 
     let { head, foot, column }: { head: Snippet; foot: Snippet; column: Snippet } = $props()
 
@@ -214,6 +215,9 @@
                 <div class="corner right" class:gone={isHeld}>
                     {#if session.machineState !== MachineState.Auctioning}<WonderButton />{/if}
                 </div>
+                {#if session.sideways}<div class="corner low" class:gone={isHeld}>
+                        <TakeBack />
+                    </div>{/if}
                 <TurnNotice />
                 {#if session.onStrip}<Strip />{/if}
             </div>
@@ -266,6 +270,20 @@
 
     .right {
         right: 7px;
+    }
+
+    .corner.low {
+        top: auto;
+        right: 7px;
+        bottom: 7px;
+        max-width: calc(100% - 14px);
+        font-size: 16px;
+    }
+
+    .low > :global(.sign) {
+        max-width: 232px;
+        margin-bottom: 0;
+        font-size: 14px;
     }
 
     .gone {

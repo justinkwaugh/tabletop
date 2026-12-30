@@ -9,6 +9,7 @@ import {
     ReplayNotificationAction,
     startedPlans,
     withoutHostPlanning,
+    canOutliveUndo,
     isOtherPlayersGroupAction,
     isSameSimultaneousGroup,
     isUndoTargetAt,
@@ -30,7 +31,7 @@ import {
     type PlayerPlan,
     type ReplayEdit
 } from '@tabletop/common'
-import type { GetGameOptions } from '$lib/network/tabletopApi.svelte.js'
+import type { GetGameOptions, UndoExtent } from '$lib/network/tabletopApi.svelte.js'
 import type { GameService } from '$lib/services/gameService.js'
 import { NotificationChannel, NotificationEventType } from '$lib/services/notificationService.js'
 import type { DummyNotificationService } from './dummyNotificationService.js'
@@ -50,6 +51,7 @@ export type HarnessHost = {
 export class HarnessHostApi extends DummyRemoteApiService {
     override readonly supportsHostReplay: boolean = true
     override readonly supportsPlanning: boolean = true
+    override readonly supportsKeepingOnUndo: boolean = true
     private readonly engine: GameEngine
     private hostView = false
     private lastWork: Promise<unknown> = Promise.resolve()
@@ -249,11 +251,15 @@ export class HarnessHostApi extends DummyRemoteApiService {
         })
     }
 
-    async undoAction(clientGame: Game, actionId: string) {
-        return this.inTurn(() => this.undoSubmitted(clientGame, actionId))
+    async undoAction(clientGame: Game, actionId: string, extent: UndoExtent = {}) {
+        return this.inTurn(() => this.undoSubmitted(clientGame, actionId, extent))
     }
 
-    private async undoSubmitted(clientGame: Game, actionId: string) {
+    private async undoSubmitted(
+        clientGame: Game,
+        actionId: string,
+        { keptActionIds = [], undoneStepIds = [] }: UndoExtent
+    ) {
         const { seat } = this
         const { lists } = this.host
         const revision = seat === undefined ? 0 : lists.revisionOf(seat)
@@ -279,6 +285,11 @@ export class HarnessHostApi extends DummyRemoteApiService {
                 'Cannot undo across another player’s turn'
             )
         }
+        const kept = suffix.filter(({ id }) => keptActionIds.includes(id))
+        assert(
+            kept.every((action) => canOutliveUndo(action, target)),
+            'Undo can only keep later Actions of its own Player'
+        )
         let restored = state
         const machineStates = new Map<string, string>()
         for (const action of suffix.toReversed()) {
@@ -289,7 +300,7 @@ export class HarnessHostApi extends DummyRemoteApiService {
         const retained = actions.slice(0, targetIndex)
         const reapplied = suffix
             .slice(1)
-            .filter((action) => isOtherPlayersGroupAction(action, target))
+            .filter((action) => isOtherPlayersGroupAction(action, target) || kept.includes(action))
             .map((action) => {
                 const redo = structuredClone(action)
                 delete redo.index
@@ -332,6 +343,10 @@ export class HarnessHostApi extends DummyRemoteApiService {
         const ended = this.startPlans({
             undone: suffix.filter(({ id }) => !reappliedIds.has(id))
         })
+        const left =
+            seat === undefined || undoneStepIds.length === 0
+                ? {}
+                : { plan: this.host.plans.leaveOut(seat, undoneStepIds) }
         await this.settlePlans(game.id)
         return {
             game: updatedGame,
@@ -349,6 +364,7 @@ export class HarnessHostApi extends DummyRemoteApiService {
             checksum: restored.actionChecksum,
             perspective: this.perspective,
             ...ended,
+            ...left,
             ...(seat === undefined ? {} : lists.updateSince(seat, revision))
         }
     }

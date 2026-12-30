@@ -24,6 +24,7 @@ import {
     isUndoTargetAt,
     isStandingDeclaration,
     movesPlay,
+    canOutliveUndo,
     isOtherPlayersGroupAction,
     type CallVote,
     createCallGameAction,
@@ -2292,18 +2293,28 @@ export class GameService {
         return { ...reloaded, state: reloadedState }
     }
 
+    @Retryable({
+        maxAttempts: 3,
+        value: [GameUpdateCollisionError]
+    })
     @Timed('game.undoAction')
     async undoAction({
         user,
         definition,
         gameId,
         actionId,
+        keptActionIds = [],
+        undoneStepIds = [],
         capturesReplay = false
     }: {
         user: User
         definition: GameDefinition
         gameId: string
         actionId: string
+        /** Of the target's Player, as far as they have been played. */
+        keptActionIds?: readonly string[]
+        /** What leaves the plan of the target's Player with the Undo. */
+        undoneStepIds?: readonly string[]
         capturesReplay?: boolean
     }): Promise<UndoResultsRepresentation> {
         const { game, undoWindow } = await this.readUndoWindow(gameId, { actionId })
@@ -2336,12 +2347,23 @@ export class GameService {
                 })
             }
         }
+        const keptIds = new Set(keptActionIds)
+        const kept = plan.actions.filter(({ id }) => keptIds.has(id))
+        if (!kept.every((action) => canOutliveUndo(action, plan.actionToUndo))) {
+            throw new DisallowedUndoError({
+                gameId,
+                actionId,
+                reason: 'Only later actions of its player can be kept'
+            })
+        }
 
         return this.reverseActions({
             definition,
             game,
             user,
             plan,
+            keptActionIds: keptIds,
+            undoneStepIds: new Set(undoneStepIds),
             actingPlayerId: userPlayer?.id,
             replay: {
                 kind: userPlayer ? 'undo' : 'adminUndo',
@@ -3029,6 +3051,8 @@ export class GameService {
         game,
         user,
         plan,
+        keptActionIds = new Set(),
+        undoneStepIds,
         actingPlayerId,
         resolvingVoteId,
         replay
@@ -3037,6 +3061,8 @@ export class GameService {
         game: Game
         user: User
         plan: UndoPlan
+        keptActionIds?: ReadonlySet<string>
+        undoneStepIds?: ReadonlySet<string>
         actingPlayerId?: string
         resolvingVoteId?: string
         replay: ReplayCapturePolicy
@@ -3052,7 +3078,8 @@ export class GameService {
             if (position === 0) continue
             if (
                 isStandingDeclaration(actions, position) ||
-                isOtherPlayersGroupAction(action, actionToUndo)
+                isOtherPlayersGroupAction(action, actionToUndo) ||
+                keptActionIds.has(action.id)
             ) {
                 const redoAction = structuredClone(action)
                 // These fields will be re-assigned by the game engine
@@ -3079,17 +3106,27 @@ export class GameService {
             game,
             reapplied: redoActions
         })
+        const refused = (reason: string, cause?: Error) =>
+            new DisallowedUndoError({ gameId: game.id, actionId: actionToUndo.id, reason, cause })
         const redoneActions: GameAction[] = []
         for (const redoAction of afterUndo) {
             const target = { action: redoAction, state: gameState, game }
-            const redone = measureSync('engine.execute', () =>
-                isOutOfTurnDeclaration(redoAction)
-                    ? gameEngine.reapplyDeclaration(target)
-                    : gameEngine.executeCanonicalAction(target)
-            )
-            if (!redone) continue
-            redoneActions.push(...redone.processedActions)
-            gameState = redone.updatedState
+            try {
+                const redone = measureSync('engine.execute', () =>
+                    isOutOfTurnDeclaration(redoAction)
+                        ? gameEngine.reapplyDeclaration(target)
+                        : gameEngine.executeCanonicalAction(target)
+                )
+                if (!redone) continue
+                redoneActions.push(...redone.processedActions)
+                gameState = redone.updatedState
+            } catch (error) {
+                const cause = error instanceof Error ? error : undefined
+                throw refused('A later action would no longer be possible', cause)
+            }
+        }
+        if (keptActionIds.size > 0 && gameState.result !== undefined) {
+            throw refused('The actions to keep would end the game')
         }
 
         const representation = await this.persistReversal({
@@ -3104,6 +3141,7 @@ export class GameService {
             updatedState: gameState,
             priorActionCount,
             priorChecksum,
+            undoneStepIds,
             resolvingVoteId,
             replay: {
                 kind: 'rollback',
@@ -3144,6 +3182,7 @@ export class GameService {
         updatedState,
         priorActionCount,
         priorChecksum,
+        undoneStepIds,
         resolvingVoteId,
         replay
     }: {
@@ -3158,6 +3197,7 @@ export class GameService {
         updatedState: GameState
         priorActionCount: number
         priorChecksum: number
+        undoneStepIds?: ReadonlySet<string>
         resolvingVoteId?: string
         replay: ReplayReversal
     }): Promise<UndoResultsRepresentation> {
@@ -3176,13 +3216,15 @@ export class GameService {
             redoneActions,
             state: updatedState,
             replay,
-            plans: this.planCommit(definition, (keeper) =>
-                keeper.writesFor({
-                    undone: actions.filter(({ id }) =>
-                        redoneActions.every((redone) => redone.id !== id)
-                    )
-                })
-            ),
+            plans: this.planCommit(definition, (keeper) => {
+                const { playerId } = actionToUndo
+                const undone = actions.filter(({ id }) =>
+                    redoneActions.every((redone) => redone.id !== id)
+                )
+                const emptied = keeper.writesFor({ undone })
+                if (!playerId || !undoneStepIds?.size || emptied.has(playerId)) return emptied
+                return new Map([...emptied, [playerId, { leavingOut: undoneStepIds }]])
+            }),
             validator: async (
                 existingGame,
                 existingState,

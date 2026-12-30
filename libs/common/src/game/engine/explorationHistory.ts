@@ -87,14 +87,20 @@ export class ExplorationHistory<T extends GameState, U extends HydratedGameState
         return this.engine.applyProcessedAction({ state: before, action, game })
     }
 
-    undoThrough(current: T, undone: readonly GameAction[]): { state: T; redo: GameAction[] } {
+    undoThrough(
+        current: T,
+        undone: readonly GameAction[],
+        kept: ReadonlySet<string> = new Set()
+    ): { state: T; redo: GameAction[] } {
         const target = undone[0]
         assertExists(target, 'Undo needs a target Action')
         const exploration = current.explorationState
         let state = current
         const redo: GameAction[] = []
         for (const [position, action] of [...undone.entries()].toReversed()) {
-            if (this.redoesAfterUndo(undone, position, target, exploration)) redo.unshift(action)
+            const redoes =
+                kept.has(action.id) || this.redoesAfterUndo(undone, position, target, exploration)
+            if (redoes) redo.unshift(action)
             state = this.undo(state, action, exploration)
         }
         return { state: this.afterUndo(current, state, undone), redo }

@@ -105,7 +105,7 @@ A Draft Entry created through explicit user input.
 A transient Draft Entry supplied by the Game Client without explicit user input. An Undo press never stops on it.
 
 **Undo**:
-The Game Client's single reversal control. While an Action Draft holds a Manual Draft Entry, Undo removes the latest one and any downstream Draft Entries that depend on it; otherwise it takes back the last Planned Action, and after those it reverses the Undo Candidate in Processed Action history.
+The Game Client's reversal control. While an Action Draft holds a Manual Draft Entry, Undo removes the latest one and any downstream Draft Entries that depend on it; otherwise it takes back the last Planned Action, and after those it reverses the Undo Candidate in Processed Action history. A title may add an Undo for one piece, which reverses what that piece did and keeps the Player's other Actions.
 _Avoid_: Back
 
 ## Exploration

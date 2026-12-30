@@ -61,7 +61,12 @@ export type PlanSubmission = {
 
 export type PlanRevision = Extract<TransitionKind, 'own-action' | 'other-action'>
 
-export type PlanUndo = { landed(): void; failed(): void }
+/** An Undo that shows in the plan already. `stepIds` leave it with the Undo. */
+export type PlanUndo = {
+    readonly stepIds: readonly string[]
+    landed(): void
+    failed(): void
+}
 
 type Outlook<T extends GameState> = {
     readonly recorded: T
@@ -161,37 +166,36 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
     }
 
     /**
-     * What taking an Action back undoes of the recorded game, if anything. A plan that comes to
-     * nothing goes with the Action that started it, as long as `mayUndo` allows.
+     * What taking an Action back undoes of the recorded game, if anything. With nothing to keep, a
+     * plan that comes to nothing goes with the Action that started it, as long as `mayUndo` allows.
      */
     recordedTarget(
         target: GameAction,
+        kept: readonly GameAction[],
         mayUndo: (start: GameAction) => boolean
     ): GameAction | undefined {
         const position = this.outlook.steps.findIndex(({ id }) => id === target.id)
-        const start = position > 0 ? undefined : this.startBefore(target)
+        const isEmptied = position <= 0 && kept.length === 0
+        const start = isEmptied ? this.startBefore(target) : undefined
         if (start !== undefined && mayUndo(start)) return start
         return position < 0 ? target : undefined
     }
 
-    takeBack(target: GameAction): void {
-        const taken = this.stepsFrom(target)
+    takeBack(target: GameAction, kept: readonly GameAction[]): void {
+        const taken = this.stepsFrom(target, kept)
         this.undone = [...taken, ...this.undone]
         this.change('undo', this.leavingOut(taken))
     }
 
-    takingBack(target: GameAction): PlanUndo {
-        const taken = this.stepsFrom(target)
-        const without = this.leavingOut(taken)
+    takingBack(target: GameAction, kept: readonly GameAction[]): PlanUndo {
+        const taken = this.stepsFrom(target, kept)
         const prior = this.undone
         this.undone = [...taken, ...prior]
-        const proposed = taken.length > 0 ? this.hosted.propose(without) : undefined
+        const proposed = taken.length > 0 ? this.hosted.propose(this.leavingOut(taken)) : undefined
         return {
-            landed: () => {
-                const { keptSteps } = this.hosted
-                if (without(keptSteps).length < keptSteps.length) proposed?.confirm()
-                else proposed?.withdraw()
-            },
+            stepIds: taken.map(({ id }) => id),
+            // The host changes the plan with the Undo, unless it is from before it could.
+            landed: () => proposed?.confirmIfMissing(),
             failed: () => {
                 proposed?.withdraw()
                 this.undone = prior
@@ -199,10 +203,11 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
         }
     }
 
-    private stepsFrom(target: GameAction): readonly GameAction[] {
+    private stepsFrom(target: GameAction, kept: readonly GameAction[]): readonly GameAction[] {
         const { steps } = this.outlook
         const position = steps.findIndex(({ id }) => id === target.id)
-        return position < 0 ? steps : steps.slice(position)
+        const later = position < 0 ? steps : steps.slice(position)
+        return later.filter((step) => kept.every(({ id }) => id !== step.id))
     }
 
     async redo(submit: (action: GameAction) => Promise<void>): Promise<void> {

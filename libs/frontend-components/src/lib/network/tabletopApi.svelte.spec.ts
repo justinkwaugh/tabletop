@@ -254,6 +254,9 @@ describe('TabletopApi undo compatibility', () => {
         })
 
         const result = await api.undoAction(game, undoneAction.id)
+        const [url, request] = vi.mocked(fetch).mock.calls[0]
+        expect(url).toMatch(/\/undo$/)
+        expect(request?.body).toBe(JSON.stringify({ gameId: game.id, actionId: undoneAction.id }))
 
         expect(result.undoneActions?.map((action) => action.id)).toEqual([undoneAction.id])
         expect(result.redoneActions?.map((action) => action.id)).toEqual([redoneAction.id])
@@ -328,7 +331,20 @@ describe('TabletopApi undo compatibility', () => {
             getUiVersion: () => '5.0.1'
         })
 
-        const result = await api.undoAction(game, projectedAction.id)
+        const result = await api.undoAction(game, projectedAction.id, {
+            keptActionIds: ['kept-action'],
+            undoneStepIds: ['planned-action']
+        })
+        const [url, request] = vi.mocked(fetch).mock.calls[0]
+        expect(url).toMatch(/\/undo\/keeping$/)
+        expect(request?.body).toBe(
+            JSON.stringify({
+                gameId: game.id,
+                actionId: projectedAction.id,
+                undoneStepIds: ['planned-action'],
+                keptActionIds: ['kept-action']
+            })
+        )
 
         expect(result.actionReplay?.actions.map((action) => action.id)).toEqual([
             projectedAction.id

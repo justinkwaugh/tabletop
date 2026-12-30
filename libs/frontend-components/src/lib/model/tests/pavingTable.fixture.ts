@@ -50,9 +50,12 @@ const uiRuntime = {
 
 class TableApi extends HarnessHostApi {
     override supportsPlanning = true
+    override supportsKeepingOnUndo = true
     readonly askedToPlay: number[] = []
-    beforeEdit?: () => void
+    beforeEdit?: () => void | Promise<void>
     isOffline = false
+    /** A host from before an Undo could change the plan. */
+    leavesPlanOnUndo = false
 
     override async applyAction(
         ...submission: Parameters<HarnessHostApi['applyAction']>
@@ -71,16 +74,17 @@ class TableApi extends HarnessHostApi {
     }
 
     override async undoAction(
-        ...undo: Parameters<HarnessHostApi['undoAction']>
+        ...[game, actionId, extent]: Parameters<HarnessHostApi['undoAction']>
     ): ReturnType<HarnessHostApi['undoAction']> {
         if (this.isOffline) throw Error('Offline')
-        return super.undoAction(...undo)
+        const undoneStepIds = this.leavesPlanOnUndo ? [] : extent?.undoneStepIds
+        return super.undoAction(game, actionId, { ...extent, undoneStepIds })
     }
 
     override async editPlan(...edit: Parameters<HarnessHostApi['editPlan']>) {
         const before = this.beforeEdit
         this.beforeEdit = undefined
-        before?.()
+        await before?.()
         if (this.isOffline) throw Error('Offline')
         return super.editPlan(...edit)
     }

@@ -1,4 +1,4 @@
-import { MAX_PLAN_LENGTH, MAX_PLANNED_STEPS } from '@tabletop/common'
+import { assertExists, MAX_PLAN_LENGTH, MAX_PLANNED_STEPS } from '@tabletop/common'
 import { done, pave } from '@tabletop/common/test-fixtures/paving-game'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { named, PavingTable, settled, type PavingSession } from './tests/pavingTable.fixture.js'
@@ -22,9 +22,17 @@ describe('Playing on while others hold a Player up', () => {
             await settled(session)
         }
     }
-    const undo = async (target = session.undoableAction) => {
-        await session.undoCommittedAction(target)
+    const undo = async (target = session.undoableAction, ...kept: string[]) => {
+        await session.undoCommittedAction(
+            target,
+            kept.map((name) => shownAction(name))
+        )
         await settled(session)
+    }
+    const shownAction = (name: string) => {
+        const action = session.actions.find((one) => named(one) === name)
+        assertExists(action, `No ${name} on screen`)
+        return action
     }
     const redo = async () => {
         await session.redo()
@@ -321,6 +329,82 @@ describe('Playing on while others hold a Player up', () => {
         expect(fields(session.gameState)).toBe('a')
     })
 
+    describe('an Undo that keeps later Actions', () => {
+        beforeEach(async () => {
+            await play(pave('x', 'p2'), pave('a', 'p2'), pave('y', 'p2'), pave('b', 'p2'))
+            await elsewhere(pave('z', 'p3'))
+        })
+
+        it('leaves what was played and what is planned, and Redo brings the rest back', async () => {
+            await undo(shownAction('p2-x'), 'planAhead', 'p2-y', 'p2-a', 'p2-b')
+            expect(table.history).toEqual(['planAhead', 'p2-y', 'p3-z'])
+            expect(table.plan).toEqual(['p2-a', 'p2-b'])
+            expect(fields(session.gameState)).toBe('abyz')
+            expect(steps()).toEqual(['p2-a played', 'p2-b played'])
+            await redo()
+            expect(fields(session.gameState)).toBe('abxyz')
+            expect(session.redoableAction).toBeUndefined()
+        })
+
+        it.each([
+            ['in one request', false, 0],
+            ['in two where the host is from before', true, 1]
+        ])('can take one step out of the plan as well, %s', async (_, isOld, edits) => {
+            table.api.leavesPlanOnUndo = isOld
+            const editPlan = vi.spyOn(table.api, 'editPlan')
+            await undo(shownAction('p2-x'), 'planAhead', 'p2-y', 'p2-b')
+            expect(editPlan).toHaveBeenCalledTimes(edits)
+            expect(table.plan).toEqual(['p2-b'])
+            expect(fields(session.gameState)).toBe('byz')
+            await redo()
+            await redo()
+            expect(fields(session.gameState)).toBe('abxyz')
+            expect(table.plan).toHaveLength(2)
+        })
+
+        it('takes out a step that the host has yet to hear of', async () => {
+            const { promise, resolve } = Promise.withResolvers<void>()
+            table.api.beforeEdit = () => promise
+            vi.spyOn(table.api, 'editPlan')
+            await play(pave('c', 'p2'))
+            await undo(shownAction('p2-x'), 'planAhead', 'p2-y', 'p2-a', 'p2-b')
+            expect(table.history).toEqual(['planAhead', 'p2-y', 'p3-z'])
+            resolve()
+            await vi.waitFor(() => expect(table.api.editPlan).toHaveBeenCalledTimes(2))
+            await settled(session)
+            expect(table.plan).toEqual(['p2-a', 'p2-b'])
+            expect(steps()).toEqual(['p2-a played', 'p2-b played'])
+        })
+
+        it('can take one step out of the plan alone', async () => {
+            await undo(shownAction('p2-a'), 'p2-b')
+            expect(table.history).toEqual(['p2-x', 'planAhead', 'p2-y', 'p3-z'])
+            expect(table.plan).toEqual(['p2-b'])
+            expect(fields(session.gameState)).toBe('bxyz')
+            await redo()
+            expect(fields(session.gameState)).toBe('abxyz')
+        })
+
+        it('leaves all as it was when it does not reach the host', async () => {
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+            table.api.isOffline = true
+            await undo(shownAction('p2-x'), 'planAhead', 'p2-y', 'p2-b')
+            table.api.isOffline = false
+            expect(table.plan).toEqual(['p2-a', 'p2-b'])
+            expect(fields(session.gameState)).toBe('abxyz')
+            expect(session.redoableAction).toBeUndefined()
+            error.mockRestore()
+        })
+
+        it('is not for a site that cannot ask the host for it', async () => {
+            expect(session.canKeepOnUndo).toBe(true)
+            table.api.supportsKeepingOnUndo = false
+            expect(session.canKeepOnUndo).toBe(false)
+            await expect(undo(shownAction('p2-x'), 'p2-y')).rejects.toThrow('cannot keep')
+            expect(fields(session.gameState)).toBe('abxyz')
+        })
+    })
+
     it('keeps the plan when an Undo does not reach the host', async () => {
         const error = vi.spyOn(console, 'error').mockImplementation(() => {})
         await play(pave('x', 'p2'), pave('a', 'p2'), pave('b', 'p2'))
@@ -401,7 +485,8 @@ describe('Playing on while others hold a Player up', () => {
             ])
 
         beforeEach(async () => {
-            await play(pave('a', 'p2'), { ...pave('b', 'p2'), after: 1 }, done('p2'))
+            const asking = { ...pave('b', 'p2'), after: 1 }
+            await play(pave('a', 'p2'), asking, done('p2'))
         })
 
         it('has finished until there is a reason to ask', async () => {

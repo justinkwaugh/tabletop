@@ -28,6 +28,7 @@ import {
     type HydratedGameState,
     PlayerAction,
     GameStorage,
+    assert,
     assertExists,
     createAction,
     type ActionReplayContext,
@@ -1821,15 +1822,29 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         this.replayLists.edit(this.currentModifiableContext, { kind: 'clear' })
     }
 
-    async undoCommittedAction(target: GameAction | undefined = this.undoableAction) {
+    /** Whether an Undo can keep later Actions of its Player. An earlier Site Frontend cannot ask for it. */
+    get canKeepOnUndo(): boolean {
+        const context = this.currentModifiableContext
+        return !this.submitsToHost(context) || this.api.supportsKeepingOnUndo === true
+    }
+
+    /**
+     * Takes back `target` and what its Player did since, planned Actions included, save the later
+     * Actions of theirs in `kept`.
+     */
+    async undoCommittedAction(
+        target: GameAction | undefined = this.undoableAction,
+        kept: readonly GameAction[] = []
+    ) {
         if (!this.isPlayable || this.isViewingHistory || !target || this.busy) {
             return
         }
+        assert(kept.length === 0 || this.canKeepOnUndo, 'The host cannot keep Actions on Undo')
 
         const context = this.currentModifiableContext
         const plan = context === this.gameContext ? this.ownPlan : undefined
         const recorded = plan
-            ? plan.recordedTarget(target, ({ id }) =>
+            ? plan.recordedTarget(target, kept, ({ id }) =>
                   this.playedUndoTargets.some((action) => action.id === id)
               )
             : target
@@ -1838,10 +1853,11 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             index: (recorded ?? target).index
         })
         if (!recorded) {
-            plan?.takeBack(target)
+            plan?.takeBack(target, kept)
             return
         }
-        const planUndo = plan?.takingBack(target)
+        const planUndo = plan?.takingBack(target, kept)
+        const keptIds = kept.map(({ id }) => id)
         const replayUndo = this.replayLists.undoing(context)
         const isRepresentationCurrent = this.representations.captureValidity()
         const targetAction = structuredClone($state.snapshot(recorded))
@@ -1855,7 +1871,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             try {
                 const preview = new GameUndo(context).preview(
                     targetAction,
-                    this.projectedExecutionPerspective(context)
+                    this.projectedExecutionPerspective(context),
+                    new Set(keptIds)
                 )
                 this.present({ kind: 'undo' }, () => context.restoreFrom(preview))
                 optimisticState = context.state
@@ -1865,7 +1882,10 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             }
 
             if (hosted) {
-                const response = await this.api.undoAction(before.game, targetAction.id)
+                const response = await this.api.undoAction(before.game, targetAction.id, {
+                    keptActionIds: keptIds,
+                    undoneStepIds: planUndo?.stepIds
+                })
                 this.replayLists.acceptUpdate(response.replayUpdate)
                 this.ownPlan?.accept(response.plan)
                 planUndo?.landed()

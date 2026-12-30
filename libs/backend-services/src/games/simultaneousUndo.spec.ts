@@ -2,12 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
     assert,
     assertExists,
+    GameEngine,
+    GameResult,
     Role,
     SimultaneousAuctionValidator,
     UserStatus,
     type User
 } from '@tabletop/common'
 import { SyntheticDefinition as Definition } from './tests/syntheticGame.js'
+import { GameUpdateCollisionError } from './errors.js'
 import { createSyntheticHost, syntheticUser } from './tests/syntheticHost.js'
 
 afterEach(() => vi.restoreAllMocks())
@@ -68,6 +71,61 @@ describe('Undo within a Simultaneous Action Group', () => {
         expect(host.bids()).toEqual([5, 6, undefined])
     })
 
+    it('keeps the later Actions the Player asks to keep', async () => {
+        const host = await biddingTwice()
+        const { replayUpdate } = await host.undo('b1', 'p1', true, { keptActionIds: ['b3'] })
+        expect(host.ids()).toEqual([...host.opening, 'b2', 'b3'])
+        expect(host.bids()).toEqual([7, 6, undefined])
+        expect(replayUpdate).toMatchObject({
+            state: { redo: { remaining: [{ recorded: { id: 'b1' } }] } }
+        })
+    })
+
+    it.each([
+        ['another Player’s', 'b2'],
+        ['the target', 'b1']
+    ])('refuses to keep %s', async (_, id) => {
+        const host = await biddingTwice()
+        const before = host.summary()
+        const undo = host.undo('b1', 'p1', true, { keptActionIds: ['b3', id] })
+        await expect(undo).rejects.toThrow('Only later actions')
+        expect(host.summary()).toEqual(before)
+    })
+
+    it('has nothing to keep of what is not there after the target', async () => {
+        const host = await biddingTwice()
+        await host.undo('b1', 'p1', true, { keptActionIds: ['d1', 'b3', 'b9'] })
+        expect(host.ids()).toEqual([...host.opening, 'b2', 'b3'])
+    })
+
+    it('cannot end the game with what it keeps', async () => {
+        const host = await biddingTwice()
+        const before = host.summary()
+        const execute = GameEngine.prototype.executeCanonicalAction
+        vi.spyOn(GameEngine.prototype, 'executeCanonicalAction').mockImplementation(function (
+            this: GameEngine,
+            target
+        ) {
+            const outcome = execute.call(this, target)
+            if (target.action.id === 'b3') outcome.updatedState.result = GameResult.Win
+            return outcome
+        })
+        const undo = host.undo('b1', 'p1', true, { keptActionIds: ['b3'] })
+        await expect(undo).rejects.toThrow('would end the game')
+        expect(host.summary()).toEqual(before)
+    })
+
+    it('is tried again when somebody else moves at the same time', async () => {
+        const host = await openBidding()
+        await host.apply(host.bid('b1', 'p1', 5, GROUP))
+        vi.mocked(host.store.undoActionsFromGame).mockImplementationOnce(async () => {
+            await host.apply(host.bid('b2', 'p2', 6, GROUP))
+            throw new GameUpdateCollisionError({ id: host.game.id })
+        })
+        await host.undo('b1', 'p1')
+        expect(host.ids()).toEqual([...host.opening, 'b2'])
+    })
+
     it('goes by the Player of the target Action, whoever undoes it', async () => {
         const byAdmin = await biddingTwice()
         await byAdmin.undo('b1', admin)
@@ -97,7 +155,10 @@ describe('Undo within a Simultaneous Action Group', () => {
     it('closes a passed Undo Vote when a reapplied Action is no longer legal', async () => {
         const host = await biddingTwice()
         const before = host.summary()
-        await expect(host.undoByVote('d1', 'p2')).rejects.toThrow('Bidder must participate')
+        await expect(host.undoByVote('d1', 'p2')).rejects.toMatchObject({
+            message: expect.stringContaining('A later action would no longer be possible'),
+            cause: { message: expect.stringContaining('Bidder must participate') }
+        })
         expect(host.game.vote).toBeUndefined()
         expect(host.summary()).toEqual(before)
     })
