@@ -50,9 +50,11 @@ Permission granted by Jan Kłos to Justin Waugh on 2026-11-10 for non-commercial
 
 Permission granted by Mark Swanson (Odd Bird Games) to Jacob Prettyman on 2026-11-03 for non-commercial use of Feudum and its graphical assets when hosted on https://boardtogether.games
 
-### Homeworlds
+### Looney Labs
 
 Permission granted by Andy Looney, on behalf of John Cooper and Looney Labs, on 2026-11-24 for non-commercial use of Homeworlds
+
+Permission granted by Andy Looney, on behalf of John Cooper and Looney Labs, to Geoff deRosenroll on 2026-12-29 for non-commercial use of Zarcana and Zark City and their graphical assets when hosted on https://boardtogether.games
 
 ### Volo
 
