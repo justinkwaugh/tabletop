@@ -23,7 +23,7 @@
 </script>
 
 {#if chosen === undefined}
-    <span class="wheel" role="group" aria-label="Use it as">
+    <span class="wheel" role="group" aria-label="Choose a suit">
         <svg viewBox="-27 -27 54 54" aria-hidden="true">
             <PowerCoin kind="any" r={R} />
             {#each suits as { face, usable } (face)}
