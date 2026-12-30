@@ -181,9 +181,11 @@
                                 })}
                         >
                             <img src={technology.art} alt="" />
-                            <span class="price" title="Price of the good"
-                                ><Cattle count={technology.price} /></span
-                            >
+                            {#if technology.price !== undefined}<span
+                                    class="price"
+                                    title="Price of the good"
+                                    ><Cattle count={technology.price} /></span
+                                >{/if}
                             {#if technology.cattle > 0}<span class="held"
                                     ><Cattle count={technology.cattle} /></span
                                 >{/if}

@@ -53,25 +53,33 @@ test('Anyanwu asks which monument rises, and one press takes the god and raises 
     await expect(page.getByTestId('gz-god-in-hand')).toHaveCount(0)
 })
 
-test('Ogun’s card is priced as it is taken, and brings the Blacksmith to the tray', async ({
+test('Ogun brings the Blacksmith unpriced, and the first one placed sets its price', async ({
     page
 }) => {
     await openScenario(page, 'Schism ogun')
+    const held = () =>
+        page.evaluate(() =>
+            window.gzSession.gameState.technologies.map((card) => [card.cardId, card.price ?? 0])
+        )
     const blacksmith = page.getByRole('button', { name: /^Blacksmith, / })
     await expect(blacksmith).toHaveClass(/blocked/)
+    const before = await actionCount(page)
     await adore(page, 'Ogun')
-    const hand = page.getByTestId('gz-god-in-hand')
-    await expect(hand.getByText('Set the price of a ritual knife')).toBeVisible()
-    await hand.getByRole('button', { name: '2 cattle' }).click()
     await settle(page)
-    expect(
-        await page.evaluate(() =>
-            window.gzSession.gameState.technologies.map((held) => [held.cardId, held.price])
-        )
-    ).toEqual([['blacksmith:1', 2]])
+    expect(await actionCount(page)).toBe(before + 1)
+    await expect(page.getByTestId('gz-god-in-hand')).toHaveCount(0)
+    expect(await held()).toEqual([['blacksmith:1', 0]])
+    await expect(page.getByRole('button', { name: 'Set prices' })).toHaveCount(0)
+
     await expect(blacksmith).not.toHaveClass(/blocked/)
     await blacksmith.click()
-    expect(await page.evaluate(() => window.gzSession.siteCells.size)).toBeGreaterThan(0)
+    const [site] = await page.evaluate(() => [...window.gzSession.siteCells])
+    await pressSquare(page, site)
+    const picker = page.getByTestId('gz-placement-picker')
+    await expect(picker.getByText('Set the price of its goods')).toBeVisible()
+    await picker.getByRole('button', { name: '2 cattle' }).click()
+    await settle(page)
+    expect(await held()).toEqual([['blacksmith:1', 2]])
 })
 
 test('a ritual knife is drawn from two resources, both marked used', async ({ page }) => {

@@ -3,7 +3,7 @@ import {
     undoableStagedSelection,
     type PresentedTransition
 } from '@tabletop/frontend-components'
-import { RecordedHistory, assert, assertExists, type GameAction } from '@tabletop/common'
+import { RecordedHistory, assertExists, type GameAction } from '@tabletop/common'
 import {
     BUILDER_REBATE,
     Bid,
@@ -59,16 +59,17 @@ import {
     craftsmanSites,
     giverId,
     godBlock,
-    grantedTechnology,
     heldTechnology,
     largestGift,
     minimumGift,
     monumentSites,
     nomadsActive,
     openStartCells,
+    placementSetsPrice,
     plainTable,
     planRaises,
     plannableMonuments,
+    pricedTechnologiesOf,
     pricingRight,
     raisableMonuments,
     reachedResources,
@@ -161,6 +162,7 @@ export type TilePlacement = {
     turned: boolean
     cells: CellId[]
     newRequirement?: number
+    setsPrice: boolean
     turnsInPlace: boolean
     reached: ReachedResource[]
     // Resources of other kinds in range, which Agwu Nsi lets it work in the placer's own rituals.
@@ -248,11 +250,6 @@ export type PriceChoice = {
     allowed: Price[]
 }
 
-export type GodInHand = {
-    godId: GodId
-    cardId?: TechnologyCardId
-}
-
 const PLAQUE_PICK = 'plaque='
 const GOODS_PICK = 'goods='
 const GIFT_PICK = 'gift='
@@ -281,7 +278,7 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
 
     // The plan is for the player's next turn of Religion and Culture, which `turn` names: it is
     // gone once that turn begins, and it is nobody else's.
-    private plan: { turn: string; selection: PlanSelection } = $state.raw({
+    private keptPlan: { turn: string; selection: PlanSelection } = $state.raw({
         turn: '',
         selection: {}
     })
@@ -532,8 +529,9 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
     )
 
     placement: TilePlacement | undefined = $derived.by(() => {
+        const playerId = this.myPlayerId
         const type = this.craftsmanType
-        if (!type || this.site === undefined) return undefined
+        if (!playerId || !type || this.site === undefined) return undefined
         const { cell, turned } = siteOf(this.site)
         const cells = craftsmanCells(type, cell, turned)
         return {
@@ -542,6 +540,7 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
             turned,
             cells,
             newRequirement: this.newRequirement(type),
+            setsPrice: placementSetsPrice(this.gameState, playerId, type),
             turnsInPlace: canTurnInPlace(type, this.craftsmanSiteOptions, { cell, turned }),
             reached: reachedResources(this.gameState, this.table, type, cells),
             workedInRituals: this.workedInRituals(type, cells)
@@ -768,11 +767,11 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
     })
 
     private planSelection: PlanSelection = $derived(
-        this.plan.turn === this.planTurn?.key ? this.plan.selection : {}
+        this.keptPlan.turn === this.planTurn?.key ? this.keptPlan.selection : {}
     )
 
     private keepPlan(selection: PlanSelection) {
-        if (this.planTurn) this.plan = { turn: this.planTurn.key, selection }
+        if (this.planTurn) this.keptPlan = { turn: this.planTurn.key, selection }
     }
 
     // Monuments the player may take into the plan or out of it.
@@ -937,7 +936,7 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
     takeGod(godId: GodId) {
         this.leaveCards()
         const cells = this.sunCellsFor(godId)
-        if (cells.length > 1 || grantedTechnology(godId) !== undefined) {
+        if (cells.length > 1) {
             this.selection = withSubject(withTool({}, Tool.God, 'auto'), godId)
             return
         }
@@ -951,25 +950,17 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
         return sunMonuments(this.gameState, playerId).map((monument) => monument.cell)
     }
 
-    godInHand: GodInHand | undefined = $derived.by(() => {
-        if (this.tool !== Tool.God || !this.isGodId(this.subject)) return undefined
-        const cardId = grantedTechnology(this.subject)
-        return { godId: this.subject, ...(cardId !== undefined ? { cardId } : {}) }
-    })
+    godInHand: GodId | undefined = $derived(
+        this.tool === Tool.God && this.isGodId(this.subject) ? this.subject : undefined
+    )
 
     private isGodId(value: string | undefined): value is GodId {
         return value !== undefined && value in GODS
     }
 
     sunCells: ReadonlySet<CellId> = $derived(
-        new Set(this.godInHand && this.canAct ? this.sunCellsFor(this.godInHand.godId) : [])
+        new Set(this.godInHand && this.canAct ? this.sunCellsFor(this.godInHand) : [])
     )
-
-    takeGodAtPrice(price: Price) {
-        const god = this.godInHand
-        assert(god?.cardId !== undefined, 'A god is priced when it brings a technology card')
-        this.send(this.createPlayerAction(ChooseGod, { godId: god.godId, price }))
-    }
 
     workSpecialist(id: SpecialistId) {
         this.leaveCards()
@@ -1033,7 +1024,7 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
                 return [cardId, Number(price)] as const
             })
         )
-        return this.gameState.technologiesOf(playerId).map((technology) => {
+        return pricedTechnologiesOf(this.gameState, playerId).map((technology) => {
             const wanted = chosen.get(technology.cardId)
             return {
                 cardId: technology.cardId,
@@ -1217,9 +1208,7 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
                 return
             case Tool.God:
                 if (this.godInHand && this.sunCells.has(cell)) {
-                    this.send(
-                        this.createPlayerAction(ChooseGod, { godId: this.godInHand.godId, cell })
-                    )
+                    this.send(this.createPlayerAction(ChooseGod, { godId: this.godInHand, cell }))
                 }
                 return
             case Tool.Prices:

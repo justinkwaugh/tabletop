@@ -455,9 +455,11 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     )
 
     // The purchases planned so far this turn. Nothing is bought until Done buying.
-    private plan = $derived(this.expanding ? capacityPlan(this.capacitySelection) : undefined)
+    private purchasePlan = $derived(
+        this.expanding ? capacityPlan(this.capacitySelection) : undefined
+    )
 
-    capacitySteps: CapacityStep[] = $derived(this.plan?.steps ?? [])
+    capacitySteps: CapacityStep[] = $derived(this.purchasePlan?.steps ?? [])
 
     // The state as the engine would leave it once the plan is made: its cash, werks and units, and
     // which purchase may follow.
@@ -546,7 +548,7 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     })
 
     planStep(step: CapacityStep) {
-        if (this.canAct && this.canPlan(step) && !this.plan?.onToSelling) {
+        if (this.canAct && this.canPlan(step) && !this.purchasePlan?.onToSelling) {
             this.capacitySelection = addCapacityStep(this.capacitySelection, step)
         }
     }
@@ -570,7 +572,11 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     )
 
     pickUpgradeFrom(locomotiveId: LocomotiveId) {
-        if (this.canAct && !this.plan?.onToSelling && this.upgradeSources.includes(locomotiveId)) {
+        if (
+            this.canAct &&
+            !this.purchasePlan?.onToSelling &&
+            this.upgradeSources.includes(locomotiveId)
+        ) {
             this.capacitySelection = chooseUpgradeSource(this.capacitySelection, locomotiveId)
         }
     }
@@ -580,13 +586,13 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     }
 
     // Ticked beside Done buying and sent with it; Undo takes the tick back like a planned step.
-    autoShip: boolean = $derived(this.plan?.autoShip ?? false)
+    autoShip: boolean = $derived(this.purchasePlan?.autoShip ?? false)
 
     setAutoShip(autoShip: boolean) {
         if (
             this.canAct &&
             this.expanding &&
-            !this.plan?.onToSelling &&
+            !this.purchasePlan?.onToSelling &&
             autoShip !== this.autoShip
         ) {
             this.capacitySelection = setAutoShip(this.capacitySelection, autoShip)
@@ -606,7 +612,7 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
     // Submits the whole plan, in the order it was made, as the turn's one action.
     async finishExpanding() {
         if (!this.canAct || !this.expanding) return
-        if (this.passesAfterBuying && !this.plan?.onToSelling) {
+        if (this.passesAfterBuying && !this.purchasePlan?.onToSelling) {
             this.capacitySelection = goOnToSelling(this.capacitySelection)
             return
         }
@@ -708,7 +714,7 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         if (this.shipping) {
             return SellView.Turn
         }
-        if (this.plan?.onToSelling) {
+        if (this.purchasePlan?.onToSelling) {
             return SellView.Pass
         }
         const playerId = this.myPlayerId

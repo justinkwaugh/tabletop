@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { Prng, assertExists } from '@tabletop/common'
-import { chooseSpecialistBlock, godBlock, requirementWithGod } from '../actions/cards.js'
+import {
+    PricingRight,
+    chooseSpecialistBlock,
+    godBlock,
+    pricingRight,
+    requirementWithGod
+} from '../actions/cards.js'
 import { CraftsmanType, technologyCardId } from '../components/craftsmen.js'
 import { BASE_GOD_IDS, GodId, SCHISM_GOD_IDS } from '../components/gods.js'
 import { Resource } from '../components/map.js'
@@ -311,24 +317,24 @@ describe('Ekwensu', () => {
 describe('Ogun', () => {
     function forge() {
         const position = cultureTable()
-        position.table.act(position.me, {
-            type: ActionType.ChooseGod,
-            godId: GodId.Ogun,
-            price: 2
-        })
+        position.table.act(position.me, { type: ActionType.ChooseGod, godId: GodId.Ogun })
         return position
     }
 
-    it('brings the Blacksmith technology, priced as it is taken, to his player alone', () => {
-        const bare = cultureTable()
-        expect(() =>
-            bare.table.act(bare.me, { type: ActionType.ChooseGod, godId: GodId.Ogun })
-        ).toThrow()
+    const smithy = {
+        type: ActionType.PlaceCraftsman,
+        craftsmanType: CraftsmanType.Blacksmith,
+        cell: '0,3',
+        turned: false
+    }
+
+    it('brings the Blacksmith technology, not priced yet, to his player alone', () => {
         const { table, me, other } = forge()
         const state = table.hydrated
         expect(state.technologiesOf(me)).toEqual([
-            { cardId: 'blacksmith:1', playerId: me, price: 2, cattle: 0 }
+            { cardId: 'blacksmith:1', playerId: me, cattle: 0 }
         ])
+        expect(pricingRight(state, me)).toBeUndefined()
         expect(victoryRequirement(state, me)).toBe(23)
         expect(craftsmanBlock(state, me, CraftsmanType.Blacksmith)).toBeUndefined()
         table.act(me, { type: ActionType.EndTurn })
@@ -337,15 +343,54 @@ describe('Ogun', () => {
         )
     })
 
+    it('has the first Blacksmith set the price, which then only goes up', () => {
+        const { table, me } = forge()
+        const reprice = (price: number) => ({
+            type: ActionType.SetPrices,
+            prices: [{ cardId: 'blacksmith:1', price }]
+        })
+        expect(() => table.act(me, reprice(3))).toThrow()
+        expect(() => table.act(me, smithy)).toThrow()
+        table.act(me, { ...smithy, price: 2 })
+        expect(table.hydrated.technology('blacksmith:1').price).toBe(2)
+        expect(() => table.act(me, reprice(1))).toThrow()
+        table.act(me, reprice(3))
+        expect(table.hydrated.technology('blacksmith:1').price).toBe(3)
+    })
+
+    it('leaves the price open in a game that priced the card as it was taken', () => {
+        const priced = () => {
+            const position = cultureTable()
+            position.table.act(position.me, {
+                type: ActionType.ChooseGod,
+                godId: GodId.Ogun,
+                price: 3
+            })
+            return position
+        }
+        const lowered = priced()
+        lowered.table.act(lowered.me, { ...smithy, price: 1 })
+        expect(lowered.table.hydrated.technology('blacksmith:1').price).toBe(1)
+        const recorded = priced()
+        recorded.table.act(recorded.me, smithy)
+        expect(recorded.table.hydrated.technology('blacksmith:1').price).toBe(3)
+    })
+
+    it('still raises a price set as the card was taken, before any Blacksmith', () => {
+        const { table, me } = cultureTable()
+        table.act(me, { type: ActionType.ChooseGod, godId: GodId.Ogun, price: 1 })
+        expect(pricingRight(table.hydrated, me)).toBe(PricingRight.Raise)
+        table.act(me, {
+            type: ActionType.SetPrices,
+            prices: [{ cardId: 'blacksmith:1', price: 2 }]
+        })
+        expect(table.hydrated.technology('blacksmith:1').price).toBe(2)
+    })
+
     it('places a Blacksmith where two kinds of resource are free of other Blacksmiths', () => {
         const { table, me } = forge()
         expect(siteBlock(table.hydrated, CraftsmanType.Blacksmith, '0,3', false)).toBeUndefined()
-        table.act(me, {
-            type: ActionType.PlaceCraftsman,
-            craftsmanType: CraftsmanType.Blacksmith,
-            cell: '0,3',
-            turned: false
-        })
+        table.act(me, { ...smithy, price: 2 })
         expect(siteBlock(table.hydrated, CraftsmanType.Blacksmith, '3,3', false)).toBe(
             SiteBlock.NoResource
         )
@@ -357,6 +402,7 @@ describe('Ogun', () => {
         table.edit((state) => {
             state.monuments = [{ cell: '4,4', playerId: me, level: 1 }]
             state.craftsmen = [craftsman(CraftsmanType.Blacksmith, me, '0,3')]
+            state.technologies = [technology(CraftsmanType.Blacksmith, me)]
             state.resourceTiles = [{ cell: '2,5', resource: Resource.Clay }]
         })
         const knives = ritualAt(table, me, '4,4')

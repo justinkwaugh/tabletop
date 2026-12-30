@@ -9,7 +9,6 @@
         RESOURCE_NAMES,
         SPECIALISTS,
         SpecialistId,
-        technologyCard,
         type CraftsmanType
     } from '@tabletop/great-zimbabwe'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -74,7 +73,7 @@
                     : 'Press a marked square to build there.'
             case Tool.Craftsman:
                 if (session.placement) {
-                    if (session.placement.newRequirement !== undefined) {
+                    if (session.placement.setsPrice) {
                         return `Set a price to place the ${CRAFTSMEN[session.placement.type].name.toLowerCase()}.`
                     }
                     return `Place the ${CRAFTSMEN[session.placement.type].name.toLowerCase()} here?`
@@ -91,9 +90,7 @@
                     ? 'Press the first of two squares for water.'
                     : 'Press a ringed square beside it to finish.'
             case Tool.God:
-                return session.godInHand?.cardId !== undefined
-                    ? 'Set a price to take the card.'
-                    : `Press the monument to raise to level ${ANYANWU_LEVEL}.`
+                return `Press the monument to raise to level ${ANYANWU_LEVEL}.`
             default:
                 break
         }
@@ -283,7 +280,7 @@
                                 {/if}
                             </span>
                         </span>
-                        {#if placement.newRequirement !== undefined}
+                        {#if placement.setsPrice}
                             <span class="ask" role="group" aria-labelledby="gz-ask-price">
                                 <span id="gz-ask-price" class="asked"
                                     >Set the price of its goods</span
@@ -317,36 +314,16 @@
                     </p>
                 </div>
             {:else if session.godInHand}
-                {@const god = session.godInHand}
+                {@const godId = session.godInHand}
                 <div class="hand" data-testid="gz-god-in-hand">
                     <div class="held">
-                        <span class="art card"><img src={godArt(god.godId)} alt="" /></span>
+                        <span class="art card"><img src={godArt(godId)} alt="" /></span>
                         <span class="what">
-                            <span class="name gz-display">{GODS[god.godId].name}</span>
+                            <span class="name gz-display">{GODS[godId].name}</span>
                             <span class="costs">
-                                <span class="vr">VR +{GODS[god.godId].requirement}</span>
+                                <span class="vr">VR +{GODS[godId].requirement}</span>
                             </span>
                         </span>
-                        {#if god.cardId !== undefined}
-                            {@const craftsman = CRAFTSMEN[technologyCard(god.cardId).type]}
-                            <span class="ask" role="group" aria-labelledby="gz-ask-god-price">
-                                <span id="gz-ask-god-price" class="asked"
-                                    >Set the price of a {craftsman.good.toLowerCase()}</span
-                                >
-                                <span class="prices">
-                                    {#each PRICES as price (price)}
-                                        <button
-                                            type="button"
-                                            class="gz-button"
-                                            disabled={!session.canAct}
-                                            aria-label="{price} cattle"
-                                            onclick={() => session.takeGodAtPrice(price)}
-                                            ><Cattle count={price} /></button
-                                        >
-                                    {/each}
-                                </span>
-                            </span>
-                        {/if}
                     </div>
                 </div>
             {:else if session.shamanCell !== undefined}

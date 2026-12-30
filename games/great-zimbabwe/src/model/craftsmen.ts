@@ -1,3 +1,4 @@
+import { assertExists } from '@tabletop/common'
 import {
     CRAFTSMEN,
     CRAFTSMAN_TILES_PER_TYPE,
@@ -6,6 +7,7 @@ import {
     resourceKindsOf,
     technologyCard,
     type CraftsmanType,
+    type Price,
     type TechnologyCard
 } from '../components/craftsmen.js'
 import { GU_TECHNOLOGY_REQUIREMENT, GodId } from '../components/gods.js'
@@ -30,6 +32,33 @@ export function heldTechnology(
     return state
         .technologiesOf(playerId)
         .find((technology) => technologyCard(technology.cardId).type === type)
+}
+
+// The price of a good is set with its seller's first craftsman of the type.
+export function placementSetsPrice(
+    state: HydratedZimbabweGameState,
+    playerId: string,
+    type: CraftsmanType
+): boolean {
+    return !state.craftsmen.some(
+        (craftsman) => craftsman.playerId === playerId && craftsman.type === type
+    )
+}
+
+export type PricedTechnology = Technology & { price: Price }
+
+export function pricedTechnologiesOf(
+    state: HydratedZimbabweGameState,
+    playerId: string
+): PricedTechnology[] {
+    return state
+        .technologiesOf(playerId)
+        .filter((technology): technology is PricedTechnology => technology.price !== undefined)
+}
+
+export function listedPrice(technology: Technology): Price {
+    assertExists(technology.price, 'A craftsman on the map has a price')
+    return technology.price
 }
 
 // The card on top of a craftsman's stack: the cheaper one until it is taken. A card a god gives

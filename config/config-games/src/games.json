@@ -320,6 +320,10 @@
         "packageId": "roads-and-boats"
     },
     {
+        "gameId": "horseless-carriage",
+        "packageId": "horseless-carriage"
+    },
+    {
         "gameId": "vira",
         "packageId": "vira"
     }
