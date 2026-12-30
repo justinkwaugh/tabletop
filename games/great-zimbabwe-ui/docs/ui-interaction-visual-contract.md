@@ -15,7 +15,7 @@
   leaves it as it lies. While the ghost is shown, every resource of the craftsman's kind within
   its range is framed in bone with a dark edge; a resource another craftsman of the same type
   reaches too has a thinner, fainter frame, as it does not make the placement legal. The action panel shows the tile in hand in the place of the tray and of the turn's other buttons, at their height: three price
-  buttons when this placement brings a new technology card, otherwise Place here. The price
+  buttons when it is the player's first craftsman of its type, otherwise Place here. The price
   buttons sit directly under their own label, "Set the price of its goods", as one block, the
   prompt line says a price places the tile, and the "VR +N" badge stands beside the
   tile's cattle cost, the two costs of placing it together. Only that
@@ -33,8 +33,9 @@
 - **Setting prices.** In the prices panel each good has one slide with a stop for each price,
   1, 2 and 3 cattle. A bone block marks the chosen price and slides to the stop pressed, at once
   when the player asks for less motion; a stop the player may not choose is dimmed and takes no
-  press. The slide only sets what Confirm prices will send. Where a price is itself the answer (a
-  craftsman placed with a new technology, Ogun's card), the prices stay three buttons.
+  press. The slide only sets what Confirm prices will send. Where a price is itself the answer (the
+  first craftsman of a type), the prices stay three buttons. A good with no price yet has no
+  slide.
 - **The square under the mouse.** While a monument is to be placed, a first monument or one
   built with the Monument tile in hand, the marked square under the mouse is filled ochre.
 - **What a monument would reach.** With the Monument tile in hand, every craftsman a monument
@@ -175,7 +176,10 @@
   so the next press is on the map.
 - **Price on a held technology.** A technology thumbnail in an empire's panel carries the price
   of its good as a dark tag in the card's corner, the number beside the cattle head. It is
-  square, never a disc: the discs in that panel are the empire's monuments.
+  square, never a disc: the discs in that panel are the empire's monuments. Ogun's card has no
+  tag, here and among the holders in the cards list, until its first Blacksmith sets the price;
+  shown in full it says so. In a game that priced it as it was taken, the tag shows that price
+  until the first Blacksmith asks again.
 - **A count of cattle.** Wherever cattle are counted, the number and the horned head are one
   piece of text: the head stands on the number's baseline, a little taller than the figures
   and centred on them, with the same gap, in every panel, button and tag. It takes its size
@@ -301,9 +305,9 @@
   phone, where the Empires tab is a swipe away, four or five empires drop the totals under the
   distance to fit.
 - **A god in hand.** A god whose card asks for something as it is taken (Anyanwu: which
-  monument rises; Ogun: the price of a ritual knife) is in hand first, as a tile or a square is:
-  the tray gives way to the card's name and its VR, with the price buttons for Ogun, and for
-  Anyanwu the monuments that may rise are framed like monuments a ritual could raise. One more
+  monument rises) is in hand first, as a tile or a square is: the tray gives way to the card's
+  name and its VR, and the monuments that may rise are framed like monuments a ritual could
+  raise. One more
   press takes the card and does the rest in one action. Undo puts the card back while it is in
   hand. With a single monument to raise Anyanwu asks nothing and is taken at once.
 - **Another player's levels.** A level Yemoja's player added to a monument is a disc of that
@@ -630,7 +634,8 @@ Automated in `tests/table.spec.ts` and `tests/phone.spec.ts` unless marked manua
   and the panel still asks for its price.
 - Schism anyanwu: take Anyanwu; both monuments are framed and nothing is sent; Undo puts the card
   back; taken again, one press on a monument takes the god and raises it to level 3.
-- Schism ogun: take Ogun; the price buttons take the card, and the Blacksmith tile opens.
+- Schism ogun: take Ogun; one press takes the card, with no price on it, and the Blacksmith tile
+  opens. The first Blacksmith placed asks for the price.
 - Schism blacksmith: the ritual marks two resources and Raise uses both up.
 - Schism ekwensu: the ritual reads "Raise for 0 cattle" with the plaque's share beside it.
 - Schism aja: "Give N to Aja" lays the gift on the card and no plaque gains.

@@ -21,6 +21,7 @@ import {
     craftsmanSites,
     heldTechnology,
     placeableTypes,
+    placementSetsPrice,
     siteBlock
 } from '../model/craftsmen.js'
 import { MainAction, type HydratedZimbabweGameState } from '../model/gameState.js'
@@ -157,7 +158,7 @@ export class HydratedPlaceCraftsman
     }
 
     // A craftsman of a type new to the player brings its technology card, taken from the top of
-    // the stack and priced at once.
+    // the stack, unless a god brought it before.
     apply(state: HydratedZimbabweGameState, _context?: MachineContext) {
         const turn = turnOf(state, this.playerId)
         const type = this.craftsmanType
@@ -177,8 +178,14 @@ export class HydratedPlaceCraftsman
             })
         }
         this.metadata = { craftsmanId, cost, toBuilder, powers }
-        if (heldTechnology(state, this.playerId, type)) {
+        const held = heldTechnology(state, this.playerId, type)
+        if (!placementSetsPrice(state, this.playerId, type)) {
             assert(this.price === undefined, 'The price is set on the card you hold')
+        } else if (held) {
+            // Older games priced Ogun's card as it was taken, so their first Blacksmith may name
+            // no price.
+            held.price = this.price ?? held.price
+            assertExists(held.price, 'The first craftsman of a type sets its price')
         } else {
             const card = availableTechnologyCard(state, type)
             assertExists(card, 'No technology card is left')

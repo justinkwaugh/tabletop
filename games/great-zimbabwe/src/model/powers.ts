@@ -9,7 +9,7 @@ import { GodId } from '../components/gods.js'
 import type { CellId } from '../components/map.js'
 import { SpecialistId } from '../components/specialists.js'
 import type { Board } from './board.js'
-import { siteBlock } from './craftsmen.js'
+import { listedPrice, siteBlock } from './craftsmen.js'
 import type { HydratedZimbabweGameState, Monument } from './gameState.js'
 import { plainTable, tableOf, travelGod, type Table } from './range.js'
 import {
@@ -62,7 +62,7 @@ export function ritualPowers(
     const mine = (godId: GodId, cattle?: number) =>
         powers.push({ godId, playerId, ...(cattle !== undefined ? { cattle } : {}) })
     const payments = deliveries.flatMap((delivery) => delivery.payments)
-    const listed = (cardId: string) => state.technology(cardId).price
+    const listed = (cardId: string) => listedPrice(state.technology(cardId))
 
     if (state.adores(playerId, GodId.Anansi)) {
         const saved = payments.reduce((sum, paid) => sum + listed(paid.cardId) - paid.amount, 0)

@@ -195,9 +195,9 @@
                             type="button"
                             class="seller"
                             class:mine={seller.playerId === session.myPlayerId}
-                            aria-label="{session.nameOf(
-                                seller.playerId
-                            )} sells {technology.good.toLowerCase()} at {seller.price} cattle"
+                            aria-label={seller.price === undefined
+                                ? `${session.nameOf(seller.playerId)} has set no price for a ${technology.good.toLowerCase()}`
+                                : `${session.nameOf(seller.playerId)} sells ${technology.good.toLowerCase()} at ${seller.price} cattle`}
                             onclick={() =>
                                 (session.shownCard = {
                                     kind: 'technology',
@@ -205,7 +205,9 @@
                                 })}
                         >
                             <Holder playerId={seller.playerId} size={18} />
-                            <span class="price"><Cattle count={seller.price} /></span>
+                            {#if seller.price !== undefined}
+                                <span class="price"><Cattle count={seller.price} /></span>
+                            {/if}
                         </button>
                     {/each}
                 </span>
