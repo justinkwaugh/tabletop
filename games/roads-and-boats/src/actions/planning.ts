@@ -4,8 +4,9 @@ import { Compile } from 'typebox/compile'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import type { HydratedRoadsAndBoatsGameState } from '../model/gameState.js'
-import { PLANNED_PHASES } from '../model/phases.js'
-import { PlayerAction, actInPhase, actingPlayer } from './shared.js'
+import { mustAnnounce } from '../model/managers.js'
+import { Phase } from '../model/phases.js'
+import { PlayerAction, actInTurn, actingPlayer } from './shared.js'
 
 export type PlanAheadDetails = Type.Static<typeof PlanAheadDetails>
 export const PlanAheadDetails = Type.Object({ acceptedOrder: Type.Boolean() })
@@ -42,8 +43,11 @@ export class HydratedPlanAhead extends HydratableAction<typeof PlanAhead> implem
         assert(state.playsTogether, 'There is nobody to play on beside')
         const { acceptsOrder, plansAhead } = state.getPlayerState(this.playerId)
         assert(plansAhead !== PlanStanding.Waits, 'The player already waits for their plan')
-        const player = actInPhase(state, this.playerId, ...PLANNED_PHASES)
+        // Others wait for that.
+        assert(!mustAnnounce(state, this.playerId), 'Say first whether your manager works')
+        const player = actInTurn(state, this.playerId)
         player.plansAhead = PlanStanding.Waits
+        if (player.phase === Phase.Movement || player.phase === Phase.Building) player.keepOrder()
         player.stopWaiting()
         this.metadata = { acceptedOrder: !acceptsOrder }
     }
@@ -83,8 +87,6 @@ export class HydratedEndPlan extends HydratableAction<typeof EndPlan> implements
             MachineState.BuildingWonder
         )
         assert(player.plansAhead === PlanStanding.Waits, 'There is no plan to end')
-        player.plansAhead = PlanStanding.CalledBack
-        // The phase stays open for the player to see what became of the plan.
-        if (this.failed) player.begun = true
+        player.endPlan(this.failed === true)
     }
 }

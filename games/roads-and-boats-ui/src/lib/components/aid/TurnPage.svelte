@@ -69,9 +69,9 @@
             </p>
             {#if !gameState.oneAtATime}
                 <p>
-                    If you move or build where others could still come first, it waits for them.
-                    Only you see it, marked with a clock, and you can play on until you have moved
-                    and built. For that you then accept the order of play as it is.
+                    If you make goods, move or build where others could still come first, it waits
+                    for them. Only you see it, marked with a clock, and you can play on to the end
+                    of your turn. For that you then accept the order of play as it is.
                 </p>
             {/if}
         {/if}

@@ -77,6 +77,8 @@
   keep in mind: it can stand on a card, on the map or on a gift, so the panel lists them all.
 - The frame of a card that can be chosen replaces the fading of cards that cannot be bought or
   played. A chosen card's frame replaces that of one that can be chosen.
+- The rupees on a market card are one large coin with their number on it, over the veils that dim the
+  card: at full strength whether or not it can be bought or chosen.
 - While cards are being chosen, no plate on a tile starts an action.
 - When a cube has to be moved, or something given up for a debt, the cards that hold a piece to choose
   are lit and the rest step back. Pressing one chooses its piece, or, where it holds several, leaves

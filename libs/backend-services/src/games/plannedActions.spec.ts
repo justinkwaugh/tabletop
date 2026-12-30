@@ -508,6 +508,88 @@ describe('an undo vote', () => {
     })
 })
 
+describe('an Undo that keeps later Actions', () => {
+    const planned = async () => {
+        const host = createHost()
+        await host.play(pave('x', 'p2'))
+        await host.startPlan('p2', pave('a', 'p2'))
+        await host.play(pave('y', 'p2'))
+        return host
+    }
+
+    it('leaves the plan alone that began in between', async () => {
+        const host = await planned()
+        await host.undo('p2-x', 'p2', true, { keptActionIds: ['p2-plan', 'p2-y'] })
+        expect(host.played()).toEqual(['p2-plan', 'p2-y'])
+        expect(host.planOf('p2')).toEqual(['p2-a'])
+        expect(host.standing('p2')).toBe('waits')
+        await host.play(done('p1'))
+        await host.pass(PLAN_DELAY_MS)
+        expect(host.played().slice(2)).toEqual(['p1-done', 'p2-a', 'endPlan'])
+    })
+
+    it('takes the plan back with its start', async () => {
+        const host = await planned()
+        await host.undo('p2-x', 'p2', true, { keptActionIds: ['p2-y'] })
+        expect(host.played()).toEqual(['p2-y'])
+        expect(host.planOf('p2')).toEqual([])
+    })
+
+    it('takes planned Actions out of the plan with the same write', async () => {
+        const host = await planned()
+        await host.edit('p2', 1, [pave('a', 'p2'), pave('b', 'p2')])
+        const { plan } = await host.undo('p2-x', 'p2', true, {
+            keptActionIds: ['p2-plan', 'p2-y', 'p2-b'],
+            undoneStepIds: ['p2-a']
+        })
+        expect(plan).toMatchObject({ revision: 3, steps: [{ id: 'p2-b' }] })
+        expect(host.planOf('p2')).toEqual(['p2-b'])
+        await host.play(done('p1'))
+        await host.pass(PLAN_DELAY_MS)
+        expect(host.played().slice(2)).toEqual(['p1-done', 'p2-b', 'endPlan'])
+    })
+
+    it('makes a plan due by what is left of it', async () => {
+        const host = await planned()
+        await host.edit('p2', 1, [pave('c', 'p2'), pave('z', 'p2')])
+        await host.play(done('p1'))
+        expect(host.planTasks()).toEqual([])
+        await host.undo('p2-x', 'p2', true, {
+            keptActionIds: ['p2-plan', 'p2-y', 'p2-z'],
+            undoneStepIds: ['p2-c']
+        })
+        expect(host.planTasks()).toHaveLength(1)
+        await host.pass(PLAN_DELAY_MS)
+        expect(host.planOf('p2')).toEqual([])
+        expect(host.played().slice(-2)).toEqual(['p2-z', 'endPlan'])
+    })
+
+    it('keeps a planned Action that has been played meanwhile', async () => {
+        const host = await planned()
+        await host.edit('p2', 1, [pave('a', 'p2'), pave('c', 'p2')])
+        await host.play(done('p1'))
+        await host.pass(PLAN_DELAY_MS)
+        expect(host.played()).toContain('p2-a')
+        await host.undo('p2-x', 'p2', true, {
+            keptActionIds: ['p2-plan', 'p2-y', 'p2-a', 'p2-c']
+        })
+        expect(host.played()).toEqual(['p2-plan', 'p2-y', 'p1-done', 'p2-a'])
+        expect(host.planOf('p2')).toEqual(['p2-c'])
+    })
+
+    it('is refused as a whole when one of them is no longer possible', async () => {
+        const host = await planned()
+        await host.play(done('p1'))
+        await host.pass(PLAN_DELAY_MS)
+        const before = host.played()
+        const [, start, , , , end] = host.actions()
+        expect([start.type, end.type]).toEqual(['planAhead', 'endPlan'])
+        const undo = host.undo(start.id, 'p2', true, { keptActionIds: [end.id] })
+        await expect(undo).rejects.toThrow('A later action would no longer be possible')
+        expect(host.played()).toEqual(before)
+    })
+})
+
 describe('a change to a plan', () => {
     it('leaves the Game alone as long as the next Action stays', async () => {
         const host = createHost()

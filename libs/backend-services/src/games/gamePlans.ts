@@ -39,11 +39,14 @@ export type PlayPlansTask = Static<typeof PlayPlansTask>
 export type PlanDocuments = ReadonlyMap<string, StoredPlan | undefined>
 export type PlanUpdate = { userId: string; plan: PlayerPlan }
 
-export type PlanWrite = {
-    readonly steps: readonly GameAction[]
-    /** The plan the write builds on. It has to stand still, and be of whoever holds the seat. */
-    readonly basis?: { readonly userId: string; readonly revision: number }
-}
+export type PlanWrite =
+    | {
+          readonly steps: readonly GameAction[]
+          /** The plan the write builds on. It has to stand still, and be of whoever holds the seat. */
+          readonly basis?: { readonly userId: string; readonly revision: number }
+      }
+    /** The plan as it stands, without these Actions. */
+    | { readonly leavingOut: ReadonlySet<string> }
 export type PlanWrites = ReadonlyMap<string, PlanWrite>
 
 export type PlanChange = {
@@ -222,13 +225,20 @@ export function planChange({
     const seats = seatsOf(game)
     const written = new Map<string, StoredPlan>()
     const updates: PlanUpdate[] = []
-    for (const [playerId, { steps, basis }] of writes) {
+    for (const [playerId, write] of writes) {
         const userId = seats.get(playerId)
         if (userId === undefined) continue
-        const revision = documents.get(playerId)?.revision ?? 0
+        const prior = planOfUser(playerId, documents.get(playerId), userId)
+        const { revision } = prior
+        const basis = 'basis' in write ? write.basis : undefined
         if (basis && (basis.userId !== userId || basis.revision !== revision)) {
             throw new GameUpdateCollisionError({ id: game.id })
         }
+        const steps =
+            'leavingOut' in write
+                ? prior.steps.filter(({ id }) => !write.leavingOut.has(id))
+                : write.steps
+        if ('leavingOut' in write && steps.length === prior.steps.length) continue
         const plan = { userId, revision: revision + 1, steps: [...steps] }
         written.set(playerId, plan)
         updates.push({ userId, plan: planOfUser(playerId, plan, userId) })

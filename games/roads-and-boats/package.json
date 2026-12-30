@@ -1,6 +1,6 @@
 {
     "name": "@tabletop/roads-and-boats",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "type": "module",
     "exports": {
         ".": {

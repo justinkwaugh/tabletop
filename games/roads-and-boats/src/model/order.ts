@@ -130,7 +130,8 @@ export function isPaused(state: State, playerId: string): boolean {
 
 function hasWork(state: State, player: Player): boolean {
     const { playerId, phase, isWaiting, acceptsOrder } = player
-    if ((state.playsTogether && isWaiting) || isPaused(state, playerId)) return false
+    const waits = state.playsTogether && isWaiting && !announcesNext(state, playerId)
+    if (waits || isPaused(state, playerId)) return false
     return phase !== Phase.Wonder || (!acceptsOrder && hasStakeInWonder(state, player))
 }
 
@@ -166,8 +167,7 @@ export function isOnlyAskedForOrder(state: State, player: Player): boolean {
 
 // Among players who play at once an owner can keep the others waiting until the order stands.
 export function announcesNext(state: State, playerId: string): boolean {
-    const tiles = state.transportersOf(playerId).map(({ place }) => tileOf(place))
-    if (!mustAnnounce(state, playerId, tiles)) return false
+    if (!mustAnnounce(state, playerId)) return false
     return undecidedOn(state, Phase.Production).every((undecided) => undecided === playerId)
 }
 

@@ -1,0 +1,4234 @@
+{
+    "game": {
+        "id": "scenario-lay-another-or-place-rods",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "cannes",
+        "deleted": false,
+        "name": "lay another or place rods",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "ann",
+                "name": "Thunderstruck_Merchant",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "bob",
+                "name": "QuartermasterOdalys",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "cas",
+                "name": "cartographer_joe",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "dee",
+                "name": "Wilhelmina_vdBerg",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "pirateShip": false,
+            "storedTiles": false
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 918595571,
+        "activePlayerIds": ["cas"],
+        "createdAt": "2026-12-28T18:46:43.296Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-28T18:46:43.296Z",
+        "protectedInformation": true,
+        "progress": {
+            "fraction": 0,
+            "label": "41 tiles and 10 cigars left"
+        }
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "0mStRXPUrHzA8Ph_B1cA9",
+        "gameId": "scenario-lay-another-or-place-rods",
+        "seed": 918595571,
+        "prng": {
+            "seed": 918595571,
+            "invocations": 741
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "68d7df7c81e83d0fcbdd69589db27b1a6b1cc40c8120e67aadb89ed004f15ebf",
+            "invocations": 40
+        },
+        "masterSeed": "00000000000000000000000000000002",
+        "activePlayerIds": ["cas"],
+        "winningPlayerIds": [],
+        "actionCount": 74,
+        "actionChecksum": -1004591218,
+        "players": [
+            {
+                "playerId": "dee",
+                "color": "yellow",
+                "score": 0,
+                "rods": [
+                    {
+                        "q": 1,
+                        "r": 0,
+                        "side": 1
+                    },
+                    {
+                        "q": 1,
+                        "r": -1,
+                        "side": 1
+                    },
+                    {
+                        "q": 1,
+                        "r": -1,
+                        "side": 0
+                    }
+                ],
+                "schedule": {
+                    "people": 2,
+                    "beer": 0,
+                    "chip": 3,
+                    "computer": 0,
+                    "script": 0,
+                    "effects": 0,
+                    "star": 0,
+                    "action": 0,
+                    "girlie": 0,
+                    "sciFi": 0
+                },
+                "hand": [],
+                "handCount": 0
+            },
+            {
+                "playerId": "bob",
+                "color": "blue",
+                "score": 0,
+                "rods": [
+                    {
+                        "q": 1,
+                        "r": 0,
+                        "side": 0
+                    },
+                    {
+                        "q": 0,
+                        "r": 1,
+                        "side": 0
+                    },
+                    {
+                        "q": -1,
+                        "r": 0,
+                        "side": 0
+                    },
+                    {
+                        "q": 1,
+                        "r": -1,
+                        "side": 2
+                    },
+                    {
+                        "q": 2,
+                        "r": -1,
+                        "side": 2
+                    }
+                ],
+                "schedule": {
+                    "people": 2,
+                    "beer": 1,
+                    "chip": 0,
+                    "computer": 0,
+                    "script": 2,
+                    "effects": 0,
+                    "star": 0,
+                    "action": 0,
+                    "girlie": 0,
+                    "sciFi": 0
+                },
+                "hand": [],
+                "handCount": 0
+            },
+            {
+                "playerId": "ann",
+                "color": "red",
+                "score": 0,
+                "rods": [
+                    {
+                        "q": 0,
+                        "r": 1,
+                        "side": 1
+                    },
+                    {
+                        "q": -1,
+                        "r": 0,
+                        "side": 1
+                    },
+                    {
+                        "q": 1,
+                        "r": 1,
+                        "side": 2
+                    },
+                    {
+                        "q": 2,
+                        "r": 0,
+                        "side": 2
+                    }
+                ],
+                "schedule": {
+                    "people": 0,
+                    "beer": 4,
+                    "chip": 0,
+                    "computer": 1,
+                    "script": 0,
+                    "effects": 0,
+                    "star": 0,
+                    "action": 0,
+                    "girlie": 0,
+                    "sciFi": 0
+                },
+                "hand": [],
+                "handCount": 0
+            },
+            {
+                "playerId": "cas",
+                "color": "black",
+                "score": 0,
+                "rods": [
+                    {
+                        "q": 1,
+                        "r": 1,
+                        "side": 1
+                    },
+                    {
+                        "q": 0,
+                        "r": 2,
+                        "side": 0
+                    },
+                    {
+                        "q": 0,
+                        "r": 2,
+                        "side": 1
+                    }
+                ],
+                "schedule": {
+                    "people": 0,
+                    "beer": 0,
+                    "chip": 0,
+                    "computer": 0,
+                    "script": 0,
+                    "effects": 1,
+                    "star": 0,
+                    "action": 0,
+                    "girlie": 0,
+                    "sciFi": 0
+                },
+                "hand": ["computer.1", "script.1"],
+                "handCount": 2
+            }
+        ],
+        "machineState": "LayingTiles",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "cas",
+                    "start": 42,
+                    "end": 51
+                },
+                {
+                    "type": "turn",
+                    "playerId": "dee",
+                    "start": 50,
+                    "end": 57
+                },
+                {
+                    "type": "turn",
+                    "playerId": "bob",
+                    "start": 56,
+                    "end": 65
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ann",
+                    "start": 64,
+                    "end": 72
+                },
+                {
+                    "type": "turn",
+                    "playerId": "cas",
+                    "start": 71
+                }
+            ],
+            "turnOrder": ["dee", "bob", "ann", "cas"],
+            "turnCounts": {
+                "ann": 3,
+                "bob": 3,
+                "cas": 2,
+                "dee": 3
+            },
+            "seriesKeeps": "latest"
+        },
+        "options": {
+            "pirateShip": false,
+            "storedTiles": false
+        },
+        "tiles": [
+            {
+                "tileId": "chip-1.4",
+                "hex": {
+                    "q": 1,
+                    "r": 1
+                },
+                "turns": 2
+            },
+            {
+                "tileId": "computer.2",
+                "hex": {
+                    "q": 0,
+                    "r": 2
+                },
+                "turns": 5
+            },
+            {
+                "tileId": "party-people.1",
+                "hex": {
+                    "q": -1,
+                    "r": 2
+                },
+                "turns": 3
+            },
+            {
+                "tileId": "studio-scifi.1",
+                "hex": {
+                    "q": 1,
+                    "r": 2
+                },
+                "turns": 2
+            },
+            {
+                "tileId": "people-1.2",
+                "hex": {
+                    "q": 1,
+                    "r": -1
+                },
+                "turns": 5
+            },
+            {
+                "tileId": "beer-2.1",
+                "hex": {
+                    "q": -1,
+                    "r": 0
+                },
+                "turns": 4
+            },
+            {
+                "tileId": "party-chip.1",
+                "hex": {
+                    "q": 0,
+                    "r": -1
+                },
+                "turns": 3
+            },
+            {
+                "tileId": "special-effects.2",
+                "hex": {
+                    "q": 0,
+                    "r": 3
+                },
+                "turns": 1
+            },
+            {
+                "tileId": "script.2",
+                "hex": {
+                    "q": 2,
+                    "r": -1
+                },
+                "turns": 4
+            },
+            {
+                "tileId": "for-sale.2",
+                "hex": {
+                    "q": 2,
+                    "r": 0
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "star.2",
+                "hex": {
+                    "q": -2,
+                    "r": 1
+                },
+                "turns": 2
+            },
+            {
+                "tileId": "studio-girlie.1",
+                "hex": {
+                    "q": -1,
+                    "r": 3
+                },
+                "turns": 2
+            }
+        ],
+        "cigars": [],
+        "drawPile": {
+            "items": ["computer.3", "chip-1.2", "beer-1.1", "chip-2.1", "special-effects.1"],
+            "remaining": 5
+        },
+        "discardPile": {
+            "items": [
+                "studio-action.1",
+                "for-sale.1",
+                "party-2-invites-e.1",
+                "party-2-invites-c.1",
+                "chip-1.1",
+                "party-0-invites.2",
+                "party-1-invite-b.1",
+                "party-2-invites-a.1",
+                "party-1-invite-a.1",
+                "party-0-invites.1",
+                "star.1",
+                "contract.1",
+                "party-2-invites-f.1",
+                "party-beer.1",
+                "party-2-invites-d.1",
+                "golf-left.1",
+                "chip-1.3",
+                "golf-right.1",
+                "party-2-invites-b.1",
+                "people-1.1",
+                "beer-1.2",
+                "people-2.1"
+            ],
+            "remaining": 22
+        },
+        "popularity": {
+            "action": 13,
+            "girlie": 13,
+            "sciFi": 13
+        },
+        "turn": {
+            "tiles": 1,
+            "rods": 0,
+            "supplied": []
+        }
+    },
+    "actions": [
+        {
+            "id": "action-0",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "dee",
+            "type": "layTile",
+            "tileId": "chip-1.4",
+            "hex": {
+                "q": 1,
+                "r": 1
+            },
+            "turns": 2,
+            "createdAt": "2026-12-28T18:46:43.297Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 0,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 0
+                },
+                {
+                    "op": "add",
+                    "path": "/players/0/hand/0",
+                    "value": "chip-1.4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-1",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "dee",
+            "type": "placeRod",
+            "link": {
+                "q": 1,
+                "r": 0,
+                "side": 1
+            },
+            "createdAt": "2026-12-28T18:46:43.297Z",
+            "index": 1,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1641676005
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/rods/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-2",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "dee",
+            "type": "startProducing",
+            "createdAt": "2026-12-28T18:46:43.297Z",
+            "index": 2,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1028900921
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                }
+            ]
+        },
+        {
+            "id": "cR1YUg8HmXw9AN4KuzJjs",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:43.297Z",
+            "metadata": {
+                "playerId": "dee",
+                "deliveries": [
+                    {
+                        "tileId": "chip-1.4",
+                        "good": "chip",
+                        "amount": 1
+                    }
+                ]
+            },
+            "index": 3,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1474623031
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/chip",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/supplied/0"
+                }
+            ]
+        },
+        {
+            "id": "action-4",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "dee",
+            "type": "endTurn",
+            "discards": {},
+            "createdAt": "2026-12-28T18:46:43.298Z",
+            "index": 4,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 41
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "dee"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1906678007
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": ["studio-action.1", "for-sale.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/dee",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile",
+                    "value": {
+                        "items": [],
+                        "remaining": 0
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 1,
+                        "supplied": ["chip-1.4"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "ARDQ5HufODiCGnjH6GQZ9",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:43.298Z",
+            "metadata": {
+                "playerId": "bob",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 5,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 79174249
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/35",
+                    "value": "party-2-invites-c.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/36",
+                    "value": "party-2-invites-e.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/37",
+                    "value": "computer.2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 38
+                }
+            ]
+        },
+        {
+            "id": "action-6",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "layTile",
+            "tileId": "computer.2",
+            "hex": {
+                "q": 0,
+                "r": 2
+            },
+            "turns": 5,
+            "createdAt": "2026-12-28T18:46:43.298Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 6,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -135845913
+                },
+                {
+                    "op": "add",
+                    "path": "/players/1/hand/0",
+                    "value": "computer.2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-7",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "placeRod",
+            "link": {
+                "q": 1,
+                "r": 1,
+                "side": 2
+            },
+            "createdAt": "2026-12-28T18:46:43.299Z",
+            "index": 7,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 7
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1982976374
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/rods/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-8",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "placeRod",
+            "link": {
+                "q": 0,
+                "r": 1,
+                "side": 0
+            },
+            "createdAt": "2026-12-28T18:46:43.299Z",
+            "index": 8,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 76
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 8
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -206596372
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/rods/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "PKrm2t112btVeCUBCAoGe",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:43.299Z",
+            "metadata": {
+                "playerId": "bob",
+                "deliveries": [
+                    {
+                        "tileId": "chip-1.4",
+                        "good": "chip",
+                        "amount": 1
+                    }
+                ]
+            },
+            "index": 9,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 9
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 904042781
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/chip",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/supplied/0"
+                }
+            ]
+        },
+        {
+            "id": "action-10",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "make",
+            "tileId": "computer.2",
+            "createdAt": "2026-12-28T18:46:43.299Z",
+            "index": 10,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 10
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 982291860
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/chip",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/computer",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-11",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "endTurn",
+            "discards": {},
+            "createdAt": "2026-12-28T18:46:43.300Z",
+            "index": 11,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 111
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "bob"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 11
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1477418514
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": ["party-2-invites-e.1", "party-2-invites-c.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/bob",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile",
+                    "value": {
+                        "items": ["studio-action.1", "for-sale.1"],
+                        "remaining": 2
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 2,
+                        "supplied": ["chip-1.4"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "GuHxxqXcLqLiOCr45jmKq",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:43.300Z",
+            "metadata": {
+                "playerId": "ann",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 12,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 12
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 442583875
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/32",
+                    "value": "party-0-invites.2"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/33",
+                    "value": "party-people.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/34",
+                    "value": "chip-1.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 35
+                }
+            ]
+        },
+        {
+            "id": "action-13",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "ann",
+            "type": "layTile",
+            "tileId": "party-people.1",
+            "hex": {
+                "q": -1,
+                "r": 2
+            },
+            "turns": 3,
+            "createdAt": "2026-12-28T18:46:43.300Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 13,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 13
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2015997324
+                },
+                {
+                    "op": "add",
+                    "path": "/players/2/hand/1",
+                    "value": "party-people.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-14",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "ann",
+            "type": "placeRod",
+            "link": {
+                "q": 0,
+                "r": 1,
+                "side": 1
+            },
+            "createdAt": "2026-12-28T18:46:43.301Z",
+            "index": 14,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 14
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 987247823
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/2/rods/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-15",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "ann",
+            "type": "startProducing",
+            "createdAt": "2026-12-28T18:46:43.301Z",
+            "index": 15,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 15
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1475261287
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                }
+            ]
+        },
+        {
+            "id": "action-16",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "ann",
+            "type": "endTurn",
+            "discards": {},
+            "createdAt": "2026-12-28T18:46:43.301Z",
+            "index": 16,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 146
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ann"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 16
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 455666241
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/hand",
+                    "value": ["chip-1.1", "party-0-invites.2"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ann",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile",
+                    "value": {
+                        "items": [
+                            "studio-action.1",
+                            "for-sale.1",
+                            "party-2-invites-e.1",
+                            "party-2-invites-c.1"
+                        ],
+                        "remaining": 4
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 1,
+                        "supplied": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "LFf9S0nC8VvUE6NulpVgT",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:43.301Z",
+            "metadata": {
+                "playerId": "cas",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 17,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 17
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 630794126
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/29",
+                    "value": "studio-scifi.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/30",
+                    "value": "party-2-invites-a.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/31",
+                    "value": "party-1-invite-b.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 32
+                }
+            ]
+        },
+        {
+            "id": "action-18",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "cas",
+            "type": "layTile",
+            "tileId": "studio-scifi.1",
+            "hex": {
+                "q": 1,
+                "r": 2
+            },
+            "turns": 2,
+            "createdAt": "2026-12-28T18:46:43.302Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 18,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 18
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1642610009
+                },
+                {
+                    "op": "add",
+                    "path": "/players/3/hand/2",
+                    "value": "studio-scifi.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-19",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "cas",
+            "type": "placeRod",
+            "link": {
+                "q": 1,
+                "r": 1,
+                "side": 1
+            },
+            "createdAt": "2026-12-28T18:46:43.303Z",
+            "index": 19,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 19
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1237151130
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/3/rods/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-20",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "cas",
+            "type": "placeRod",
+            "link": {
+                "q": 0,
+                "r": 2,
+                "side": 0
+            },
+            "createdAt": "2026-12-28T18:46:43.303Z",
+            "index": 20,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 181
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 20
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1314408583
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/3/rods/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "iAiwkxOSS1FHQLfdKxt0F",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:43.303Z",
+            "metadata": {
+                "playerId": "cas",
+                "deliveries": [
+                    {
+                        "tileId": "chip-1.4",
+                        "good": "chip",
+                        "amount": 1
+                    }
+                ]
+            },
+            "index": 21,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 21
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 915161235
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/schedule/chip",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/supplied/0"
+                }
+            ]
+        },
+        {
+            "id": "action-22",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "cas",
+            "type": "make",
+            "tileId": "computer.2",
+            "createdAt": "2026-12-28T18:46:43.303Z",
+            "index": 22,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 22
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 701743717
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/schedule/chip",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/schedule/computer",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-23",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "cas",
+            "type": "endTurn",
+            "discards": {},
+            "createdAt": "2026-12-28T18:46:43.304Z",
+            "index": 23,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 216
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "cas"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 23
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -710806936
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/hand",
+                    "value": ["party-1-invite-b.1", "party-2-invites-a.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/cas",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/7"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/6"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 2,
+                        "supplied": ["chip-1.4"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "KXNu65OHAXdqRgk7B3fMn",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:43.304Z",
+            "metadata": {
+                "playerId": "dee",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 24,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 24
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -682960611
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/26",
+                    "value": "people-1.2"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/27",
+                    "value": "party-0-invites.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/28",
+                    "value": "party-1-invite-a.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 29
+                }
+            ]
+        },
+        {
+            "id": "action-25",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "dee",
+            "type": "layTile",
+            "tileId": "people-1.2",
+            "hex": {
+                "q": 1,
+                "r": -1
+            },
+            "turns": 5,
+            "createdAt": "2026-12-28T18:46:43.304Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 25,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 25
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1885247008
+                },
+                {
+                    "op": "add",
+                    "path": "/players/0/hand/2",
+                    "value": "people-1.2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-26",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "dee",
+            "type": "placeRod",
+            "link": {
+                "q": 1,
+                "r": -1,
+                "side": 1
+            },
+            "createdAt": "2026-12-28T18:46:43.305Z",
+            "index": 26,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 26
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1038678758
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/rods/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-27",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "dee",
+            "type": "startProducing",
+            "createdAt": "2026-12-28T18:46:43.305Z",
+            "index": 27,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 251
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 27
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -2099227214
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                }
+            ]
+        },
+        {
+            "id": "I8aaoimghkiLLDURnF4Nu",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:43.305Z",
+            "metadata": {
+                "playerId": "dee",
+                "deliveries": [
+                    {
+                        "tileId": "chip-1.4",
+                        "good": "chip",
+                        "amount": 1
+                    },
+                    {
+                        "tileId": "people-1.2",
+                        "good": "people",
+                        "amount": 1
+                    }
+                ]
+            },
+            "index": 28,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 28
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2068385310
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/people",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/chip",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/supplied",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "id": "action-29",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "dee",
+            "type": "endTurn",
+            "discards": {},
+            "createdAt": "2026-12-28T18:46:43.306Z",
+            "index": 29,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 286
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "dee"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 29
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 690793922
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": ["party-1-invite-a.1", "party-0-invites.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "dee",
+                        "start": 0,
+                        "end": 5
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/5"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/dee",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/9"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/8"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 8
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 1,
+                        "supplied": ["chip-1.4", "people-1.2"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bvgqtQVV1YZIYttfX0NNk",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:43.306Z",
+            "metadata": {
+                "playerId": "bob",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 30,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 30
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1156112068
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/23",
+                    "value": "contract.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/24",
+                    "value": "star.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/25",
+                    "value": "beer-2.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 26
+                }
+            ]
+        },
+        {
+            "id": "action-31",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "layTile",
+            "tileId": "beer-2.1",
+            "hex": {
+                "q": -1,
+                "r": 0
+            },
+            "turns": 4,
+            "createdAt": "2026-12-28T18:46:43.306Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 31,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 31
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1106780407
+                },
+                {
+                    "op": "add",
+                    "path": "/players/1/hand/0",
+                    "value": "beer-2.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/5"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-32",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "placeRod",
+            "link": {
+                "q": -1,
+                "r": 0,
+                "side": 0
+            },
+            "createdAt": "2026-12-28T18:46:43.307Z",
+            "index": 32,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 32
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -2120203000
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/rods/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-33",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "placeRod",
+            "link": {
+                "q": 1,
+                "r": -1,
+                "side": 2
+            },
+            "createdAt": "2026-12-28T18:46:43.308Z",
+            "index": 33,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 321
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 33
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1686568451
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/rods/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "S4s5WdHWIHyBINFiAJFZH",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:43.308Z",
+            "metadata": {
+                "playerId": "bob",
+                "deliveries": [
+                    {
+                        "tileId": "chip-1.4",
+                        "good": "chip",
+                        "amount": 1
+                    },
+                    {
+                        "tileId": "people-1.2",
+                        "good": "people",
+                        "amount": 1
+                    },
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    }
+                ]
+            },
+            "index": 34,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 34
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1607437678
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule",
+                    "value": {
+                        "people": 0,
+                        "beer": 0,
+                        "chip": 0,
+                        "computer": 1,
+                        "script": 0,
+                        "effects": 0,
+                        "star": 0,
+                        "action": 0,
+                        "girlie": 0,
+                        "sciFi": 0
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/supplied",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "id": "action-35",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "make",
+            "tileId": "computer.2",
+            "createdAt": "2026-12-28T18:46:43.308Z",
+            "index": 35,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 35
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1223182096
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/chip",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/computer",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "action-36",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "endTurn",
+            "discards": {},
+            "createdAt": "2026-12-28T18:46:43.308Z",
+            "index": 36,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 356
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "bob"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 36
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -667500594
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": ["star.1", "contract.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "bob",
+                        "start": 4,
+                        "end": 12
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/5"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/bob",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/11"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/10"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 10
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 2,
+                        "supplied": ["chip-1.4", "people-1.2", "beer-2.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "U1cfOD4evNgGofnkTms76",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:43.308Z",
+            "metadata": {
+                "playerId": "ann",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 37,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 37
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -912134094
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/20",
+                    "value": "party-beer.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/21",
+                    "value": "party-2-invites-f.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/22",
+                    "value": "party-chip.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 23
+                }
+            ]
+        },
+        {
+            "id": "action-38",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "ann",
+            "type": "layTile",
+            "tileId": "party-chip.1",
+            "hex": {
+                "q": 0,
+                "r": -1
+            },
+            "turns": 3,
+            "createdAt": "2026-12-28T18:46:43.309Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 38,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 38
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1432630037
+                },
+                {
+                    "op": "add",
+                    "path": "/players/2/hand/0",
+                    "value": "party-chip.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/6"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-39",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "ann",
+            "type": "placeRod",
+            "link": {
+                "q": -1,
+                "r": 0,
+                "side": 1
+            },
+            "createdAt": "2026-12-28T18:46:43.310Z",
+            "index": 39,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 39
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -637896349
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/2/rods/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-40",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "ann",
+            "type": "startProducing",
+            "createdAt": "2026-12-28T18:46:43.310Z",
+            "index": 40,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 391
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 40
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1607537025
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                }
+            ]
+        },
+        {
+            "id": "PY4cPeMYWIT3vAyWD8tay",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:43.310Z",
+            "metadata": {
+                "playerId": "ann",
+                "deliveries": [
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    }
+                ]
+            },
+            "index": 41,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 41
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 635836680
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/schedule/beer",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/supplied/0"
+                }
+            ]
+        },
+        {
+            "id": "action-42",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "ann",
+            "type": "endTurn",
+            "discards": {},
+            "createdAt": "2026-12-28T18:46:43.311Z",
+            "index": 42,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 426
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ann"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 42
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1721601073
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/hand",
+                    "value": ["party-2-invites-f.1", "party-beer.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "ann",
+                        "start": 11,
+                        "end": 17
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/5"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ann",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/13"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/12"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 12
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 1,
+                        "supplied": ["beer-2.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "Sh0JBG4lrI8plMHD7Kv13",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:43.311Z",
+            "metadata": {
+                "playerId": "cas",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 43,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 43
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1840573487
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/17",
+                    "value": "golf-left.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/18",
+                    "value": "party-2-invites-d.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/19",
+                    "value": "special-effects.2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 20
+                }
+            ]
+        },
+        {
+            "id": "action-44",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "cas",
+            "type": "layTile",
+            "tileId": "special-effects.2",
+            "hex": {
+                "q": 0,
+                "r": 3
+            },
+            "turns": 1,
+            "createdAt": "2026-12-28T18:46:43.312Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 44,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 44
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -587303047
+                },
+                {
+                    "op": "add",
+                    "path": "/players/3/hand/0",
+                    "value": "special-effects.2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/7"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-45",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "cas",
+            "type": "placeRod",
+            "link": {
+                "q": 0,
+                "r": 2,
+                "side": 1
+            },
+            "createdAt": "2026-12-28T18:46:43.312Z",
+            "index": 45,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 45
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1656173773
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/3/rods/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-46",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "cas",
+            "type": "startProducing",
+            "createdAt": "2026-12-28T18:46:43.313Z",
+            "index": 46,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 461
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 46
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 390751387
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                }
+            ]
+        },
+        {
+            "id": "2hGgjXdFmZO5YPSIkc9cN",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:43.313Z",
+            "metadata": {
+                "playerId": "cas",
+                "deliveries": [
+                    {
+                        "tileId": "chip-1.4",
+                        "good": "chip",
+                        "amount": 1
+                    }
+                ]
+            },
+            "index": 47,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 47
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -48102838
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/schedule/chip",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/supplied/0"
+                }
+            ]
+        },
+        {
+            "id": "action-48",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "cas",
+            "type": "make",
+            "tileId": "computer.2",
+            "createdAt": "2026-12-28T18:46:43.313Z",
+            "index": 48,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 48
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1532017484
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/schedule/chip",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/schedule/computer",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "action-49",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "cas",
+            "type": "make",
+            "tileId": "special-effects.2",
+            "createdAt": "2026-12-28T18:46:43.313Z",
+            "index": 49,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 49
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -456473954
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/schedule/computer",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/schedule/effects",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-50",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "cas",
+            "type": "endTurn",
+            "discards": {},
+            "createdAt": "2026-12-28T18:46:43.314Z",
+            "index": 50,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 496
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "cas"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 50
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1576181445
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/hand",
+                    "value": ["party-2-invites-d.1", "golf-left.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "cas",
+                        "start": 16,
+                        "end": 24
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/5"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/cas",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/15"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/14"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 14
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 1,
+                        "supplied": ["chip-1.4"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "vn4xoeLxVOOga19EmBIVa",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:43.314Z",
+            "metadata": {
+                "playerId": "dee",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 51,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 51
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -854589725
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/14",
+                    "value": "golf-right.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/15",
+                    "value": "script.2"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/16",
+                    "value": "chip-1.3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 17
+                }
+            ]
+        },
+        {
+            "id": "action-52",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "dee",
+            "type": "layTile",
+            "tileId": "script.2",
+            "hex": {
+                "q": 2,
+                "r": -1
+            },
+            "turns": 4,
+            "createdAt": "2026-12-28T18:46:43.315Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 52,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 52
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1034099532
+                },
+                {
+                    "op": "add",
+                    "path": "/players/0/hand/1",
+                    "value": "script.2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/8"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-53",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "dee",
+            "type": "placeRod",
+            "link": {
+                "q": 1,
+                "r": -1,
+                "side": 0
+            },
+            "createdAt": "2026-12-28T18:46:43.315Z",
+            "index": 53,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 53
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -659103947
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/rods/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-54",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "dee",
+            "type": "startProducing",
+            "createdAt": "2026-12-28T18:46:43.316Z",
+            "index": 54,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 531
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 54
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1164938355
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                }
+            ]
+        },
+        {
+            "id": "CJFpOA6EQ2bBXOgc7wWSo",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:43.316Z",
+            "metadata": {
+                "playerId": "dee",
+                "deliveries": [
+                    {
+                        "tileId": "chip-1.4",
+                        "good": "chip",
+                        "amount": 1
+                    },
+                    {
+                        "tileId": "people-1.2",
+                        "good": "people",
+                        "amount": 1
+                    }
+                ]
+            },
+            "index": 55,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 55
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1022417710
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/people",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/schedule/chip",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/supplied",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "id": "action-56",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "dee",
+            "type": "endTurn",
+            "discards": {},
+            "createdAt": "2026-12-28T18:46:43.316Z",
+            "index": 56,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 566
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "dee"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 56
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1217834199
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/hand",
+                    "value": ["chip-1.3", "golf-right.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "dee",
+                        "start": 23,
+                        "end": 30
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/5"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/dee",
+                    "value": 2
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/17"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/16"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 16
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 1,
+                        "supplied": ["chip-1.4", "people-1.2"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "7Dc15jSlvSqBJMclp92lX",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:43.316Z",
+            "metadata": {
+                "playerId": "bob",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 57,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 57
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1829791635
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/11",
+                    "value": "people-1.1"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/12",
+                    "value": "for-sale.2"
+                },
+                {
+                    "op": "add",
+                    "path": "/drawPile/items/13",
+                    "value": "party-2-invites-b.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile/remaining",
+                    "value": 14
+                }
+            ]
+        },
+        {
+            "id": "action-58",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "layTile",
+            "tileId": "for-sale.2",
+            "hex": {
+                "q": 2,
+                "r": 0
+            },
+            "turns": 0,
+            "createdAt": "2026-12-28T18:46:43.317Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 58,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 58
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -938655945
+                },
+                {
+                    "op": "add",
+                    "path": "/players/1/hand/1",
+                    "value": "for-sale.2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/9"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-59",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "placeRod",
+            "link": {
+                "q": 2,
+                "r": -1,
+                "side": 2
+            },
+            "createdAt": "2026-12-28T18:46:43.318Z",
+            "index": 59,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 59
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1624835679
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/rods/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-60",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "moveRod",
+            "from": {
+                "q": 1,
+                "r": 1,
+                "side": 2
+            },
+            "to": {
+                "q": 1,
+                "r": 0,
+                "side": 0
+            },
+            "createdAt": "2026-12-28T18:46:43.318Z",
+            "index": 60,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 601
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 60
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1443586125
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/rods/0",
+                    "value": {
+                        "q": 1,
+                        "r": 1,
+                        "side": 2
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "2QrpRQWkM5PHtzDSL0mrv",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:43.318Z",
+            "metadata": {
+                "playerId": "bob",
+                "deliveries": [
+                    {
+                        "tileId": "chip-1.4",
+                        "good": "chip",
+                        "amount": 1
+                    },
+                    {
+                        "tileId": "people-1.2",
+                        "good": "people",
+                        "amount": 1
+                    },
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    }
+                ]
+            },
+            "index": 61,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 61
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 349785636
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule",
+                    "value": {
+                        "people": 1,
+                        "beer": 2,
+                        "chip": 0,
+                        "computer": 2,
+                        "script": 0,
+                        "effects": 0,
+                        "star": 0,
+                        "action": 0,
+                        "girlie": 0,
+                        "sciFi": 0
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/supplied",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "id": "action-62",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "make",
+            "tileId": "script.2",
+            "createdAt": "2026-12-28T18:46:43.319Z",
+            "index": 62,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 62
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 957029963
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule",
+                    "value": {
+                        "people": 2,
+                        "beer": 4,
+                        "chip": 1,
+                        "computer": 2,
+                        "script": 0,
+                        "effects": 0,
+                        "star": 0,
+                        "action": 0,
+                        "girlie": 0,
+                        "sciFi": 0
+                    }
+                }
+            ]
+        },
+        {
+            "id": "action-63",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "make",
+            "tileId": "script.2",
+            "createdAt": "2026-12-28T18:46:43.319Z",
+            "index": 63,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 63
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 581064543
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule",
+                    "value": {
+                        "people": 2,
+                        "beer": 3,
+                        "chip": 1,
+                        "computer": 1,
+                        "script": 1,
+                        "effects": 0,
+                        "star": 0,
+                        "action": 0,
+                        "girlie": 0,
+                        "sciFi": 0
+                    }
+                }
+            ]
+        },
+        {
+            "id": "action-64",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "bob",
+            "type": "endTurn",
+            "discards": {
+                "chip": 1,
+                "beer": 1
+            },
+            "createdAt": "2026-12-28T18:46:43.320Z",
+            "index": 64,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 636
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "bob"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 64
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -160607138
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/beer",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/schedule/chip",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/hand",
+                    "value": ["party-2-invites-b.1", "people-1.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "bob",
+                        "start": 29,
+                        "end": 37
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/5"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/bob",
+                    "value": 2
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/19"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/18"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 18
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 2,
+                        "supplied": ["chip-1.4", "people-1.2", "beer-2.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "qb5O83F48ixc2tEiZGwE1",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:43.320Z",
+            "metadata": {
+                "playerId": "ann",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 65,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 65
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 837906736
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile",
+                    "value": {
+                        "items": [
+                            "computer.3",
+                            "chip-1.2",
+                            "beer-1.1",
+                            "chip-2.1",
+                            "special-effects.1",
+                            "script.1",
+                            "computer.1",
+                            "studio-girlie.1",
+                            "people-2.1",
+                            "beer-1.2",
+                            "star.2"
+                        ],
+                        "remaining": 11
+                    }
+                }
+            ]
+        },
+        {
+            "id": "action-66",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "ann",
+            "type": "layTile",
+            "tileId": "star.2",
+            "hex": {
+                "q": -2,
+                "r": 1
+            },
+            "turns": 2,
+            "createdAt": "2026-12-28T18:46:43.321Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 66,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 66
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 932946118
+                },
+                {
+                    "op": "add",
+                    "path": "/players/2/hand/0",
+                    "value": "star.2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/10"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-67",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "ann",
+            "type": "placeRod",
+            "link": {
+                "q": 1,
+                "r": 1,
+                "side": 2
+            },
+            "createdAt": "2026-12-28T18:46:43.321Z",
+            "index": 67,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 67
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2081275923
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/2/rods/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "LayingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-68",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "ann",
+            "type": "placeRod",
+            "link": {
+                "q": 2,
+                "r": 0,
+                "side": 2
+            },
+            "createdAt": "2026-12-28T18:46:43.322Z",
+            "index": 68,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 671
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 68
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1577784581
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/2/rods/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Networking"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/rods",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "ewcRBz9NQFYXhM8W4YQg6",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "collectGoods",
+            "createdAt": "2026-12-28T18:46:43.322Z",
+            "metadata": {
+                "playerId": "ann",
+                "deliveries": [
+                    {
+                        "tileId": "chip-1.4",
+                        "good": "chip",
+                        "amount": 1
+                    },
+                    {
+                        "tileId": "beer-2.1",
+                        "good": "beer",
+                        "amount": 2
+                    }
+                ]
+            },
+            "index": 69,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 69
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 581480163
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/schedule/beer",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/schedule/chip",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/supplied",
+                    "value": []
+                }
+            ]
+        },
+        {
+            "id": "action-70",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "ann",
+            "type": "make",
+            "tileId": "computer.2",
+            "createdAt": "2026-12-28T18:46:43.322Z",
+            "index": 70,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 70
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 924215234
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/schedule/chip",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/schedule/computer",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "action-71",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "ann",
+            "type": "endTurn",
+            "discards": {},
+            "createdAt": "2026-12-28T18:46:43.323Z",
+            "index": 71,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 706
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ann"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 71
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1607982839
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/hand",
+                    "value": ["beer-1.2", "people-2.1"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/handCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Producing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "ann",
+                        "start": 36,
+                        "end": 43
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/5"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ann",
+                    "value": 2
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/21"
+                },
+                {
+                    "op": "remove",
+                    "path": "/discardPile/items/20"
+                },
+                {
+                    "op": "replace",
+                    "path": "/discardPile/remaining",
+                    "value": 20
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "tiles": 1,
+                        "rods": 2,
+                        "supplied": ["chip-1.4", "beer-2.1"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "DkOHTa98keh1d1MMhqPRT",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "system",
+            "type": "drawTiles",
+            "createdAt": "2026-12-28T18:46:43.323Z",
+            "metadata": {
+                "playerId": "cas",
+                "drawn": 3,
+                "reshuffled": false
+            },
+            "index": 72,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 72
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2141674863
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/hand",
+                    "value": []
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/handCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DrawingTiles"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawPile",
+                    "value": {
+                        "items": [
+                            "computer.3",
+                            "chip-1.2",
+                            "beer-1.1",
+                            "chip-2.1",
+                            "special-effects.1",
+                            "script.1",
+                            "computer.1",
+                            "studio-girlie.1"
+                        ],
+                        "remaining": 8
+                    }
+                }
+            ]
+        },
+        {
+            "id": "action-73",
+            "gameId": "scenario-lay-another-or-place-rods",
+            "source": "user",
+            "playerId": "cas",
+            "type": "layTile",
+            "tileId": "studio-girlie.1",
+            "hex": {
+                "q": -1,
+                "r": 3
+            },
+            "turns": 2,
+            "createdAt": "2026-12-28T18:46:43.324Z",
+            "metadata": {
+                "stored": false
+            },
+            "index": 73,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 73
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1158399715
+                },
+                {
+                    "op": "add",
+                    "path": "/players/3/hand/0",
+                    "value": "studio-girlie.1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/handCount",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/tiles/11"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/tiles",
+                    "value": 0
+                }
+            ]
+        }
+    ]
+}

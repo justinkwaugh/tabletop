@@ -296,6 +296,10 @@
         "packageId": "coiffeur-jass"
     },
     {
+        "gameId": "vira",
+        "packageId": "vira"
+    },
+    {
         "gameId": "ponte-del-diavolo",
         "packageId": "ponte-del-diavolo"
     },
@@ -324,7 +328,7 @@
         "packageId": "horseless-carriage"
     },
     {
-        "gameId": "vira",
-        "packageId": "vira"
+        "gameId": "cannes",
+        "packageId": "cannes"
     }
 ]
