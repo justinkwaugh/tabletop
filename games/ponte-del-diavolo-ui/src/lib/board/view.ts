@@ -49,8 +49,6 @@ export class BoardView {
     readonly side: number
     readonly rise: number
     readonly flat: boolean
-    readonly frame: Box
-    readonly viewBox: string
     readonly labels: readonly Label[]
 
     constructor(
@@ -62,8 +60,17 @@ export class BoardView {
         this.rise = Math.sqrt(1 - tilt * tilt)
         this.flat = tilt === FLAT
         this.labels = this.makeLabels()
-        this.frame = this.makeFrame()
-        this.viewBox = `${round(this.frame.x)} ${round(this.frame.y)} ${round(this.frame.width)} ${round(this.frame.height)}`
+        this.labelledFrame = this.makeFrame(this.labels)
+        this.bareFrame = this.makeFrame([])
+    }
+
+    private readonly labelledFrame: Box
+    private readonly bareFrame: Box
+
+    // The room the board takes on screen, with its coordinate labels or without them: they
+    // stand on one side only, so without them the board stands in the middle.
+    frame(labelled: boolean): Box {
+        return labelled ? this.labelledFrame : this.bareFrame
     }
 
     // A point of the board's plan on screen, `height` squares above the lagoon's bed.
@@ -170,7 +177,7 @@ export class BoardView {
         return { key, text, at: { x: edge.x + ux * reach, y: edge.y + uy * reach } }
     }
 
-    private makeFrame(): Box {
+    private makeFrame(labels: readonly Label[]): Box {
         const n = this.side
         const r = RIM_WIDTH
         const corners = [
@@ -184,7 +191,7 @@ export class BoardView {
             ...corners.map((corner) => ({ x: corner.x, y: corner.y - this.lift(RIM_HEIGHT) })),
             // A bridge over the far row reaches this high.
             ...corners.map((corner) => ({ x: corner.x, y: corner.y - this.lift(BRIDGE_TOP) })),
-            ...this.labels.flatMap(({ at, text }) => [
+            ...labels.flatMap(({ at, text }) => [
                 { x: at.x - text.length * LABEL_SIZE * 0.32, y: at.y - LABEL_SIZE * 0.5 },
                 { x: at.x + text.length * LABEL_SIZE * 0.32, y: at.y + LABEL_SIZE * 0.5 }
             ])
@@ -200,6 +207,10 @@ export class BoardView {
             height: Math.max(...ys) + MARGIN + CONTROLS_ROOM - top
         }
     }
+}
+
+export function viewBoxOf({ x, y, width, height }: Box): string {
+    return `${round(x)} ${round(y)} ${round(width)} ${round(height)}`
 }
 
 export function round(value: number): number {

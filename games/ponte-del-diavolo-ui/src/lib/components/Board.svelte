@@ -2,7 +2,14 @@
     import type { Attachment } from 'svelte/attachments'
     import { LIGHT, type Square, type TileColor } from '@tabletop/ponte-del-diavolo'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { LABEL_SIZE, TILE_HEIGHT, WATER_LEVEL, pathOf, type Point } from '$lib/board/view.js'
+    import {
+        LABEL_SIZE,
+        TILE_HEIGHT,
+        WATER_LEVEL,
+        pathOf,
+        viewBoxOf,
+        type Point
+    } from '$lib/board/view.js'
     import { tileTopPath } from '$lib/board/pieces.js'
     import { bridgeAt, bridgeSilhouette } from '$lib/board/bridgeSprite.js'
     import { bridgeKey, tileKey } from '$lib/board/pieceKeys.js'
@@ -32,6 +39,8 @@
     const animator = new BoardAnimator(session)
 
     const view = $derived(session.view)
+    // Room for the coordinates only while they show, so the board stands centred without them.
+    const frame = $derived(view.frame(session.showCoordinates))
     const board = $derived(session.gameState.board)
     const grid = $derived(board.grid)
     const shapes = $derived(boardShapes(view))
@@ -529,9 +538,9 @@
 <div class="tap-off" role="presentation" onclick={tapOff}>
     <svg
         class="ponte-board"
-        viewBox={view.viewBox}
-        width={view.frame.width}
-        height={view.frame.height}
+        viewBox={viewBoxOf(frame)}
+        width={frame.width}
+        height={frame.height}
         role="group"
         aria-label="Ponte del Diavolo board"
         {@attach animator.attach}
