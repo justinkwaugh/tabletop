@@ -5,11 +5,11 @@ describe('where a prompt may be broken', () => {
     it.each([
         ['choose a minion'],
         ['nothing it can do here'],
-        ['send it where?'],
+        ['choose where to send it'],
         ['grow a pyramid,|or add one'],
         ['Play or activate a card,|or'],
         ['take up to 3|off the discard pile'],
-        ['add a small red pyramid;|which way should it point?'],
+        ['add a small red pyramid;|choose which way it points'],
         ['shrink a pyramid,|or a territory|into a hand card|or a discard'],
         ['lay a card|from hand|on the wasteland,|or'],
         ['replace an enemy pyramid|your minion targets'],

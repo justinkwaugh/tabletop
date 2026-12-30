@@ -32,8 +32,9 @@ export interface PowerPrompts {
 
 // What the panel says between a power's prompts, the same in every title.
 export const ASK = {
-    facing: 'which way should it point?',
+    facing: 'choose which way it points',
     nothing: 'nothing it can do here',
+    standUp: 'choose a minion to stand up',
     suit: 'choose a suit',
     turnOver: 'turn over and play from the deck',
     which: 'choose a minion'
@@ -70,15 +71,15 @@ export const SHARED_PROMPTS = {
         verb: 'shrink',
         lowest: 'destroy',
         where: GENERIC_PROMPTS.where,
-        how: 'shrink how far?'
+        how: 'choose how far to shrink it'
     },
     // A rod: a minion moved, or what it targets pushed.
     move: {
         minion: GENERIC_PROMPTS.minion,
         target: 'move a minion, or push what a minion targets',
         reach: { self: 'move', others: 'push' },
-        where: 'move it where?',
-        how: 'move how far?'
+        where: 'choose where it moves',
+        how: 'choose how far to move it'
     },
     // A grown pyramid or territory.
     grow: {
@@ -88,7 +89,7 @@ export const SHARED_PROMPTS = {
         territory: 'grow a territory',
         verb: 'grow',
         where: GENERIC_PROMPTS.where,
-        how: 'grow how?'
+        how: 'choose how to grow it'
     },
     // An enemy pyramid replaced by one of the player's own: the Hierophant.
     replace: {
