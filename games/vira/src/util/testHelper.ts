@@ -56,6 +56,7 @@ export function createTestSession(game: TestGame, initialState: ViraProjectedSta
     let state = initialState
     let actionCount = 0
     const actions: GameAction[] = []
+    const cascadeSizes: number[] = []
 
     function act(playerId: string, type: ActionType, payload: Record<string, unknown> = {}) {
         const action: GameAction = {
@@ -70,7 +71,17 @@ export function createTestSession(game: TestGame, initialState: ViraProjectedSta
         const result = engine.executeCanonicalAction({ game, state, action })
         state = result.updatedState
         actions.push(...result.processedActions)
+        cascadeSizes.push(result.processedActions.length)
         return result.processedActions
+    }
+
+    // Takes back the last player action, with the system actions that followed from it.
+    function undo() {
+        const size = cascadeSizes.pop()
+        assertExists(size, 'Nothing to undo')
+        for (const action of actions.splice(-size).toReversed()) {
+            state = engine.undoProcessedAction({ action, state })
+        }
     }
 
     return {
@@ -103,7 +114,8 @@ export function createTestSession(game: TestGame, initialState: ViraProjectedSta
             assertExists(player, `No player ${playerId}`)
             return player.balance
         },
-        act
+        act,
+        undo
     }
 }
 

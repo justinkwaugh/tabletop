@@ -62,7 +62,7 @@ export class ViraGameInitializer
             stock: [],
             stockCount: 0,
             pool: 0,
-            auction: newAuction(dealerId),
+            auction: newAuction(),
             gaskMisar: false,
             turned: [],
             declarerExchanges: 0,

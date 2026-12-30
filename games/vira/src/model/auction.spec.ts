@@ -7,57 +7,61 @@ const begar: ContractBid = { contract: Contract.Begar, colour: BidColour.Plain }
 const sevenSpel: ContractBid = { contract: Contract.SevenSpel, colour: BidColour.Plain }
 const begarInColour: ContractBid = { contract: Contract.Begar, colour: BidColour.Colour }
 
+// The rules of one auction as each player's turn comes; biddingTurns.spec.ts tests the order.
 function auction() {
-    const state = newAuction('fore')
-    return { state, rules: new AuctionRules(state, Seats, BidLadder) }
+    const state = newAuction()
+    return (bidderId?: string) => new AuctionRules(state, Seats, BidLadder, bidderId)
 }
 
 describe('the auction', () => {
     it('makes Forehand open', () => {
-        const { rules } = auction()
-        expect(rules.canPass('fore')).toBe(false)
-        expect(rules.canBid('fore', begar)).toBe(true)
-        expect(rules.canBid('middle', begar)).toBe(false)
+        const turnOf = auction()
+        expect(turnOf('fore').canPass('fore')).toBe(false)
+        expect(turnOf('fore').canBid('fore', begar)).toBe(true)
+    })
+
+    it('hears only the player whose turn it is', () => {
+        const turnOf = auction()
+        expect(turnOf('fore').canBid('middle', begar)).toBe(false)
+        expect(turnOf().canBid('fore', begar)).toBe(false)
+        turnOf('fore').bid('fore', begar)
+        expect(turnOf('middle').canPass('middle')).toBe(true)
+        expect(turnOf('middle').canPass('dealer')).toBe(false)
+        expect(() => turnOf('middle').bid('dealer', sevenSpel)).toThrow()
+        expect(() => turnOf('middle').pass('dealer', () => 0)).toThrow()
     })
 
     it('lets a player hold an equal bid only over a later seat', () => {
-        const { state, rules } = auction()
-        rules.bid('fore', begar)
-        expect(rules.canBid('middle', begar)).toBe(false)
-        expect(rules.canBid('middle', begarInColour)).toBe(true)
-        rules.bid('middle', begarInColour)
-        rules.pass('dealer', () => 0)
-        expect(state.bidderId).toBe('fore')
-        expect(rules.canBid('fore', begarInColour)).toBe(true)
-        rules.bid('fore', begarInColour)
-        expect(state.bidderId).toBe('middle')
-        expect(rules.canBid('middle', begarInColour)).toBe(false)
+        const turnOf = auction()
+        turnOf('fore').bid('fore', begar)
+        expect(turnOf('middle').canBid('middle', begar)).toBe(false)
+        expect(turnOf('middle').canBid('middle', begarInColour)).toBe(true)
+        turnOf('middle').bid('middle', begarInColour)
+        turnOf('dealer').pass('dealer', () => 0)
+        expect(turnOf('fore').canBid('fore', begarInColour)).toBe(true)
+        turnOf('fore').bid('fore', begarInColour)
+        expect(turnOf('middle').canBid('middle', begarInColour)).toBe(false)
     })
 
     it('allows jump bids', () => {
-        const { rules } = auction()
-        rules.bid('fore', begar)
+        const turnOf = auction()
+        turnOf('fore').bid('fore', begar)
         expect(
-            rules.canBid('middle', { contract: Contract.SoloVira, colour: BidColour.Plain })
+            turnOf('middle').canBid('middle', {
+                contract: Contract.SoloVira,
+                colour: BidColour.Plain
+            })
         ).toBe(true)
     })
 
     it('ends when two have passed, the third declaring the last bid', () => {
-        const { rules } = auction()
-        rules.bid('fore', begar)
-        rules.bid('middle', sevenSpel)
-        rules.pass('dealer', () => 0)
-        expect(rules.isOver()).toBe(false)
-        rules.pass('fore', () => 0)
-        expect(rules.isOver()).toBe(true)
-        expect(rules.winner()).toEqual({ playerId: 'middle', bid: sevenSpel })
-    })
-
-    it('skips a player who has passed', () => {
-        const { state, rules } = auction()
-        rules.bid('fore', begar)
-        rules.pass('middle', () => 0)
-        rules.bid('dealer', sevenSpel)
-        expect(state.bidderId).toBe('fore')
+        const turnOf = auction()
+        turnOf('fore').bid('fore', begar)
+        turnOf('middle').bid('middle', sevenSpel)
+        turnOf('dealer').pass('dealer', () => 0)
+        expect(turnOf('fore').isOver()).toBe(false)
+        turnOf('fore').pass('fore', () => 0)
+        expect(turnOf().isOver()).toBe(true)
+        expect(turnOf().winner()).toEqual({ playerId: 'middle', bid: sevenSpel })
     })
 })

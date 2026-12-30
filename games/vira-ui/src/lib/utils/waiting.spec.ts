@@ -5,7 +5,7 @@ import { waitingText, type WaitingTable } from './waiting.js'
 function table(overrides: Partial<WaitingTable>): WaitingTable {
     return {
         machineState: MachineState.Bidding,
-        auction: { bidderId: 'b', passedIds: [], gokPasses: [] },
+        auction: { passedIds: [], gokPasses: [] },
         gaskMisar: false,
         stockCount: 13,
         discardsDue: () => 0,
@@ -25,12 +25,9 @@ describe('the waiting view', () => {
             playerId: 'a',
             bid: { contract: Contract.EightSpel, colour: BidColour.Colour }
         }
-        expect(
-            waitingText(
-                table({ auction: { bidderId: 'b', passedIds: [], gokPasses: [], high } }),
-                'Bo'
-            )
-        ).toBe('Waiting for Bo to bid over 8-spel in color, or pass')
+        expect(waitingText(table({ auction: { passedIds: [], gokPasses: [], high } }), 'Bo')).toBe(
+            'Waiting for Bo to bid over 8-spel in color, or pass'
+        )
     })
 
     it('names the declarer’s choice before play, omköp included', () => {

@@ -22,25 +22,24 @@ export const GokPass = Type.Object({
 
 export type Auction = Type.Static<typeof Auction>
 export const Auction = Type.Object({
-    // Whose turn it is to bid or pass.
-    bidderId: Type.String(),
     passedIds: Type.Array(Type.String()),
     high: Type.Optional(HighBid),
     // The passes over the last bid, while it is gök.
     gokPasses: Type.Array(GokPass)
 })
 
-export function newAuction(forehandId: string): Auction {
-    return { bidderId: forehandId, passedIds: [], gokPasses: [] }
+export function newAuction(): Auction {
+    return { passedIds: [], gokPasses: [] }
 }
 
 // `seats` lists the players from Forehand clockwise, which is also their precedence for equal
-// bids; `ladder` the bids the game offers, lowest first.
+// bids; `ladder` the bids the game offers, lowest first; `bidderId` the player whose turn it is.
 export class AuctionRules {
     constructor(
         private readonly auction: Auction,
         private readonly seats: readonly string[],
-        private readonly ladder: readonly ContractBid[]
+        private readonly ladder: readonly ContractBid[],
+        private readonly bidderId: string | undefined
     ) {}
 
     isOver(): boolean {
@@ -50,7 +49,7 @@ export class AuctionRules {
     // Pagat: a bid must be higher than the last, unless the bidder comes before its bidder in
     // precedence, who may hold it.
     canBid(playerId: string, bid: ContractBid): boolean {
-        if (this.isOver() || playerId !== this.auction.bidderId || !isWellFormedBid(bid)) {
+        if (this.isOver() || playerId !== this.bidderId || !isWellFormedBid(bid)) {
             return false
         }
         if (!this.ladder.some((offered) => bidValue(offered) === bidValue(bid))) {
@@ -71,16 +70,13 @@ export class AuctionRules {
 
     // Pagat: Forehand opens and may not pass.
     canPass(playerId: string): boolean {
-        return (
-            !this.isOver() && playerId === this.auction.bidderId && this.auction.high !== undefined
-        )
+        return !this.isOver() && playerId === this.bidderId && this.auction.high !== undefined
     }
 
     bid(playerId: string, bid: ContractBid) {
         assert(this.canBid(playerId, bid), `${playerId} may not bid ${bid.contract}`)
         this.auction.high = { playerId, bid }
         this.auction.gokPasses = []
-        this.passTurn()
     }
 
     // Pagat and Gallardo: the first to pass over a gök should hold low guards in two suits, the
@@ -101,9 +97,6 @@ export class AuctionRules {
             this.auction.gokPasses.push({ playerId, needed, held: lowGuards() })
         }
         this.auction.passedIds.push(playerId)
-        if (!this.isOver()) {
-            this.passTurn()
-        }
     }
 
     winner(): HighBid {
@@ -111,18 +104,6 @@ export class AuctionRules {
         const high = this.auction.high
         assertExists(high, 'Forehand always bids')
         return high
-    }
-
-    private passTurn() {
-        const start = this.seats.indexOf(this.auction.bidderId)
-        for (let step = 1; step <= this.seats.length; step++) {
-            const next = this.seats[(start + step) % this.seats.length]
-            assertExists(next, 'Every seat has a player')
-            if (!this.auction.passedIds.includes(next)) {
-                this.auction.bidderId = next
-                return
-            }
-        }
     }
 
     private precedes(playerId: string, otherId: string): boolean {

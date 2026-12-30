@@ -31,6 +31,7 @@ Not planned for now: the four-player table, aces low in misär (Sydgöken tourna
 ## Bidding
 
 - Forehand opens and may not pass. The turn to bid goes clockwise round the players who have not passed. A player who passes is out of the auction. When two players have passed, the third is the declarer and plays the last bid.
+    - Whose turn it is to bid is kept by the shared turn manager alone; the auction records only the last bid and who has passed. Tests: `src/definition/biddingTurns.spec.ts`.
 - Each bid must be higher than the last. Jump bids are allowed.
 - **Equal bids.** A player may hold, that is bid the same as, the last bid if they come before its bidder in the order Forehand, the player on Forehand's left, the dealer. Otherwise they must bid higher.
 - **Colour.** A suit bid (begär, 7-, 8-, 9-spel, solo 6 to 12, vira, solo vira) is made plain, in colour or in Preference. The same bid in colour outranks it plain, and in Preference outranks it in colour; all three rank below the next contract in the table. In colour, the declarer must name Preference or Second Preference as trumps. In Preference there is nothing to choose, so the game names Preference as trumps itself, at the moment the declarer would (**ruling**).

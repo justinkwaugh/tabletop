@@ -33,7 +33,7 @@ export class BiddingStateHandler implements MachineStateHandler<
 
     enter(context: MachineContext<HydratedViraGameState>) {
         const state = context.gameState
-        state.beginTurn(state.auction.bidderId)
+        state.beginTurn(state.nextBidder())
     }
 
     onAction(_action: BiddingAction, context: MachineContext<HydratedViraGameState>): MachineState {

@@ -262,6 +262,29 @@ test('tells a player ahead of the high bidder that they may hold, and the next o
     await expect(area(page)).not.toContainText('hold')
 })
 
+test('gives the turn back when a held bid is undone, and on again when it is redone', async ({
+    page
+}) => {
+    await openScenario(page, 'Holding a bid')
+    const mayHold = 'Björn bid 7-spel. Choose the same bid to hold, a higher bid, or pass.'
+    const held = 'Anna bid 7-spel. Choose a higher bid, or pass.'
+    await bidMenu(page)
+        .getByRole('button', { name: /^Hold\. 7-spel:/ })
+        .click()
+    await area(page).locator('button', { hasText: 'Bid 7-spel' }).click()
+    await expect(area(page)).toContainText(held)
+    await reversal(page, 'Undo').click()
+    await expect(area(page)).toContainText(mayHold)
+    await reversal(page, 'Redo').click()
+    await expect(area(page)).toContainText(held)
+    await reversal(page, 'Undo').click()
+    await area(page)
+        .locator('button', { hasText: /^Pass$/ })
+        .click()
+    await expect(area(page)).toContainText('Choose trumps for 7-spel')
+    await expect(page.locator('.header')).toContainText('Björn')
+})
+
 test('stands the pawn on the high bid in the next player’s menu, and names it at the seat', async ({
     page
 }) => {

@@ -246,7 +246,7 @@ export class HydratedViraGameState
         this.stock = deck.slice(next)
         this.stockCount = this.stock.length
 
-        this.auction = newAuction(this.forehandId())
+        this.auction = newAuction()
         this.declarerId = undefined
         this.bid = undefined
         this.trump = undefined
@@ -283,7 +283,25 @@ export class HydratedViraGameState
     }
 
     auctionRules(): AuctionRules {
-        return new AuctionRules(this.auction, this.seats(), this.offeredBids())
+        return new AuctionRules(
+            this.auction,
+            this.seats(),
+            this.offeredBids(),
+            this.turnManager.currentTurn()?.playerId
+        )
+    }
+
+    // Forehand opens; then the turn goes clockwise round the players who have not passed.
+    nextBidder(): string {
+        if (this.auction.high === undefined) {
+            return this.forehandId()
+        }
+        const last = this.turnManager.lastPlayer()
+        assertExists(last, 'Someone has bid')
+        return this.turnManager.nextPlayer(
+            last,
+            (playerId) => !this.auction.passedIds.includes(playerId)
+        )
     }
 
     pass(playerId: string) {
