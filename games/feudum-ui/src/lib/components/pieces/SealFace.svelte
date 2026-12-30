@@ -2,6 +2,7 @@
     import type { BeadValue } from '@tabletop/feudum'
     import { SealAsset, assetUrl, beadAsset } from '$lib/art/assetMap.js'
     import { CrownPath } from '$lib/utils/pieceShapes.js'
+    import { circleD } from '$lib/utils/veilShapes.js'
     import PieceFrame from './PieceFrame.svelte'
 
     /** R-5-H1 Face down it is the same for everyone, holder included: no value in the markup. */
@@ -10,13 +11,15 @@
         beadValue,
         size = 24,
         x,
-        y
+        y,
+        dim = false
     }: {
         faceShown: boolean
         beadValue?: BeadValue
         size?: number
         x?: number
         y?: number
+        dim?: boolean
     } = $props()
 
     let bead = $derived(faceShown ? beadValue : undefined)
@@ -28,6 +31,7 @@
     width={size}
     height={size}
     viewBox="0 0 24 24"
+    veil={dim ? circleD(12, 12, 12) : undefined}
     {x}
     {y}
 >

@@ -9,18 +9,34 @@
         art,
         pointer,
         onPress,
-        size = 72
+        size = 72,
+        phoneSize,
+        named = false,
+        small = false
     }: {
         choice: PanelChoice
         art: DieArt
         pointer: RowPointer
         onPress: (choice: PanelChoice) => void
         size?: number
+        phoneSize?: number
+        named?: boolean
+        small?: boolean
     } = $props()
 </script>
 
 {#snippet piece()}
-    <GuildDie guild={art.guild} rank={art.rank} {size} picked={choice.picked} caption />
+    <GuildDie
+        guild={art.guild}
+        rank={art.rank}
+        {size}
+        {phoneSize}
+        picked={choice.picked}
+        dark={choice.waits}
+        caption
+        {named}
+        {small}
+    />
 {/snippet}
 
-<PanelRow {choice} {pointer} {piece} {onPress} />
+<PanelRow {choice} {pointer} {piece} snug={small} {onPress} />

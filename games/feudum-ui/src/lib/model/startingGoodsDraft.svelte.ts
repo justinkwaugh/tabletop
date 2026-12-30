@@ -4,7 +4,7 @@ import { StagedDraft, withLoneChoice } from './stagedDraft.svelte.js'
 
 export type SulfurDestination = 'supply' | 'barrel'
 
-/** R-1.4.8 The pick as it stands: the goods, and where a picked sulfur goes. */
+/** R-1.4.8 */
 export interface StartingGoodsPick {
     readonly goods: readonly Good[]
     readonly sulfurTo: SulfurDestination
@@ -24,7 +24,6 @@ void stageCoverage
 /** R-1.4.8 Sulfur is kept unless the seat puts it into the barrel. */
 const NothingPicked: StartingGoodsPick = { goods: [], sulfurTo: 'supply' }
 
-/** R-1.4.8 `ChooseStartingGoods` (contract: Setup; S1). */
 export class StartingGoodsDraft extends StagedDraft<StartingGoodsValues> {
     constructor(
         private readonly offers: () => readonly Good[],

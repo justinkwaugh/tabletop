@@ -17,7 +17,13 @@ function gearPath(): string {
     return `M${points.join(' L')} Z M12 8.5 A3.5 3.5 0 1 0 12 15.5 A3.5 3.5 0 1 0 12 8.5 Z`
 }
 
+/** R-1.4.8 On a 24 unit square. */
+export const SackPath =
+    'M9 3 L15 3 L13.5 6 Q20 9 20 15 Q20 21 12 21 Q4 21 4 15 Q4 9 10.5 6 Z M9.5 6 L14.5 6'
+
 export const CrownPath = 'M3 19 L3 8 L8 13 L12 5 L16 13 L21 8 L21 19 Z'
+export const ShieldPath =
+    'M 12 0.8 L 21.5 3.8 V 10.6 C 21.5 16.8 17.2 21 12 23 C 6.8 21 2.5 16.8 2.5 10.6 V 3.8 Z'
 
 /** R-4.5.1 */
 export const GuildIconPaths = {
@@ -30,7 +36,7 @@ export const GuildIconPaths = {
     monk: 'M10.5 2 L13.5 2 L13.5 8 L19 8 L19 11 L13.5 11 L13.5 22 L10.5 22 L10.5 11 L5 11 L5 8 L10.5 8 Z'
 } as const
 
-/** Contract, Palette: so no good is told by its colour alone. */
+/** No good is told by its colour alone. */
 export const GoodPaths = {
     saltpeter: 'M12 2 L19 8 L17 20 L7 20 L5 8 Z',
     sulfur: 'M5 16 C2 11 6 6 10 7 C12 3 18 4 19 9 C23 12 20 19 15 19 C12 21 7 20 5 16 Z',
@@ -98,3 +104,10 @@ export const LandscapePaths = {
 export const DropPath = LandscapePaths['sulfur-mine']
 
 export const StarPath = 'M12 2 L15 9 L22 9.5 L16.5 14 L18.5 21 L12 17 L5.5 21 L7.5 14 L2 9.5 L9 9 Z'
+
+/** R-3.1-H1, R-4.2.4 In a square of this side. */
+export const LockBox = 16
+export const LockPaths = {
+    shackle: 'M5 7V5a3 3 0 0 1 6 0v2',
+    body: 'M4.5 7h7a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1 -1.5 1.5h-7a1.5 1.5 0 0 1 -1.5 -1.5v-4.5a1.5 1.5 0 0 1 1.5 -1.5z'
+} as const

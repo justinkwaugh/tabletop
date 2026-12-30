@@ -2,34 +2,42 @@
     import { spaced } from '@tabletop/feudum'
     import type { MonsterId } from '@tabletop/feudum'
     import { assetUrl, monsterAsset } from '$lib/art/assetMap.js'
+    import PieceVeil from '$lib/components/map/PieceVeil.svelte'
     import type { SeatPaint } from '$lib/model/seatPaint.js'
     import { MonsterPaths } from '$lib/utils/pieceShapes.js'
+    import { PrintedMonsters, circleD } from '$lib/utils/veilShapes.js'
     import PieceFrame from './PieceFrame.svelte'
 
-    /** S71 Its seat's colour, with the seat in its name so colour never stands alone. */
+    /** The seat is in its name, so colour never stands alone. */
     let {
         monster,
         paint,
         size = 48,
         x,
-        y
+        y,
+        dim = false
     }: {
         monster: MonsterId
         paint?: SeatPaint
         size?: number
         x?: number
         y?: number
+        dim?: boolean
     } = $props()
 
     let name = $derived(spaced(monster))
+    let url = $derived(assetUrl(monsterAsset(monster)))
+    let shape = $derived(url ? PrintedMonsters[monster] : MonsterPaths[monster].body)
+    const Badge = { x: 40, y: 40, radius: 7 } as const
 </script>
 
 <PieceFrame
     label={paint ? `${paint.owner} ${name}` : name}
-    url={assetUrl(monsterAsset(monster))}
+    {url}
     width={size}
     height={size}
     viewBox="0 0 48 48"
+    veil={dim ? shape : undefined}
     {x}
     {y}
 >
@@ -49,7 +57,11 @@
     {/if}
     {#snippet over()}
         {#if paint}
-            <circle cx="40" cy="40" r="7" fill={paint.fill} stroke={paint.edge}></circle>
+            <circle cx={Badge.x} cy={Badge.y} r={Badge.radius} fill={paint.fill} stroke={paint.edge}
+            ></circle>
+            {#if dim}
+                <PieceVeil shape={circleD(Badge.x, Badge.y, Badge.radius + 0.5)} />
+            {/if}
         {/if}
     {/snippet}
 </PieceFrame>

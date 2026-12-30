@@ -25,11 +25,31 @@ export class StagedDraft<TValues extends Record<string, unknown>> {
         readonly stageOrder: readonly StageOf<TValues>[],
         private readonly decisionOf: () => string | undefined = () => ''
     ) {
-        this.localSelection = undoableStagedSelection(
+        const staged = undoableStagedSelection(
             stageOrder,
             () => this.read(),
             (stages) => this.write(stages)
         )
+        this.localSelection = {
+            hasManual: () => staged.hasManual() || this.holdsPick(),
+            undo: () => this.takeBack(() => staged.undo() || this.letGoPick()),
+            clear: () => {
+                staged.clear()
+            }
+        }
+    }
+
+    protected holdsPick(): boolean {
+        return false
+    }
+
+    protected letGoPick(): boolean {
+        return false
+    }
+
+    /** Undo's one press on the draft; false when it took nothing. */
+    protected takeBack(pop: () => boolean): boolean {
+        return pop()
     }
 
     protected read(): StagedSelectionState<TValues> {
@@ -86,7 +106,6 @@ export class StagedDraft<TValues extends Record<string, unknown>> {
     }
 }
 
-/** Contract, Pick conventions: a lone legal choice as an `auto` stage; it never sends. */
 export function withLoneChoice<
     TValues extends Record<string, unknown>,
     TStage extends StageOf<TValues>

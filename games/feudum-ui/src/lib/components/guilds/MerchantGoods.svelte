@@ -20,7 +20,7 @@
 {#if !printed}
     {#each Goods as good (good)}
         {@const row = marketBinRow(good)}
-        <g opacity="0.45" data-bin={good}>
+        <g fill-opacity="0.45" stroke-opacity="0.45" data-bin={good}>
             <GoodToken {good} size={26} x={row.x - 13} y={row.y - 13} />
         </g>
     {/each}

@@ -1,4 +1,4 @@
-import { assertExists, type GameAction } from '@tabletop/common'
+import { ActionSource, assertExists, type GameAction } from '@tabletop/common'
 import {
     AlchemistCartSpaces,
     beadValue,
@@ -87,22 +87,21 @@ import {
 function spaceNumberOf(spaceId?: VoyageSpaceId | MilitarySpaceId): number | string {
     return spaceId ? printedSpaceNumber(spaceId) : ''
 }
-import { spaceLabel } from './cardFlows.js'
-import { handFaceShown, writFaceShown } from './perspective.js'
+import { seesHand, seesWrits, type Looker } from './perspective.js'
 import { PouchTitles } from './pouchWords.js'
-import { fillLine, goodsLine } from './roundEnd.js'
+import { fillLine, goodsLine, type PlaceName } from './roundEnd.js'
 import { tileName } from './tileName.js'
 import { writName } from './writLabels.js'
 
 /** docs/hidden-information.md: a line reads only the Action as this seat received it. */
-export interface ActionLineView {
-    readonly viewerId: string | undefined
-    /** S57 Host View is its own explicit look at the faces. */
-    readonly hostView?: boolean
+export interface ActionLineView extends Looker {
     readonly nameOf: (playerId: string) => string
-    /** R-1.4-H1 A dummy row's colour as the table shows it. */
+    /** R-1.4-H1 */
     readonly dummyName: (rowId: KnightRowId) => string
     readonly seats?: readonly string[]
+    /** The board prints no space's number, so a line read on the screen says the region alone. */
+    readonly placeName?: PlaceName
+    readonly plainPlaces?: true
 }
 
 type Clause = string | undefined
@@ -121,6 +120,15 @@ function chickenNumber(space: ChickenSpaceId): number {
 
 function listed(items: readonly string[]): string {
     return items.join(', ')
+}
+
+const RegionStoodIn: Readonly<Record<ReturnType<typeof regionOf>, 'in' | 'on'>> = {
+    badlands: 'in',
+    desert: 'in',
+    forest: 'in',
+    island: 'on',
+    mountain: 'on',
+    sea: 'on'
 }
 
 class Words {
@@ -142,18 +150,54 @@ class Words {
         return this.view.dummyName(rowId)
     }
 
+    readonly place: PlaceName = (spaceId) =>
+        this.view.placeName ? this.view.placeName(spaceId) : regionOf(spaceId)
+
+    the(spaceId: SpaceId): string {
+        return this.view.plainPlaces ? `the ${regionOf(spaceId)}` : this.place(spaceId)
+    }
+
+    readonly at: PlaceName = (spaceId) =>
+        this.view.plainPlaces
+            ? `${RegionStoodIn[regionOf(spaceId)]} the ${regionOf(spaceId)}`
+            : `at ${this.place(spaceId)}`
+
+    one(kind: string, spaceId: SpaceId): string {
+        return `${this.view.plainPlaces ? withArticle(kind) : `the ${kind}`} ${this.at(spaceId)}`
+    }
+
+    leg(from: SpaceId | undefined, to: SpaceId, opens: boolean): string {
+        if (!this.view.plainPlaces) {
+            return `${opens && from ? `${this.place(from)} ` : ''}→ ${this.place(to)}`
+        }
+        if (from && regionOf(from) === regionOf(to)) {
+            return `within ${this.the(to)}`
+        }
+        return `${opens && from ? `from ${this.the(from)} ` : ''}to ${this.the(to)}`
+    }
+
+    trackSpace(track: string, number: number | string): string {
+        return this.view.plainPlaces ? `${withArticle(track)} space` : `${track} space ${number}`
+    }
+
+    voyageStep(number: number | string): string {
+        return this.view.plainPlaces ? 'voyage' : this.trackSpace('voyage', number)
+    }
+
+    get nextLeg(): string {
+        return this.view.plainPlaces ? ', then ' : ' '
+    }
+
     whose(playerId: string): string {
         return playerId === this.view.viewerId ? 'your' : `${this.view.nameOf(playerId)}'s`
     }
 
-    /** R-3.1 Asked before the field is read: a Local game holds it and still shows the back. */
     seesHand(actorId: string): boolean {
-        return this.view.hostView === true || handFaceShown(this.view.viewerId, actorId)
+        return seesHand(this.view, actorId)
     }
 
-    /** R-4.4.1, R-4.4.3 Asked before the field is read, for the same reason. */
     seesWrits(actorId: string): boolean {
-        return this.view.hostView === true || writFaceShown(this.view.viewerId, actorId)
+        return seesWrits(this.view, actorId)
     }
 }
 
@@ -183,7 +227,7 @@ function rank(guildId: GuildId, name: string, sameGuild: boolean): string {
     return sameGuild ? name : `${GuildById[guildId].name} ${name}`
 }
 
-/** R-4.5 Named on the Action that caused them; a guild named by the clause before is not repeated. */
+/** R-4.5 */
 function ranksLine(changes: readonly RankChange[] | undefined, words: Words): Clause {
     if (!changes || changes.length === 0) {
         return undefined
@@ -200,6 +244,16 @@ function ranksLine(changes: readonly RankChange[] | undefined, words: Words): Cl
             return `${who} ${fell ? 'dropped to' : 'became'} ${rank(guildId, to, sameGuild)}${reeve}`
         })
         .join('; ')
+}
+
+/** R-4.10.2 */
+function intoBarrel(count: number | undefined): Clause {
+    return count ? `${count} sulfur to the barrel` : undefined
+}
+
+/** R-3.6-H1, R-4.8.3, R-4.2-H4 */
+function vesselLeft(vessel: PawnLeft['vessel'], spaceId: SpaceId, words: Words): Clause {
+    return vessel ? `${spaced(vessel)} left ${words.at(spaceId)}` : undefined
 }
 
 function wildTilesLine(tiles: readonly WildTileSpend[] | undefined): Clause {
@@ -318,7 +372,9 @@ function stepPiece(step: Move['steps'][number], record?: MoveStepRecord): string
 /** R-4.2 */
 function hop(
     { to, medium, vessel, ferry }: Move['steps'][number],
-    record: MoveStepRecord | undefined
+    record: MoveStepRecord | undefined,
+    words: Words,
+    opens: boolean
 ): string {
     const way = ferry
         ? `ferry${record?.fare ? ` (${record.fare}s)` : ''}`
@@ -327,11 +383,11 @@ function hop(
           : spaced(medium)
     const boarded = vessel === 'board' ? ', boarded' : vessel === 'place' ? ', vessel placed' : ''
     const left = record?.left ? `, left the ${spaced(record.left)}` : ''
-    return `→ ${spaceLabel(to)} by ${way}${boarded}${left}`
+    return `${words.leg(record?.from, to, opens)} by ${way}${boarded}${left}`
 }
 
-/** R-3.7 Consecutive steps of a piece read as one path. */
-function pathsLine(action: Move): string {
+/** R-3.7 */
+function pathsLine(action: Move, words: Words): string {
     const records = action.metadata?.steps ?? []
     const paths: string[] = []
     let current: string | undefined
@@ -343,11 +399,11 @@ function pathsLine(action: Move): string {
             if (current) {
                 paths.push(current)
             }
-            const from = record ? ` ${spaceLabel(record.from)}` : ''
-            current = `${stepPiece(step, record)}${from}`
+            current = `${stepPiece(step, record)} ${hop(step, record, words, true)}`
             last = key
+        } else {
+            current = `${current}${words.nextLeg}${hop(step, record, words, false)}`
         }
-        current = `${current} ${hop(step, record)}`
     })
     if (current) {
         paths.push(current)
@@ -355,13 +411,13 @@ function pathsLine(action: Move): string {
     return paths.join('; ')
 }
 
-function pilferLine(action: Move): Clause {
+function pilferLine(action: Move, words: Words): Clause {
     const { pilfer, metadata } = action
     if (!pilfer || !metadata?.pilfer) {
         return undefined
     }
-    const place = spaceLabel(metadata.pilfer.spaceId)
-    const from = pilfer.from === 'space' ? place : `the ${pilfer.from} at ${place}`
+    const { spaceId } = metadata.pilfer
+    const from = pilfer.from === 'space' ? words.the(spaceId) : words.one(pilfer.from, spaceId)
     const what =
         pilfer.resource === 'shillings'
             ? '1s'
@@ -381,32 +437,42 @@ function moveLine(action: GameAction, words: Words): string | undefined {
     if (!isMove(action)) {
         return undefined
     }
+    const who = words.who(action.playerId)
     const godspeed = action.godspeed
     const record = action.metadata?.godspeed
+    const paths = pathsLine(action, words)
+    const godspeedLine = godspeed
+        ? `Godspeed: ${record?.character ?? 'pawn'} ${hop(
+              {
+                  ...godspeed,
+                  piece: { kind: 'pawn', playerId: action.playerId, n: godspeed.pawn }
+              },
+              record,
+              words,
+              true
+          )}`
+        : undefined
+    const lead = paths
+        ? `${who} moved ${paths}`
+        : godspeedLine
+          ? `${who} used ${godspeedLine}`
+          : `${who} played Move`
     return sentence(
-        `${words.who(action.playerId)} moved ${pathsLine(action)}`,
-        godspeed
-            ? `Godspeed: ${record?.character ?? 'pawn'}${record ? ` ${spaceLabel(record.from)}` : ''} ${hop(
-                  {
-                      ...godspeed,
-                      piece: { kind: 'pawn', playerId: action.playerId, n: godspeed.pawn }
-                  },
-                  record
-              )}`
-            : undefined,
-        pilferLine(action),
+        lead,
+        paths ? godspeedLine : undefined,
+        pilferLine(action, words),
         ranksLine(action.metadata?.rankChanges, words),
         playedAs(action)
     )
 }
 
-function migrateOnto(action: Migrate): string {
+function migrateOnto(action: Migrate, words: Words): string {
     const left = action.metadata?.left
-    const off = left ? `the ${left.character} off ${spaceLabel(left.spaceId)}` : undefined
+    const off = left ? `the ${left.character} off ${words.the(left.spaceId)}` : undefined
     if (action.onto === 'off') {
         return off ?? 'a pawn off the board'
     }
-    const onto = `${withArticle(action.onto.character)} onto ${spaceLabel(action.onto.spaceId)}`
+    const onto = `${withArticle(action.onto.character)} onto ${words.the(action.onto.spaceId)}`
     return off ? `${off} and ${onto}` : onto
 }
 
@@ -416,8 +482,8 @@ function migrateLine(action: GameAction, words: Words): string | undefined {
     }
     const left = action.metadata?.left
     return sentence(
-        `${words.who(action.playerId)} migrated ${migrateOnto(action)}`,
-        left?.vessel ? `${spaced(left.vessel)} left at ${spaceLabel(left.spaceId)}` : undefined,
+        `${words.who(action.playerId)} migrated ${migrateOnto(action, words)}`,
+        left ? vesselLeft(left.vessel, left.spaceId, words) : undefined,
         left?.wine ? 'sulfur to the haversack' : undefined,
         action.distantKin ? 'Distant Kin' : undefined,
         wildTilesLine(action.wildTiles),
@@ -433,14 +499,14 @@ function influenceLine(action: GameAction, words: Words): string | undefined {
     const placements = action.metadata?.placements ?? []
     const named = placements.map(({ spaceId, role, displacedPlayerId }) => {
         const out = displacedPlayerId ? ` (displacing ${words.whom(displacedPlayerId)})` : ''
-        return `${role} of ${spaceLabel(spaceId)}${out}`
+        return `${role} of ${words.the(spaceId)}${out}`
     })
     return sentence(
         `${words.who(action.playerId)} placed ${plural(placements.length, 'marker')}${
             named.length > 0 ? `: ${listed(named)}` : ''
         }`,
         action.moneyIsInfluence
-            ? `Money is Influence at ${spaceLabel(action.moneyIsInfluence)}`
+            ? `Money is Influence ${words.at(action.moneyIsInfluence)}`
             : undefined,
         ranksLine(action.metadata?.rankChanges, words),
         playedAs(action)
@@ -466,7 +532,7 @@ function improveLine(action: GameAction, words: Words): string | undefined {
     if (!isImprove(action)) {
         return undefined
     }
-    const place = spaceLabel(action.spaceId)
+    const place = words.the(action.spaceId)
     const { metadata } = action
     const who = words.who(action.playerId)
     if (!metadata) {
@@ -505,14 +571,14 @@ function tendLine(action: GameAction, words: Words): string | undefined {
         return undefined
     }
     const { metadata } = action
-    const place = spaceLabel(action.spaceId)
     const landscape = metadata ? spaced(metadata.landscape) : 'landscape'
     const collected = metadata?.collected
     return sentence(
-        `${words.who(action.playerId)} tended the ${landscape} at ${place}`,
+        `${words.who(action.playerId)} tended ${words.one(landscape, action.spaceId)}`,
         metadata ? `filled ${metadata.filled}` : undefined,
         metadata && metadata.vp > 0 ? `+${metadata.vp} vp` : undefined,
         collected ? `collected: ${collectedLine(collected, words)}` : 'left it lying',
+        intoBarrel(action.sulfurToBarrel),
         ranksLine(metadata?.rankChanges, words),
         playedAs(action)
     )
@@ -529,7 +595,7 @@ function harvestLine(action: GameAction, words: Words): string | undefined {
     const { metadata } = action
     const who = words.who(action.playerId)
     return sentence(
-        `${who} harvested ${spaceLabel(action.spaceId)}`,
+        `${who} harvested ${words.the(action.spaceId)}`,
         metadata ? `drew ${countsLine(metadata.drawn) || 'nothing'}` : undefined,
         metadata && metadata.vp > 0 ? `+${metadata.vp} vp` : undefined,
         metadata?.favours && anyGoods(metadata.favours)
@@ -550,7 +616,7 @@ function favoursLine(action: GameAction, words: Words): string | undefined {
         ? sentence(
               `${who} took favours ${countsLine(favours)}`,
               action.metadata ? beadsFlippedLine(action.metadata.beadsFlipped) : undefined,
-              action.sulfurToBarrel ? `${action.sulfurToBarrel} sulfur to the barrel` : undefined
+              intoBarrel(action.sulfurToBarrel)
           )
         : `${who} took no favours`
 }
@@ -577,14 +643,18 @@ function taxLine(action: GameAction, words: Words): string | undefined {
 }
 
 /** R-4.8 */
-function combatLine(combat: CombatRecord | undefined, words: Words): readonly Clause[] {
+function combatLine(
+    combat: CombatRecord | undefined,
+    words: Words,
+    scorer?: string
+): readonly Clause[] {
     if (!combat) {
         return []
     }
     const { attack, defence, attackerWins, vp, conquered, defenderId } = combat
     return [
         `attack ${attack.total}, defence ${defence.total}: ${attackerWins ? 'the attack won' : 'the defence held'}`,
-        vp > 0 ? `+${vp} vp` : undefined,
+        vp > 0 ? `+${vp} vp${scorer ? ` to ${scorer}` : ''}` : undefined,
         conqueredLine(conquered, defenderId, combat.spaceId, words),
         ranksLine(combat.rankChanges, words)
     ]
@@ -603,9 +673,7 @@ function conqueredLine(
         case 'pawn':
             return sentence(
                 `${words.whose(defenderId)} ${conquered.character} went home`,
-                conquered.vessel
-                    ? `${spaced(conquered.vessel)} left at ${spaceLabel(spaceId)}`
-                    : undefined,
+                vesselLeft(conquered.vessel, spaceId, words),
                 conquered.wine ? 'sulfur to the haversack' : undefined
             )
         case 'monster':
@@ -615,7 +683,7 @@ function conqueredLine(
                 ({ playerId, count }) => `${words.whom(playerId)} ${count}`
             )
             return sentence(
-                `the feudum at ${spaceLabel(spaceId)} fell to an outpost`,
+                `the feudum ${words.at(spaceId)} fell to an outpost`,
                 home.length > 0 ? `markers home: ${listed(home)}` : undefined,
                 conquered.newRulerId
                     ? `${words.who(conquered.newRulerId)} became ruler of the outpost`
@@ -641,7 +709,7 @@ function conquerLine(action: GameAction, words: Words): string | undefined {
     const asked =
         metadata?.asked && defenderId ? ` and asked ${words.whom(defenderId)} to answer` : ''
     return sentence(
-        `${words.who(action.playerId)} attacked ${whose} ${piece} at ${spaceLabel(spaceId)}${asked}`,
+        `${words.who(action.playerId)} attacked ${whose} ${piece} ${words.at(spaceId)}${asked}`,
         playedAs(action),
         ...combatLine(metadata?.combat, words)
     )
@@ -653,10 +721,11 @@ function answerLine(action: GameAction, words: Words): string | undefined {
     }
     const who = words.who(action.playerId)
     const vp = action.metadata?.vp ?? 0
+    // R-4.8.3 The combat's points are the attacker's, not the answerer's; the record names no attacker.
     return sentence(
         action.flipDefend ? `${who} flipped Defend` : `${who} let it stand`,
         vp > 0 ? `+${vp} vp` : undefined,
-        ...combatLine(action.metadata?.combat, words)
+        ...combatLine(action.metadata?.combat, words, 'the attacker')
     )
 }
 
@@ -695,7 +764,7 @@ function starveLine(action: GameAction, words: Words): string | undefined {
         ? ` and asked ${words.whom(action.targetPlayerId)} to answer`
         : ''
     return sentence(
-        `${words.who(action.playerId)} starved ${words.whose(action.targetPlayerId)} ${action.role} at ${spaceLabel(action.spaceId)}${asked}`,
+        `${words.who(action.playerId)} starved ${words.whose(action.targetPlayerId)} ${action.role} ${words.at(action.spaceId)}${asked}`,
         playedAs(action),
         ...starvedLine(action.metadata?.starved, words)
     )
@@ -706,7 +775,7 @@ function answerStarveLine(action: GameAction, words: Words): string | undefined 
         return undefined
     }
     const who = words.who(action.playerId)
-    const place = action.metadata ? ` at ${spaceLabel(action.metadata.spaceId)}` : ''
+    const place = action.metadata ? ` ${words.at(action.metadata.spaceId)}` : ''
     return sentence(
         action.royalImmunity ? `${who} played Royal Immunity${place}` : `${who} let it go`,
         wildTilesLine(action.wildTiles),
@@ -749,7 +818,7 @@ function detailsLine(
                 anyGoods(details.toMarket) ? `market ${countsLine(details.toMarket)}` : undefined,
                 anyGoods(details.toCarts) ? `carts ${countsLine(details.toCarts)}` : undefined,
                 anyGoods(details.toHaversack)
-                    ? `spilt ${countsLine(details.toHaversack)}`
+                    ? `haversack ${countsLine(details.toHaversack)}`
                     : undefined
             )
         case 'farmer-pull':
@@ -761,7 +830,10 @@ function detailsLine(
                 countsOf(details.rows, details.columns, details.count)
             )
         case 'merchant-trade':
-            return `bought ${listed(details.bought.map(({ good, price }) => `${good} (${price}s)`))} for ${details.price}s`
+            return sentence(
+                `bought ${listed(details.bought.map(({ good, price }) => `${good} (${price}s)`))} for ${details.price}s`,
+                intoBarrel(params.sulfurToBarrel)
+            )
         case 'merchant-pull':
             return sentence(
                 `filled ${listed(details.spaces.map(marketSpaceName))} on the market`,
@@ -777,10 +849,13 @@ function detailsLine(
             return `bought ${params.vesselType ? withArticle(params.vesselType) : 'a vessel'} for ${details.price}s`
         case 'alchemist-push':
         case 'knight-pull': {
-            // R-4.6-H8 A barrel may fill nothing; only the markers it added are named.
+            // R-4.6-H8 A barrel may fill nothing.
             const fills = details.barrels.flat()
+            // R-4.6.4 The goods come from the Alchemist carts, not from the seat.
             return sentence(
-                `turned in ${countsLine(details.goodsUsed)}`,
+                anyGoods(details.goodsUsed)
+                    ? `${countsLine(details.goodsUsed)} from the carts`
+                    : undefined,
                 params.inventions ? `invented ${listed(params.inventions.map(spaced))}` : undefined,
                 fills.length > 0
                     ? `barrels: ${listed(fills.map((fill) => `${rowName(fill, words)} +${fill.added}`))}`
@@ -791,7 +866,7 @@ function detailsLine(
             return sentence(
                 `took ${plural(details.taken, 'marker')}, kept ${details.kept}, paid ${details.price}s`,
                 params.monster
-                    ? `tamed the ${spaced(params.monster)}${params.deploySpaceId ? ` at ${spaceLabel(params.deploySpaceId)}` : ''}`
+                    ? `tamed the ${spaced(params.monster)}${params.deploySpaceId ? ` ${words.at(params.deploySpaceId)}` : ''}`
                     : undefined
             )
         case 'knight-push':
@@ -871,7 +946,7 @@ function feastLine(action: GameAction, words: Words): string | undefined {
         return undefined
     }
     const { metadata } = action
-    const head = `${words.who(action.playerId)} feasted with ${words.whom(action.opponentId)} at ${spaceLabel(action.spaceId)}`
+    const head = `${words.who(action.playerId)} feasted with ${words.whom(action.opponentId)} ${words.at(action.spaceId)}`
     if (!metadata) {
         return sentence(head, playedAs(action))
     }
@@ -882,6 +957,10 @@ function feastLine(action: GameAction, words: Words): string | undefined {
         metadata.feastPoints > 0 ? `feast +${metadata.feastPoints} vp` : undefined,
         playedAs(action)
     )
+}
+
+function capitalised(words: string): string {
+    return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 function discLine(action: GameAction, words: Words): string | undefined {
@@ -900,10 +979,13 @@ function discLine(action: GameAction, words: Words): string | undefined {
                 metadata.reevePoints ? `+${metadata.reevePoints} vp` : undefined
             )
         case 'military':
-            return `${who} took service space ${spaceNumberOf(metadata.space)}`
+            return `${who} took ${words.trackSpace('service', spaceNumberOf(metadata.space))}`
         case 'voyage':
+            // R-3.7-H1 A step after the first placement is taken unasked: it reads as a step.
             return sentence(
-                `${who} took voyage space ${spaceNumberOf(metadata.space)}`,
+                action.source === ActionSource.System
+                    ? `${capitalised(words.whose(playerId))} disc stepped on to ${words.voyageStep(spaceNumberOf(metadata.space))}`
+                    : `${who} took ${words.trackSpace('voyage', spaceNumberOf(metadata.space))}`,
                 drawLine(
                     playerId,
                     metadata.drawnCount,
@@ -949,14 +1031,18 @@ function mandateLine(action: GameAction, words: Words): string | undefined {
     )
 }
 
-function leftLine(returned: readonly { readonly left: PawnLeft }[]): Clause {
-    return returned.length > 0
-        ? `unfed: ${listed(
-              returned.map(
-                  ({ left }) => `the ${left.character} from ${spaceLabel(left.spaceId)} returned`
-              )
-          )}`
-        : undefined
+function leftLine(returned: readonly { readonly left: PawnLeft }[], words: Words): Clause {
+    if (returned.length === 0) {
+        return undefined
+    }
+    return sentence(
+        `unfed: ${listed(
+            returned.map(
+                ({ left }) => `the ${left.character} from ${words.the(left.spaceId)} returned`
+            )
+        )}`,
+        ...returned.map(({ left }) => vesselLeft(left.vessel, left.spaceId, words))
+    )
 }
 
 function nourishLine(action: GameAction, words: Words): string | undefined {
@@ -967,7 +1053,7 @@ function nourishLine(action: GameAction, words: Words): string | undefined {
     return sentence(
         `${words.who(action.playerId)} fed ${metadata?.foodFed.length ?? 0} food, ${wineFed.length} wine`,
         wildTilesLine(action.wildTiles),
-        metadata ? leftLine(metadata.returned) : undefined,
+        metadata ? leftLine(metadata.returned, words) : undefined,
         ranksLine(metadata?.rankChanges, words)
     )
 }
@@ -978,13 +1064,14 @@ function nourishPawnsLine(action: GameAction, words: Words): string | undefined 
     }
     const fed = action.metadata?.fed ?? []
     if (fed.length === 0) {
-        return 'No pawn needed feeding'
+        // R-4.10-H4
+        return action.metadata?.rankChanges ? 'No pawn needed feeding' : 'Pawns to feed'
     }
     const ate = fed
         .map(({ playerId, wineFed, foodFed, returned }) =>
             sentence(
                 `${words.who(playerId)} ${foodFed.length} food, ${wineFed.length} wine`,
-                leftLine(returned)
+                leftLine(returned, words)
             )
         )
         .join('; ')
@@ -1002,10 +1089,11 @@ function collectLine(action: GameAction, words: Words): string | undefined {
     }
     const named = collections.map(
         ({ spaceId, landscape, collected }) =>
-            `the ${spaced(landscape)} at ${spaceLabel(spaceId)}: ${collectedLine(collected, words)}`
+            `${words.one(spaced(landscape), spaceId)}: ${collectedLine(collected, words)}`
     )
     return sentence(
         `${who} collected ${named.join('; ')}`,
+        intoBarrel(action.sulfurToBarrel),
         ranksLine(action.metadata?.rankChanges, words)
     )
 }
@@ -1043,7 +1131,9 @@ function dawnLine(action: GameAction, words: Words): string | undefined {
     )
     return sentence(
         `Dawn of epoch ${sunray(metadata.epoch).ray}: ${rows.join('; ')}`,
-        metadata.fills.length > 0 ? listed(metadata.fills.map(fillLine).map(spaced)) : undefined
+        metadata.fills.length > 0
+            ? listed(metadata.fills.map((fill) => spaced(fillLine(fill, words.place))))
+            : undefined
     )
 }
 
@@ -1126,15 +1216,17 @@ function scoreLine(action: GameAction, words: Words): string | undefined {
     if (!metadata) {
         return 'The game was scored'
     }
+    // R-6.2
     const rows = metadata.sheet.map(
-        ({ playerId, voyage, largeEmpire, shillings, charters, score }) => {
+        ({ playerId, voyage, largeEmpire, shillings, charters, total, score }) => {
             const parts = [
-                `voyage ${voyage.vp}`,
-                `empire ${largeEmpire.vp}`,
-                `shillings ${shillings.vp}`,
+                voyage.vp > 0 ? `voyage ${voyage.vp}` : undefined,
+                largeEmpire.vp > 0 ? `empire ${largeEmpire.vp}` : undefined,
+                shillings.vp > 0 ? `shillings ${shillings.vp}` : undefined,
                 ...charters.map(({ writId, vp }) => `${writName(writId)} +${vp}`)
-            ]
-            return `${words.who(playerId)} ${score} (${listed(parts)})`
+            ].filter((part) => part !== undefined)
+            const shown = parts.length > 0 ? ` (${listed(parts)})` : ''
+            return `${words.who(playerId)} +${total}${shown} → ${score}`
         }
     )
     const tie = metadata.barrelTieBreak?.map(
@@ -1158,7 +1250,7 @@ function plainLine(action: GameAction, words: Words): string | undefined {
     }
     if (isPlaceStartingPawn(action)) {
         return sentence(
-            `${words.who(action.playerId)} placed ${withArticle(action.character)} at ${spaceLabel(action.spaceId)}`,
+            `${words.who(action.playerId)} placed ${withArticle(action.character)} ${words.at(action.spaceId)}`,
             ranksLine(action.metadata?.rankChanges, words)
         )
     }
@@ -1199,18 +1291,22 @@ function plainLine(action: GameAction, words: Words): string | undefined {
             : `${who} discarded a writ under the deck`
     }
     if (isReclaimImmunitySeal(action)) {
-        return `${words.who(action.playerId)} took back the Royal Immunity seal from the ${action.role} at ${spaceLabel(action.spaceId)}`
+        return `${words.who(action.playerId)} took back the Royal Immunity seal from the ${action.role} ${words.at(action.spaceId)}`
     }
     if (isSpendRegionTile(action)) {
         return `${words.who(action.playerId)} used ${tileName(action.tileId)} for ${action.good}${action.sulfurToBarrel ? ' to the barrel' : ''}`
     }
     if (isPlaceVessel(action)) {
-        const at = action.metadata ? ` at ${spaceLabel(action.metadata.spaceId)}` : ''
-        return `${words.who(action.playerId)} placed ${withArticle(action.vesselType)}${at}`
+        const { metadata } = action
+        const at = metadata ? ` ${words.at(metadata.spaceId)}` : ''
+        return sentence(
+            `${words.who(action.playerId)} placed ${withArticle(action.vesselType)}${at}`,
+            metadata ? vesselLeft(metadata.left, metadata.spaceId, words) : undefined
+        )
     }
     if (isReplenishMap(action)) {
         const goods = action.metadata?.goods ?? []
-        return goods.length > 0 ? goodsLine(goods) : 'No new goods'
+        return goods.length > 0 ? goodsLine(goods, words.at) : 'No new goods'
     }
     if (isStartRound(action)) {
         const { metadata } = action
@@ -1257,7 +1353,6 @@ const Writers: readonly ((action: GameAction, words: Words) => string | undefine
     scoreLine
 ]
 
-/** R-X.1 (contract: Game log and history): past tense after the name, "You" for the viewer. */
 export function describeAction(action: GameAction, view: ActionLineView): string | undefined {
     const words = new Words(view)
     for (const write of Writers) {

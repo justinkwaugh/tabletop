@@ -2,16 +2,18 @@
     import type { GuildId, LocationKind } from '@tabletop/feudum'
     import { assetUrl, locationAsset } from '$lib/art/assetMap.js'
     import { GuildIconPaths, KeepPath, LocationPaths } from '$lib/utils/pieceShapes.js'
+    import { circleD } from '$lib/utils/veilShapes.js'
     import PieceFrame from './PieceFrame.svelte'
 
-    /** Contract, Palette: told by its silhouette as well as its colour, a feudum by its guild's icon. */
+    /** Told by its silhouette as well as its colour, a feudum by its guild's icon. */
     let {
         kind,
         guild,
         start = false,
         size = 48,
         x,
-        y
+        y,
+        dim = false
     }: {
         kind: LocationKind
         guild?: GuildId
@@ -19,6 +21,7 @@
         size?: number
         x?: number
         y?: number
+        dim?: boolean
     } = $props()
 
     let label = $derived(kind === 'feudum' && guild ? `${guild} feudum` : kind)
@@ -33,6 +36,7 @@
     width={size}
     height={size}
     viewBox="0 0 100 100"
+    veil={dim ? circleD(50, 50, 42.5) : undefined}
     artBox={{ x: 8, y: 8, width: 84, height: 84 }}
     {x}
     {y}

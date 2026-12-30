@@ -2,59 +2,40 @@
     import ActionCardFace from '$lib/components/pieces/ActionCardFace.svelte'
     import Enlargeable from '$lib/components/table/Enlargeable.svelte'
     import type { SeatPaint } from '$lib/model/seatPaint.js'
+    import { cardWords, useWords } from '$lib/model/seatPanel.js'
     import type { SeatCardsItem } from '$lib/model/seatLines.js'
+    import { CardBox } from '$lib/utils/cardShape.js'
+    import { CardVeil } from '$lib/utils/cardVeil.js'
 
-    /** Contract, Seat panel: another seat's hand shows as backs, the seat's own as a count. */
     let {
         items,
         paint,
-        scale
-    }: { items: readonly SeatCardsItem[]; paint: SeatPaint; scale: number } = $props()
+        scale,
+        still
+    }: {
+        items: readonly SeatCardsItem[]
+        paint: SeatPaint
+        scale: number
+        still: boolean
+    } = $props()
 
-    const CardWidth = 18
-    const BackOverlap = 0.6
+    const ofSeat = {}
+    const CardWidth = 24
     let width = $derived(CardWidth * scale)
-
-    const Badges: Readonly<Record<string, string>> = {
-        special: '★',
-        forfeited: '✕',
-        'flipped as Defend': '⇅'
-    }
-
-    function badgeOf(mark: string): string | undefined {
-        if (mark === 'regular') {
-            return undefined
-        }
-        return Badges[mark] ?? '↻'
-    }
+    let height = $derived((width * CardBox.height) / CardBox.width)
 </script>
 
 <div
-    class="line flex flex-wrap items-center gap-[0.3em]"
+    class="flex flex-wrap items-center gap-x-[0.45em] gap-y-[0.35em]"
+    style:--card-width="{width}px"
+    style:--card-height="{height}px"
+    style:--card-veil={CardVeil}
+    style:min-height="{height}px"
     data-seat-line="cards"
     data-seat-section="cards"
 >
     {#each items as entry, index (index)}
-        {#if entry.item === 'backs'}
-            <span class="flex items-center gap-[0.3em]" data-hand-backs={entry.count}>
-                <Enlargeable
-                    tag="div"
-                    label="card back"
-                    face={() => ({ kind: 'card', faceShown: false, paint })}
-                >
-                    <span class="flex">
-                        {#each Array.from({ length: entry.count }, (_, back) => back) as back (back)}
-                            <span style:margin-left={back === 0 ? 0 : `${-width * BackOverlap}px`}>
-                                <ActionCardFace faceShown={false} {paint} {width} />
-                            </span>
-                        {/each}
-                    </span>
-                </Enlargeable>
-                <span class="label">{entry.count} in hand</span>
-            </span>
-        {:else if entry.item === 'in-hand'}
-            <span class="label" data-in-hand={entry.count}>{entry.count} in hand</span>
-        {:else if entry.item === 'choosing'}
+        {#if entry.item === 'choosing'}
             <!-- R-3.1 A hand still being chosen shows one back. -->
             <span
                 class="flex"
@@ -65,63 +46,163 @@
             >
         {:else}
             {@const card = entry.card}
-            {@const mark = entry.item === 'played' ? entry.card.mark : undefined}
-            {@const badge = mark ? badgeOf(mark) : undefined}
+            {@const played = entry.item === 'played' ? entry.card : undefined}
+            {@const copied = played?.copied}
+            {@const ended = played?.ended}
+            {@const forfeited = played?.use === 'forfeited'}
+            {@const name = `${card.name} card`}
+            {@const use = played && useWords(played)}
+            {@const words = played ? cardWords(played) : name}
             <div
-                class="relative"
-                data-card-mark={mark}
-                title={badge ? `${card.name} card, ${mark}` : `${card.name} card`}
+                class="card"
+                class:turned={played?.use === 'defend-flip'}
+                class:copy={copied}
+                title={words}
+                data-card-mark={played?.mark}
             >
-                <Enlargeable
-                    tag="div"
-                    label="{card.name} card"
-                    face={() => ({
-                        kind: 'card',
-                        faceShown: true,
-                        card: card.kind,
-                        number: card.number,
-                        paint
-                    })}
-                >
+                {#if copied}
                     <div
-                        data-seat-card={card.kind}
-                        data-card-played={entry.item === 'played' ? '' : undefined}
+                        class="face under"
+                        class:ended
+                        aria-hidden="true"
+                        data-card-copied={copied.kind}
                     >
                         <ActionCardFace
                             faceShown={true}
-                            kind={card.kind}
-                            number={card.number}
+                            kind={copied.kind}
+                            number={copied.number}
                             {paint}
                             {width}
                         />
                     </div>
-                </Enlargeable>
-                {#if badge}
-                    <span class="badge" aria-hidden="true" data-card-badge>{badge}</span>
                 {/if}
+                <div class="lying">
+                    <Enlargeable
+                        tag="div"
+                        off={still}
+                        among={ofSeat}
+                        label={name}
+                        detail={use}
+                        face={() => ({
+                            kind: 'card',
+                            faceShown: true,
+                            card: card.kind,
+                            number: card.number,
+                            paint
+                        })}
+                    >
+                        <div
+                            class="face"
+                            class:gilt={played?.use === 'special' && !copied}
+                            class:ended
+                            role="img"
+                            aria-label={words}
+                            data-seat-card={card.kind}
+                            data-card-played={played ? '' : undefined}
+                            data-card-ended={ended ? '' : undefined}
+                        >
+                            <div class:grey={forfeited}>
+                                <ActionCardFace
+                                    faceShown={true}
+                                    kind={card.kind}
+                                    number={card.number}
+                                    {paint}
+                                    {width}
+                                />
+                            </div>
+                            {#if forfeited}
+                                <svg
+                                    class="cross"
+                                    viewBox="0 0 16 16"
+                                    aria-hidden="true"
+                                    data-card-cross
+                                >
+                                    <path d="M3 3 L13 13 M13 3 L3 13"></path>
+                                </svg>
+                            {/if}
+                        </div>
+                    </Enlargeable>
+                </div>
             </div>
         {/if}
     {/each}
 </div>
 
 <style>
-    .label {
-        font-size: 0.85em;
-        color: var(--feudum-wood-dark);
+    .card {
+        --gilt-edge: 0.17em;
+        position: relative;
     }
 
-    .badge {
-        position: absolute;
-        top: -0.35em;
-        right: -0.35em;
-        min-width: 1.15em;
-        height: 1.15em;
-        border-radius: 50%;
-        background: var(--feudum-ink);
-        color: var(--feudum-parchment);
-        font-size: 0.7em;
-        line-height: 1.15em;
-        text-align: center;
+    /* The face's own title says less than the card's, and would show in its place. */
+    .face {
+        position: relative;
         pointer-events: none;
+    }
+
+    .gilt {
+        border-radius: 1px;
+        box-shadow:
+            0 0 0 var(--gilt-edge) var(--feudum-accent),
+            0 0 0.6em 0.15em color-mix(in srgb, var(--feudum-accent) 60%, transparent);
+    }
+
+    .grey {
+        filter: grayscale(1) brightness(0.72) opacity(0.8);
+    }
+
+    .cross {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        fill: none;
+        stroke: var(--feudum-decline);
+        stroke-linecap: round;
+        stroke-width: 2.8;
+    }
+
+    .turned {
+        width: var(--card-height);
+        height: var(--card-width);
+    }
+
+    .turned .lying {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        translate: -50% -50%;
+        rotate: 90deg;
+    }
+
+    .copy {
+        padding-left: calc(var(--card-width) / 2);
+    }
+
+    .copy .under {
+        position: absolute;
+        top: 0;
+        left: 0;
+    }
+
+    .copy .lying {
+        translate: 0 0.25em;
+        box-shadow: -0.15em 0 0.3em color-mix(in srgb, var(--feudum-halo) 55%, transparent);
+    }
+
+    .ended::after {
+        position: absolute;
+        inset: 0;
+        border-radius: 1px;
+        background: var(--card-veil);
+        content: '';
+    }
+
+    .gilt.ended {
+        box-shadow: 0 0 0 var(--gilt-edge) var(--feudum-accent);
+    }
+
+    .gilt.ended::after {
+        box-shadow: 0 0 0 var(--gilt-edge) var(--card-veil);
     }
 </style>

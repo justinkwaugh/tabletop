@@ -6,8 +6,12 @@
     import { sealFaceShown } from '$lib/model/perspective.js'
     import type { SeatSupplyItem } from '$lib/model/seatLines.js'
 
-    /** Contract, Seat panel: the holdings line. R-5-H1 A held seal is a count to everyone. */
-    let { items, scale }: { items: readonly SeatSupplyItem[]; scale: number } = $props()
+    /** R-5-H1 A held seal is a count to everyone. */
+    let {
+        items,
+        scale,
+        still
+    }: { items: readonly SeatSupplyItem[]; scale: number; still: boolean } = $props()
 
     const Piece = 15
     let piece = $derived(Piece * scale)
@@ -50,6 +54,7 @@
             {@const value = entry.value}
             <Enlargeable
                 tag="div"
+                off={still}
                 label="bead +{value}"
                 face={() => ({ kind: 'bead', faceShown: sealFaceShown(true), beadValue: value })}
             >

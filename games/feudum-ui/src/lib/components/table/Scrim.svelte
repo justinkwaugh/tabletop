@@ -1,21 +1,18 @@
 <script lang="ts">
     import type { Snippet } from 'svelte'
+    import ScrollPoint from './ScrollPoint.svelte'
 
-    /** Contract, Shared visual state: it pads by the screen's safe areas. */
     let {
         label,
         layer,
         onClose,
         sheet,
-        closeButton = true,
         children
     }: {
         label: string
         layer: string
         onClose: () => void
         sheet?: number
-        /** Contract, Shared visual state: without one, what the layer holds is its own close press. */
-        closeButton?: boolean
         children: Snippet
     } = $props()
 </script>
@@ -41,15 +38,14 @@
         style:max-height={sheet === undefined ? undefined : `${sheet}dvh`}
         data-sheet={sheet === undefined ? undefined : ''}
     >
-        {#if closeButton}
-            <button
-                type="button"
-                class="absolute right-1 top-1 z-10 rounded-full bg-feudum-control hover:bg-feudum-control-hover px-3 py-1 text-sm text-feudum-text"
-                data-close
-                onclick={onClose}>Close</button
-            >
-        {/if}
+        <button
+            type="button"
+            class="absolute right-1 top-1 z-10 rounded-full bg-feudum-control hover:bg-feudum-control-hover px-3 py-1 text-sm text-feudum-text"
+            data-close
+            onclick={onClose}>Close</button
+        >
         {@render children()}
+        <ScrollPoint />
     </div>
 </div>
 

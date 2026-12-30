@@ -26,7 +26,7 @@ export interface HistoryGroup {
     readonly actions: readonly GameAction[]
     readonly firstIndex: number
     readonly lastIndex: number
-    readonly jumpIndex?: number
+    readonly jumpIndex: number
     readonly replays: boolean
 }
 
@@ -37,7 +37,7 @@ export interface EpochDivider {
     readonly epoch: Epoch
 }
 
-/** R-2.2 A round's interstitial; a jump shows the table as it began. */
+/** R-2.2 */
 export interface RoundDivider {
     readonly kind: 'round'
     readonly id: string
@@ -50,6 +50,20 @@ export type HistoryEntry = HistoryDivider | HistoryGroup
 
 export function isHistoryGroup(entry: HistoryEntry): entry is HistoryGroup {
     return entry.kind !== 'epoch' && entry.kind !== 'round'
+}
+
+export function entryAt(entries: readonly HistoryEntry[], index: number): HistoryEntry | undefined {
+    const ring = entries.findLast((entry) => entry.kind === 'round' && entry.jumpIndex === index)
+    if (ring) {
+        return ring
+    }
+    // R-4.4-H5 A turn may go on past another seat's discard, which stands after it.
+    return entries
+        .filter(isHistoryGroup)
+        .reduce<HistoryGroup | undefined>(
+            (latest, group) => (latest && latest.lastIndex > group.lastIndex ? latest : group),
+            undefined
+        )
 }
 
 /** R-4.10 A seat that answered Nourish makes the game's "nobody needed feeding" line false. */
@@ -87,7 +101,6 @@ const GroupOfType: ReadonlyMap<string, HistoryGroupKind> = new Map([
     [ActionType.CollectLandscapes, 'dawn']
 ])
 
-/** Contract, Game log and history: a turn with one of these moved something on the board. */
 const TurnMovesTheBoard: ReadonlySet<string> = new Set([
     ActionType.Migrate,
     ActionType.Move,
@@ -115,7 +128,7 @@ function gameFedNobody(action: GameAction): boolean {
     return isNourishPawns(action) && (action.metadata?.fed.length ?? 0) === 0
 }
 
-/** R-3.3-H1 The turn goes on: the seat's second card. */
+/** R-3.3-H1 */
 function staysWithSeat({ metadata }: AdvanceTurn): boolean {
     return metadata?.outcome === 'second-card'
 }
@@ -136,6 +149,7 @@ function replays(kind: HistoryGroupKind, actions: readonly GameAction[]): boolea
         case 'dawn':
             return true
         case 'single':
+            return actions.some(({ type }) => type === ActionType.ScoreGame)
         case 'hands':
             return false
     }
@@ -157,12 +171,12 @@ function formed({ kind, actions, firstIndex, lastIndex }: Forming): HistoryGroup
         actions,
         firstIndex,
         lastIndex,
-        ...(kind === 'turn' || kind === 'dawn' ? { jumpIndex: lastIndex } : {}),
+        jumpIndex: lastIndex,
         replays: replays(kind, actions)
     }
 }
 
-/** R-2.2, R-5-H1 (contract: Game log and history) Never a patch, never a hidden field. */
+/** R-2.2, R-5-H1 Never a patch, never a hidden field. */
 export function aggregateHistory(
     actions: readonly GameAction[],
     { rounds, epoch }: HistoryTable
@@ -265,7 +279,7 @@ export function aggregateHistory(
             GroupOfType.get(action.type) ?? (selecting ? 'hands' : (open?.kind ?? 'turn'))
         )
         if (isRevealPouches(action)) {
-            // R-3.1-H1 The reveal closes the hands: the cards begin.
+            // R-3.1-H1
             selecting = false
             open = undefined
         }

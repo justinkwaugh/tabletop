@@ -23,12 +23,13 @@
         guildPrinted,
         guildSlot,
         vesselForSale,
+        vesselForSaleCountOffset,
         vesselForSaleSize
     } from '$lib/utils/boardGeometry.js'
     import { PrintedSizes } from '$lib/utils/printedGuilds.js'
     import { BarrelPath } from '$lib/utils/trackShape.js'
 
-    /** R-1.3 The carts, piles and vessels for sale. R-4.6.5 The inventions with their recipes. */
+    /** R-1.3, R-4.6.5 */
     let { state }: { state: HydratedFeudumGameState } = $props()
 
     let printed = $derived(guildPrinted('alchemist'))
@@ -45,7 +46,7 @@
 {#if !printed}
     {#each CartGoods as good (good)}
         {@const row = cartGoodRow(good)}
-        <g opacity="0.45" data-bin={good}>
+        <g fill-opacity="0.45" stroke-opacity="0.45" data-bin={good}>
             <GoodToken {good} size={26} x={row.x - 13} y={row.y - 13} />
         </g>
     {/each}
@@ -96,7 +97,7 @@
         <BoardPiece {at} piece="vessel-for-sale:{vessel}">
             <VesselToken {vessel} size={vesselSize} x={-vesselSize / 2} y={-vesselSize / 2} />
             {#if held > 1}
-                <CountChip count={held} x={vesselSize * 0.4} y={-vesselSize * 0.37} />
+                <CountChip count={held} {...vesselForSaleCountOffset()} />
             {/if}
         </BoardPiece>
     {/if}

@@ -1,7 +1,8 @@
 <script lang="ts">
     import { spaced } from '@tabletop/feudum'
     import type { LandscapeKind, RegionId, TileEpoch } from '@tabletop/feudum'
-    import { assetUrl, tileBackAsset, tileFrontAsset } from '$lib/art/assetMap.js'
+    import { assetUrl, tileAsset } from '$lib/art/assetMap.js'
+    import { tileOutline } from '$lib/model/pieceOutline.js'
     import { LandscapePaths } from '$lib/utils/pieceShapes.js'
     import PieceFrame from './PieceFrame.svelte'
 
@@ -13,7 +14,8 @@
         region,
         size = 64,
         x,
-        y
+        y,
+        dim = false
     }: {
         faceShown: boolean
         epoch: TileEpoch
@@ -22,6 +24,7 @@
         size?: number
         x?: number
         y?: number
+        dim?: boolean
     } = $props()
 
     const Numerals = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' } as const
@@ -29,14 +32,16 @@
     let label = $derived(
         turned ? spaced(turned) : `${region ? `${region} ` : ''}tile, epoch ${Numerals[epoch]}`
     )
+    let url = $derived(assetUrl(tileAsset({ epoch, landscape: turned })))
 </script>
 
 <PieceFrame
     {label}
-    url={assetUrl(turned ? tileBackAsset(turned) : tileFrontAsset(epoch))}
+    {url}
     width={size}
     height={size}
     viewBox="0 0 64 64"
+    veil={dim ? tileOutline({ epoch, landscape: turned }) : undefined}
     {x}
     {y}
 >

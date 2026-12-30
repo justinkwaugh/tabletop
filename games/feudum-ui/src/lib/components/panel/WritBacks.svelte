@@ -1,7 +1,7 @@
 <script lang="ts">
     import WritFace from '$lib/components/pieces/WritFace.svelte'
 
-    /** R-4.4.1 The drawn count as backs: no seat but the drawer sees which. */
+    /** R-4.4.1 No seat but the drawer sees which. */
     let { count }: { count: number } = $props()
 
     const BackWidth = 48

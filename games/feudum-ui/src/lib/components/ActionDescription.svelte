@@ -5,19 +5,17 @@
     import TokenText from '$lib/components/pieces/TokenText.svelte'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    /** Contract, Game log and history: one Action's line, led by who took it. */
-    let { action, viewerId }: { action: GameAction; viewerId?: string } = $props()
+    let { action, viewerId }: { action: GameAction; viewerId: string | undefined } = $props()
 
     const gameSession = getGameSession()
 
-    let viewer = $derived(viewerId ?? gameSession.myPlayerId)
-    let actionLine = $derived(gameSession.actionLine(action, viewer))
+    let actionLine = $derived(gameSession.actionLine(action, { viewerId }))
     let leadWord = $derived.by(() => {
         const { playerId } = action
         if (!playerId) {
             return undefined
         }
-        return playerId === viewer ? 'You' : gameSession.getPlayerName(playerId)
+        return playerId === viewerId ? 'You' : gameSession.getPlayerName(playerId)
     })
     let led = $derived(leadWord !== undefined && actionLine?.startsWith(`${leadWord} `) === true)
     let rest = $derived(led && leadWord ? actionLine?.slice(leadWord.length) : actionLine)
@@ -27,7 +25,7 @@
     <span data-action-line={actionLine}>
         {#if led && action.playerId}<LogPlayerName
                 playerId={action.playerId}
-                viewerId={viewer}
+                {viewerId}
             />{/if}<TokenText text={rest ?? ''} />
     </span>
 {:else if isCallGameAction(action)}
