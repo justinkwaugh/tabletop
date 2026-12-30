@@ -19,7 +19,7 @@ export const StreetcarInfo: GameInfo = {
         hasScores: true,
         beta: true,
         tags: [TitleTag.Abstract],
-        visibility: GameVisibility.Alpha
+        visibility: GameVisibility.Public
     },
     configurator: new StreetcarConfigurator(),
     preferences: StreetcarPreferenceDefinition
