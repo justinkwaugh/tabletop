@@ -1022,6 +1022,8 @@ export abstract class CardTableSession<
         this.hurrying = false
     }
 
+    // An $effect, as undo() waits on the shared session's `busy`, which is only state: no handler,
+    // binding or attachment tells when it falls, and a $derived cannot resolve a promise.
     private idle(): Promise<void> {
         return new Promise((resolve) => {
             const stop = $effect.root(() => {

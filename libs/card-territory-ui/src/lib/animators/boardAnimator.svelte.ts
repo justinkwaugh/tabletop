@@ -1710,7 +1710,6 @@ export class BoardAnimator {
         this.airborne.clear()
         this.exchanging = new Set()
         this.running = undefined
-        this.session.cardFlights.flying = []
         this.session.handMotion.settle()
         this.effects.clear()
     }
