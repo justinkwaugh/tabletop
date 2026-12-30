@@ -2,7 +2,7 @@ import type { Point } from '@tabletop/common'
 import type { Ink } from './drawnEffect.js'
 import { dot, placer, polygon, round, seeded } from './shapes.js'
 
-// Leaves and flowers: the rods' sprouting staves, the World's wreath and the Gateway's roses.
+// Leaves and flowers: the rods' sprouting staves, the World's wreath and the Portal's roses.
 
 // A leaf from its foot, `long` along `angle`, in a lit half and a shaded one either side of its rib.
 export function leaf(

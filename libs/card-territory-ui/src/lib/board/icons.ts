@@ -48,6 +48,7 @@ export type CoinFace =
     // Zarcana's majors, as its rulebook's stickers draw them, where no other coin does what they
     // do: the suits' own drawings within them where the stickers have them.
     | 'playTwice'
+    | 'drawWild'
     | 'resurrect'
     | 'drawAgain'
     | 'drawFour'
@@ -527,7 +528,7 @@ export const ICONS: Record<CoinFace, IconDrawing> = {
     rod: ROD_COIN,
     disc: DISC,
     sword: SWORD,
-    // The Magician: the four suits in the quarters of a cross.
+    // Any suit: the four in the quarters of a cross.
     any: [
         { d: 'M4.6 4.6 L19.4 19.4 M19.4 4.6 L4.6 19.4', stroke: 'ink', width: LINE },
         ...placed(CUP, 0.36, 0, -6.4, POWER_TINTS.cup),
@@ -626,6 +627,15 @@ export const ICONS: Record<CoinFace, IconDrawing> = {
     swordFromDiscard: [...placed(SWORD_UPRIGHT, 0.64), ...DISCARD_RING],
     // The Fool: two cards turned over, unknown, played one after the other.
     playTwice: [traced('fool')],
+    // Zarcana's Magician: a card drawn off the pile, then any of the four suits, set along the
+    // coin's foot close to its rim, with the same gap from each outline to the next.
+    drawWild: [
+        ...placed([traced('drawing')], 0.64, -0.55, -4.12),
+        ...placed(ROD, 0.36, -7.84, 4.39, POWER_TINTS.rod),
+        ...placed(CUP, 0.348, -3.38, 5.81, POWER_TINTS.cup),
+        ...placed(DISC, 0.324, 2.02, 6.8, POWER_TINTS.disc),
+        ...turned(placed(SWORD, 0.372, 7.1, 3.76, POWER_TINTS.sword), -27, 19.1, 15.76)
+    ],
     // Zarcana's Judgement: up to three cards back from the top of the discard pile, the arrows
     // round.
     resurrect: [traced('judgement')],

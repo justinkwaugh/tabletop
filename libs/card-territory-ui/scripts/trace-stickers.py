@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Traces Zarcana's rulebook stickers into the coins' drawings (src/lib/board/tracedStickers.ts).
 
-Usage: trace-stickers.py <ZarcanaRules5e.pdf> <work dir>
+Usage: trace-stickers.py <ZarcanaRules.6.pdf> <work dir>
 
 Each sticker's coin face is found on its page (rendered at 600 dpi), everything outside it and
 its ring is cleared, as are the parts the coins draw with their own suit icons instead (the
@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image
 
 DPI = 600
-# Where each sticker's coin is on the 5th edition's pages 5 and 6, roughly, in points from the
+# Where each sticker's coin is on the 6th edition's pages 5 and 6, roughly, in points from the
 # page's top left (the page is 612 by 792), and what of it the coin draws itself.
 STICKERS = {
     'empress': (5, 533, 178, [(16.8, 7.4, 5.2)]),
@@ -37,6 +37,9 @@ STICKERS = {
     'devil': (6, 267, 597, []),
     'tower': (6, 267, 681, []),
     'star': (6, 537, 178, []),
+    # The Star's hand drawing a card, without its number: the Magician's too, whose own sticker
+    # draws it too small to trace well.
+    'drawing': (6, 537, 178, [(17.2, 6.2, 2.5), (17.9, 7.4, 1.5), (16, 7.3, 1.2)]),
     'moon': (6, 537, 262, []),
     'sun': (6, 537, 346, []),
     'judgement': (6, 537, 430, []),
@@ -229,7 +232,7 @@ def main():
     traced = {name: trace(pdf, work, name, *where) for name, where in STICKERS.items()}
     (work / 'traced.json').write_text(json.dumps(traced))
     lines = [
-        '// Traced by scripts/trace-stickers.py from the 5th edition of Zarcana\'s rules: each',
+        '// Traced by scripts/trace-stickers.py from the 6th edition of Zarcana\'s rules: each',
         '// sticker\'s drawing, filled in ink, mapped into a coin\'s 24-unit box. Do not edit by hand.',
         'export const TRACED_STICKERS = {'
     ]
