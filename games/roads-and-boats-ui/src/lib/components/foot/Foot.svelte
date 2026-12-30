@@ -35,9 +35,10 @@
         type="button"
         class="rb-button done"
         class:ink={left === 0}
-        disabled={movement.aloft !== undefined && !movement.crashes}
+        disabled={(movement.aloft !== undefined && !movement.crashes) || order.isPlanInTheWay}
         onclick={finish}
-        ><span>{words}</span>{#if movement.aloft}<small
+        ><span>{words}</span>{#if order.isPlanInTheWay}<small>Fix plan first</small
+            >{:else if movement.aloft}<small
                 >{movement.crashes ? 'Plane crashes' : 'Land first'}</small
             >{:else if left > 0}<small>{left} left</small>{/if}</button
     >
@@ -149,6 +150,7 @@
                         type="button"
                         class="rb-button"
                         aria-label="Done, without laying bricks"
+                        disabled={order.isPlanInTheWay}
                         onclick={() => order.endPhase({ skipWonder: true })}
                         ><span>Done,<br />no bricks</span></button
                     >

@@ -514,6 +514,6 @@ export class RoadsAndBoatsGameSession extends GameSession<
     async restartTurn() {
         const target = this.turnRestart?.target
         if (target === undefined || this.busy) return
-        await this.undoCommittedAction(target)
+        await this.undoCommittedAction(target, [])
     }
 }

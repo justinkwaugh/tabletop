@@ -32,7 +32,7 @@ export type TransporterUndo = {
 type Turn = {
     readonly playerId: string
     readonly actions: readonly GameAction[]
-    readonly steps: readonly PlannedStep<RoadsAndBoatsProjectedState>[]
+    readonly steps: readonly Pick<PlannedStep<RoadsAndBoatsProjectedState>, 'action' | 'status'>[]
 }
 
 /**

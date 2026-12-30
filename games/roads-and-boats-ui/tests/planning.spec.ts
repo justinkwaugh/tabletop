@@ -107,6 +107,49 @@ test('a planned step that somebody spoils can be left out, and the rest goes on'
     expect(await placeOf(page, 'ann:6')).toBe('1,4/0')
 })
 
+for (const [screen, use] of Object.entries({ desktop: DESK, phone: PHONE })) {
+    test.describe(`with a step that failed, on a ${screen}`, () => {
+        test.use(use)
+
+        test('Done waits until it is left out, and Undo goes by what came last', async ({
+            page
+        }) => {
+            await openScenario(page, 'Online wait for others')
+            await sitAs(page, 'ann')
+            await move(page, 'ann:7', MINT)
+            await press(page, /^Load coin/)
+            await move(page, 'ann:6', MINT)
+            await sitAs(page, 'cleo')
+            await takeCoins(page)
+
+            await sitAs(page, 'ann')
+            const failing = ['move', 'moveGoods', 'move']
+            expect(await planned(page)).toEqual(failing)
+            const done = page.getByRole('button', { name: /^Done/ })
+            await expect(done.last()).toContainText('Fix plan first')
+            for (const button of await done.all()) await expect(button).toBeDisabled()
+            await page.evaluate(() => window.roadsSession.order.endPhase())
+            expect(await planned(page)).toEqual(failing)
+
+            const movers = () =>
+                page.evaluate(() =>
+                    window.roadsSession.plannedSteps.map(({ action }) =>
+                        'transporterId' in action ? action.transporterId : action.type
+                    )
+                )
+            await move(page, 'ann:8', MINT)
+            expect(await movers()).toEqual(['ann:7', 'ann:8', 'ann:7', 'ann:6'])
+            await undo(page)
+            expect(await movers()).toEqual(['ann:7', 'ann:7', 'ann:6'])
+
+            await press(page, 'Leave it out')
+            expect(await planned(page)).toEqual(['move', 'move'])
+            await finish(page)
+            expect(await planned(page)).toEqual(['move', 'move', 'endPhase'])
+        })
+    })
+}
+
 test('a slip names who spoiled a step while the one before it still waits', async ({ page }) => {
     await openScenario(page, 'Online wait for others')
     await sitAs(page, 'ann')

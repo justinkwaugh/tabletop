@@ -363,17 +363,21 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
 
     private playsEverySeat = $derived(this.superUserAccess || this.localHotseatAccess)
 
-    // What a plan shows first is taken back first: the Actions that wait behind a failed one.
     undoableTargets: readonly GameAction[] = $derived.by(() => {
-        const unplayed = this.history.inHistory
-            ? []
-            : this.plannedSteps.filter(({ status }) => status !== 'played')
         const { planning } = this.runtime
-        const played = this.playedUndoTargets.filter((action) => !planning?.planningRole(action))
-        return [...unplayed.map(({ action }) => action).toReversed(), ...played].slice(
-            0,
-            MAX_UNDO_TARGETS
+        const played = this.playedUndoTargets.filter(
+            (action) => !planning?.planningRole(action) && !this.isPlanned(action)
         )
+        return [...this.plannedUndoTargets, ...played].slice(0, MAX_UNDO_TARGETS)
+    })
+
+    // What the Player planned last goes first, wherever it stands in the plan.
+    private plannedUndoTargets: readonly GameAction[] = $derived.by(() => {
+        if (this.history.inHistory) return []
+        const shown = new Map(this.actions.map((action) => [action.id, action]))
+        return this.plannedSteps
+            .toSorted((one, other) => other.rank - one.rank)
+            .map(({ action }) => shown.get(action.id) ?? action)
     })
 
     private playedUndoTargets: readonly GameAction[] = $derived.by(() => {
@@ -445,7 +449,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         const context = this.currentModifiableContext
         if (!this.offersReplay(context)) return undefined
         const head = this.replayFor(context)?.redo?.remaining.at(0)
-        if (!head) return context === this.gameContext ? this.ownPlan?.undone.at(0) : undefined
+        if (!head) return context === this.gameContext ? this.ownPlan?.redoable : undefined
         const next = undoneAction(head).action
         return this.actsForActionPlayer(next.playerId) ? next : undefined
     })
@@ -1831,17 +1835,18 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
     }
 
     /**
-     * Takes back `target` and what its Player did since, planned Actions included, save the later
-     * Actions of theirs in `kept`.
+     * Takes back `target` and what its Player did since, planned Actions included. With `kept`,
+     * even an empty one, that goes by where the Actions stand in place of when they were planned,
+     * and leaves those of them that it names.
      */
     async undoCommittedAction(
         target: GameAction | undefined = this.undoableAction,
-        kept: readonly GameAction[] = []
+        kept?: readonly GameAction[]
     ) {
         if (!this.isPlayable || this.isViewingHistory || !target || this.busy) {
             return
         }
-        assert(kept.length === 0 || this.canKeepOnUndo, 'The host cannot keep Actions on Undo')
+        assert(!kept?.length || this.canKeepOnUndo, 'The host cannot keep Actions on Undo')
 
         const context = this.currentModifiableContext
         const plan = context === this.gameContext ? this.ownPlan : undefined
@@ -1859,7 +1864,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             return
         }
         const planUndo = plan?.takingBack(target, kept)
-        const keptIds = kept.map(({ id }) => id)
+        const keptIds = kept?.map(({ id }) => id) ?? []
         const replayUndo = this.replayLists.undoing(context)
         const isRepresentationCurrent = this.representations.captureValidity()
         const targetAction = structuredClone($state.snapshot(recorded))
