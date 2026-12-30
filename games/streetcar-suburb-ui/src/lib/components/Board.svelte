@@ -604,7 +604,8 @@
     </g>
 {/snippet}
 
-<!-- Seen straight down a stack's sides show as thin bands, so its top carries its count. (A town
+<!-- Seen straight down a stack's sides show as thin bands, so its top carries its count, unless
+     the viewer turns that off. (A town
      building's roof garden tells its height.) -->
 {#snippet count(item: Building)}
     {@const top = (session.inPyramid(item) ? 2 : item.height) * CUBE * projection.rise * CELL}
@@ -989,7 +990,7 @@
                                     {@render building(item.building)}
                                 {/if}
                             </g>
-                            {#if view.topDown && !town && item.kind === 'building' && !stacked && !built && !animator.rising.has(item.building.id)}
+                            {#if view.topDown && !town && session.numbersOnBuildings && item.kind === 'building' && !stacked && !built && !animator.rising.has(item.building.id)}
                                 {@render count(item.building)}
                             {/if}
                             {#if town && item.kind === 'house' && (animator.clearing.has(item.house.id) || animator.settling.has(item.house.id))}

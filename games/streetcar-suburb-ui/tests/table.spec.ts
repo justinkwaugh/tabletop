@@ -26,6 +26,11 @@ function buildings(page: Page) {
     return page.evaluate(() => window.streetcarSession.gameState.board.buildings.length)
 }
 
+// The view menu's switch to the other set of pieces, named for the set it shows.
+function otherPieces(page: Page) {
+    return page.getByRole('menuitem')
+}
+
 async function pressFirst(page: Page, name: RegExp) {
     await settle(page)
     await page.getByRole('button', { name }).first().press('Enter')
@@ -197,7 +202,7 @@ test('switching the board’s style draws the pieces in new images', async ({ pa
     await openScenario(page, 'Midgame')
     const toggle = async (shown: string) => {
         await page.getByRole('button', { name: 'View options' }).click()
-        await page.getByRole('menuitemcheckbox', { name: 'Discs and cubes' }).click()
+        await otherPieces(page).click()
         await page.keyboard.press('Escape')
         await expect(page.locator(`svg.board [data-look^="${shown}-"]`).first()).toBeAttached()
     }
@@ -233,13 +238,16 @@ test('switching the board’s style redraws the ground and the pieces', async ({
             return moved instanceof Set ? [...moved].sort() : []
         })
     await page.waitForTimeout(1000)
-    for (const choice of ['Discs and cubes', 'Straight down']) {
+    for (const choice of [
+        otherPieces(page),
+        page.getByRole('menuitemcheckbox', { name: 'Top-down view' })
+    ]) {
         await page.evaluate(() => {
             const moved: unknown = Reflect.get(window, 'movedGroups')
             if (moved instanceof Set) moved.clear()
         })
         await page.getByRole('button', { name: 'View options' }).click()
-        await page.getByRole('menuitemcheckbox', { name: choice }).click()
+        await choice.click()
         await page.keyboard.press('Escape')
         await expect.poll(movedGroups).toEqual(['ground', 'pieces'])
     }
@@ -263,7 +271,7 @@ test('the lines behind buildings show through them until the view menu says not'
         await choice('Lines through buildings').click()
         await expect(through).toHaveCount(0)
         await choice('Lines through buildings').click()
-        await choice('Discs and cubes').click()
+        await otherPieces(page).click()
     }
 })
 
@@ -276,6 +284,49 @@ test('the view menu stands three cubes in a pyramid or one on another', async ({
     await expect(choice('Cubes in pyramids')).toBeChecked()
     await choice('Cubes in pyramids').click()
     await expect(pyramids).toHaveCount(0)
-    await choice('Discs and cubes').click()
+    await otherPieces(page).click()
     await expect(choice('Cubes in pyramids')).toHaveCount(0)
+})
+
+test('cubes seen top-down carry their numbers until the view menu says not', async ({ page }) => {
+    await openScenario(page, 'Finished game')
+    const choice = (name: string) => page.getByRole('menuitemcheckbox', { name })
+    const numbers = page.locator('svg.board .count')
+    const buildings = await page.evaluate(
+        () => window.streetcarSession.gameState.board.buildings.length
+    )
+    await page.getByRole('button', { name: 'View options' }).click()
+    await expect(choice('Numbers on buildings')).toHaveCount(0)
+    await choice('Top-down view').click()
+    await expect(choice('Numbers on buildings')).toBeChecked()
+    await expect(numbers).toHaveCount(buildings)
+    await choice('Numbers on buildings').click()
+    await expect(numbers).toHaveCount(0)
+    await otherPieces(page).click()
+    await expect(choice('Numbers on buildings')).toHaveCount(0)
+})
+
+test('the view menu names the other pieces and lists what belongs to the view', async ({
+    page
+}) => {
+    await openScenario(page, 'Finished game')
+    await page.getByRole('button', { name: 'View options' }).click()
+    const listed = page.locator('[role=menu] > button')
+    const topDown = page.getByRole('menuitemcheckbox', { name: 'Top-down view' })
+    const [lines, pyramids, numbers] = [
+        'Lines through buildings',
+        'Cubes in pyramids',
+        'Numbers on buildings'
+    ]
+    await expect(listed).toHaveText(['Town', 'Top-down view', pyramids, 'Coordinates'])
+    const inPyramids = page.getByRole('menuitemcheckbox', { name: pyramids })
+    await inPyramids.click()
+    await expect(listed).toHaveText(['Town', 'Top-down view', lines, pyramids, 'Coordinates'])
+    await inPyramids.click()
+    await topDown.click()
+    await expect(listed).toHaveText(['Town', 'Top-down view', pyramids, numbers, 'Coordinates'])
+    await otherPieces(page).click()
+    await expect(listed).toHaveText(['Discs and cubes', 'Top-down view', 'Coordinates'])
+    await topDown.click()
+    await expect(listed).toHaveText(['Discs and cubes', 'Top-down view', lines, 'Coordinates'])
 })

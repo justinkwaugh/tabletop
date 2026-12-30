@@ -14,7 +14,9 @@ export const StreetcarPreferences = Type.Object(
         // The lines behind a building shown faintly through it.
         linesThroughBuildings: Type.Boolean(),
         // Among discs and cubes, three cubes in a pyramid rather than one on another.
-        pyramids: Type.Boolean()
+        pyramids: Type.Boolean(),
+        // Among discs and cubes seen from above, each building's height written on its top.
+        numbersOnBuildings: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -27,7 +29,8 @@ export const StreetcarPreferenceDefinition = {
             topDownView: false,
             boardStyle: 'abstract',
             linesThroughBuildings: true,
-            pyramids: true
+            pyramids: true,
+            numbersOnBuildings: true
         },
         version: 1
     }

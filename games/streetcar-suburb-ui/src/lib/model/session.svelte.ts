@@ -44,6 +44,7 @@ export class StreetcarGameSession extends GameSession<
     boardStyle: BoardStyle = $derived(this.preferences.values.boardStyle)
     linesThroughBuildings: boolean = $derived(this.preferences.values.linesThroughBuildings)
     pyramids: boolean = $derived(this.preferences.values.pyramids)
+    numbersOnBuildings: boolean = $derived(this.preferences.values.numbersOnBuildings)
     view: BoardView = $derived(boardView(this.topDownView))
 
     // Each preference changes what the board draws, so a move in flight lands first.
@@ -65,6 +66,11 @@ export class StreetcarGameSession extends GameSession<
     togglePyramids() {
         this.moveInterrupter?.interrupt()
         this.preferences.set({ pyramids: !this.pyramids })
+    }
+
+    toggleNumbersOnBuildings() {
+        this.moveInterrupter?.interrupt()
+        this.preferences.set({ numbersOnBuildings: !this.numbersOnBuildings })
     }
 
     // Whether the building's cubes stand in a pyramid rather than one on another.
