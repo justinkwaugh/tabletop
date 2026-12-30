@@ -24,7 +24,7 @@ export const ZarcanaInfo: GameInfo = {
         hasScores: true,
         tags: [TitleTag.Abstract],
         beta: true,
-        visibility: GameVisibility.Alpha
+        visibility: GameVisibility.Beta
     },
     configurator: new ZarcanaConfigurator(),
     preferences: ZarcanaPreferenceDefinition
