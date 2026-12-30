@@ -1,6 +1,7 @@
 <script lang="ts">
     import { untrack } from 'svelte'
     import { MediaQuery } from 'svelte/reactivity'
+    import { prefetchCardArt } from '@tabletop/card-games-ui'
     import {
         DefaultTableLayout,
         DefaultTabs,
@@ -20,7 +21,7 @@
     import History from '$lib/components/History.svelte'
     import { KoenigrufenGameSession } from '$lib/model/session.svelte'
     import { setGameSession } from '$lib/model/sessionContext.svelte'
-    import { prefetchCardArt } from '$lib/utils/cardImages.js'
+    import { packArt } from '$lib/utils/cardArt.js'
 
     let {
         gameSession
@@ -41,7 +42,7 @@
 
     // Every face of the pack in use, fetched up front; again when the pack is switched.
     function prefetchFaces() {
-        prefetchCardArt(session.cardStyle.deck)
+        prefetchCardArt(packArt(session.cardStyle.deck))
     }
 
     // The room the table is fitted into; a phone table takes its shape.

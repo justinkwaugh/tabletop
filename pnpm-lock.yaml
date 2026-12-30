@@ -6200,6 +6200,9 @@ importers:
 
   games/koenigrufen-ui:
     dependencies:
+      '@tabletop/card-games-ui':
+        specifier: workspace:*
+        version: link:../../libs/card-games-ui
       '@tabletop/common':
         specifier: workspace:*
         version: link:../../libs/common

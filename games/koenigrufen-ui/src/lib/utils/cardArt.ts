@@ -10,10 +10,17 @@ type Pack = {
     redPips: Readonly<Record<string, string>>
 }
 
-export const Packs: Readonly<Record<CardDeck, Pack>> = {
+const Packs: Readonly<Record<CardDeck, Pack>> = {
     [CardDeck.TarotNouveau]: { faces: CardArt, redPips: UniformRedPipArt },
     [CardDeck.IndustrieUndGlueck]: { faces: ClassicCardArt, redPips: ClassicUniformRedPipArt },
     [CardDeck.Minimal]: { faces: MinimalCardArt, redPips: MinimalUniformRedPipArt }
+}
+
+// Every face the pack may show, so a face first shown mid-hand (a talon card, an open hand) can be
+// fetched ahead.
+export function packArt(deck: CardDeck): string[] {
+    const { faces, redPips } = Packs[deck]
+    return [...Object.values(faces), ...Object.values(redPips)]
 }
 
 // The face in the chosen pack. Under "Red 10–7" the red 1 2 3 4 show as 10 9 8 7: the Tarot
