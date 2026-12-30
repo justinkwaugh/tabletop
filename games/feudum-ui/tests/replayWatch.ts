@@ -23,7 +23,6 @@ declare global {
 /** A frame short of the landing and a box off its centre: a third of a pawn, in board units. */
 const LandingSlack = 20
 
-/** Contract, Replay */
 export async function replayLast(
     table: ScenarioTable,
     watchedPieces: string
@@ -97,6 +96,8 @@ export async function replayLast(
         requestAnimationFrame(sample)
     }, watchedPieces)
     await table.press(replay)
+    // Upright it begins once the list has slid away.
+    await table.page.waitForFunction(() => window.feudumReplay?.some((frame) => frame.replaying))
     await expect
         .poll(() => table.page.evaluate(() => window.feudumSession.isViewingHistory))
         .toBe(false)
@@ -119,7 +120,6 @@ export async function replayLast(
 
 const apart = (a: Seen, b: Seen) => Math.hypot(a.x - b.x, a.y - b.y)
 
-/** Contract, Replay */
 export function expectReplayLands(frames: readonly ReplayFrame[]) {
     const replaying = frames.findIndex((frame) => frame.replaying)
     expect(replaying).toBeGreaterThanOrEqual(0)

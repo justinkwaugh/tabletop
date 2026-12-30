@@ -1,17 +1,15 @@
 import { expect, test } from './errorWatch.js'
 import { ActionType } from '@tabletop/feudum'
-import { boxOf } from './helpers.js'
 import { openFixture, scenario, ScenarioTable } from './scenarioTable.js'
 
-const FourCards = ['Move', 'Tax', 'Guild', 'Harvest'] as const
+const FourCards = ['move', 'tax', 'guild', 'harvest'] as const
 const AnotherHand = ['tax', 'guild', 'harvest', 'migrate']
-const Finalise = "Long live the king · finalise · can't be undone"
+const Finalise = "Long live the king · can't be undone"
 
 scenario('S4 R-3.1-H1 Draft and finalise in any order', 'hands-second-sulfur', async (table) => {
-    await table.pressCards(...FourCards)
-    await table.press(table.rowStarting('Sulfur'))
-    await expect(table.primary()).toHaveAccessibleName(Finalise)
-    await expect(table.primary()).toBeEnabled()
+    await table.pickHand(...FourCards)
+    await table.press(table.sulfur())
+    await expect(table.king()).toHaveAccessibleName(Finalise)
 
     await table.another('p1', {
         type: ActionType.FinaliseHand,
@@ -19,74 +17,91 @@ scenario('S4 R-3.1-H1 Draft and finalise in any order', 'hands-second-sulfur', a
         cards: ['move', 'tax', 'guild', 'harvest', 'migrate'],
         pouchGood: 'saltpeter'
     })
-    await expect(table.picked()).toHaveCount(4)
-    const ana = table.panel().locator('[data-finalise-seat="Ana"]')
-    await expect(ana).toHaveAttribute('data-finalised')
-    await expect(ana).not.toContainText('saltpeter')
-    await expect(table.primary()).toHaveAccessibleName(Finalise)
-    await expect(table.primary()).toBeEnabled()
+    await expect(table.handPicked()).toHaveCount(4)
+    await expect(table.sulfur()).toHaveAttribute('data-sulfur-token', 'on')
+    await expect(table.page.locator('[data-finalise-seat], [data-finalise-row]')).toHaveCount(0)
+    await expect(table.headerWaiting()).toHaveCount(0)
+    // R-3.1-H1 Its pouch good is its own until the reveal.
+    const ana = await table.seatPanel('p1')
+    await expect(ana.locator('[data-pouch-good]')).toHaveCount(0)
+    await table.closeSeatPanel()
+    await expect(table.king()).toHaveAccessibleName(Finalise)
 })
 
-scenario('S5 R-3.3 Saltpeter count', 'hands-first-saltpeter', async (table) => {
-    await table.pressCards(...FourCards)
-    await expect(table.page.locator('[data-empty-pouch]')).toHaveCount(0)
-    await table.press(table.rowStarting('Saltpeter'))
-    await expect(table.rowStarting('Saltpeter')).toHaveAttribute('aria-pressed', 'true')
-    await expect(table.count()).toHaveText('4 of 5')
-    await expect(table.primary()).toHaveCount(0)
-    await table.pressCards('Migrate')
-    await expect(table.count()).toHaveText('5 of 5')
-    await expect(table.primary()).toBeEnabled()
+scenario('S5 R-3.3 A fifth card with the saltpeter', 'hands-first-saltpeter', async (table) => {
+    await table.pickHand(...FourCards)
+    await expect(table.king()).toBeVisible()
+    await table.pickHand('migrate')
+    await expect(table.handCard('migrate').locator('[data-hand-pouch="above"]')).toHaveCount(1)
+    await expect(table.king()).toBeVisible()
     // R-3.3
-    await table.press(table.rowStarting('Saltpeter'))
-    await expect(table.rowStarting('Saltpeter')).toHaveAttribute('aria-pressed', 'false')
-    await expect(table.count()).toHaveText('5 of 4')
-    await expect(table.primary()).toHaveCount(0)
+    await table.pickHand('migrate')
+    await expect(table.page.locator('[data-hand-side] [data-pouch-disc="empty"]')).toHaveCount(1)
+    await expect(table.king()).toBeVisible()
     await table.press(table.undo())
-    await expect(table.count()).toHaveText('5 of 5')
-    await expect(table.primary()).toBeEnabled()
+    await expect(table.handCard('migrate')).toHaveAttribute('data-picked', '')
+    await expect(table.handCard('migrate').locator('[data-hand-pouch="above"]')).toHaveCount(1)
 })
 
 scenario('S6 R-3.3 Pouch from barrel refused', 'hands-barrel-sulfur', async (table) => {
-    // Contract, Hand selection
-    await expect(table.panel().locator('[data-cards="draft"]')).toBeVisible()
-    await expect(table.panel().locator('[data-row^="Sulfur"]')).toHaveCount(0)
-    await expect(table.panel().locator('[data-pouch-reason]')).toHaveCount(0)
-    await expect(table.panel().getByText("Barrel sulfur can't go in the pouch.")).toHaveCount(0)
+    await expect(table.hand()).toBeVisible()
+    await expect(table.sulfur()).toHaveCount(0)
+    await expect(table.page.getByText("Barrel sulfur can't go in the pouch.")).toHaveCount(0)
 })
 
-scenario('S7 R-3.13-H1 Conquer warning', 'hands-first-saltpeter', async (table) => {
-    await expect(table.panel().locator('[data-warning]')).toHaveCount(0)
-    await table.pressCards('Conquer', 'Move', 'Tax', 'Guild')
-    await expect(table.panel().locator('[data-warning]')).toHaveText('Conquer last is forfeited.')
-    await expect(table.primary()).toHaveAccessibleName(Finalise)
-    await expect(table.primary()).toBeEnabled()
+scenario('S7 R-3.13-H1 No Conquer warning', 'hands-first-saltpeter', async (table) => {
+    await table.pickHand('conquer', 'move', 'tax', 'guild')
+    await expect(table.page.locator('[data-warning]')).toHaveCount(0)
+    await expect(table.page.getByText('Conquer last is forfeited.')).toHaveCount(0)
+    await expect(table.king()).toHaveAccessibleName(Finalise)
 })
+
+scenario(
+    'S8 R-3.1 Waiting chips fade as each seat finalises',
+    'hands-first-sulfur',
+    async (table) => {
+        await table.pickHand(...FourCards)
+        await table.press(table.king())
+        await expect(table.headerWaiting()).toHaveText(/^Waiting on/)
+        const bram = table.headerWaiting().locator('[data-waiting-seat="Bram"]')
+        await expect(bram).toHaveCount(1)
+        await expect(table.headerWaiting().locator('[data-waiting-seat]')).toHaveCount(2)
+        await table.watchFades({ bram: '[data-waiting-seat="Bram"]' })
+        await table.another('p2', {
+            type: ActionType.FinaliseHand,
+            revealsInfo: true,
+            cards: AnotherHand
+        })
+        await expect(bram).toHaveCount(0)
+        await expect(table.headerWaiting().locator('[data-waiting-seat]')).toHaveCount(1)
+        await expect(table.headerWaiting().locator('[data-waiting-seat="Cleo"]')).toHaveCount(1)
+        expect((await table.fadesSeen()).bram?.fading).toBe(true)
+    }
+)
 
 scenario(
     'S8 R-3.1, R-3.1-H1 Finalise is a barrier; pouches are told together',
     'hands-first-sulfur',
     async (table) => {
-        await table.pressCards(...FourCards)
-        await table.press(table.rowStarting('Sulfur'))
-        await expect(table.primary()).toHaveAccessibleName(Finalise)
-        await table.press(table.primary())
+        await table.pickHand(...FourCards)
+        await table.press(table.sulfur())
+        await expect(table.king()).toHaveAccessibleName(Finalise)
+        await table.press(table.king())
         await expect(table.undo()).toHaveCount(0)
-        await expect(table.waitingLine()).toHaveText('Waiting on Bram and Cleo.')
-        // Contract, Hand selection
-        const set = table.panel().locator('[data-hand-set]')
-        await expect(set.locator('[data-set-card]')).toHaveCount(4)
-        await expect(set.locator('[data-set-pouch="sulfur"]')).toBeVisible()
-        await expect(table.panel().locator('[data-awaited]')).toHaveCount(2)
-        await expect(table.panel().locator('[data-round-lead]')).toHaveText(/^Round \d+$/)
-        await expect(table.page.locator('[data-table-header]')).toHaveText('Hand set')
-        if (table.phone) {
-            await expect(table.page.locator('[data-hand-sheet]')).toHaveCount(1)
-        } else {
-            const tray = await boxOf(set)
-            const line = await boxOf(table.waitingLine())
-            expect(line.x).toBeGreaterThan(tray.x + tray.width)
-        }
+        await expect(table.headerWaiting().locator('[data-waiting-seat]')).toHaveCount(2)
+        await expect(table.hand()).toHaveAttribute('data-hand-mode', 'set')
+        await expect(
+            table.page.locator(
+                '[data-hand-dots] [data-dot], [data-bottom-hand="fan"] [data-hand-card]'
+            )
+        ).toHaveCount(4)
+        await expect(
+            table.page.locator('[data-hand-side] [data-pouch-disc="sulfur"]')
+        ).toBeVisible()
+        await expect(table.king()).toHaveCount(0)
+        await expect(
+            table.page.locator('[data-hand-set], [data-awaited], [data-round-lead]')
+        ).toHaveCount(0)
         const own = await table.seatPanel('p1')
         await expect(own.locator('[data-pouch="committed"]')).toHaveAttribute(
             'data-pouch-good',
@@ -96,9 +111,9 @@ scenario(
         await table.closeSeatPanel()
 
         await table.showSeat('p2')
-        await expect(table.panel().locator('[data-awaited]')).toHaveCount(0)
-        await expect(table.panel().locator('[data-hand-set]')).toHaveCount(0)
-        await expect(table.page.locator('[data-table-header]')).toHaveText('Your turn')
+        await expect(table.headerWaiting()).toHaveCount(0)
+        await expect(table.hand()).toHaveAttribute('data-hand-mode', 'drafting')
+        await expect(table.page.locator('[data-table-header] .title')).toHaveText('Your turn')
         const before = await table.seatPanel('p1')
         await expect(before.locator('[data-pouch-good]')).toHaveCount(0)
         await expect(before.locator('[data-pouch="sealed"]')).toHaveText('')
@@ -122,11 +137,13 @@ scenario(
         await table.closeSeatPanel()
         // R-3.1-H1
         await table.press(table.page.getByRole('tab', { name: 'History' }))
-        await expect(table.page.locator('[data-history-list]')).toContainText(
-            'All finalised · pouch goods revealed: Ana sulfur 2 in a row · You, Cleo: none'
-        )
+        await expect(
+            table.page.locator('[data-history-list]').getByRole('img', {
+                name: 'All finalised · pouch goods revealed: Ana sulfur 2 in a row · You, Cleo: none'
+            })
+        ).toBeVisible()
 
-        // No Action to tell, so nothing turns; the history controls stand by a desk's seat column.
+        // No Action to tell, so nothing turns.
         if (table.phone) return
         await table.press(table.page.getByRole('tab', { name: 'Players' }))
         const panel = await table.seatPanel('p1')
@@ -167,8 +184,8 @@ scenario(
 )
 
 scenario('S9 R-3.1-H1 Draft survives a reconciliation', 'hands-second-sulfur', async (table) => {
-    await table.pressCards(...FourCards)
-    await expect(table.picked()).toHaveCount(4)
+    await table.pickHand(...FourCards)
+    await expect(table.handPicked()).toHaveCount(4)
     await table.page.evaluate(
         async (move) => {
             window.feudumFixture.host.sendUnheard('p1', move)
@@ -176,13 +193,10 @@ scenario('S9 R-3.1-H1 Draft survives a reconciliation', 'hands-second-sulfur', a
         },
         { type: ActionType.FinaliseHand, revealsInfo: true, cards: AnotherHand }
     )
-    await expect(table.picked()).toHaveCount(4)
-    await expect(table.count()).toHaveText('4 of 4')
-    await expect(table.panel().locator('[data-finalise-seat="Ana"]')).toHaveAttribute(
-        'data-finalised'
-    )
+    await expect(table.handPicked()).toHaveCount(4)
+    await expect(table.king()).toBeVisible()
 
-    await table.press(table.primary())
+    await table.press(table.king())
     await table.another('p3', {
         type: ActionType.FinaliseHand,
         revealsInfo: true,
@@ -190,8 +204,8 @@ scenario('S9 R-3.1-H1 Draft survives a reconciliation', 'hands-second-sulfur', a
     })
     await table.page.evaluate(() => window.feudumFixture.forfeitRound())
     await table.settled()
-    await expect(table.count()).toHaveText('0 of 4')
-    await expect(table.picked()).toHaveCount(0)
+    await expect(table.hand()).toHaveAttribute('data-hand-mode', 'drafting')
+    await expect(table.handPicked()).toHaveCount(0)
 })
 
 declare global {
@@ -252,9 +266,9 @@ async function pouchTurn(table: ScenarioTable, playerId: string, step: () => Pro
 
 /** R-3.1-H1 */
 async function beforeTheLastFinalise(table: ScenarioTable) {
-    await table.pressCards(...FourCards)
-    await table.press(table.rowStarting('Sulfur'))
-    await table.press(table.primary())
+    await table.pickHand(...FourCards)
+    await table.press(table.sulfur())
+    await table.press(table.king())
     await table.another('p2', {
         type: ActionType.FinaliseHand,
         revealsInfo: true,
@@ -277,7 +291,8 @@ function expectTurned({ turns, left }: { turns: number[]; left: string }) {
 
 const Seats = {
     desk: { viewport: { width: 1440, height: 900 } },
-    phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }
+    phone: { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true },
+    '390 px phone': { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }
 } as const
 
 for (const [width, use] of Object.entries(Seats)) {
@@ -294,14 +309,14 @@ for (const [width, use] of Object.entries(Seats)) {
             page
         }) => {
             await openFixture(page, 'hands-first-sulfur')
-            const table = new ScenarioTable(page, width === 'phone')
+            const table = new ScenarioTable(page, width !== 'desk')
             const panel = await beforeTheLastFinalise(table)
             await expect(panel.locator('[data-pouch="committed"]')).toHaveCount(1)
             const live = await pouchTurn(table, 'p1', () => lastFinalise(table))
             await expect(panel.locator('[data-pouch="finalised"]')).toHaveCount(1)
             expectTurned(live)
 
-            // The step forward with its Action, as Shift and the step forwards button play it.
+            // As Shift and the step forwards button play it.
             const control = (label: string) => page.locator(`button[aria-label="${label}"]`).first()
             const shown = panel.locator('[data-pouch="finalised"]')
             for (let steps = 0; steps < 3 && (await shown.count()) > 0; steps += 1) {
@@ -321,7 +336,7 @@ for (const [width, use] of Object.entries(Seats)) {
         }) => {
             await page.emulateMedia({ reducedMotion: 'reduce' })
             await openFixture(page, 'hands-first-sulfur')
-            const table = new ScenarioTable(page, width === 'phone')
+            const table = new ScenarioTable(page, width !== 'desk')
             const panel = await beforeTheLastFinalise(table)
             const still = await pouchTurn(table, 'p1', () => lastFinalise(table))
             await expect(panel.locator('[data-pouch="finalised"]')).toHaveAttribute(

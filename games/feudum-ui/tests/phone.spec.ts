@@ -1,25 +1,27 @@
 import type { Locator, Page } from '@playwright/test'
 import { assertExists } from '@tabletop/common'
 import { expect, test } from './errorWatch.js'
-import { ActionType } from '@tabletop/feudum'
+import { GuildIds } from '@tabletop/feudum'
 import {
     boxOf,
     createGame as createHarnessGame,
+    grown,
+    openBenchTable,
+    openFeast,
+    playFromHand,
     playToCards,
     playToHands,
-    pressGuildArea,
+    reach,
     scoreSpacesCovered,
     settled,
     shot,
-    zoomToLowerLeft,
-    reach,
     Target,
-    openBenchTable
+    zoomToLowerLeft
 } from './helpers.js'
+import { sidewaysCardWidth } from '../src/lib/utils/handLayout.js'
+import { SidewaysScale, unmarkedTargets } from './mapPlace.js'
 import { openFixture, ScenarioTable } from './scenarioTable.js'
-import { panel, lit, popup, undo, surface, seatLayer } from './locators.js'
-
-/** The focus model's rules are proved in its own spec; these prove they reach the board. */
+import { panel, lit, undo, surface, seatLayer, ZoomRow } from './locators.js'
 
 const problems = new WeakMap<Page, string[]>()
 
@@ -40,7 +42,8 @@ test.afterEach(({ page }) => {
 
 const Upright = { width: 375, height: 812 }
 const Sideways = { width: 812, height: 375 }
-const BoardWidth = 2500
+const TableWidth = 2388
+const ScaledHeight = 841 + 128
 
 /** The harness's toolbar runs past a phone's width; the browser would zoom out to show it. */
 async function createGame(page: Page) {
@@ -64,11 +67,13 @@ function zoomOf(node: Locator, includeOwnZoom = false): Promise<number> {
 const cap = (page: Page) => page.locator('[data-action-cap]')
 const stack = (page: Page) => page.locator('.game-stack')
 const boardView = (page: Page) => page.locator('[data-board-view]')
-const chip = (page: Page, area: string) => page.locator(`[data-focus-chip="${area}"]`)
-const seatChips = (page: Page) => page.locator('[data-seat-strip] [data-seat-chip]')
+const ribbons = (page: Page) => page.locator('[data-seat-column] [data-open-seat-of]')
+const ribbonOf = (page: Page, playerId: string) =>
+    page.locator(`[data-seat-column] [data-open-seat-of="${playerId}"]`)
+const handPlace = (page: Page) => page.locator('.hand-place')
 
 async function boardScale(page: Page) {
-    return (await boxOf(surface(page))).width / BoardWidth
+    return (await boxOf(surface(page))).width / TableWidth
 }
 
 async function boardAtRest(page: Page) {
@@ -116,49 +121,9 @@ async function openFollowUp(page: Page, call: string) {
 }
 
 async function pressGuildCard(page: Page) {
-    await panel(page)
-        .getByRole('button', { name: /^Guild/ })
-        .first()
-        .tap()
+    await playFromHand(page, /^Guild/)
     await settled(page)
     await boardAtRest(page)
-}
-
-async function openFunction(page: Page, scene: string, guild: string, fn: RegExp) {
-    await openBenchTable(page, scene)
-    await pressGuildCard(page)
-    if ((await popup(page).count()) === 0) {
-        await pressGuildArea(page, guild)
-        await settled(page)
-    }
-    await popup(page).locator('button').filter({ hasText: fn }).first().tap()
-    await settled(page)
-}
-
-/** Contract, The trade picker */
-async function expectPickerSheet(page: Page, scene: string, guild: string) {
-    await openFunction(page, scene, guild, /^\s*Trade/)
-    const sheet = page.locator('[data-bench-sheet="trade"]')
-    await expect(sheet.locator('[data-trade-picker]')).toBeVisible()
-    const view = page.viewportSize()!
-    const box = await boxOf(sheet)
-    expect(box.height).toBeLessThanOrEqual(view.height * 0.4)
-    const { down, across } = await sheet.evaluate((element) => ({
-        down: element.scrollHeight - element.clientHeight,
-        across: element.scrollWidth - element.clientWidth
-    }))
-    expect(down).toBeLessThanOrEqual(0)
-    expect(across).toBeLessThanOrEqual(0)
-    const board = await boxOf(sheet.locator('[data-upright-guild]'))
-    expect(Math.abs(board.height - 210)).toBeLessThanOrEqual(2)
-    expect(board.height).toBeGreaterThan(board.width)
-    for (const card of await sheet.locator('[data-trade-card], [data-trade-other]').all()) {
-        const at = await boxOf(card)
-        expect(at.y).toBeGreaterThanOrEqual(box.y - 0.5)
-        expect(at.y + at.height).toBeLessThanOrEqual(box.y + box.height + 0.5)
-        expect(at.x + at.width).toBeLessThanOrEqual(view.width)
-    }
-    await expectNoSidewaysScroll(page)
 }
 
 async function handPan(page: Page, dx: number, dy: number) {
@@ -173,8 +138,7 @@ async function handPan(page: Page, dx: number, dy: number) {
 }
 
 async function pressMove(page: Page) {
-    await panel(page).getByRole('button', { name: 'Move', exact: true }).tap()
-    await settled(page)
+    await playFromHand(page, 'Move')
     await boardAtRest(page)
 }
 
@@ -183,7 +147,7 @@ const boardGuild = (page: Page, guild: string) => surface(page).locator(`[data-g
 test.describe('held upright', () => {
     test.use({ viewport: Upright, hasTouch: true, isMobile: true })
 
-    test('R-1.2.5 the zoom row, Key and Supply in it, covers no score-track space, at rest or zoomed to the corner', async ({
+    test('R-1.2.5 the zoom row covers no score-track space, at rest or zoomed to the corner', async ({
         page
     }) => {
         await createGame(page)
@@ -198,20 +162,22 @@ test.describe('held upright', () => {
         await shot(page, 'phone-zoom-row')
     })
 
-    test('R-1.3 an enlarged guild area stands upright, as wide as the screen allows', async ({
+    test('R-1.3 a read guild board stands upright, the view’s width less its margins', async ({
         page
     }) => {
         await createGame(page)
         await playToCards(page)
-        await surface(page).locator('[data-enlarge="Merchant guild"]').dispatchEvent('click')
-        await settled(page)
-        const box = await boxOf(page.locator('[data-enlarged]'))
-        expect(box.width).toBeCloseTo(Upright.width - 32, 0)
-        expect(box.height).toBeCloseTo(((Upright.width - 32) * 500) / 354, 0)
+        await surface(page).locator('[data-guild-board="merchant"]').dispatchEvent('click')
+        const read = page.locator('[data-guild-read="merchant"]')
+        await grown(read)
+        const box = await boxOf(read)
+        const view = await boxOf(boardView(page))
+        expect(box.width).toBeCloseTo(view.width - 16, 0)
+        expect(box.height / box.width).toBeCloseTo(388 / 277, 1)
         await expectNoSidewaysScroll(page)
     })
 
-    test('S67 R-1.2 the height budget, top to bottom, with the board at cover fit on the Map', async ({
+    test('S67 R-1.2 the height budget, top to bottom, the table resting at its cover fit with no supply row or points ring', async ({
         page
     }) => {
         await createGame(page)
@@ -221,65 +187,36 @@ test.describe('held upright', () => {
 
         const column = await boxOf(stack(page))
         const header = await boxOf(page.locator('[data-table-header]'))
-        const status = await boxOf(page.locator('[data-status-strip]'))
+        await expect(page.locator('[data-status-strip]')).toHaveCount(0)
+        await expect(page.locator('[data-score-ring], [data-score-space]')).toHaveCount(0)
         const action = await boxOf(cap(page))
         const board = await boxOf(boardView(page))
-        const strip = await boxOf(page.locator('[data-seat-strip]'))
+        const hand = await boxOf(handPlace(page))
 
-        expect(header.height).toBe(28)
-        expect(status.height).toBe(28)
-        expect(strip.height).toBe(44)
         expect(action.height).toBeLessThanOrEqual(0.36 * column.height + 1)
-        expect(status.y).toBeGreaterThanOrEqual(header.y + header.height - 1)
-        expect(action.y).toBeGreaterThanOrEqual(status.y + status.height - 1)
+        expect(action.y).toBeGreaterThanOrEqual(header.y + header.height - 1)
         expect(board.y).toBeGreaterThanOrEqual(action.y + action.height - 1)
-        expect(strip.y).toBeGreaterThanOrEqual(board.y + board.height - 1)
-        expect(strip.y + strip.height).toBeLessThanOrEqual(Upright.height + 1)
+        expect(board.y).toBeCloseTo(action.y + action.height, 0)
+        expect(hand.y).toBeCloseTo(board.y + board.height, 0)
+        expect(hand.y + hand.height).toBeCloseTo(column.y + column.height, 0)
+        expect(column.y + column.height).toBeLessThanOrEqual(Upright.height + 1)
 
         const drawn = await boxOf(surface(page))
         const band = await boxOf(page.locator('[data-zoom-row-band]'))
-        expect(drawn.width).toBeGreaterThan(board.width * 2)
+        // docs/game-ui-layout.md, coverBelowScale: the table and its band fill the view's height.
+        expect(drawn.width).toBeGreaterThan(board.width)
         expect(band.y).toBeCloseTo(drawn.y + drawn.height, 0)
-        expect(drawn.height + band.height).toBeGreaterThanOrEqual(board.height - 40)
-        await expect(chip(page, 'map')).toHaveAttribute('aria-pressed', 'true')
+        expect(band.y + band.height).toBeCloseTo(board.y + board.height, 0)
+        for (const guild of ['alchemist', 'merchant', 'farmer', 'knight', 'noble', 'monk']) {
+            const area = await boxOf(surface(page).locator(`[data-guild-board="${guild}"]`))
+            const out = area.x + area.width <= board.x + 1 || area.x >= board.x + board.width - 1
+            expect(out).toBe(true)
+        }
         expect(drawn.x + drawn.width / 2).toBeCloseTo(board.x + board.width / 2, -1)
         await shot(page, 'phone-budget')
     })
 
-    test('S67 R-1.2 the chooser frames each part of the board, and the Map brings it back', async ({
-        page
-    }) => {
-        await createGame(page)
-        await playToCards(page)
-        await boardAtRest(page)
-        const rest = await boardScale(page)
-        for (const area of ['map', 'west', 'east', 'tracks']) {
-            await expectTarget(chip(page, area))
-        }
-
-        await chip(page, 'west').tap()
-        await boardAtRest(page)
-        await expect(chip(page, 'west')).toHaveAttribute('aria-pressed', 'true')
-        await expect(chip(page, 'map')).toHaveAttribute('aria-pressed', 'false')
-        const view = await boxOf(boardView(page))
-        const merchant = await boxOf(boardGuild(page, 'merchant'))
-        expect(merchant.x).toBeGreaterThanOrEqual(view.x - 1)
-        expect(merchant.x + merchant.width).toBeLessThanOrEqual(view.x + view.width + 1)
-
-        await chip(page, 'east').tap()
-        await boardAtRest(page)
-        await expect(chip(page, 'east')).toHaveAttribute('aria-pressed', 'true')
-        const monk = await boxOf(boardGuild(page, 'monk'))
-        expect(monk.x).toBeGreaterThanOrEqual(view.x - 1)
-        expect(monk.x + monk.width).toBeLessThanOrEqual(view.x + view.width + 1)
-
-        await chip(page, 'map').tap()
-        await boardAtRest(page)
-        await expect(chip(page, 'map')).toHaveAttribute('aria-pressed', 'true')
-        expect(await boardScale(page)).toBeCloseTo(rest, 3)
-    })
-
-    test('S67 R-3.7 a Move pick frames its lit targets, up to 2.5 times the rest; closing it gives the Map back', async ({
+    test('S67 R-3.7 a Move pick shows its lit targets at the cover fit’s size, never zoomed; closing it gives the rest back', async ({
         page
     }) => {
         await createGame(page)
@@ -290,18 +227,10 @@ test.describe('held upright', () => {
         await pressMove(page)
         await expect.poll(() => lit(page).count()).toBeGreaterThan(0)
         const framed = await boardScale(page)
-        expect(framed).toBeGreaterThan(rest)
-        expect(framed).toBeLessThanOrEqual(rest * 2.5 + 0.001)
-
         const view = await boxOf(boardView(page))
-        for (const target of await lit(page).all()) {
-            const box = await boxOf(target)
-            expect(box.x).toBeGreaterThanOrEqual(view.x - 1)
-            expect(box.y).toBeGreaterThanOrEqual(view.y - 1)
-            expect(box.x + box.width).toBeLessThanOrEqual(view.x + view.width + 1)
-            expect(box.y + box.height).toBeLessThanOrEqual(view.y + view.height + 1)
-        }
-        await expect(chip(page, 'map').locator('[data-lit-dot]')).toHaveCount(1)
+        const cover = Math.max(view.width / TableWidth, view.height / ScaledHeight)
+        expect(framed).toBeCloseTo(Math.min(cover, 1), 3)
+        expect(await unmarkedTargets(new ScenarioTable(page, true))).toEqual([])
         await expectTarget(undo(page))
         await shot(page, 'phone-move-framed')
 
@@ -310,7 +239,6 @@ test.describe('held upright', () => {
         await boardAtRest(page)
         await expect(lit(page)).toHaveCount(0)
         expect(await boardScale(page)).toBeCloseTo(rest, 3)
-        await expect(chip(page, 'map')).toHaveAttribute('aria-pressed', 'true')
     })
 
     test('S67 R-3.7 a hand pan clears the framing: the pick closes and the view stays where the hand left it', async ({
@@ -319,14 +247,12 @@ test.describe('held upright', () => {
         await createGame(page)
         await playToCards(page)
         await boardAtRest(page)
-        const rest = await boardScale(page)
 
         await pressMove(page)
         const framed = await boxOf(surface(page))
         await handPan(page, 60, 30)
         const panned = await boxOf(surface(page))
         expect(panned.x).not.toBe(framed.x)
-        await expect(chip(page, 'map')).toHaveAttribute('aria-pressed', 'false')
 
         await undo(page).tap()
         await settled(page)
@@ -334,217 +260,168 @@ test.describe('held upright', () => {
         const after = await boxOf(surface(page))
         expect(after.x).toBeCloseTo(panned.x, 0)
         expect(after.width).toBeCloseTo(panned.width, 0)
-        expect(after.width / BoardWidth).toBeGreaterThan(rest)
-
-        await chip(page, 'map').tap()
-        await boardAtRest(page)
-        expect(await boardScale(page)).toBeCloseTo(rest, 3)
+        const view = await boxOf(boardView(page))
+        const whole = Math.min(view.width / TableWidth, view.height / ScaledHeight)
+        expect(after.width / TableWidth).toBeGreaterThanOrEqual(whole - 0.001)
     })
 
-    test('S67 R-4.12 a table opened on an open pick frames it from the cover’s scale, not from nothing', async ({
+    test('S67 R-3.7 a pick that framed the view gives the rest back when it closes, though the hand had panned before it', async ({
+        page
+    }) => {
+        await createGame(page)
+        await playToCards(page)
+        await boardAtRest(page)
+        const rest = await boxOf(surface(page))
+
+        await handPan(page, 80, 0)
+        const panned = await boxOf(surface(page))
+        expect(panned.x).not.toBeCloseTo(rest.x, 0)
+        await pressMove(page)
+        await expect.poll(() => lit(page).count()).toBeGreaterThan(0)
+
+        await undo(page).tap()
+        await settled(page)
+        await boardAtRest(page)
+        await expect(lit(page)).toHaveCount(0)
+        const after = await boxOf(surface(page))
+        expect(after.x).toBeCloseTo(rest.x, 0)
+        expect(after.y).toBeCloseTo(rest.y, 0)
+        expect(after.width).toBeCloseTo(rest.width, 0)
+    })
+
+    test('S67 R-4.12 a table opened on an open pick shows it at the rest’s size', async ({
         page
     }) => {
         await openFollowUp(page, 'openDawnTable()')
         await boardAtRest(page)
         const view = await boxOf(boardView(page))
         await expect.poll(() => lit(page).count()).toBeGreaterThan(0)
-        const across = view.width / BoardWidth
-        expect(await boardScale(page)).toBeGreaterThan(across * 2)
+        expect(await boardScale(page)).toBeCloseTo(view.height / ScaledHeight, 3)
         const drawn = await boxOf(surface(page))
-        expect(drawn.height).toBeGreaterThanOrEqual(view.height - 40)
+        const zoomRow = await boxOf(page.locator(ZoomRow))
+        expect(drawn.y).toBeLessThanOrEqual(view.y + 1)
+        expect(drawn.y + drawn.height).toBeGreaterThan(zoomRow.y - 40)
     })
 
-    test('S67 R-3.16 a guild pick frames the West, and the East chip carries a lit dot', async ({
+    test('S67 R-3.16 a guild pick keeps the table at its rest, with all six boards in view', async ({
         page
     }) => {
         await openBenchTable(page, 'guildPick')
         await pressGuildCard(page)
-        await expect(chip(page, 'west')).toHaveAttribute('aria-pressed', 'true')
-        await expect(chip(page, 'east').locator('[data-lit-dot]')).toHaveCount(1)
-        await expect(chip(page, 'west').locator('[data-lit-dot]')).toHaveCount(1)
-        await expect(chip(page, 'map').locator('[data-lit-dot]')).toHaveCount(0)
+        await boardAtRest(page)
         const view = await boxOf(boardView(page))
-        const merchant = await boxOf(boardGuild(page, 'merchant'))
-        expect(merchant.x).toBeGreaterThanOrEqual(view.x - 1)
-        expect(merchant.x + merchant.width).toBeLessThanOrEqual(view.x + view.width + 1)
+        for (const guild of GuildIds) {
+            const area = await boxOf(boardGuild(page, guild))
+            expect(area.x, guild).toBeGreaterThanOrEqual(view.x - 1)
+            expect(area.x + area.width, guild).toBeLessThanOrEqual(view.x + view.width + 1)
+            expect(area.y, guild).toBeGreaterThanOrEqual(view.y - 1)
+            expect(area.y + area.height, guild).toBeLessThanOrEqual(view.y + view.height + 1)
+        }
+        expect(await boardScale(page)).toBeCloseTo(view.height / ScaledHeight, 3)
         await shot(page, 'phone-guild-pick')
     })
 
-    test('S68 R-4.6.4 a Merchant pull: the bench is a bottom sheet, its result and primary in its footer', async ({
+    test('S68 R-4.6.5 a Feast’s Farmer push stands on its two boards in the view, with no sheet and no Done; the press of its count puts them away', async ({
         page
     }) => {
-        await openFunction(page, 'merchantPull', 'merchant', /^\s*Pull/)
-        const bench = page.locator('[data-bench]')
-        const sheet = await boxOf(bench)
-        expect(sheet.height).toBeLessThanOrEqual(0.8 * Upright.height + 1)
-        expect(sheet.x).toBe(0)
-        expect(sheet.width).toBe(Upright.width)
-        expect(sheet.y + sheet.height).toBeCloseTo(Upright.height, 0)
-
-        const footer = bench.locator('[data-bench-footer]')
-        await expect(footer.locator('[data-bench-result]')).toBeVisible()
+        await openFeast(page, 'feastFarmerPush', 'farmer', (target) => target.tap())
+        const boards = page.locator('[data-guild-pair]')
+        await expect(boards).toHaveCount(2)
+        for (const board of await boards.all()) {
+            await expect(board).toBeInViewport({ ratio: 1 })
+        }
         // R-X.2
         await expect(page.locator('[data-primary]')).toHaveCount(0)
         for (const id of ['good:iron', 'good:iron', 'good:wood']) {
-            await page
-                .locator(`[data-bench-place="${id}"] button, [data-bench-button="${id}"] button`)
-                .first()
-                .tap()
+            await page.locator(`[data-pair-piece="${id}"][data-pair-role="lit"]`).first().tap()
             await settled(page)
         }
-        await expect(footer.locator('[data-primary]')).toBeVisible()
-        await expect(panel(page).locator('[data-primary]')).toHaveCount(0)
-        await expect(page.locator('[data-primary]')).toHaveCount(1)
-        const foot = await boxOf(footer)
-        const picked = await boxOf(bench)
-        expect(foot.y + foot.height).toBeLessThanOrEqual(picked.y + picked.height + 1)
-        await expectTarget(footer.locator('[data-primary]'))
-
-        const { across, down } = await bench.evaluate((element) => ({
-            across: element.scrollWidth - element.clientWidth,
-            down: element.getBoundingClientRect().height
-        }))
-        expect(across).toBeLessThanOrEqual(0)
-        expect(down).toBeGreaterThan(0)
+        await expect(page.locator('[data-played-done]')).toHaveCount(0)
+        await expectTarget(page.locator('[data-played-forfeit]'))
         await expectNoSidewaysScroll(page)
-        await shot(page, 'phone-bench')
-
-        await expect(footer.locator('[data-primary]')).toContainText(/Move 3\b/)
+        await page.locator('[data-pair-count="rows"]').tap()
+        await settled(page)
+        await expect(page.locator('[data-primary]')).toHaveCount(0)
+        await expect(boards).toHaveCount(0)
+        await shot(page, 'phone-feast')
     })
 
-    test('S74 R-4.6.2 the trade picker’s sheet fits, its choices in view with no scroll', async ({
-        page
-    }) => {
-        await expectPickerSheet(page, 'alchemistTrade', 'alchemist')
-        await shot(page, 'phone-trade-picker')
-        await expectPickerSheet(page, 'merchantTrade', 'merchant')
-        const sheet = page.locator('[data-bench-sheet="trade"]')
-        await sheet.locator('[data-trade-card="good:iron"] button').tap()
-        await settled(page)
-        await expect(sheet.locator('[data-basket-pick]')).toHaveCount(1)
-        await expect(sheet.locator('[data-bench-send] [data-primary]')).toHaveText(
-            /^Buy 1 good · \d+s$/
-        )
-        await expectTarget(sheet.locator('[data-bench-send] [data-primary]'))
-    })
-
-    test('S68 R-4.6 a tame from the bench collapses the sheet to its header', async ({ page }) => {
-        await openFunction(page, 'knightTrade', 'knight', /^\s*Trade/)
-        await page.locator('[data-trade-buy="row:seat"] button').first().tap()
-        await settled(page)
-        await popup(page)
-            .locator('button')
-            .filter({ hasText: /behemoth/ })
-            .first()
-            .tap()
-        await settled(page)
-        await expect(page.locator('[data-bench-header]')).toBeVisible()
-        await expect(page.locator('[data-bench-footer]')).toHaveCount(0)
-        const header = await boxOf(page.locator('[data-bench-header]'))
-        expect(header.height).toBeLessThanOrEqual(60)
-        await expectNoSidewaysScroll(page)
-    })
-
-    test('S68 R-3.1 the hand is drafted in a bottom sheet over the board: the heading, the eleven in two rows, then tray A', async ({
+    test('S68 R-3.1 the hand drafts at the bottom of the screen, under the board, which keeps its cover fit', async ({
         page
     }) => {
         await createGame(page)
         await playToHands(page)
         await settled(page)
-        await expect(cap(page)).toHaveAttribute('data-hand-sheet', '')
-        const sheet = await boxOf(cap(page))
-        const strip = await boxOf(page.locator('[data-seat-strip]'))
-        expect(Math.abs(sheet.y + sheet.height - strip.y)).toBeLessThan(2)
-        await expectTarget(seatChips(page).first())
-        expect(sheet.y).toBeGreaterThan((await boxOf(boardView(page))).y)
-        expect(
-            await cap(page).evaluate((element) => element.scrollHeight <= element.clientHeight + 1)
-        ).toBe(true)
-        const cells = panel(page).locator('[data-cards] [data-row]')
-        await expect(cells).toHaveCount(11)
-        const boxes = await Promise.all((await cells.all()).map((cell) => boxOf(cell)))
-        const first = boxes.at(0)
-        assertExists(first, 'The draft shows its eleven')
-        const firstRow = boxes.filter(({ y }) => Math.abs(y - first.y) < 2)
-        expect(firstRow).toHaveLength(6)
-        const secondRow = boxes.filter(({ y }) => y > first.y + 2)
-        expect(secondRow).toHaveLength(5)
-        expect(new Set(secondRow.map(({ y }) => y)).size).toBe(1)
+        await boardAtRest(page)
+        const hand = page.locator('[data-bottom-hand]')
+        await expect(hand).toHaveAttribute('data-bottom-hand', 'carousel')
+        await expect(cap(page)).not.toHaveAttribute('data-hand-sheet')
+        const column = await boxOf(stack(page))
+        await expect(
+            panel(page).locator(
+                '[data-cards="draft"], [data-plan], [data-finalise-row], [data-primary]'
+            )
+        ).toHaveCount(0)
+        const board = await boxOf(boardView(page))
+        const bottom = await boxOf(hand)
+        for (const card of await page.locator('[data-hand-card]').all()) {
+            expect((await boxOf(card)).y).toBeGreaterThanOrEqual(board.y + board.height - 1)
+        }
+        expect(bottom.y + bottom.height).toBeCloseTo(column.y + column.height, 0)
+        // docs/game-ui-layout.md, coverBelowScale
+        const drawn = await boxOf(surface(page))
+        const band = await boxOf(page.locator('[data-zoom-row-band]'))
+        expect(drawn.width).toBeGreaterThanOrEqual(board.width - 1)
+        expect(band.y + band.height).toBeCloseTo(board.y + board.height, 0)
         await expectNoSidewaysScroll(page)
 
-        const heading = await boxOf(panel(page).locator('[data-finalise-row]'))
-        expect(heading.y + heading.height).toBeLessThanOrEqual(first.y + 1)
-        const lastCard = boxes.at(10)
-        assertExists(lastCard, 'The draft shows its eleven')
-        const tray = await boxOf(panel(page).locator('[data-hand-tray]'))
-        expect(tray.y).toBeGreaterThanOrEqual(lastCard.y + lastCard.height - 1)
-        const slots = panel(page).locator('[data-plan] [data-slot]')
-        await expect(slots).toHaveCount(4)
-        const plan = await boxOf(panel(page).locator('[data-plan] [role="list"]'))
-        const pouch = await boxOf(panel(page).locator('[data-rows="pouch"]'))
-        // R-X.2
-        const send = await boxOf(panel(page).locator('[data-tray-row="send"]'))
-        expect(pouch.y).toBeGreaterThanOrEqual(plan.y + plan.height)
-        expect(send.y).toBeGreaterThanOrEqual(pouch.y + pouch.height)
-        const label = await boxOf(panel(page).locator('[data-tray-label="hand"]'))
-        expect(label.x + label.width).toBeLessThanOrEqual(plan.x)
-        expect(Math.abs(pouch.x - plan.x)).toBeLessThan(1)
-        expect(Math.abs(send.x - plan.x)).toBeLessThan(1)
-        expect(send.x + send.width).toBeLessThanOrEqual(tray.x + tray.width)
-        for (const button of await panel(page).locator('[data-rows="pouch"] button').all()) {
-            await expectTarget(button)
+        const middle = page.locator('[data-hand-card][data-focus]')
+        await expect(middle).toHaveCount(1)
+        await expectTarget(middle.locator('button.face'))
+        await expectTarget(middle.locator('[data-enlarge]'))
+        for (let picked = 0; picked < 4; picked += 1) {
+            const face = page.locator('[data-hand-card][data-focus] button.face')
+            await face.tap()
+            await settled(page)
+            await page.keyboard.press('ArrowRight')
+            await settled(page)
         }
-        // R-3.3 Only the pouch good the seat can commit (saltpeter) is drawn.
-        const choices = panel(page).locator('[data-rows="pouch"] [data-pouch-choice]')
-        await expect(choices).toHaveCount(1)
-        await expect(choices.first().locator('[data-pouch-title]')).toHaveText('+1 card')
-        await expect(choices.locator('[data-pouch-caption]')).toHaveCount(0)
-        await expect(panel(page).locator('[data-rows="pouch"] [aria-disabled="true"]')).toHaveCount(
-            0
-        )
-        await expect(panel(page).locator('[data-pouch-reason]')).toHaveCount(0)
-
-        expect(send.y + send.height).toBeLessThanOrEqual(sheet.y + sheet.height + 1)
-
-        for (const index of [0, 1, 2, 3]) {
-            await cells.nth(index).locator('button').first().tap()
-        }
-        const button = await boxOf(panel(page).locator('[data-primary]'))
-        expect(Math.abs(button.y - send.y)).toBeLessThanOrEqual(2)
-        expect(button.y + button.height).toBeLessThanOrEqual(sheet.y + sheet.height + 1)
-        expect(await panel(page).locator('[data-primary-note]').innerText()).toBe("can't be undone")
+        await expect(page.locator('[data-hand-dots] [data-dot][data-picked]')).toHaveCount(4)
+        const king = page.locator('[data-king]')
+        await expect(king).toHaveAccessibleName("Long live the king · can't be undone")
+        await expectTarget(king)
         await shot(page, 'phone-hand')
-        await panel(page).locator('[data-primary]').tap()
+        await king.tap()
         await settled(page)
-        await expect(panel(page).locator('[data-finalise-seat][data-finalised]')).toHaveCount(1)
+        await expect(page.locator('[data-hand-dots] [data-dot][data-picked]')).toHaveCount(0)
     })
 
-    test('S68 R-3.1 a card takes a pick and a magnifier, each 44 px, and the magnifier enlarges to the screen less 32', async ({
+    test('S68 R-3.1 the middle card takes a pick and a magnifier, each 44 px, and the magnifier reads it at the head of the map', async ({
         page
     }) => {
         await createGame(page)
         await playToHands(page)
         await settled(page)
-        const first = panel(page).locator('[data-cards] [data-row]').first()
-        await first.scrollIntoViewIfNeeded()
-        const pick = first.locator('button.face')
-        const magnifier = first.locator('[data-enlarge]')
-
-        const face = await boxOf(pick)
-        const glass = await boxOf(magnifier)
-        expect(glass.height).toBeGreaterThanOrEqual(Target)
-        expect(glass.width).toBeGreaterThanOrEqual(Target)
-        expect(glass.y - face.y).toBeGreaterThanOrEqual(Target)
+        const middle = page.locator('[data-hand-card][data-focus]')
+        const pick = middle.locator('button.face')
+        const magnifier = middle.locator('[data-enlarge]')
+        await expectTarget(pick)
+        await expectTarget(magnifier)
 
         await magnifier.tap()
         await settled(page)
+        await grown(page.locator('[data-enlarged]'))
         const enlarged = await boxOf(page.locator('[data-enlarged]'))
-        expect(enlarged.width).toBeCloseTo(Upright.width - 32, 0)
+        const view = await boxOf(page.locator('[data-board-view]'))
+        // In px: 8 clear of the page's foot, and 200 for its words. A card is 250 by 380 in shape.
+        const room = Upright.height - 8 - 200 - 8 - (view.y + 8)
+        expect(Math.abs(enlarged.width - Math.min(228, (room * 250) / 380))).toBeLessThan(0.5)
+        expect(Math.abs(enlarged.y - view.y)).toBeLessThan(16)
         await expect(pick).toHaveAttribute('aria-pressed', 'false')
         await page.keyboard.press('Escape')
         await settled(page)
 
-        await page.touchscreen.tap(face.x + face.width / 2, face.y + 12)
+        await pick.tap()
         await settled(page)
         await expect(pick).toHaveAttribute('aria-pressed', 'true')
     })
@@ -557,14 +434,15 @@ test.describe('held upright', () => {
                 }
             })
         })
-        // The harness's toolbar is wider than the phone; when it goes, the page narrows to the screen.
+        // The harness's toolbar is wider than the phone; when it goes, the page narrows to the
+        // screen.
         await createGame(page)
         await playToHands(page)
         await settled(page)
         await expect(page.locator('html[data-resize-loop]')).toHaveCount(0)
     })
 
-    test('S69 R-3.1 a chip for each seat, reading score, hand and writs, opening that seat as a sheet', async ({
+    test('S69 R-3.1 a ribbon for each seat in the players list, its press 44 px, opens that seat as a sheet', async ({
         page
     }) => {
         await createGame(page)
@@ -576,12 +454,14 @@ test.describe('held upright', () => {
                 handCount
             }))
         )
-        await expect(seatChips(page)).toHaveCount(seats.length)
+        await expect(ribbons(page)).toHaveCount(seats.length)
         for (const { playerId, handCount } of seats) {
-            const seatChip = page.locator(`[data-seat-chip="${playerId}"]`)
-            await expectTarget(seatChip)
-            await expect(seatChip.locator('[data-seat-chip-hand]')).toContainText(`${handCount}`)
-            await seatChip.tap()
+            const ribbon = ribbonOf(page, playerId)
+            await ribbon.scrollIntoViewIfNeeded()
+            await settled(page)
+            await expectTarget(ribbon)
+            await expect(ribbon).toHaveAccessibleDescription(`${handCount} in hand`)
+            await ribbon.tap()
             await settled(page)
             await expect(seatLayer(page).locator('[data-seat-panel]')).toHaveAttribute(
                 'data-seat-panel',
@@ -597,7 +477,7 @@ test.describe('held upright', () => {
         }
     })
 
-    test('S69 R-5.1 another seat shows only what its seat panel shows, and its card back enlarges above the sheet', async ({
+    test('S69 R-5.1 another seat shows only what its seat panel shows, and its backs are no press of their own', async ({
         page
     }) => {
         await createGame(page)
@@ -615,11 +495,12 @@ test.describe('held upright', () => {
                 count: seat?.handCount
             }
         })
+        assertExists(me, 'The hotseat session views a seat')
         assertExists(other, 'A hotseat table seats another player')
         assertExists(hiddenCards, "The hotseat session holds the other seat's hand")
         expect(hiddenCards.length).toBeGreaterThan(0)
 
-        await page.locator(`[data-seat-chip="${other}"]`).tap()
+        await ribbonOf(page, other).tap()
         await settled(page)
         const theirs = seatLayer(page).locator(`[data-seat-panel="${other}"]`)
         for (const face of [
@@ -642,42 +523,21 @@ test.describe('held upright', () => {
         ]) {
             expect(theirHtml).not.toContain(name)
         }
-        await expect(
-            page.locator(`[data-seat-chip="${other}"] [data-seat-chip-hand]`)
-        ).toContainText(`${count}`)
+        await expect(theirs.locator('[data-hand-backs]')).toHaveAccessibleName(`${count} in hand`)
+        await expect(theirs.locator('[data-enlarge="card back"]')).toHaveCount(0)
         await shot(page, 'phone-seat-other')
-        const theirText = await theirs.innerText()
+        const theirText = await theirs.locator('.name').innerText()
         await page.keyboard.press('Escape')
         await settled(page)
 
-        await page.locator(`[data-seat-chip="${me}"]`).tap()
+        await ribbonOf(page, me).tap()
         await settled(page)
         const mine = seatLayer(page).locator(`[data-seat-panel="${me}"]`)
-        await expect(mine.locator('[data-in-hand]')).toHaveText(/^\d+ in hand$/)
+        await expect(mine.locator('[data-hand-backs]')).toHaveAccessibleName(/^\d+ in hand$/)
         await expect(mine.locator('[data-seat-card]')).toHaveCount(0)
-        expect(await mine.innerText()).not.toBe(theirText)
+        expect(await mine.locator('.name').innerText()).not.toBe(theirText)
         await page.keyboard.press('Escape')
         await settled(page)
-
-        await page.locator(`[data-seat-chip="${other}"]`).tap()
-        await settled(page)
-        const card = theirs.locator('[data-enlarge="card back"]').first()
-        await card.tap()
-        await settled(page)
-        const enlarged = page.locator('[data-enlarged]')
-        await expect(enlarged).toBeVisible()
-        const box = await boxOf(enlarged)
-        const onTop = await page.evaluate(
-            ({ x, y }) =>
-                document
-                    .elementFromPoint(x, y)
-                    ?.closest('[data-table-layer]')
-                    ?.getAttribute('data-table-layer'),
-            { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-        )
-        expect(onTop).toBe('enlarged')
-        await expect(seatLayer(page)).toHaveCount(1)
-        await shot(page, 'phone-seat-enlarged')
     })
 
     test('S69 R-5.1 another seat reads the same on a phone as in the desk column', async ({
@@ -692,7 +552,7 @@ test.describe('held upright', () => {
                 ?.playerId
         })
         assertExists(other, 'A hotseat table seats another player')
-        await page.locator(`[data-seat-chip="${other}"]`).tap()
+        await ribbonOf(page, other).tap()
         await settled(page)
         const onPhone = await seatLayer(page)
             .locator(`[data-seat-panel="${other}"]`)
@@ -708,146 +568,79 @@ test.describe('held upright', () => {
         expect(words(onPhone)).toBe(words(onDesk))
     })
 
-    test('S73 R-1.2 the Tracks chip opens a sheet to look at: legible, scrolling inside, no target in it', async ({
-        page
-    }) => {
-        await createGame(page)
-        await playToCards(page)
-        await boardAtRest(page)
-        await pressMove(page)
-        await expect.poll(() => lit(page).count()).toBeGreaterThan(0)
-        await chip(page, 'tracks').tap()
-        await settled(page)
-        const layer = page.locator('[data-table-layer="tracks"]')
-        const sheet = layer.locator('[data-sheet]')
-        const box = await boxOf(sheet)
-        expect(box.height).toBeLessThanOrEqual(0.8 * Upright.height + 1)
-        expect(box.width).toBe(Upright.width)
-        const tracks = await layer
-            .locator('[data-track]')
-            .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-track')))
-        expect(tracks).toEqual(
-            expect.arrayContaining([
-                'epoch',
-                'stacks-west',
-                'stacks-east',
-                'chart',
-                'barrels',
-                'voyage',
-                'service',
-                'score'
-            ])
-        )
-        await expect(layer.locator('[data-pick-role]:not([data-pick-role="plain"])')).toHaveCount(0)
-
-        const { down, across, smallest } = await sheet.evaluate((element) => {
-            const body = element.querySelector('[data-tracks-sheet]')?.parentElement
-            if (body === null || body === undefined) {
-                throw new Error('The sheet holds the tracks')
-            }
-            return {
-                down: body.scrollHeight - body.clientHeight,
-                across: Math.max(
-                    body.scrollWidth - body.clientWidth,
-                    element.scrollWidth - element.clientWidth
-                ),
-                smallest: Math.min(
-                    ...[...element.querySelectorAll('svg text')]
-                        .filter((text) => (text.textContent ?? '').trim() !== '')
-                        .map((text) => {
-                            const svg = text.closest('svg')
-                            if (svg === null) {
-                                throw new Error('The selector matched text in a drawing')
-                            }
-                            const scale =
-                                svg.getBoundingClientRect().width / svg.viewBox.baseVal.width
-                            return Number.parseFloat(getComputedStyle(text).fontSize) * scale
-                        })
-                )
-            }
-        })
-        expect(down).toBeGreaterThan(0)
-        expect(across).toBeLessThanOrEqual(0)
-        expect(smallest).toBeGreaterThanOrEqual(11)
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-            Upright.width
-        )
-        await shot(page, 'phone-tracks')
-    })
-
     test('R-3.2 no hover: a card has no preview path, its press lights the places', async ({
         page
     }) => {
         await createGame(page)
         await playToCards(page)
         await settled(page)
-        const hand = panel(page).locator('[data-cards="hand"]')
+        const hand = page.locator('[data-bottom-hand="carousel"][data-hand-mode="playing"]')
         await expect(hand.locator('[data-preview]:visible')).toHaveCount(0)
         await expect(page.locator('[data-bright]')).toHaveCount(0)
-        await hand.locator('button.face[aria-label="Move"]').tap()
-        await settled(page)
+        await playFromHand(page, 'Move')
         await expect.poll(() => lit(page).count()).toBeGreaterThan(0)
     })
 
-    test('S10a R-3.2 a picked card’s tray takes the line under the hand, Forfeit last', async ({
+    test('S10a R-3.2 a picked Move: the hand hides, the card stands in its place with Forfeit and its pips, and no tray', async ({
         page
     }) => {
         await createGame(page)
         await playToCards(page)
         await settled(page)
-        const cells = panel(page).locator('[data-cards="hand"] [data-row]:has(button.face)')
-        await cells.first().locator('button.face').click()
+        await playFromHand(page, 'Move')
         await settled(page)
-        const tray = panel(page).locator('[data-card-tray]')
-        await expect(tray).toBeVisible()
-        const box = await boxOf(tray)
-        for (const cell of await cells.all()) {
-            const face = await boxOf(cell.locator('button.face'))
-            expect(box.y).toBeGreaterThanOrEqual(face.y + face.height)
-        }
-        await expect(tray.getByRole('button').last()).toHaveText('Forfeit')
+        await expect(panel(page).locator('[data-card-tray]')).toHaveCount(0)
+        await expect(page.locator('[data-bottom-hand]')).toHaveCount(0)
+        await expect(page.locator('[data-played-in-hand] [data-played-card]')).toBeVisible()
+        await expect(page.locator('[data-played-in-hand] [data-steps-left]')).toBeVisible()
+        await expectTarget(page.locator('[data-played-forfeit]'))
         await expectNoSidewaysScroll(page)
     })
 
-    test('R-3.2 the hand in card play: every pick and magnifier is 44 px', async ({ page }) => {
+    test('R-3.2 the hand in card play: the middle card and its magnifier are 44 px presses', async ({
+        page
+    }) => {
         await createGame(page)
         await playToCards(page)
         await settled(page)
-        const cells = panel(page).locator('[data-cards] [data-row]')
-        for (const cell of await cells.all()) {
-            await expectTarget(cell.locator('[data-enlarge]'))
-            const face = await boxOf(cell.locator('button.face'))
-            const glass = await boxOf(cell.locator('[data-enlarge]'))
-            expect(glass.y - face.y).toBeGreaterThanOrEqual(Target)
-            expect(face.width).toBeGreaterThanOrEqual(Target)
-        }
+        const middle = page.locator('[data-hand-mode="playing"] [data-hand-card][data-focus]')
+        await expectTarget(middle.locator('[data-enlarge]'))
+        const face = await boxOf(middle.locator('button.face'))
+        expect(face.width).toBeGreaterThanOrEqual(Target)
+        expect(face.height).toBeGreaterThanOrEqual(Target)
         await expectNoSidewaysScroll(page)
     })
 
-    test('R-6.2 the game end stands one seat per row, every category and charter still shown', async ({
+    test('R-6.2 the game end stands one seat per row, every category still shown', async ({
         page
     }) => {
         await openFollowUp(page, 'openGameEndTable()')
-        const seats = panel(page).locator('[data-game-end] [data-game-end-seat]')
+        const seats = page.locator('[data-end-table] [data-end-row]')
         await expect(seats).toHaveCount(3)
         const boxes = await Promise.all((await seats.all()).map((seat) => boxOf(seat)))
         for (const [index, box] of boxes.entries()) {
             const before = boxes[index - 1]
             if (before) {
-                expect(box.y).toBeGreaterThanOrEqual(before.y + before.height)
+                expect(box.y).toBeGreaterThanOrEqual(before.y + before.height - 0.5)
                 expect(box.x).toBe(before.x)
             }
         }
-        for (const row of ['before-dawn', 'dawn', 'voyage', 'empire', 'shillings', 'total']) {
-            await expect(seats.first().locator(`[data-game-end-row="${row}"]`)).toHaveCount(1)
+        for (const column of [
+            'before-dawn',
+            'dawn',
+            'voyage',
+            'empire',
+            'shillings',
+            'charters',
+            'total'
+        ]) {
+            await expect(seats.first().locator(`[data-end-${column}]`)).toHaveCount(1)
         }
-        await expect(panel(page).locator('[data-game-end-charter]')).toHaveCount(1)
         await expectNoSidewaysScroll(page)
     })
 
     for (const [name, call, rule] of [
-        ['the Dawn sheet', 'openDawnTable()', 'R-4.12'],
-        ['the game end', 'openGameEndTable()', 'R-6.1'],
+        ['the landscapes after a dawn', 'openDawnTable()', 'R-4.12'],
         ['a defend', "openDefendTable(true, 'asked')", 'R-3.14'],
         ['a starve', "openStarveTable(true, 'asked')", 'R-4.10'],
         ['the writ limit', 'openWritLimitTable()', 'R-4.4'],
@@ -868,7 +661,7 @@ test.describe('held upright', () => {
 test.describe('a 390 px phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-    test('phone rendering: the board is drawn at the scale it shows, and the rails’ text is not zoomed', async ({
+    test('phone rendering: the board is drawn at the scale it shows, and the played slot is not zoomed', async ({
         page
     }) => {
         await createGame(page)
@@ -877,110 +670,64 @@ test.describe('a 390 px phone', () => {
         await expect.poll(() => zoomOf(surface(page)), { timeout: 5_000 }).toBeLessThan(0.5)
         const zoom = await zoomOf(surface(page))
         const shown = (await boxOf(surface(page))).width
-        expect(zoom).toBeCloseTo(shown / BoardWidth, 2)
+        expect(zoom).toBeCloseTo(shown / TableWidth, 2)
 
-        // HTML laid out under that zoom would move and hit Safari's text floor: the rails take it off.
-        await chip(page, 'west').click()
-        await settled(page)
-        const drawings = page.locator('[data-guild-rails] [data-guild-rail] > div')
-        await expect(drawings).toHaveCount(3)
-        for (const drawing of await drawings.all()) {
-            expect(await zoomOf(drawing, true)).toBeCloseTo(1, 5)
-        }
+        // HTML laid out under that zoom would move and hit Safari's text floor: the slot takes it
+        // off.
+        await pressMove(page)
+        const slot = page.locator('[data-played-slot]')
+        await expect(slot).toBeVisible()
+        expect(await zoomOf(slot, true)).toBeCloseTo(1, 5)
     })
 
-    test('S74 R-4.6.2 the trade picker’s sheet fits, its choices in view with no scroll', async ({
-        page
-    }) => {
-        await expectPickerSheet(page, 'alchemistTrade', 'alchemist')
-        await shot(page, 'phone-390-trade-picker')
-        await expectPickerSheet(page, 'merchantTrade', 'merchant')
-    })
-
-    test('Contract, Symbol key: the key opens over the board, inside the screen', async ({
-        page
-    }) => {
-        await openFixture(page, 'cards-tile-gone-epoch-1')
-        await page.locator('[data-symbol-key-toggle]').click()
-        const key = page.getByRole('group', { name: 'Symbol key' })
-        await expect(key).toBeVisible()
-        const box = await key.boundingBox()
-        const board = await page.locator('[data-board-view]').boundingBox()
-        expect(box!.x).toBeGreaterThanOrEqual(0)
-        expect(box!.x + box!.width).toBeLessThanOrEqual(390)
-        expect(box!.y).toBeGreaterThanOrEqual(board!.y - 0.5)
-        await page.locator('[data-symbol-key-toggle]').click()
-        await expect(key).toHaveCount(0)
-    })
-
-    test('Contract, Supply: the general supply opens over the board, inside the screen, and a press closes it', async ({
+    test('Contract, Phone layout: no seat strip, and no Key, Supply, Guilds or Tracks button; every track is on the table', async ({
         page
     }) => {
         await openFixture(page, 'cards-tile-gone-epoch-1')
         await expect(page.locator('[data-margin-layer]')).toHaveCount(0)
-        const toggle = page.getByRole('button', { name: 'Supply' })
-        await toggle.click()
-        const card = page.getByRole('group', { name: 'General supply' })
-        await expect(card).toBeVisible()
-        const box = await card.boundingBox()
-        const board = await page.locator('[data-board-view]').boundingBox()
-        const width = page.viewportSize()!.width
-        expect(box!.x).toBeGreaterThanOrEqual(0)
-        expect(box!.x + box!.width).toBeLessThanOrEqual(width)
-        expect(box!.y).toBeGreaterThanOrEqual(board!.y - 0.5)
-        await card.tap()
-        await expect(card).toHaveCount(0)
+        await expect(
+            page.locator(
+                '[data-symbol-key-toggle], [data-supply-toggle], [data-tracks-toggle], [data-guilds-chip]'
+            )
+        ).toHaveCount(0)
+        await expect(page.getByRole('button', { name: /^(Tracks|Guilds)$/ })).toHaveCount(0)
+        await expect(page.locator('[data-seat-strip]')).toHaveCount(0)
+        for (const guild of ['farmer', 'merchant', 'alchemist', 'knight', 'noble', 'monk']) {
+            await expect(boardGuild(page, guild).first()).toBeAttached()
+        }
     })
 
-    test('S10a R-3.2 a picked card’s tray fits the action area: one line, then the modes and Forfeit', async ({
+    test('S10a R-3.15 a picked Repeat opens no tray: the round’s cards stand in sight in the hand’s place', async ({
         page
     }) => {
-        await openFixture(page, 'cards-improve-town')
-        const hand = panel(page).locator('[data-cards="hand"]')
-        await hand.locator('button.face[aria-label="Improve"]').click()
-        const tray = panel(page).locator('[data-card-tray="Improve"]')
-        await expect(tray).toBeVisible()
+        await openFixture(page, 'cards-repeat')
+        await playFromHand(page, 'Repeat')
+        await expect(panel(page).locator('[data-card-tray="Repeat"]')).toHaveCount(0)
+        await expect(panel(page).locator('[data-rows="replays"]')).toHaveCount(0)
 
         // No hover on a phone: a press on a card or a mode is itself the preview.
-        await expect(hand.locator('[data-preview]:visible')).toHaveCount(0)
-        await expect(tray.locator('[data-preview]:visible')).toHaveCount(0)
+        await expect(page.locator('[data-preview]:visible')).toHaveCount(0)
 
-        const line = tray.locator('[data-tray-line]')
-        await expect(line).toBeVisible()
-        await expect(line).toContainText('Improve')
-        const height = await line.evaluate((element) => {
-            const box = element.getBoundingClientRect()
-            return box.height / Number.parseFloat(getComputedStyle(element).lineHeight)
-        })
-        expect(height).toBeLessThan(1.5)
-
-        const modes = tray.getByRole('button')
-        const rows = new Set<number>()
-        for (const mode of await modes.all()) {
-            rows.add(Math.round((await boxOf(mode)).y + (await boxOf(mode)).height / 2))
-        }
-        expect(rows.size).toBe(1)
-        await expect(tray.locator('[data-row^="Tend Landscape"]')).toHaveCount(0)
-
-        const forfeit = modes.last()
-        await expect(forfeit).toHaveText('Forfeit')
-        const area = await boxOf(page.locator('[data-action-cap]'))
-        const box = await boxOf(forfeit)
-        expect(box.y + box.height).toBeLessThanOrEqual(area.y + area.height + 0.5)
+        const round = page.locator('[data-hand-mode="replaying"]')
+        await expect(round).toBeInViewport()
+        await expect(page.locator('[data-played-place="repeat"]')).toBeInViewport()
+        await expect(panel(page).getByRole('button', { name: 'Forfeit', exact: true })).toHaveCount(
+            0
+        )
+        const box = await boxOf(round)
         expect(box.y + box.height).toBeLessThanOrEqual(844)
         expect(
             await page.locator('[data-action-cap]').evaluate((element) => element.scrollTop)
         ).toBe(0)
     })
 
-    test('R-1.4.8 the starting-goods choice shows all five goods in the panel, in sight', async ({
-        page
-    }) => {
+    test('R-1.4.8 the starting-goods card shows all five goods, in sight', async ({ page }) => {
         await openFixture(page, 'setup-goods')
-        const rows = panel(page).locator('[data-rows="goods"] [data-row]')
+        const card = page.locator('[data-goods-card]')
+        const rows = card.locator('[data-goods-choice]')
         await expect(rows).toHaveCount(5)
         const view = page.viewportSize()!
-        const area = await boxOf(panel(page))
+        const area = await boxOf(card)
         for (const row of await rows.all()) {
             await expect(row).toBeVisible()
             const box = await boxOf(row)
@@ -993,155 +740,44 @@ test.describe('a 390 px phone', () => {
         }
     })
 
-    test('R-4.6 the bench sheet shows both guild areas whole, the market’s every row in sight', async ({
-        page
-    }) => {
-        await openFixture(page, 'guild-merchant-pull')
-        const table = new ScenarioTable(page, true)
-        await table.press(table.card('Guild'))
-        await table.pressPick('guild:merchant')
-        await table.press(table.popupRowStarting('Pull'))
-        for (const id of ['good:iron', 'good:iron', 'good:wood']) {
-            await table.press(
-                page
-                    .locator(
-                        `[data-bench-place="${id}"] button, [data-bench-button="${id}"] button`
-                    )
-                    .first()
-            )
-        }
-        const holder = page.locator('[data-bench-areas]')
-        const room = await boxOf(holder)
-        const areas = holder.locator('[data-bench-area]')
-        await expect(areas).toHaveCount(2)
-        for (const area of await areas.all()) {
-            const box = await boxOf(area)
-            expect(box.y).toBeGreaterThanOrEqual(room.y)
-            expect(box.y + box.height).toBeLessThanOrEqual(room.y + room.height + 0.5)
-            expect(box.x).toBeGreaterThanOrEqual(room.x)
-            expect(box.x + box.width).toBeLessThanOrEqual(room.x + room.width + 0.5)
-        }
-        const { scrollHeight, clientHeight } = await holder.evaluate((element) => ({
-            scrollHeight: element.scrollHeight,
-            clientHeight: element.clientHeight
-        }))
-        expect(scrollHeight).toBeLessThanOrEqual(clientHeight)
-        await expect(page.locator('[data-bench-footer] [data-primary]')).toBeInViewport({
-            ratio: 1
-        })
-        await expectNoSidewaysScroll(page)
-    })
-
-    test('S68 R-4.6.5 each Knight row press reaches 44 px across, over its printed row', async ({
-        page
-    }) => {
-        await openFunction(page, 'knightPush', 'knight', /^\s*Push/)
-        const presses = page.locator('[data-bench-place^="row:"] button.face')
-        expect(await presses.count()).toBeGreaterThan(1)
-        for (const press of await presses.all()) {
-            await expectTarget(press)
-            const box = await boxOf(press)
-            const row = await boxOf(press.locator('.ring'))
-            expect(box.x).toBeLessThanOrEqual(row.x + 0.5)
-            expect(box.x + box.width).toBeGreaterThanOrEqual(row.x + row.width - 0.5)
-        }
-        await expectNoSidewaysScroll(page)
-    })
-
-    test('R-3.14.1 the defender’s two answers each read on one line and stay in sight together', async ({
+    test('R-3.14.1 the defender’s answers stand on the board and in the hand, in sight together', async ({
         page
     }) => {
         await openFixture(page, 'conquer-asked-defend')
         await settled(page)
-        const answers = [
-            "Flip Defend · +1 defence · +1 vp · can't be undone",
-            "Let it stand · can't be undone"
-        ]
-        const edge = await panel(page).evaluate((element) => element.getBoundingClientRect().right)
-        const area = await boxOf(cap(page))
-        const boxes = []
-        for (const name of answers) {
-            const button = panel(page).getByRole('button', { name, exact: true })
-            await expect(button).toBeVisible()
-            const lines = await button.evaluate((element) => {
-                const range = document.createRange()
-                range.selectNodeContents(element)
-                return new Set(
-                    [...range.getClientRects()]
-                        .filter(({ width }) => width > 0)
-                        .map(({ top }) => Math.round(top))
-                ).size
-            })
-            expect(lines).toBe(1)
-            await expectTarget(button)
-            const box = await boxOf(button)
-            expect(box.x + box.width).toBeLessThanOrEqual(edge + 0.5)
-            expect(box.y).toBeGreaterThanOrEqual(area.y)
-            expect(box.y + box.height).toBeLessThanOrEqual(area.y + area.height + 1)
-            boxes.push(box)
+        const chip = page.locator('[data-board-surface] [data-answer] [data-answer-chip]')
+        const cross = page.locator('[data-board-surface] [data-answer] [data-decline]')
+        const card = page.locator('[data-hand-mode="answering"] [data-hand-card][data-picked]')
+        for (const part of [chip, cross, card]) {
+            await expect(part).toBeInViewport()
         }
-        const [flip, stand] = boxes
-        const apart =
-            flip!.y + flip!.height <= stand!.y ||
-            stand!.y + stand!.height <= flip!.y ||
-            flip!.x + flip!.width <= stand!.x
-        expect(apart).toBe(true)
+        await expectTarget(card.locator('button.face'))
+        await expect(panel(page).getByRole('button', { name: /can't be undone$/ })).toHaveCount(0)
         await expectNoSidewaysScroll(page)
     })
 
-    test('R-4.12 the dawn sheet and the send beside it stay within the panel’s width', async ({
+    test('R-6.2 the game end shows every seat whole in the hand’s place, and its own charter is read', async ({
         page
     }) => {
-        await openFixture(page, 'dawn-roll')
-        const table = new ScenarioTable(page, true)
-        await table.another('p3', { type: ActionType.ForfeitCard, kind: 'migrate' })
-        const sheet = panel(page).locator('[data-dawn-sheet]')
-        await expect(sheet.locator('[data-dawn-row]')).toHaveCount(3)
-        const edge = await panel(page).evaluate((element) => element.getBoundingClientRect().right)
-        const over = await panel(page)
-            .locator('button, [data-dawn-row], [data-dawn-note], [data-primary]')
-            .evaluateAll(
-                (elements, right) =>
-                    elements
-                        .filter((element) => element.getBoundingClientRect().right > right + 0.5)
-                        .map((element) => (element as HTMLElement).innerText.slice(0, 30)),
-                edge
-            )
-        expect(over).toEqual([])
-        const { scrollWidth, clientWidth } = await sheet.evaluate((element) => ({
-            scrollWidth: element.scrollWidth,
-            clientWidth: element.clientWidth
-        }))
-        expect(scrollWidth).toBeLessThanOrEqual(clientWidth)
-        await expectTarget(panel(page).locator('[data-primary]'))
-        await expectNoSidewaysScroll(page)
-
-        await cap(page).evaluate((element) => element.scrollTo(0, element.scrollHeight))
-        const area = await boxOf(cap(page))
-        const send = await boxOf(panel(page).locator('[data-primary]'))
-        for (const last of [sheet.locator('[data-dawn-row]').last(), sheet.locator('p').last()]) {
-            const box = await boxOf(last)
-            expect(box.y + box.height).toBeLessThanOrEqual(area.y + area.height + 1)
-            expect(box.y >= send.y + send.height || box.y + box.height <= send.y).toBe(true)
-        }
-    })
-
-    test('R-6.2 the game end shows every seat whole inside the action area', async ({ page }) => {
         await openFixture(page, 'game-end')
         await settled(page)
-        const area = await boxOf(cap(page))
-        const seats = panel(page).locator('[data-game-end] [data-game-end-seat]')
+        const place = await boxOf(page.locator('[data-dawn-place]'))
+        const seats = page.locator('[data-end-table] [data-end-row]')
         await expect(seats).toHaveCount(3)
         for (const seat of await seats.all()) {
             const box = await boxOf(seat)
-            expect(box.x).toBeGreaterThanOrEqual(area.x)
-            expect(box.x + box.width).toBeLessThanOrEqual(area.x + area.width)
-            expect(box.y).toBeGreaterThanOrEqual(area.y)
-            expect(box.y + box.height).toBeLessThanOrEqual(area.y + area.height)
+            expect(box.x).toBeGreaterThanOrEqual(place.x)
+            expect(box.x + box.width).toBeLessThanOrEqual(place.x + place.width)
+            expect(box.y).toBeGreaterThanOrEqual(place.y)
+            expect(box.y + box.height).toBeLessThanOrEqual(place.y + place.height)
         }
-        const charter = panel(page).locator('[data-game-end-charter]')
-        await expect(charter.locator('[data-charter-score]')).toHaveText('5 vp')
-        await charter.getByRole('button', { name: /^Enlarge/ }).tap()
+        await expect(
+            page.locator('[data-end-row="Ana"] [data-end-charters] [data-end-shown]')
+        ).toHaveText('+5')
+        await ribbonOf(page, 'p1').tap()
+        await settled(page)
+        const charter = seatLayer(page).locator('[data-enlarge$=", sealed"]')
+        await charter.tap()
         await expect(page.locator('[data-enlarged]')).toBeVisible()
         await expectNoSidewaysScroll(page)
     })
@@ -1150,28 +786,30 @@ test.describe('a 390 px phone', () => {
 test.describe('held sideways', () => {
     test.use({ viewport: Sideways, hasTouch: true, isMobile: true })
 
-    test('S67 R-3.1 the hand sheet caps at 85 % of the column, and scrolls inside rather than past it', async ({
+    test('S67 R-3.1 sideways the hand stays at the bottom, smaller, under a board that still fits', async ({
         page
     }) => {
         await createGame(page)
         await playToHands(page)
         await settled(page)
+        await boardAtRest(page)
         await expect(page.locator('.feudum-table')).toHaveAttribute('data-phone', 'sideways')
-        // The action area's 40 % gives way to the hand's sheet while the hand is drafted.
-        await expect(cap(page)).toHaveAttribute('data-hand-sheet', '')
-        const column = await boxOf(stack(page))
-        const action = await boxOf(cap(page))
-        expect(action.height).toBeLessThanOrEqual(0.85 * column.height + 1)
-        expect(action.height).toBeGreaterThan(0.4 * column.height)
-        const overflowed = await cap(page).evaluate(
-            ({ scrollHeight, clientHeight }) => scrollHeight > clientHeight
-        )
-        expect(overflowed).toBe(true)
+        await expect(cap(page)).not.toHaveAttribute('data-hand-sheet')
+        const hand = page.locator('[data-bottom-hand]')
+        await expect(hand).toHaveAttribute('data-bottom-hand', 'carousel')
+        const board = await boxOf(boardView(page))
+        const place = await boxOf(handPlace(page))
+        expect(place.y).toBeCloseTo(board.y + board.height, 0)
+        expect(place.y + place.height).toBeLessThanOrEqual(Sideways.height + 1)
+        const column = await page.locator('.game-stack').evaluate((stack) => stack.clientHeight)
+        const middle = await boxOf(page.locator('[data-hand-card][data-focus]'))
+        expect(Math.round(middle.width)).toBe(sidewaysCardWidth(column))
+        expect(await boardScale(page)).toBeCloseTo(SidewaysScale, 3)
         await expectNoSidewaysScroll(page)
         await shot(page, 'phone-sideways-hand')
     })
 
-    test('S67 R-3.7 the board fits the chosen view by height, and a Move pick frames its targets', async ({
+    test('S67 R-3.7 the table rests at its one size, which a Move pick keeps, its reach in view or marked', async ({
         page
     }) => {
         await createGame(page)
@@ -1179,21 +817,17 @@ test.describe('held sideways', () => {
         await settled(page)
         await boardAtRest(page)
         const view = await boxOf(boardView(page))
-        const map = await page.locator('[data-focus-chip="map"]').getAttribute('aria-pressed')
-        expect(map).toBe('true')
-        const rest = await boardScale(page)
-        const mapHeight = rest * 833
-        expect(mapHeight).toBeLessThanOrEqual(view.height - 36 + 1)
-        expect(mapHeight).toBeGreaterThanOrEqual(view.height - 36 - 2 * 12 - 2)
+        await expect(page.locator('[data-focus-chip]')).toHaveCount(0)
+        expect(await boardScale(page)).toBeCloseTo(SidewaysScale, 3)
         await shot(page, 'phone-sideways-board')
 
         await pressMove(page)
         await expect.poll(() => lit(page).count()).toBeGreaterThan(0)
-        for (const target of await lit(page).all()) {
-            const box = await boxOf(target)
-            expect(box.y).toBeGreaterThanOrEqual(view.y - 1)
-            expect(box.y + box.height).toBeLessThanOrEqual(view.y + view.height + 1)
-        }
+        const framed = await boxOf(boardView(page))
+        expect(Math.abs(framed.height - view.height)).toBeLessThanOrEqual(1)
+        await boardAtRest(page)
+        expect(await boardScale(page)).toBeCloseTo(SidewaysScale, 3)
+        expect(await unmarkedTargets(new ScenarioTable(page, true))).toEqual([])
     })
 })
 
@@ -1207,13 +841,14 @@ test.describe('a touch tablet', () => {
         await playToHands(page)
         await settled(page)
         await expect(page.locator('[data-phone]')).toHaveCount(0)
-        const first = panel(page).locator('[data-cards] [data-row]').first()
-        await first.scrollIntoViewIfNeeded()
+        await expect(page.locator('[data-bottom-hand]')).toHaveAttribute(
+            'data-bottom-hand',
+            'carousel'
+        )
+        const first = page.locator('[data-hand-card][data-focus]')
         const pick = first.locator('button.face')
         const magnifier = first.locator('[data-enlarge]')
-        const glass = await boxOf(magnifier)
-        expect(glass.height).toBeGreaterThanOrEqual(Target)
-        expect(glass.width).toBeGreaterThanOrEqual(Target)
+        await expectTarget(magnifier)
 
         await magnifier.tap()
         await settled(page)

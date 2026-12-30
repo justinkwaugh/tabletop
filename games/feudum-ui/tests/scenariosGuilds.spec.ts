@@ -1,35 +1,19 @@
-import { expect, type Locator } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { assertExists } from '@tabletop/common'
 import { boxOf } from './helpers.js'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 import { expectReplayLands, replayLast } from './replayWatch.js'
-import { bench } from './locators.js'
 
 const Desert3 = 'space:space.desert.3'
 
-const header = (table: ScenarioTable) => table.page.locator('[data-bench-header]')
-const result = (table: ScenarioTable) => table.page.locator('[data-bench-result]')
-/** In the panel at a desk, in the bench's footer on a phone (S68). */
-const benchPrimary = (table: ScenarioTable) => table.page.locator('[data-primary]')
-const ghostsIn = (table: ScenarioTable, area: string) =>
-    table.page.locator(`[data-bench-area="${area}"] [data-ghost]`)
-
-const benchItem = (table: ScenarioTable, id: string): Locator =>
-    table.page
-        .locator(`[data-bench-place="${id}"] button, [data-bench-button="${id}"] button`)
-        .first()
-
-async function pressBench(table: ScenarioTable, ...ids: readonly string[]) {
-    for (const id of ids) {
-        await table.press(benchItem(table, id))
-    }
-}
-
 /** R-3.16 */
-async function openFunction(table: ScenarioTable, guild: string, fn: string) {
-    await table.press(table.card('Guild'))
+const FunctionNames = { Trade: 'trade', Pull: 'pull', Push: 'push' } as const
+
+/** R-3.16, R-3.16.1 */
+async function openFunction(table: ScenarioTable, guild: string, fn: keyof typeof FunctionNames) {
+    await table.playCard('Guild')
     await table.pressPick(`guild:${guild}`)
-    await table.press(table.popupRowStarting(fn))
+    await table.openOnGrown(FunctionNames[fn])
 }
 
 const scoreOf = async (table: ScenarioTable, of: string): Promise<number> => {
@@ -41,62 +25,93 @@ const scoreOf = async (table: ScenarioTable, of: string): Promise<number> => {
 
 const Guilds = ['guild:alchemist', 'guild:knight', 'guild:merchant', 'guild:monk', 'guild:noble']
 
-scenario('S40 R-3.16.1 Guild pick and functions', 'guild-pick', async (table) => {
-    await table.press(table.card('Guild'))
-    expect(Object.keys(await table.litChips()).sort()).toEqual(Guilds)
-    await table.pressPick('guild:merchant')
-    // The pull the seat holds no rank for is not drawn.
-    const rows = table.popup().locator('[data-row]')
-    await expect(rows).toHaveText([/Trade\s+from 1s/, /Push · up to 5 vp/])
-    await expect(table.popupRowStarting('Trade')).not.toHaveAttribute('aria-disabled', 'true')
-    await table.press(table.undo())
-    await expect(table.popup()).toHaveCount(0)
-    expect(Object.keys(await table.litChips()).sort()).toEqual(Guilds)
-    await table.press(table.undo())
-    await expect(table.lit()).toHaveCount(0)
-    await expect(table.panel().locator('[data-cards] [data-row][data-picked]')).toHaveCount(0)
-})
+scenario(
+    'S40 R-3.16.1 Guild pick: the board grows with its functions on it',
+    'guild-pick',
+    async (table) => {
+        await table.playCard('Guild')
+        expect(Object.keys(await table.litChips()).sort()).toEqual(Guilds)
+        await table.pressPick('guild:merchant')
+        const grown = table.grownGuild()
+        await expect(grown).toHaveAttribute('data-guild-grown', 'merchant')
+        await expect(table.popup()).toHaveCount(0)
+        // The seat holds no rank for the pull.
+        await expect(grown.locator('[data-trade-medallion]')).toHaveCount(1)
+        await expect(grown.locator('[data-trade-piece][data-trade-role="lit"]')).not.toHaveCount(0)
+        await expect(grown.locator('[data-guild-open="push"]')).toHaveCount(1)
+        await expect(grown.locator('[data-guild-open="pull"]')).toHaveCount(0)
+        await table.press(table.undo())
+        await expect(grown).toHaveCount(0)
+        expect(Object.keys(await table.litChips()).sort()).toEqual(Guilds)
+        await table.press(table.undo())
+        await expect(table.lit()).toHaveCount(0)
+        await expect(table.playedSlot()).toHaveCount(0)
+        await expect(table.card('Guild')).toBeVisible()
+    }
+)
 
 scenario('S40 R-3.16.2 a guild used this round is unlit', 'guild-pick-repeat', async (table) => {
-    await table.press(table.card('Repeat'))
+    await table.playCard('Repeat')
+    await table.replay('Guild')
     expect(Object.keys(await table.litChips()).sort()).toEqual(
         Guilds.filter((guild) => guild !== 'guild:alchemist')
     )
 })
 
-scenario('S41 R-4.6.4 Merchant pull with count', 'guild-merchant-pull', async (table) => {
-    await openFunction(table, 'merchant', 'Pull')
-    const barn = table.page.locator('[data-bench-area="farmer"]')
-    const market = table.page.locator('[data-bench-area="merchant"]')
-    const [left, right] = [await boxOf(barn), await boxOf(market)]
-    expect(left.x + left.width).toBeLessThanOrEqual(right.x)
+const done = (table: ScenarioTable) => table.page.locator('[data-played-done]')
+const landedOn = (table: ScenarioTable, guild: string) =>
+    table.page.locator(`[data-guild-grown="${guild}"] [data-pair-landed]`)
+const rewardTab = (table: ScenarioTable) => table.page.locator('[data-pair-reward]')
 
-    await pressBench(table, 'good:iron', 'good:iron', 'good:wood')
-    await expect(ghostsIn(table, 'merchant')).toHaveCount(3)
-    await expect(table.page.locator('[data-bench-moved]')).toHaveText('3 goods · 1 row, 2 columns')
-    const toggle = table.page.locator('[data-bench-count-toggle] [data-row]')
-    await expect(toggle).toHaveText(['Rows (1)', 'Columns (2)'])
-    await expect(toggle.nth(1)).toHaveAttribute('data-picked', '')
-    await expect(result(table)).toHaveText("3 vp · 2 writs, keep 1 · can't be undone")
+scenario(
+    'S41 R-4.6.4 Merchant pull: the barn and market grown side by side',
+    'guild-merchant-pull',
+    async (table) => {
+        await openFunction(table, 'merchant', 'Pull')
+        await table.boardAtRest(table.grownGuild())
+        const [left, right] = [
+            await boxOf(table.page.locator('[data-guild-grown="farmer"]')),
+            await boxOf(table.page.locator('[data-guild-grown="merchant"]'))
+        ]
+        if (table.phone) {
+            expect(left.y + left.height).toBeLessThanOrEqual(right.y)
+        } else {
+            expect(left.x + left.width).toBeLessThanOrEqual(right.x)
+        }
 
-    await table.press(table.undo())
-    await expect(ghostsIn(table, 'merchant')).toHaveCount(2)
-    await pressBench(table, 'good:wood')
-    const flights = await table.flightsOf(() => table.press(benchPrimary(table)))
-    expect(flights).toContain('token: good')
-    await expect(bench(table.page)).toHaveCount(0)
-    await expect(table.panel()).toContainText('Keep 1 of 2')
-})
+        await table.pressPair('good:iron', 'good:iron', 'good:wood')
+        await expect(landedOn(table, 'merchant')).toHaveCount(3)
+        await expect(table.page.locator('[data-pair-line]')).toHaveCount(3)
+        await expect(rewardTab(table)).toHaveAttribute('data-pair-reward', 'reached')
+        await expect(rewardTab(table).locator('[data-reward-piece="lines"]')).toHaveText('3')
+
+        await table.press(table.undo())
+        await expect(landedOn(table, 'merchant')).toHaveCount(2)
+        await table.pressPair('good:wood')
+        const flights = await table.flightsOf(() => table.press(done(table)))
+        expect(flights).toContain('token: good')
+        await expect(table.grownGuild()).toHaveCount(0)
+        await expect(table.page.locator('[data-writ-fan] [data-writ-offer]')).not.toHaveCount(0)
+    }
+)
 
 scenario('S42 R-4.6.4, R-4.7-H1 Below threshold', 'guild-below-threshold', async (table) => {
     await openFunction(table, 'merchant', 'Pull')
-    await pressBench(table, 'good:iron')
-    await expect(ghostsIn(table, 'merchant')).toHaveCount(1)
-    await expect(result(table)).toHaveText('0 vp · no writ')
-    await expect(benchPrimary(table)).toHaveText('Move 1 good')
-    await table.press(benchPrimary(table))
-    await expect(bench(table.page)).toHaveCount(0)
-    await expect(table.panel()).toContainText('Reeve in Merchant?')
+    await table.pressPair('good:iron')
+    await expect(landedOn(table, 'merchant')).toHaveCount(1)
+    await expect(rewardTab(table)).toHaveAttribute('data-pair-reward', 'none')
+    await expect(rewardTab(table).locator('[data-reward-piece="lines"]')).toHaveText('0')
+    await expect(rewardTab(table).locator('[data-reward-piece="writ"]')).toHaveCount(0)
+    await table.press(done(table))
+    await expect(table.page.locator('[data-guild-pair]')).toHaveCount(0)
+    if (!table.phone) {
+        await expect(table.grownGuild()).toHaveCount(0)
+    }
+    // R-4.7-H1
+    await expect(table.pick('reeve:guild.merchant.track.journeyman')).toHaveAttribute(
+        'data-pick-role',
+        'lit'
+    )
 })
 
 scenario(
@@ -104,79 +119,57 @@ scenario(
     'guild-alchemist-push',
     async (table) => {
         await openFunction(table, 'alchemist', 'Push')
-        await pressBench(table, 'invention:ship', 'invention:krud-barrel')
-        await expect(
-            table.page.locator('[data-bench-area="alchemist"] [data-ghost-at="vessel-space"]')
-        ).toHaveCount(1)
-        await expect(ghostsIn(table, 'knight')).toHaveCount(4)
-        const flights = await table.flightsOf(() => table.press(benchPrimary(table)))
-        expect(flights).toEqual(expect.arrayContaining(['token: good', 'token: marker']))
-        await expect(bench(table.page)).toHaveCount(0)
+        await table.pressPair('invention:ship')
+        await expect(landedOn(table, 'alchemist')).toHaveCount(1)
+        // R-4.6.5 The carts pay for nothing more once the barrel is staged, so its press sends.
+        const flights = await table.flightsOf(() => table.pressPair('invention:krud-barrel'))
+        expect(flights).toContain('token: marker')
+        expect(flights.some((flight) => flight.startsWith('goods: '))).toBe(true)
+        await expect(table.grownGuild()).toHaveCount(0)
     }
 )
 
 scenario('S44 R-4.6.3, R-4.2.4 Knight trade and tame', 'guild-knight-trade', async (table) => {
     await openFunction(table, 'knight', 'Trade')
-    const take = table.page.locator('[data-trade-buy="row:seat"] button')
-    await expect(take).toHaveText('Buy')
-    await expect(table.page.locator('[data-trade-card="row:seat"]')).toHaveAccessibleName(
-        "Your row's markers: 3s → 4 markers"
-    )
-    await table.press(take)
-    await table.press(table.popupRowStarting('Tame the behemoth'))
-    await expect(bench(table.page)).toHaveCount(0)
-    await expect(header(table)).toHaveText('Pick a space.')
-    await expect(table.lit()).not.toHaveCount(0)
-
-    await table.press(table.undo())
-    await expect(bench(table.page)).toBeVisible()
-    await expect(table.popup()).toBeVisible()
-    await table.press(table.popupRowStarting('Tame the behemoth'))
+    await table.press(table.tradePiece('row:seat'))
+    await table.press(table.grownGuild().locator('[data-tame-chip="behemoth"]'))
+    // R-4.6.3
+    await expect(table.grownGuild()).toHaveCount(0)
     const [deploy] = Object.keys(await table.litChips())
     assertExists(deploy, 'The behemoth lights a space to deploy on')
     const flights = await table.flightsOf(() => table.pressPick(deploy))
-    expect(flights.filter((flight) => flight === "markers: Ana's influence marker")).toHaveLength(3)
-    // The Knight's row moves on a phone's board; a desk's stands behind the East guilds button.
-    if (table.phone) {
-        expect(
-            flights.filter((flight) => /^board: knight:knight-row-\d:4$/.test(flight))
-        ).toHaveLength(1)
-    }
-    await expect(header(table)).toHaveCount(0)
+    // R-4.6.3 The row's four to the seat; the tame's three back, one onto the icon.
+    expect(flights.filter((flight) => flight === "markers: Ana's influence marker")).toHaveLength(7)
+    expect(flights.filter((flight) => /^board: knight:knight-row-\d:4$/.test(flight))).toHaveLength(
+        1
+    )
     await expect(
         table.page.locator('[data-board-surface]').getByRole('img', { name: "Ana's behemoth" })
     ).toHaveCount(1)
 })
 
-scenario('S45 R-4.6.5, R-5-H1 Noble pull picks', 'guild-noble-pull', async (table) => {
+scenario('S45 R-4.6.4, R-5-H1 Noble pull picks', 'guild-noble-pull', async (table) => {
     await openFunction(table, 'noble', 'Pull')
-    await pressBench(
-        table,
-        'row:knight-row-1',
-        'row:knight-row-2',
-        'scroll:guild.noble.scroll.r1c2',
-        'scroll:guild.noble.scroll.r2c1'
-    )
-    const seals = ghostsIn(table, 'noble')
-    await expect(seals).toHaveCount(2)
+    await table.pressPair('row:knight-row-1', 'scroll:guild.noble.scroll.r1c2', 'row:knight-row-2')
+    const seals = landedOn(table, 'noble')
+    await expect(seals).toHaveCount(1)
     await expect(
-        bench(table.page).locator('[data-bench-place="row:knight-row-1"]')
-    ).toHaveAttribute('data-bench-role', 'picked')
-    await expect(benchItem(table, 'row:knight-row-1')).toHaveCount(0)
-    await expect(seals.getByRole('img', { name: "king's seal" })).toHaveCount(2)
-    await expect(result(table)).toHaveText("3 vp · 2 writs, keep 1 · can't be undone")
+        table.page.locator('[data-pair-piece="row:knight-row-1"][data-pair-role="staged"]')
+    ).toHaveCount(1)
+    await expect(table.pairPiece('row:knight-row-1')).toHaveCount(0)
+    await expect(seals.getByRole('img', { name: "king's seal" })).toHaveCount(1)
+    await expect(rewardTab(table).locator('[data-reward-piece="writ"]')).toHaveCount(1)
 })
 
 scenario('S46 R-4.6.3 Monk trade', 'guild-monk-trade', async (table) => {
-    const rosary = () => table.countInGuildSide('east', '[data-motion^="bead:"]')
+    const rosary = () => table.countOnBoard('[data-motion^="bead:"]')
     const beads = await rosary()
     expect(beads).toBeGreaterThan(0)
     await openFunction(table, 'monk', 'Trade')
-    await expect(bench(table.page).locator('[data-bench-role="lit"]')).toHaveCount(2)
-    await expect(benchPrimary(table)).toHaveText("Draw a bead · can't be undone")
-    const flights = await table.flightsOf(() => table.press(benchPrimary(table)))
+    await expect(table.tradePiece('beads')).toHaveCount(1)
+    const flights = await table.flightsOf(() => table.press(table.tradePiece('beads')))
     expect(flights).toEqual(expect.arrayContaining(['seals: bead +2', 'seals: bead +5']))
-    await expect(table.panel()).toContainText('kept bead +2')
+    await expect(table.spokenLine()).toContainText('kept bead +2')
     const panel = await table.seatPanel('p1')
     await expect(panel.locator('[data-supply-bead]')).toHaveAttribute('data-supply-bead', '2')
     await table.closeSeatPanel()
@@ -184,47 +177,59 @@ scenario('S46 R-4.6.3 Monk trade', 'guild-monk-trade', async (table) => {
 })
 
 scenario('S47 R-3.16.3 Feast', 'guild-feast', async (table) => {
-    await table.press(table.card('Guild'))
-    await table.press(table.row('Feast · 1 barrel sulfur'))
-    await expect(table.popup().locator('[data-row]')).toContainText(['Ana · Merchant push'])
-    await table.press(table.popupRowStarting('Ana · Merchant push'))
-    await expect(bench(table.page)).toContainText('Merchant push')
-    await pressBench(table, 'good:food', 'good:food')
-    await expect(result(table)).toContainText('+3 vp feast')
-    await expect(table.page.locator('[data-bench-reeve]')).toHaveCount(0)
+    await table.playCard('Guild')
+    // R-3.4 The card asks no mode.
+    await expect(table.row('Feast · 1 barrel sulfur')).toHaveCount(0)
+    await expect(table.pick(Desert3)).toHaveAttribute('data-pick-role', 'lit')
+    await table.pressPick('guild:merchant')
+    await table.boardAtRest(table.grownGuild().first())
+    const strip = table.grownGuild().locator('[data-guild-feast="p1"]')
+    await expect(strip).toHaveAccessibleName('Merchant push, feast with Ana, 1 barrel sulfur')
+    await table.press(strip)
+    await table.pressPair('good:food', 'good:food')
+    await expect(rewardTab(table).locator('[data-reward-piece="feast"]')).toContainText('+3')
+    await expect(rewardTab(table).locator('[data-reward-piece="reeve"]')).toHaveCount(0)
 })
 
 scenario('S48 R-4.4-H1 Short payment covered with a tile', 'short-with-tile', async (table) => {
-    await table.press(table.card('Migrate'))
+    await table.playCard('Migrate')
     await table.pressPick(Desert3)
-    await table.press(table.popupRowStarting('Monk'))
-    await expect(table.primary()).toHaveText('Cover with a tile')
-    await expect(table.panel().locator('[data-row*=" tile: "]')).toContainText('food')
+    const short = table.popup().locator('[data-cost-short]')
+    await expect(short).toHaveCount(1)
+    const monk = table.popupRowStarting('Monk')
+    await expect(monk).toHaveAttribute('aria-disabled', 'true')
+    await expect(table.cardSend()).toHaveCount(0)
+    await expect(table.panel().locator('[data-row]')).toHaveCount(0)
+    await table.press(table.page.locator('button[data-tile-pays]'))
+    await expect(short).toHaveCount(0)
+    await expect(monk).not.toHaveAttribute('aria-disabled', 'true')
 })
 
 scenario('S48 R-3.6, R-4.4-H1 Short payment with no tile', 'short-no-tile', async (table) => {
-    await table.press(table.card('Migrate'))
-    await expect(table.flowLine()).toHaveText('Migrating onto the board needs 1 food.')
+    await table.playCard('Migrate')
+    await expect(table.flowLine()).toHaveCount(0)
     await expect(table.panel().locator('[data-refusal]')).toHaveCount(0)
-    expect(Object.values(await table.litChips())).toEqual(['off'])
+    expect(Object.values(await table.litChips())).toEqual([''])
 })
 
 scenario(
     'S48 R-4.6.2 a guild price short of shillings is not drawn, and offers no cover',
     'short-with-tile',
     async (table) => {
-        await table.press(table.card('Guild'))
-        await expect(table.popup()).toBeVisible()
-        await expect(table.popup().locator('[data-row^="Trade"]')).toHaveCount(0)
-        await expect(table.popup()).not.toContainText(/cover/i)
+        await table.playCard('Guild')
+        await table.settled()
+        await expect(table.page.locator('[data-trade-medallion], [data-trade-piece]')).toHaveCount(
+            0
+        )
+        await expect(table.page.locator('[data-action-panel]')).not.toContainText(/cover/i)
     }
 )
 
 scenario(
-    'S48 R-3.4, R-4.3-H3 a Feast short of sulfur, with a tile, is not drawn',
+    'S48 R-3.4, R-4.3-H3 a Feast short of sulfur, with a tile, has no row and no refusal',
     'short-with-tile',
     async (table) => {
-        await table.press(table.card('Guild'))
+        await table.playCard('Guild')
         await expect(table.panel().getByRole('button', { name: /^Feast/ })).toHaveCount(0)
         await expect(table.panel().locator('[data-refusal], [data-reason]')).toHaveCount(0)
     }
@@ -232,55 +237,40 @@ scenario(
 
 async function scoringPush(table: ScenarioTable) {
     await openFunction(table, 'merchant', 'Push')
-    await pressBench(table, 'good:food', 'good:food', 'good:sulfur', 'good:sulfur')
-    await expect(result(table)).toContainText('5 vp')
-    await table.press(benchPrimary(table))
-    await expect(table.panel()).toContainText('Reeve in Merchant?')
+    await table.pressPair('good:food', 'good:food', 'good:sulfur')
+    await expect(rewardTab(table).locator('[data-reward-vp]')).toHaveText('+4')
+    // R-4.6.5 The fourth good sends.
+    await table.pressPair('good:sulfur')
+    await expect(table.reeveOffer()).toHaveAttribute('data-pick-role', 'lit')
 }
 
-const reeveOf = async (table: ScenarioTable) => {
-    if (table.phone) {
-        await table.press(table.page.locator('[data-guilds-chip]'))
-    }
-    const scope = table.phone
-        ? table.page.locator('[data-table-layer="guilds"]')
-        : table.page.locator('[data-guild-strip]')
-    const reeves = await scope
-        .locator('[data-standing-row="merchant"] [data-standing-holder="p1"][data-reeve]')
-        .count()
-    if (table.phone) {
-        await table.page.keyboard.press('Escape')
-    }
-    return reeves
-}
+/** R-4.7 */
+const reeveChip = (table: ScenarioTable) => table.reeveOffer().locator('[data-chip-press]')
+
+const reeveOf = (table: ScenarioTable) => table.countOnBoard('[data-world^="reeve:guild.merchant"]')
 
 scenario('S49 R-4.7 Reeve offer: Place', 'reeve-offer', async (table) => {
     await scoringPush(table)
     const before = await scoreOf(table, 'p1')
-    await table.press(table.row('Place'))
+    await table.press(reeveChip(table))
     expect(await reeveOf(table)).toBe(1)
     expect(await scoreOf(table, 'p1')).toBe(before + 1)
 })
 
-scenario('S49 R-4.7 Reeve offer: Keep the disc', 'reeve-offer', async (table) => {
+scenario('S49 R-4.7 Reeve offer: its red cross keeps the disc', 'reeve-offer', async (table) => {
     await scoringPush(table)
     const before = await scoreOf(table, 'p1')
-    await table.press(table.row('Keep the disc'))
+    await table.keepTheDisc()
     expect(await reeveOf(table)).toBe(0)
     expect(await scoreOf(table, 'p1')).toBe(before)
 })
 
-/** Contract, Desk layout; Phone layout */
-async function watchingSide(table: ScenarioTable, side: 'west' | 'east') {
-    // R-4.7 The reeve offer's lit area would set the side again as the replay takes the pick away.
-    const keep = table.row('Keep the disc')
-    if ((await keep.count()) > 0) {
-        await table.press(keep)
-    }
-    if (table.phone) {
-        await table.press(table.page.locator(`[data-focus-chip="${side}"]`))
-    } else {
-        await table.openGuildSide(side)
+async function watchingTheBoards(table: ScenarioTable, guild?: string) {
+    // R-4.7 The reeve offer's pick would frame its area again as the replay takes the pick away.
+    await table.keepTheDiscIfAsked()
+    // docs/game-ui-layout.md: a phone's cover fit pans to the board the replay moves pieces on.
+    if (guild) {
+        await table.watchBoard(guild)
     }
 }
 
@@ -289,15 +279,17 @@ scenario(
     'guild-noble-pull',
     async (table) => {
         await openFunction(table, 'noble', 'Pull')
-        await pressBench(
-            table,
+        // R-4.6.4
+        await table.pressPair(
             'row:knight-row-1',
-            'row:knight-row-2',
             'scroll:guild.noble.scroll.r1c2',
+            'row:knight-row-2',
             'scroll:guild.noble.scroll.r2c1'
         )
-        await table.press(benchPrimary(table))
-        await watchingSide(table, 'east')
+        // R-4.4.1 The map holds still under the pull's drawn writs, so one is kept before a pan.
+        await table.press(table.page.locator('[data-writ-fan] [data-writ-offer] > button').first())
+        await table.settled()
+        await watchingTheBoards(table, 'noble')
         expectReplayLands(await replayLast(table, '[data-world^="seal:guild.noble.scroll"]'))
     }
 )
@@ -307,20 +299,20 @@ scenario(
     'guild-alchemist-push',
     async (table) => {
         await openFunction(table, 'alchemist', 'Push')
-        await pressBench(table, 'invention:ship', 'invention:krud-barrel')
-        await table.press(benchPrimary(table))
-        await watchingSide(table, 'east')
+        await table.pressPair('invention:ship', 'invention:krud-barrel')
+        await watchingTheBoards(table, 'knight')
         expectReplayLands(await replayLast(table, '[data-world^="knight:"]'))
     }
 )
 
 scenario(
-    'S64 R-4.7 Replay a reeve placed: it fades in where the track draws it',
+    'S64 R-4.7 Replay a reeve placed: it lands where the track draws it',
     'reeve-offer',
     async (table) => {
         await scoringPush(table)
-        await table.press(table.row('Place'))
-        await watchingSide(table, 'west')
+        await table.press(reeveChip(table))
+        // R-4.7 The reeve now flies onto its spot from the seat, so a phone watches its board.
+        await watchingTheBoards(table, 'merchant')
         expectReplayLands(await replayLast(table, '[data-world^="reeve:"]'))
     }
 )
@@ -330,12 +322,12 @@ scenario(
     'guild-knight-trade',
     async (table) => {
         await openFunction(table, 'knight', 'Trade')
-        await table.press(table.page.locator('[data-trade-buy="row:seat"] button'))
-        await table.press(table.popupRowStarting('Tame the behemoth'))
+        await table.press(table.tradePiece('row:seat'))
+        await table.press(table.grownGuild().locator('[data-tame-chip="behemoth"]'))
         const [deploy] = Object.keys(await table.litChips())
         assertExists(deploy, 'The behemoth lights a space to deploy on')
         await table.pressPick(deploy)
-        await watchingSide(table, 'east')
+        await watchingTheBoards(table, 'knight')
         expectReplayLands(await replayLast(table, '[data-world^="knight:"]'))
     }
 )

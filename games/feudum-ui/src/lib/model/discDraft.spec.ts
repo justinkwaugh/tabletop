@@ -1,19 +1,19 @@
 import {
     addPawn,
     holdWrit,
+    setBarn,
     setCarts,
+    setJourneyman,
     setMarket,
-    setMaster,
-    shortenWritDeck
+    setMaster
 } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
-import { assertExists } from '@tabletop/common'
+import { ActionSource, assertExists } from '@tabletop/common'
 import {
     ActionType,
     Goods,
     isNourishPawns,
     MachineState,
-    queueFollowUp,
     returnGoodToHaversack,
     Spaces,
     type HydratedFeudumGameState,
@@ -31,18 +31,24 @@ import { guildTable } from '$lib/testing/guildTable.js'
 import { atPlayingCards, emptySpaces, giveGood, returnGoods } from '$lib/testing/turnTable.js'
 import { settled, type FeudumHost } from '$lib/testing/sessionHarness.js'
 import {
+    chipOf,
+    declinesOf,
     guildTarget,
     militaryTarget,
     pawnTarget,
     roleOf,
     spaceTarget,
-    voyageTarget
+    voyageTarget,
+    type BoardTarget
 } from './boardOffer.js'
-import type { DraftChoice } from './deciderDraft.svelte.js'
-import { DiscStageOrder, type DiscValues } from './discDraft.svelte.js'
+import { GuildAreaHeight, GuildAreaWidth, GuildAreas } from '$lib/utils/boardGeometry.js'
+import { ownChipBoxes } from './ownChips.js'
+import { DiscStageOrder, type DiscAsk, type DiscValues } from './discDraft.svelte.js'
 import type { FeudumGameSession } from './session.svelte.js'
 import { StagedDraft } from './stagedDraft.svelte.js'
-import { lastByUser } from '$lib/testing/sessionSteps.js'
+import { holdRank } from '$lib/testing/reeves.js'
+import { allSentBy, lastByUser } from '$lib/testing/sessionSteps.js'
+import { linesOf, rowLabels, rowsOf } from '$lib/testing/actionPanelView.js'
 
 const OutOfOrder = /does not exist in stage order/
 const Inland: SpaceId = 'space.desert.3'
@@ -65,10 +71,9 @@ function hold<T extends { readonly host: FeudumHost }>(table: T): T {
     return table
 }
 
-async function press(session: FeudumGameSession, choice: DraftChoice | undefined) {
-    assertExists(choice, 'The panel has this button')
-    await session.pressDraftChoice(choice)
-    await settled(session)
+function askOf(session: FeudumGameSession): DiscAsk | undefined {
+    const panel = session.discPanel
+    return panel && 'line' in panel ? panel : undefined
 }
 
 const voyage = (space?: number, arrange?: (state: HydratedFeudumGameState, seat: string) => void) =>
@@ -84,7 +89,6 @@ const military = (arrange?: (state: HydratedFeudumGameState, seat: string) => vo
         arrange?.(state, seat)
     })
 
-/** R-3.7.1 One farmer inland and no goods about, so a step is a press and nothing to pilfer. */
 function oneFarmerInland(state: HydratedFeudumGameState, seat: string) {
     for (const { id } of Spaces) {
         const { goods } = state.spaces[id]
@@ -106,34 +110,38 @@ function oneFarmerInland(state: HydratedFeudumGameState, seat: string) {
     state.recomputeRanks()
 }
 
-/** R-3.7.5, R-3.15.1 The round's second successful Move, by a Repeat: the voyage question follows. */
-async function afterRepeatedMove() {
+/** R-3.7.5, R-3.15.1, R-3.7-H1 */
+async function afterRepeatedMove(arrange?: (state: HydratedFeudumGameState, seat: string) => void) {
     const table = hold(
         await seatedAtCards(['repeat', 'tax'], (state, { seat }) => {
             const player = state.getPlayerState(seat)
             player.played.push({ kind: 'move', use: 'regular' })
             player.successfulMoves = 1
             oneFarmerInland(state, seat)
+            arrange?.(state, seat)
         })
     )
-    const { session } = table
+    const { session, seat } = table
     session.pressTurnCard('repeat')
     flushSync()
-    await session.pressTurnTarget(spaceTarget(RoadEnd))
+    await session.replayFromHand('move')
     flushSync()
-    await session.sendTurnCard()
+    await session.pressTurnTarget(spaceTarget(RoadEnd))
     await settled(session)
-    expect(session.gameState.machineState).toBe(MachineState.PlacingDisc)
+    if (!Object.hasOwn(session.gameState.voyageTrack, seat)) {
+        expect(session.gameState.machineState).toBe(MachineState.PlacingDisc)
+    }
     return table
 }
 
-/** R-4.7, R-4.6.5 A Merchant master's scoring push, sent for real: the reeve is offered. */
-async function afterMerchantPush() {
+/** R-4.7, R-4.6.5 */
+async function afterMerchantPush(arrange?: (state: HydratedFeudumGameState, seat: string) => void) {
     const table = hold(
         await guildTable((state, { seat }) => {
             setMaster(state, seat, 'merchant')
             setMarket(state, { wood: 1 })
             setCarts(state, { wood: 2, iron: 3, food: 3, sulfur: 3, saltpeter: 3 })
+            arrange?.(state, seat)
         })
     )
     await table.host.send(table.seat, {
@@ -147,7 +155,27 @@ async function afterMerchantPush() {
     return table
 }
 
-/** S36 R-4.8, R-4.9-H1 A Conquer won with what the seat adds: the service question follows. */
+/** R-4.7, R-4.7-H1, R-4.6.4 Below its threshold: no writ, and the reeve is offered. */
+async function afterMerchantPull() {
+    const table = hold(
+        await guildTable((state, { seat, other }) => {
+            setJourneyman(state, seat, 'merchant', other)
+            setBarn(state, { iron: 1 })
+            setMarket(state, { iron: 1 })
+        })
+    )
+    await table.host.send(table.seat, {
+        type: ActionType.GuildAction,
+        guildId: 'merchant',
+        fn: 'pull',
+        params: { goods: ['iron'] }
+    })
+    await settled(table.session)
+    expect(table.session.gameState.machineState).toBe(MachineState.PlacingDisc)
+    return table
+}
+
+/** R-4.8, R-4.9-H1 */
 async function afterWonConquer() {
     let spaceId: SpaceId = 'space.desert.1'
     const table = hold(
@@ -170,30 +198,49 @@ async function afterWonConquer() {
         .pawns.find((candidate) => candidate.spaceId === spaceId)
     assertExists(pawn, 'The other seat has a pawn there')
     await session.pressTurnTarget(pawnTarget(other, pawn.n))
+    flushSync()
+    await session.sendFight()
     await settled(session)
-    await press(session, session.commitPanel?.saltpeter.add)
-    await press(
-        session,
-        session.commitPanel?.weapons.find(({ writId }) => writId === 'writ.mandate.3')
-            ?.alternatives[0]
-    )
-    await session.sendFollowUp()
+    const row = (key: string) => session.commitPanel?.rows.find((one) => one.key === key)
+    row('saltpeter')?.choices[0]?.press?.()
+    flushSync()
+    row('writ.mandate.3')?.choices[0]?.press?.()
+    flushSync()
+    await session.sendFight()
     await settled(session)
     expect(session.gameState.machineState).toBe(MachineState.PlacingDisc)
     return table
 }
 
-describe('S31 R-3.7.5 The voyage disc', () => {
-    it('S31 a Repeat of Move asks "Voyage space 1?"; Place sends and the disc lands', async () => {
+describe('S31 R-3.7.5 The voyage disc, on the board', () => {
+    const chipAt = (session: FeudumGameSession, space: number) =>
+        chipOf(session.boardOffer, voyageTarget(space))
+
+    it('S31 a Repeat of Move lights space 1 with the seat’s disc chip and a red cross; the panel asks nothing', async () => {
+        const table = await afterRepeatedMove()
+        const { session } = table
+        expect(session.discPanel).toEqual({ onBoard: true })
+        expect(linesOf(session.actionPanel)).toEqual([])
+        expect(rowsOf(session.actionPanel, 'disc')).toEqual([])
+        expect(roleOf(session.boardOffer, voyageTarget(1))).toBe('lit')
+        expect(chipAt(session, 1)).toMatchObject({
+            kind: 'role',
+            label: 'Voyage space 1',
+            art: [{ kind: 'seatDisc' }, { kind: 'word', word: 'Voyage' }]
+        })
+        expect(declinesOf(session.boardOffer, voyageTarget(1))).toBe(true)
+        expect(roleOf(session.boardOffer, voyageTarget(2))).toBe('dimmed')
+    })
+
+    it('S31 the chip sends PlaceDisc place true at its press, and the disc lands on 1', async () => {
         const table = await afterRepeatedMove()
         const { session, seat } = table
-        expect(session.discPanel).toMatchObject({
-            line: 'Voyage space 1?',
-            freeDiscs: '3/3 discs free'
-        })
-        expect(session.discPanel?.primary).toBeUndefined()
-        expect(roleOf(session.boardOffer, voyageTarget(1))).toBe('lit')
-        await press(session, session.discPanel?.place)
+        const count = table.host.actions.length
+        await session.pressTurnTarget(voyageTarget(1))
+        await settled(session)
+        expect(
+            table.host.actions.slice(count).filter(({ type }) => type === ActionType.PlaceDisc)
+        ).toHaveLength(1)
         expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlaceDisc,
             place: true,
@@ -204,140 +251,227 @@ describe('S31 R-3.7.5 The voyage disc', () => {
         expect(session.discPanel).toBeUndefined()
     })
 
-    it('S31 with a disc on 1, "To 2? +2 writs · can\'t be undone" stages for the primary', async () => {
+    it('S31 the red cross sends PlaceDisc place false at its press: the disc stays free', async () => {
+        const table = await afterRepeatedMove()
+        const { session, seat } = table
+        const free = session.gameState.freeDiscs(seat)
+        await session.declineBoardTarget(voyageTarget(1))
+        await settled(session)
+        expect(lastByUser(table)).toMatchObject({ type: ActionType.PlaceDisc, place: false })
+        expect(Object.hasOwn(session.gameState.voyageTrack, seat)).toBe(false)
+        expect(session.gameState.freeDiscs(seat)).toBe(free)
+        expect(session.discPanel).toBeUndefined()
+    })
+
+    it('R-3.7-H1 a later second move steps the disc in the Move’s cascade: nothing is asked', async () => {
+        const table = await afterRepeatedMove((state, seat) => {
+            state.voyageTrack[seat] = 'track.voyage.2'
+        })
+        const { session, seat } = table
+        expect(session.gameState.voyageTrack[seat]).toBe('track.voyage.3')
+        expect(session.gameState.machineState).not.toBe(MachineState.PlacingDisc)
+        expect(session.discPanel).toBeUndefined()
+        const [move, step] = table.host.actions.slice(-3)
+        expect(move).toMatchObject({ type: ActionType.Move, source: ActionSource.User })
+        expect(step).toMatchObject({
+            type: ActionType.PlaceDisc,
+            source: ActionSource.System,
+            metadata: { disc: 'voyage', space: 'track.voyage.3' }
+        })
+    })
+
+    it('R-3.7-H1 a step onto 2 draws in the Move’s cascade, and the writ fan follows', async () => {
+        const table = await afterRepeatedMove((state, seat) => {
+            state.voyageTrack[seat] = 'track.voyage.1'
+        })
+        const { session, seat } = table
+        expect(session.gameState.voyageTrack[seat]).toBe('track.voyage.2')
+        expect(session.gameState.machineState).toBe(MachineState.KeepingWrits)
+        expect(session.writFan?.writs).toHaveLength(2)
+        expect(session.discPanel).toBeUndefined()
+        // R-3.10.2
+        expect(session.writFan?.shovels).toBeUndefined()
+    })
+
+    it('R-X.2 a step onto 2 that has dealt its writs leaves nothing to undo; one onto 1 leaves its own', async () => {
+        const dealt = await afterRepeatedMove((state, seat) => {
+            state.voyageTrack[seat] = 'track.voyage.1'
+        })
+        expect(dealt.session.writFan?.writs).toHaveLength(2)
+        expect(dealt.session.undoableAction).toBeUndefined()
+        dealt.host.close()
+        const placed = await afterRepeatedMove()
+        await placed.session.pressTurnTarget(voyageTarget(1))
+        await settled(placed.session)
+        expect(placed.session.undoableAction?.type).toBe(ActionType.PlaceDisc)
+    })
+
+    it('R-3.7-H1 a stored game stopped at a step’s ask: the chip by the next space still answers it', async () => {
+        const table = hold(await voyage(2))
+        const { session, seat } = table
+        expect(session.discPanel).toEqual({ onBoard: true })
+        expect(chipAt(session, 3)).toMatchObject({ label: 'Voyage space 3' })
+        await session.pressTurnTarget(voyageTarget(3))
+        await settled(session)
+        expect(lastByUser(table)).toMatchObject({
+            type: ActionType.PlaceDisc,
+            place: true,
+            metadata: { space: 'track.voyage.3' }
+        })
+        expect(session.gameState.voyageTrack[seat]).toBe('track.voyage.3')
+    })
+
+    it('R-3.7-H1, R-X.2 a stored ask that draws sends on its chip, as a board pick in pictures', async () => {
         const table = hold(await voyage(1))
         const { session, seat } = table
-        const count = table.host.actions.length
-        expect(session.discPanel?.line).toBe("To 2? +2 writs · can't be undone")
-        expect(session.discPanel?.place).toMatchObject({ label: 'Advance to 2', shown: 'Advance' })
-        expect(session.discPanel?.primary).toBeUndefined()
-
-        await press(session, session.discPanel?.place)
-        expect(table.host.actions).toHaveLength(count)
-        expect(session.discPanel?.place?.picked).toBe(true)
-        expect(session.discPanel?.primary).toEqual({
-            label: "Advance to 2 · can't be undone",
-            enabled: true
-        })
-        expect(roleOf(session.boardOffer, voyageTarget(2))).toBe('picked')
-
-        await session.sendFollowUp()
+        await session.pressTurnTarget(voyageTarget(2))
         await settled(session)
         expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlaceDisc,
             place: true,
             revealsInfo: true,
-            metadata: { disc: 'voyage', space: 'track.voyage.2', drawnCount: 2 }
+            metadata: { space: 'track.voyage.2', drawnCount: 2 }
         })
         expect(session.gameState.machineState).toBe(MachineState.KeepingWrits)
-        expect(session.keepWritsPanel?.line).toBe('Keep 1 of 2')
         expect(session.gameState.voyageTrack[seat]).toBe('track.voyage.2')
     })
 
-    it('S31 a press on the lit space is the same press: it stages a draw, and sends a step that draws none', async () => {
-        const drawing = hold(await voyage(1))
-        const count = drawing.host.actions.length
-        await drawing.session.pressTurnTarget(voyageTarget(2))
-        flushSync()
-        expect(drawing.host.actions).toHaveLength(count)
-        expect(drawing.session.discPanel?.primary?.enabled).toBe(true)
-        drawing.host.close()
-
-        const plain = hold(await voyage(2))
-        expect(plain.session.discPanel?.line).toBe('To 3?')
-        await plain.session.pressTurnTarget(voyageTarget(3))
-        await settled(plain.session)
-        expect(lastByUser(plain)).toMatchObject({
-            type: ActionType.PlaceDisc,
-            place: true,
-            metadata: { space: 'track.voyage.3' }
-        })
+    it('R-3.7-H1 a stored ask kept by its cross: no draw, the disc where it was', async () => {
+        const table = hold(await voyage(1))
+        const { session, seat } = table
+        await session.declineBoardTarget(voyageTarget(2))
+        await settled(session)
+        expect(lastByUser(table)).toMatchObject({ type: ActionType.PlaceDisc, place: false })
+        expect(lastByUser(table)?.revealsInfo).toBeFalsy()
+        expect(session.gameState.voyageTrack[seat]).toBe('track.voyage.1')
     })
 
-    it('R-3.7-H1 with no free disc, a disc on the track still steps', async () => {
+    it('R-3.7-H1 with no free disc, a disc on the track still steps from its chip', async () => {
         const table = hold(
             await voyage(2, (state, seat) => {
                 state.militaryService[seat] = 'track.military.2'
             })
         )
-        expect(table.session.discPanel?.freeDiscs).toBe('0/3 discs free')
-        expect(table.session.discPanel?.place?.press).toBeDefined()
-        expect(table.session.discPanel?.place?.refusal).toBeUndefined()
-    })
-
-    it('R-4.4-H2 a deck of one draws one, still a barrier; an empty deck draws none and sends on the press', async () => {
-        const one = hold(
-            await voyage(1, (state) => {
-                shortenWritDeck(state, 1)
-            })
-        )
-        expect(one.session.discPanel?.line).toBe("To 2? +1 writ · can't be undone")
-        const count = one.host.actions.length
-        await press(one.session, one.session.discPanel?.place)
-        expect(one.host.actions).toHaveLength(count)
-        one.host.close()
-
-        const empty = hold(
-            await voyage(1, (state) => {
-                shortenWritDeck(state, 0)
-            })
-        )
-        expect(empty.session.discPanel?.line).toBe('To 2?')
-        await press(empty.session, empty.session.discPanel?.place)
-        expect(lastByUser(empty)).toMatchObject({
-            type: ActionType.PlaceDisc,
-            place: true,
-            metadata: { space: 'track.voyage.2', drawnCount: 0 }
-        })
-        expect(lastByUser(empty)?.revealsInfo).toBeFalsy()
-    })
-
-    it('R-3.7.5 Keep the disc sends on its press, draws nothing, and leaves the disc where it is', async () => {
-        const table = hold(await voyage(1))
-        const { session, seat } = table
-        await press(session, session.discPanel?.keep)
-        expect(session.discPanel).toBeUndefined()
-        expect(lastByUser(table)).toMatchObject({ type: ActionType.PlaceDisc, place: false })
-        expect(lastByUser(table)?.revealsInfo).toBeFalsy()
-        expect(session.gameState.voyageTrack[seat]).toBe('track.voyage.1')
+        expect(roleOf(table.session.boardOffer, voyageTarget(3))).toBe('lit')
+        await table.session.pressTurnTarget(voyageTarget(3))
+        await settled(table.session)
+        expect(table.session.gameState.voyageTrack[table.seat]).toBe('track.voyage.3')
     })
 })
 
-describe('S49 R-4.7 The reeve offer', () => {
-    it('S49 a scoring push asks "Reeve in Merchant?"; Place sends, +1 vp', async () => {
+describe('S49 R-4.7 The reeve offer, on the board', () => {
+    const MasterSpot: BoardTarget = 'reeve:guild.merchant.track.master'
+    const JourneymanSpot: BoardTarget = 'reeve:guild.merchant.track.journeyman'
+    const placed = (seat: string, place: boolean) =>
+        expect.objectContaining({ type: ActionType.PlaceDisc, playerId: seat, place })
+
+    it('S49 after a scoring push the master’s spot is lit with the seat’s reeve chip and a red cross; the tray asks nothing', async () => {
         const table = await afterMerchantPush()
-        const { session, seat } = table
-        expect(session.discPanel).toMatchObject({
-            line: 'Reeve in Merchant?',
-            freeDiscs: '3/3 discs free'
+        const { session } = table
+        expect(session.discPanel).toEqual({ onBoard: true })
+        expect(session.disc.reeve).toEqual({
+            guild: 'merchant',
+            space: 'guild.merchant.track.master'
         })
-        expect(session.discPanel?.place?.label).toBe('Place')
-        expect(session.discPanel?.keep).toMatchObject({ label: 'Keep the disc', shown: 'Keep' })
-        expect(roleOf(session.boardOffer, guildTarget('merchant'))).toBe('lit')
-        const score = session.gameState.getPlayerState(seat).score
-        await press(session, session.discPanel?.place)
-        expect(lastByUser(table)).toMatchObject({
-            type: ActionType.PlaceDisc,
-            place: true,
-            metadata: { disc: 'reeve', guildId: 'merchant', reevePoints: 1 }
+        expect(session.disc.answer).toBeUndefined()
+        expect(session.reeveBoard).toBeUndefined()
+        expect(linesOf(session.actionPanel)).toEqual([])
+        expect(rowsOf(session.actionPanel, 'disc')).toEqual([])
+        expect(roleOf(session.boardOffer, MasterSpot)).toBe('lit')
+        expect(chipOf(session.boardOffer, MasterSpot)).toMatchObject({
+            kind: 'role',
+            label: 'Reeve in Merchant, +1 vp',
+            art: [{ kind: 'reeve' }, { kind: 'seatDisc' }, { kind: 'bonus', count: 1 }]
         })
-        expect(session.gameState.getPlayerState(seat).score).toBe(score + 1)
-        expect(session.gameState.freeDiscs(seat)).toBe(2)
+        expect(declinesOf(session.boardOffer, MasterSpot)).toBe(true)
+        expect(roleOf(session.boardOffer, guildTarget('merchant'))).toBe('dimmed')
+        expect(roleOf(session.boardOffer, JourneymanSpot)).toBe('dimmed')
     })
 
-    it('S49 "Keep the disc" leaves it: no reeve, no point, the disc still free', async () => {
+    it('Contract, Pick framing: a phone’s frame holds the board, its lit spot, the chip and the cross', async () => {
+        const table = await afterMerchantPush()
+        const frame = table.session.pickFrame
+        assertExists(frame, 'The reeve ask frames its pick')
+        const area = GuildAreas.merchant
+        const boxes = [
+            { ...area, width: GuildAreaWidth, height: GuildAreaHeight },
+            ...ownChipBoxes(table.session.boardOffer, MasterSpot)
+        ]
+        // The chip, and the cross and its press area.
+        expect(boxes).toHaveLength(3)
+        for (const box of boxes) {
+            expect(box.x).toBeGreaterThanOrEqual(frame.rect.x)
+            expect(box.y).toBeGreaterThanOrEqual(frame.rect.y)
+            expect(box.x + box.width).toBeLessThanOrEqual(frame.rect.x + frame.rect.width)
+            expect(box.y + box.height).toBeLessThanOrEqual(frame.rect.y + frame.rect.height)
+        }
+    })
+
+    it('S49 a press on the spot sends PlaceDisc place true, once: the reeve stands, +1 vp', async () => {
         const table = await afterMerchantPush()
         const { session, seat } = table
         const score = session.gameState.getPlayerState(seat).score
-        await press(session, session.discPanel?.keep)
+        await session.pressTurnTarget(MasterSpot)
+        await settled(session)
+        expect(allSentBy(table)).toEqual([placed(seat, true)])
         expect(lastByUser(table)).toMatchObject({
-            type: ActionType.PlaceDisc,
-            place: false,
-            metadata: { disc: 'reeve', guildId: 'merchant' }
+            metadata: { disc: 'reeve', guildId: 'merchant', reevePoints: 1 }
         })
+        expect(session.gameState.guilds.tracks.merchant.master?.reeve).toBe(true)
+        expect(session.gameState.getPlayerState(seat).score).toBe(score + 1)
+        expect(session.gameState.freeDiscs(seat)).toBe(2)
+        expect(session.discPanel).toBeUndefined()
+    })
+
+    it('S49 the red cross sends PlaceDisc place false, once: no reeve, no point, the disc still free', async () => {
+        const table = await afterMerchantPush()
+        const { session, seat } = table
+        const score = session.gameState.getPlayerState(seat).score
+        await session.declineBoardTarget(MasterSpot)
+        await settled(session)
+        expect(allSentBy(table)).toEqual([placed(seat, false)])
         expect(session.gameState.guilds.tracks.merchant.master?.reeve).toBeFalsy()
         expect(session.gameState.getPlayerState(seat).score).toBe(score)
         expect(session.gameState.freeDiscs(seat)).toBe(3)
+        expect(session.discPanel).toBeUndefined()
+    })
+
+    it('S49 after a pull the journeyman’s spot is lit; its press places the reeve there', async () => {
+        const table = await afterMerchantPull()
+        const { session, seat } = table
+        expect(session.discPanel).toEqual({ onBoard: true })
+        expect(roleOf(session.boardOffer, JourneymanSpot)).toBe('lit')
+        expect(roleOf(session.boardOffer, MasterSpot)).toBe('dimmed')
+        await session.pressTurnTarget(JourneymanSpot)
+        await settled(session)
+        expect(allSentBy(table)).toEqual([placed(seat, true)])
+        expect(session.gameState.guilds.tracks.merchant.journeyman).toEqual({
+            playerId: seat,
+            reeve: true
+        })
+    })
+
+    it('S49 with the seat’s other reeve standing in another guild the chip reads +2', async () => {
+        const table = await afterMerchantPush((state, seat) => {
+            holdRank(state, seat, 'noble', true)
+        })
+        const { session, seat } = table
+        expect(chipOf(session.boardOffer, MasterSpot)).toMatchObject({
+            label: 'Reeve in Merchant, +2 vp',
+            art: [{ kind: 'reeve' }, { kind: 'seatDisc' }, { kind: 'bonus', count: 2 }]
+        })
+        const score = session.gameState.getPlayerState(seat).score
+        await session.pressTurnTarget(MasterSpot)
+        await settled(session)
+        expect(session.gameState.getPlayerState(seat).score).toBe(score + 2)
+    })
+
+    it('S49 another seat watching sees the spot being decided, with no chip and no cross', async () => {
+        const table = await afterMerchantPush()
+        const watcher = await table.host.openSeat(table.other)
+        expect(roleOf(watcher.boardOffer, MasterSpot)).toBe('being-decided')
+        expect(chipOf(watcher.boardOffer, MasterSpot)).toBeUndefined()
+        expect(declinesOf(watcher.boardOffer, MasterSpot)).toBe(false)
     })
 
     it('R-4.7 a Place the logic refuses is not drawn, and only the keep is left to press', async () => {
@@ -349,78 +483,142 @@ describe('S49 R-4.7 The reeve offer', () => {
             })
         )
         const { session } = table
-        expect(session.discPanel?.place).toBeUndefined()
+        expect(rowLabels(session.actionPanel, 'disc')).toEqual(['Keep the disc'])
         expect(roleOf(session.boardOffer, guildTarget('merchant'))).toBe('dimmed')
+        expect(roleOf(session.boardOffer, MasterSpot)).toBe('dimmed')
         const count = table.host.actions.length
-        await session.pressTurnTarget(guildTarget('merchant'))
-        await session.pressDraftChoice(session.discPanel?.place ?? {})
-        await session.sendFollowUp()
+        await session.pressTurnTarget(MasterSpot)
+        await session.sendFollowUp('disc')
         expect(table.host.actions).toHaveLength(count)
-        expect(session.discPanel?.keep.press).toBeDefined()
+        expect(askOf(session)?.keep.press).toBeDefined()
+    })
+
+    it('R-4.7, R-4.4-H1 a seat asked with no rank left in the guild (an at-will mandate meanwhile) sees the guild unlit and keeps the disc', async () => {
+        const table = hold(
+            await atDisc({ kind: 'reeve', guildId: 'merchant' }, (state, { seat }) => {
+                setMaster(state, seat, 'farmer')
+                state.recomputeRanks()
+            })
+        )
+        const { session, seat } = table
+        expect(
+            Object.values(session.gameState.guilds.tracks.merchant).some(
+                (holder) => holder?.playerId === seat
+            )
+        ).toBe(false)
+        expect(roleOf(session.boardOffer, guildTarget('merchant'))).toBe('dimmed')
+        expect(chipOf(session.boardOffer, guildTarget('merchant'))).toBeUndefined()
+        expect(rowLabels(session.actionPanel, 'disc')).toEqual(['Keep the disc'])
+        expect(askOf(session)?.keep.press).toBeDefined()
     })
 })
 
-describe('R-4.9-H1 The military service question', () => {
-    it('S36 after a won Conquer it reads the space and the penalty from the offer', async () => {
+describe('S36 R-4.9-H1 The military service disc, on the board', () => {
+    const chipAt = (session: FeudumGameSession, space: number) =>
+        chipOf(session.boardOffer, militaryTarget(space))
+
+    it('S36 after a won Conquer: the seat\u2019s disc chip and a red cross by the next space; the tray asks nothing', async () => {
+        const table = await afterWonConquer()
+        const { session } = table
+        expect(session.discPanel).toEqual({ onBoard: true })
+        expect(linesOf(session.actionPanel)).toEqual([])
+        expect(rowsOf(session.actionPanel, 'disc')).toEqual([])
+        expect(roleOf(session.boardOffer, militaryTarget(1))).toBe('lit')
+        expect(chipAt(session, 1)).toMatchObject({
+            kind: 'role',
+            label: 'Service space 1',
+            art: [{ kind: 'seatDisc' }]
+        })
+        expect(declinesOf(session.boardOffer, militaryTarget(1))).toBe(true)
+        expect(roleOf(session.boardOffer, militaryTarget(2))).toBe('dimmed')
+    })
+
+    it('S36 the chip sends PlaceDisc place true, once, and the disc covers space 1', async () => {
         const table = await afterWonConquer()
         const { session, seat } = table
-        expect(session.discPanel).toMatchObject({
-            line: 'Service disc?',
-            covers: 'Space 1 · covers −3',
-            freeDiscs: '3/3 discs free'
-        })
-        expect(roleOf(session.boardOffer, militaryTarget(1))).toBe('lit')
-        await press(session, session.discPanel?.place)
-        expect(lastByUser(table)).toMatchObject({
-            type: ActionType.PlaceDisc,
-            place: true,
-            metadata: { disc: 'military', space: 'track.military.1' }
-        })
+        const count = table.host.actions.length
+        await session.pressTurnTarget(militaryTarget(1))
+        await settled(session)
+        expect(
+            table.host.actions.slice(count).filter(({ source }) => source === ActionSource.User)
+        ).toMatchObject([
+            {
+                type: ActionType.PlaceDisc,
+                place: true,
+                metadata: { disc: 'military', space: 'track.military.1' }
+            }
+        ])
         expect(session.gameState.militaryService[seat]).toBe('track.military.1')
     })
 
-    it('R-4.9.1, R-1.1 a seat with a disc there is asked about its next space, with the discs left', async () => {
+    it('R-4.9-H1 the red cross sends place false, once, and leaves the space uncovered', async () => {
+        const table = hold(await military())
+        const count = table.host.actions.length
+        await table.session.declineBoardTarget(militaryTarget(1))
+        await settled(table.session)
+        expect(
+            table.host.actions.slice(count).filter(({ source }) => source === ActionSource.User)
+        ).toMatchObject([
+            { type: ActionType.PlaceDisc, place: false, metadata: { disc: 'military' } }
+        ])
+        expect(table.session.gameState.militaryService[table.seat]).toBeUndefined()
+    })
+
+    it('R-4.9.1 a seat with a disc there is asked about its next space', async () => {
         const { session } = hold(
             await military((state, seat) => {
                 state.militaryService[seat] = 'track.military.1'
             })
         )
-        expect(session.discPanel).toMatchObject({
-            covers: 'Space 2 · covers −4',
-            freeDiscs: '2/3 discs free'
-        })
+        expect(session.discPanel).toEqual({ onBoard: true })
         expect(roleOf(session.boardOffer, militaryTarget(2))).toBe('lit')
+        expect(chipAt(session, 2)).toMatchObject({ label: 'Service space 2' })
+        expect(declinesOf(session.boardOffer, militaryTarget(2))).toBe(true)
     })
 
-    it('R-4.9-H1 Keep the disc leaves the space uncovered', async () => {
+    it('R-X.1 a stored game waiting on the choice shows the chip and the cross from State alone', async () => {
         const table = hold(await military())
-        await press(table.session, table.session.discPanel?.keep)
-        expect(lastByUser(table)).toMatchObject({ place: false, metadata: { disc: 'military' } })
-        expect(table.session.gameState.militaryService[table.seat]).toBeUndefined()
+        const reopened = await table.host.openSeat(table.seat)
+        await settled(reopened)
+        expect(chipOf(reopened.boardOffer, militaryTarget(1))).toMatchObject({
+            label: 'Service space 1'
+        })
+        expect(declinesOf(reopened.boardOffer, militaryTarget(1))).toBe(true)
+        expect(rowsOf(reopened.actionPanel, 'disc')).toEqual([])
+    })
+
+    it('R-X.1 another seat sees the space being decided, with no chip and no cross', async () => {
+        const table = hold(await military())
+        const other = await table.host.openSeat(table.other)
+        await settled(other)
+        expect(chipOf(other.boardOffer, militaryTarget(1))).toBeUndefined()
+        expect(declinesOf(other.boardOffer, militaryTarget(1))).toBe(false)
     })
 })
 
 describe('R-X.1 Who the question is for', () => {
     it('R-X.1 reads only for the decider: another seat has no panel, an outline and no press', async () => {
-        const table = hold(await voyage(1))
+        const table = hold(await voyage())
         const other = await table.host.openSeat(table.other)
         await settled(other)
         const count = table.host.actions.length
         expect(other.discPanel).toBeUndefined()
         expect(other.disc.selection).toEqual({})
-        expect(roleOf(other.boardOffer, voyageTarget(2))).toBe('being-decided')
+        expect(roleOf(other.boardOffer, voyageTarget(1))).toBe('being-decided')
+        expect(chipOf(other.boardOffer, voyageTarget(1))).toBeUndefined()
         other.disc.set('place', true)
         flushSync()
         expect(other.disc.value('place')).toBeUndefined()
-        await other.pressTurnTarget(voyageTarget(2))
-        await other.sendFollowUp()
+        await other.pressTurnTarget(voyageTarget(1))
+        await other.declineBoardTarget(voyageTarget(1))
         expect(table.host.actions).toHaveLength(count)
     })
 
     it('R-X.1 reads only in its own state: another follow-up has no question', async () => {
         const table = await afterRepeatedMove()
         const { session } = table
-        await press(session, session.discPanel?.place)
+        await session.pressTurnTarget(voyageTarget(1))
+        await settled(session)
         expect(session.gameState.machineState).not.toBe(MachineState.PlacingDisc)
         expect(session.discPanel).toBeUndefined()
         expect(session.disc.selection).toEqual({})
@@ -432,7 +630,7 @@ describe('R-X.1 Who the question is for', () => {
         const sent = table.host.sent.get(table.seat)
         expect(session.disc.selection).toEqual({})
         expect(session.disc.play).toBeUndefined()
-        await session.sendFollowUp()
+        await session.sendFollowUp('disc')
         await settled(session)
         expect(table.host.sent.get(table.seat)).toEqual(sent)
         expect(session.discPanel).toBeDefined()
@@ -446,33 +644,23 @@ describe('R-X.1 Who the question is for', () => {
         )
         const { session } = table
         const count = table.host.actions.length
-        expect(session.discPanel?.place).toBeUndefined()
+        // R-3.7.5 A voyage with no free disc lapses unasked, so play never asks this.
+        expect(session.discPanel).toMatchObject({ line: 'Voyage space 1?' })
+        expect(roleOf(session.boardOffer, voyageTarget(1))).toBe('dimmed')
         expect(session.disc.selection).toEqual({})
-        await session.sendFollowUp()
+        await session.sendFollowUp('disc')
         expect(table.host.actions).toHaveLength(count)
     })
 })
 
 describe('DiscDraft minimum tests', () => {
-    it('1 the one stage: a keep replaces a staged advance, and sends only the keep', async () => {
-        const table = hold(await voyage(1))
+    it('1 the one stage: each press completes the choice, so nothing is left staged', async () => {
+        const table = await afterRepeatedMove()
         const { session } = table
-        await press(session, session.discPanel?.place)
-        await press(session, session.discPanel?.keep)
-        expect(lastByUser(table)).toMatchObject({ type: ActionType.PlaceDisc, place: false })
-        expect(session.gameState.voyageTrack[table.seat]).toBe('track.voyage.1')
-    })
-
-    it('2 Undo pops the staged advance and undoes no action', async () => {
-        const table = hold(await voyage(1))
-        const { session } = table
-        const count = table.host.actions.length
-        await press(session, session.discPanel?.place)
-        await session.undo()
-        flushSync()
-        expect(session.disc.value('place')).toBeUndefined()
-        expect(session.discPanel?.primary).toBeUndefined()
-        expect(table.host.actions).toHaveLength(count)
+        await session.pressTurnTarget(voyageTarget(1))
+        await settled(session)
+        expect(session.disc.selection).toEqual({})
+        expect(session.disc.play).toBeUndefined()
     })
 
     it('3 with nothing staged, Undo goes on to the Action: the Move before the question', async () => {
@@ -486,16 +674,31 @@ describe('DiscDraft minimum tests', () => {
         expect(table.host.actions.at(-1)?.type).not.toBe(ActionType.Move)
     })
 
-    it('3 Undo after an undoable Place takes the disc back and asks again', async () => {
+    it('3 Undo after an undoable Place takes the disc back and asks again on the board', async () => {
         const table = await afterRepeatedMove()
         const { session, seat } = table
-        await press(session, session.discPanel?.place)
+        await session.pressTurnTarget(voyageTarget(1))
+        await settled(session)
         expect(session.gameState.voyageTrack[seat]).toBe('track.voyage.1')
         await session.undo()
         await settled(session)
         expect(session.gameState.voyageTrack[seat]).toBeUndefined()
-        expect(session.discPanel?.line).toBe('Voyage space 1?')
+        expect(session.discPanel).toEqual({ onBoard: true })
+        expect(roleOf(session.boardOffer, voyageTarget(1))).toBe('lit')
         expect(session.disc.selection).toEqual({})
+    })
+
+    it('3 Undo after a step taken in the Move’s cascade takes back the Move and the step together', async () => {
+        const table = await afterRepeatedMove((state, seat) => {
+            state.voyageTrack[seat] = 'track.voyage.2'
+        })
+        const { session, seat } = table
+        expect(session.gameState.voyageTrack[seat]).toBe('track.voyage.3')
+        await session.undo()
+        await settled(session)
+        expect(session.gameState.voyageTrack[seat]).toBe('track.voyage.2')
+        expect(session.gameState.machineState).toBe(MachineState.PlayingCards)
+        expect(session.gameState.getPlayerState(seat).successfulMoves).toBe(1)
     })
 
     it('4 a stage out of the order throws', () => {
@@ -505,68 +708,24 @@ describe('DiscDraft minimum tests', () => {
         }).toThrow(OutOfOrder)
     })
 
-    it('5 pressing the staged advance again unpicks it', async () => {
-        const table = hold(await voyage(1))
-        const { session } = table
-        const count = table.host.actions.length
-        await press(session, session.discPanel?.place)
-        await press(session, session.discPanel?.place)
-        expect(session.disc.value('place')).toBeUndefined()
-        expect(session.discPanel?.place?.picked).toBe(false)
-        expect(session.discPanel?.primary).toBeUndefined()
-        expect(table.host.actions).toHaveLength(count)
-    })
-
     it('8 the draft ends with the displayed state: this seat answers from another browser', async () => {
-        const table = hold(await voyage(1))
+        const table = hold(await voyage())
         const { session, seat } = table
-        await press(session, session.discPanel?.place)
         await table.host.send(seat, { type: ActionType.PlaceDisc, place: false })
         await settled(session)
         expect(session.discPanel).toBeUndefined()
         expect(session.disc.selection).toEqual({})
-        await session.sendFollowUp()
+        await session.pressTurnTarget(voyageTarget(1))
         expect(table.host.sent.get(seat)).toBeUndefined()
     })
-
-    it('8 a staged advance does not carry onto the next disc: the same seat is asked about military service', async () => {
-        const table = hold(
-            await atDisc({ kind: 'voyage' }, (state, { seat }) => {
-                state.voyageTrack[seat] = 'track.voyage.1'
-                queueFollowUp(state, { kind: 'military' })
-            })
-        )
-        const { session, seat } = table
-        expect(session.discPanel?.line).toBe("To 2? +2 writs · can't be undone")
-        await press(session, session.discPanel?.place)
-        expect(session.discPanel?.primary).toBeDefined()
-        await table.host.send(seat, { type: ActionType.PlaceDisc, place: false })
-        await settled(session)
-        expect(session.discPanel?.line).toBe('Service disc?')
-        expect(session.discPanel?.place?.picked).toBe(false)
-        expect(session.disc.selection).toEqual({})
-        expect(session.disc.play).toBeUndefined()
-        expect(roleOf(session.boardOffer, militaryTarget(1))).toBe('lit')
-    })
-
-    it('8 a reconciliation clears it too', async () => {
-        const table = hold(await voyage(1))
-        const { session, seat } = table
-        await press(session, session.discPanel?.place)
-        table.host.sendUnheard(seat, { type: ActionType.PlaceDisc, place: false })
-        await table.host.reconcile(seat)
-        expect(session.discPanel).toBeUndefined()
-        expect(session.disc.selection).toEqual({})
-        expect(session.gameState.voyageTrack[seat]).toBe('track.voyage.1')
-    })
 })
-
 describe('S61 History View', () => {
-    /** R-3.7.1 */
+    /** R-3.7.1 A second pawn, stuck at sea, gives a second step: the farmer is the lone piece. */
     async function pickedMove() {
         const table = hold(
             await seatedAtCards(['move', 'tax'], (state, { seat }) => {
                 oneFarmerInland(state, seat)
+                addPawn(state, seat, 'farmer', 'space.sea.3')
             })
         )
         table.session.pressTurnCard('move')
@@ -592,7 +751,7 @@ describe('S61 History View', () => {
         session.pressTurnCard('move')
         await session.pressTurnTarget(spaceTarget(RoadEnd))
         await session.sendTurnCard()
-        await session.sendFollowUp()
+        await session.sendFollowUp('disc')
         expect(table.host.sent.get(seat)).toBeUndefined()
     })
 
@@ -615,30 +774,11 @@ describe('S61 History View', () => {
         expect(session.boardOffer.trail).toBeUndefined()
     })
 
-    it('S61 stepping back with an advance staged clears it: no question, no send, and the staged press is gone on the way back', async () => {
-        const table = hold(await voyage(1))
-        const { session, seat } = table
-        await press(session, session.discPanel?.place)
-        expect(session.disc.value('place')).toBe(true)
-        await session.history.goToPreviousAction()
-        await settled(session)
-        expect(session.isViewingHistory).toBe(true)
-        expect(session.discPanel).toBeUndefined()
-        expect(session.disc.selection).toEqual({})
-        await session.sendFollowUp()
-        expect(table.host.sent.get(seat)).toBeUndefined()
-
-        session.history.goToEnd()
-        await settled(session)
-        expect(session.discPanel?.line).toBe("To 2? +2 writs · can't be undone")
-        expect(session.discPanel?.place?.picked).toBe(false)
-        expect(session.discPanel?.primary).toBeUndefined()
-    })
-
     it('S61 stepping back into the question itself: for the decider too it is the outline, with no panel and no press', async () => {
         const table = await afterRepeatedMove()
         const { session, seat } = table
-        await press(session, session.discPanel?.place)
+        await session.pressTurnTarget(voyageTarget(1))
+        await settled(session)
         const sent = table.host.sent.get(seat)?.length
         for (let steps = 0; steps < 5; steps += 1) {
             if (session.gameState.machineState === MachineState.PlacingDisc) {
@@ -658,8 +798,8 @@ describe('S61 History View', () => {
     })
 })
 
-describe('S53 R-4.10, R-4.10-H4 "nothing to decide", on the real session', () => {
-    it('S53 the row reads the NourishPawns Action: the seats it fed, not the seat it asks, nor one with no pawn', async () => {
+describe('S53 R-4.10, R-4.10-H4 who is asked to feed, on the real session', () => {
+    it('S53 the band names the seat asked: not one the NourishPawns Action fed, nor one with no pawn', async () => {
         const table = hold(await atPlayingCards(['tax'], { otherCards: [] }))
         const { host: game, seat, other } = table
         const third = game.order.find((id) => id !== seat && id !== other)
@@ -680,15 +820,12 @@ describe('S53 R-4.10, R-4.10-H4 "nothing to decide", on the real session', () =>
         expect(watcher.gameState.machineState).toBe(MachineState.Nourishing)
         const fed = watcher.actions.findLast((action) => isNourishPawns(action))
         expect(fed?.metadata).toMatchObject({ fed: [{ playerId: other }] })
-        const row = watcher.orderRow?.entries
-        const of = (playerId: string) => row?.find((entry) => entry.playerId === playerId)
-        expect(of(other)).toMatchObject({ done: true })
-        expect(of(seat)).toMatchObject({ deciding: true, done: false })
+        expect(watcher.bandWaiting).toEqual([seat])
     })
 
-    it('R-4.10-H4, R-4.4-H1 a seat with no feeding choice but a writ is asked: its feeding whole, and the at-will row', async () => {
+    it('R-4.10-H4, R-4.4-H1 a seat with no feeding choice but a writ is asked to feed all its pawns, one press each, beside its mat', async () => {
         const table = hold(await atPlayingCards(['tax'], { otherCards: [] }))
-        const { host: game, seat, other } = table
+        const { host: game, seat } = table
         game.edit((state) => {
             threePawns(state, seat)
             holdFood(state, seat, 3)
@@ -699,10 +836,13 @@ describe('S53 R-4.10, R-4.10-H4 "nothing to decide", on the real session', () =>
         await settled(asked)
         expect(asked.gameState.machineState).toBe(MachineState.Nourishing)
         expect(asked.gameState.activePlayerIds).toEqual([seat])
-        expect(asked.nourishPanel?.primary.label).toBe('Feed 3 · 3 food')
-        expect(asked.atWillPanel?.chips.map(({ list }) => list)).toContain('writs')
-        const row = asked.orderRow?.entries
-        expect(row?.find((entry) => entry.playerId === seat)).toMatchObject({ deciding: true })
-        expect(row?.find((entry) => entry.playerId === other)?.done).toBe(true)
+        expect(
+            asked.nourishPanel?.pawns.map(({ ways }) =>
+                ways.filter(({ spent }) => !spent).map(({ feed }) => feed)
+            )
+        ).toEqual([['food'], ['food'], ['food']])
+        expect(asked.mat?.writs).toMatchObject([
+            { writId: 'writ.mandate.5', press: expect.any(Function) }
+        ])
     })
 })

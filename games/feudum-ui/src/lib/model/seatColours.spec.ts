@@ -4,10 +4,14 @@ import type { Color, UserPreferences } from '@tabletop/common'
 import { FeudumColors } from '@tabletop/feudum'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import KnightGoods from '$lib/components/guilds/KnightGoods.svelte'
+import TrackGround from '$lib/components/tracks/TrackGround.svelte'
 import WineBarrels from '$lib/components/tracks/WineBarrels.svelte'
 import { FeudumHost } from '$lib/testing/sessionHarness.js'
 import { BarrelSize, barrelCentre } from '$lib/utils/boardGeometry.js'
 import type { FeudumGameSession } from './session.svelte.js'
+
+/** The barrels' places are drawn where there is no print to show them. */
+vi.mock('$lib/art/suppliedFiles.js', () => ({ suppliedFiles: {} }))
 
 let host: FeudumHost | undefined
 
@@ -45,7 +49,7 @@ function drawn(session: FeudumGameSession) {
     }
     return {
         rows: namedPieces(render(KnightGoods, { props }).body),
-        barrels: namedPieces(render(WineBarrels, { props: { ...props, printed: false } }).body)
+        barrels: namedPieces(render(WineBarrels, { props }).body)
     }
 }
 
@@ -72,19 +76,18 @@ async function seated(preferences: (table: FeudumHost, seat: Color) => UserPrefe
 const unplayed = (table: FeudumHost) =>
     FeudumColors.filter((colour) => !table.state.players.some(({ color }) => color === colour))
 
-/** R-4.10.2 The printed barrel each seat's drawn barrel stands on, by its colour there. */
+/** R-4.10.2 */
 function barrelColours(session: FeudumGameSession): Map<string, Color | undefined> {
-    const html = render(WineBarrels, {
+    const html = render(TrackGround, {
         props: {
             state: session.gameState,
-            printed: false,
             paintOf: session.paintOf,
             colourOf: session.colourOf
         }
     }).body
     return new Map(
         session.gameState.players.map(({ playerId }) => {
-            const group = html.slice(html.indexOf(`data-barrel="${playerId}"`))
+            const group = html.slice(html.indexOf(`data-drawn-barrel="${playerId}"`))
             const [, x, y] = /x="([-\d.]+)" y="([-\d.]+)"/.exec(group) ?? []
             const colour = FeudumColors.find((one) => {
                 const centre = barrelCentre(one)

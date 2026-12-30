@@ -1,11 +1,19 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
-import { createGame, playToCards, playToHands, settled } from './helpers.js'
+import {
+    createGame,
+    playFromHand,
+    playToCards,
+    playToHands,
+    pressInView,
+    settled,
+    wholeLog
+} from './helpers.js'
 import { ActionType, MachineState } from '@tabletop/feudum'
 import { realGames } from '@tabletop/feudum/testing'
 import { openFixture, ScenarioTable } from './scenarioTable.js'
 
-/** Docs phone-rendering: what WebKit pays for on a phone, which the other specs cannot see. */
+/** docs/phone-rendering.md: what WebKit pays for on a phone, which the other specs cannot see. */
 
 declare global {
     interface Window {
@@ -14,7 +22,7 @@ declare global {
 }
 
 const WheelAndTouch = ['wheel', 'mousewheel', 'touchstart', 'touchmove']
-const Pointer = ['pointerenter', 'pointerleave', 'pointerover', 'pointerout']
+const Pointer = ['pointerenter', 'pointerleave', 'pointerover', 'pointerout', 'pointercancel']
 
 async function logListeners(page: Page, types: readonly string[] = WheelAndTouch) {
     await page.addInitScript((types) => {
@@ -59,35 +67,7 @@ async function animatedProperties(page: Page): Promise<Record<string, string[]>>
     })
 }
 
-test('opening and closing the Key and the Supply card adds and removes no wheel or touch listener', async ({
-    page
-}) => {
-    await logListeners(page)
-    await createGame(page)
-    await playToCards(page)
-    await settled(page)
-    await page.evaluate(() => window.feudumListenerLog.splice(0))
-
-    await page.locator('[data-symbol-key-toggle]').click()
-    await expect(page.locator('#feudum-symbol-key')).toBeVisible()
-    await page.locator('[data-symbol-key-toggle]').click()
-    await expect(page.locator('#feudum-symbol-key')).toHaveCount(0)
-    await page.locator('[data-supply-toggle]').click()
-    await expect(page.locator('#feudum-supply')).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(page.locator('#feudum-supply')).toHaveCount(0)
-
-    await page.locator('[data-symbol-key-toggle]').click()
-    const before = await page.locator('[data-board-surface]').boundingBox()
-    await page.locator('#feudum-symbol-key').hover()
-    await page.mouse.wheel(0, -400)
-    await page.waitForTimeout(400)
-    expect(await page.locator('[data-board-surface]').boundingBox()).toEqual(before)
-
-    expect(await page.evaluate(() => window.feudumListenerLog)).toEqual([])
-})
-
-test('opening, switching and closing the guild sides adds and removes no wheel or touch listener', async ({
+test('reading a guild and putting it back adds and removes no wheel or touch listener', async ({
     page
 }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -97,27 +77,25 @@ test('opening, switching and closing the guild sides adds and removes no wheel o
     await settled(page)
     await page.evaluate(() => window.feudumListenerLog.splice(0))
 
-    await page.locator('[data-guild-side="west"]').click()
-    await expect(page.locator('[data-guild-view="west"]')).toBeVisible()
-    await page.locator('[data-guild-side="east"]').click()
-    await expect(page.locator('[data-guild-view="east"]')).toBeVisible()
+    const read = (guild: string) => page.locator(`[data-guild-read="${guild}"]`)
+    await pressInView(page, page.locator('[data-board-surface] [data-guild-board="merchant"]'))
+    await expect(read('merchant')).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(page.locator('[data-guild-view]')).toHaveCount(0)
-
-    await page.locator('[data-guild-side="west"]').click()
-    await expect(page.locator('[data-guild-view="west"]')).toBeVisible()
+    await expect(read('merchant')).toHaveCount(0)
+    await pressInView(page, page.locator('[data-board-surface] [data-guild-board="monk"]'))
+    await expect(read('monk')).toBeVisible()
     const before = await page.locator('[data-board-surface]').boundingBox()
-    await page
-        .locator('[data-guild-view="west"] [data-guild-scrim]')
-        .hover({ position: { x: 8, y: 8 } })
+    await page.mouse.move(8, 400)
     await page.mouse.wheel(0, -400)
     await page.waitForTimeout(400)
     expect(await page.locator('[data-board-surface]').boundingBox()).toEqual(before)
+    await read('monk').click()
+    await expect(read('monk')).toHaveCount(0)
 
     expect(await page.evaluate(() => window.feudumListenerLog)).toEqual([])
 })
 
-test('a map pick and the panel rows it brings add and remove no pointer listener', async ({
+test('a map pick, the panel rows it brings and the hand that comes back add and remove no pointer listener', async ({
     page
 }) => {
     await logListeners(page, Pointer)
@@ -127,7 +105,11 @@ test('a map pick and the panel rows it brings add and remove no pointer listener
     await page.evaluate(() => window.feudumListenerLog.splice(0))
 
     for (const card of ['Move', 'Influence']) {
-        const press = page.locator(`[data-cards="hand"] [data-row^="${card}"] button`).first()
+        const press = page
+            .locator(
+                `[data-hand-mode="playing"] [data-hand-card] button.face[aria-label^="${card}"]`
+            )
+            .first()
         if ((await press.count()) === 0) continue
         await press.hover()
         await press.click()
@@ -140,7 +122,55 @@ test('a map pick and the panel rows it brings add and remove no pointer listener
     expect(await page.evaluate(() => window.feudumListenerLog)).toEqual([])
 })
 
-test('the desk side column coming and going with the room adds and removes no wheel listener', async ({
+test('the log filling and a line that joins it add and remove no pointer listener', async ({
+    page
+}) => {
+    test.setTimeout(120_000)
+    await logListeners(page, Pointer)
+    await openFixture(page, 'log-turn')
+    await settled(page)
+    await page.evaluate(() => window.feudumListenerLog.splice(0))
+
+    await page.getByRole('tab', { name: 'History' }).click()
+    const entries = (await wholeLog(page)).locator('[data-history-entry]')
+    const before = await entries.count()
+    expect(before).toBeGreaterThan(50)
+    await page.evaluate(async (type) => {
+        const { host, settled } = window.feudumFixture
+        const [seat] = host.state.activePlayerIds
+        const hand = host.state.players.find(({ playerId }) => playerId === seat)?.hand ?? []
+        await host.send(seat, { type, kind: hand[0] })
+        await settled()
+    }, ActionType.ForfeitCard)
+    await expect(entries).toHaveCount(before + 1)
+
+    expect(await page.evaluate(() => window.feudumListenerLog)).toEqual([])
+})
+
+test('a piece enlarged over a long log and put back adds and removes no pointer, wheel or touch listener', async ({
+    page
+}) => {
+    test.setTimeout(120_000)
+    await logListeners(page, [...Pointer, ...WheelAndTouch])
+    await openFixture(page, 'log-turn')
+    await page.getByRole('tab', { name: 'History' }).click()
+    const entries = (await wholeLog(page)).locator('[data-history-entry]')
+    expect(await entries.count()).toBeGreaterThan(50)
+    await settled(page)
+    await page.evaluate(() => window.feudumListenerLog.splice(0))
+
+    await page.locator('[data-hand-card] [data-enlarge]').first().click()
+    const layer = page.locator('[data-table-layer="enlarged"]')
+    await expect(layer).toBeVisible()
+    await settled(page)
+    await layer.locator('[data-enlarged]').click()
+    await expect(layer).toHaveCount(0)
+    await settled(page)
+
+    expect(await page.evaluate(() => window.feudumListenerLog)).toEqual([])
+})
+
+test('the desk resizing from a tall to a short room adds and removes no wheel listener', async ({
     page
 }) => {
     await page.setViewportSize({ width: 1850, height: 880 })
@@ -148,23 +178,33 @@ test('the desk side column coming and going with the room adds and removes no wh
     await createGame(page)
     await playToCards(page)
     await settled(page)
-    await expect(page.locator('[data-desk-column]')).toBeVisible()
     await page.evaluate(() => window.feudumListenerLog.splice(0))
 
     await page.setViewportSize({ width: 1280, height: 800 })
     await settled(page)
-    await expect(page.locator('[data-desk-column]')).toHaveCount(0)
     await page.setViewportSize({ width: 1850, height: 880 })
     await settled(page)
-    await expect(page.locator('[data-desk-column]')).toBeVisible()
-
-    const before = await page.locator('[data-board-surface]').boundingBox()
-    await page.locator('[data-desk-column]').hover()
-    await page.mouse.wheel(0, -400)
-    await page.waitForTimeout(400)
-    expect(await page.locator('[data-board-surface]').boundingBox()).toEqual(before)
+    await expect(page.locator('[data-board-surface] [data-guild-board]')).toHaveCount(6)
 
     expect(await page.evaluate(() => window.feudumListenerLog)).toEqual([])
+})
+
+test('docs/phone-rendering.md the own plate’s pieces cast their shadows as shapes, with no filter', async ({
+    page
+}) => {
+    await openFixture(page, 'plate-five')
+    await settled(page)
+    const pictures = page.locator('[data-own-plate] [data-plate-piece]')
+    expect(await pictures.count()).toBeGreaterThanOrEqual(9)
+    const drawn = await pictures.evaluateAll((all) =>
+        all.map((picture) => ({
+            filters: [picture, ...picture.querySelectorAll('*')].filter(
+                (element) => getComputedStyle(element).filter !== 'none'
+            ).length,
+            shadowFirst: picture.firstElementChild?.matches('[data-soft-shadow]')
+        }))
+    )
+    expect(drawn).toEqual(drawn.map(() => ({ filters: 0, shadowFirst: true })))
 })
 
 function translucent(page: Page) {
@@ -180,12 +220,12 @@ function translucent(page: Page) {
     )
 }
 
-/** The largest single piece the board dims: a location disc's frame, or a region's stack of tiles. */
+/** A location disc's frame, or a region's stack of tiles. */
 const LargestPiece = 100
 
 type Dimmed = Awaited<ReturnType<typeof translucent>>[number]
 
-/** Docs phone-rendering, Effects stay piece-sized */
+/** docs/phone-rendering.md, Effects stay piece-sized */
 function largerThanAPiece(dims: readonly Dimmed[]): Dimmed[] {
     return dims.filter(
         ({ width, height, pieces }) => pieces > 1 || width > LargestPiece || height > LargestPiece
@@ -227,7 +267,7 @@ test.describe('the dims of a pick, on a phone that draws the whole board', () =>
             test.setTimeout(120_000)
             await openFixture(page, fixture)
             await settled(page)
-            await page.locator(`[data-cards="hand"] [data-row^="${card}"] button`).first().click()
+            await playFromHand(page, new RegExp(`^${card}`))
             await settled(page)
             await expect(
                 page.locator('[data-board-surface] [data-pick-role="lit"]').first()
@@ -245,13 +285,14 @@ test.describe('the dims of a pick, on a phone that draws the whole board', () =>
         test.setTimeout(120_000)
         await openFixture(page, 'move-godspeed')
         const table = new ScenarioTable(page, true)
-        await table.press(table.card('Move'))
+        await table.playCard('Move')
         await table.pressPick('pawn:p1:1')
         await table.pressPick('pawn:p1:2')
         await table.pressPick('space:space.desert.1')
         await table.pressPick('pawn:p1:3')
         await table.pressPick('space:space.forest.1')
-        await table.press(table.row('Stop moving'))
+        await table.press(page.locator('[data-played-done]'))
+        await table.pressPick('pawn:p1:1')
         await table.pressPick('space:space.forest.3')
         const godspeed = page.locator('[data-board-surface] [data-trail="3"]')
         await expect(godspeed).toHaveText('3')
@@ -274,37 +315,35 @@ test.describe('the dims of a pick, on a phone that draws the whole board', () =>
             mimeType: 'application/json',
             buffer: Buffer.from(JSON.stringify(scenario))
         })
-        const move = page.locator('[data-cards="hand"] [data-row^="Move"] button').first()
-        await expect(move).toBeVisible({ timeout: 60_000 })
+        const move = page.locator('[data-hand-mode="playing"] [data-hand-card="move"]')
+        await expect(move).toBeAttached({ timeout: 60_000 })
         await settled(page)
-        await move.click()
+        await playFromHand(page, 'Move')
         await settled(page)
         await expect(
             page.locator('[data-board-surface] [data-pick-role="lit"]').first()
         ).toBeAttached()
-        const dims = await translucent(page)
-        expect(dims.filter(({ pieces }) => pieces === 1).length).toBeGreaterThan(20)
-        expect(largerThanAPiece(dims)).toEqual([])
+        const veiled = page.locator(
+            '[data-board-surface] [data-world]:has([data-dim-veil="piece"])'
+        )
+        expect(await veiled.count()).toBeGreaterThan(20)
+        expect(largerThanAPiece(await translucent(page))).toEqual([])
     })
 })
 
 test.describe('waiting seats', () => {
     async function stillRing(page: Page, seat: string) {
-        await expect(page.locator(seat).first()).toBeVisible()
-        const ring = await page
-            .locator(seat)
-            .first()
-            .evaluate((element) => {
-                const after = getComputedStyle(element, '::after')
-                return {
-                    shadow: after.boxShadow,
-                    opacity: after.opacity,
-                    animation: after.animationName
-                }
+        const ribbon = page.locator(seat).first()
+        await expect(ribbon).toBeVisible()
+        for (const part of [ribbon, ribbon.locator('[data-seat-band]')]) {
+            const ring = await part.evaluate((element) => {
+                const { boxShadow, opacity, animationName } = getComputedStyle(element)
+                return { shadow: boxShadow, opacity, animation: animationName }
             })
-        expect(ring.shadow).toMatch(/inset/)
-        expect(ring.opacity).toBe('1')
-        expect(ring.animation).toBe('none')
+            expect(ring.shadow).toMatch(/inset/)
+            expect(ring.opacity).toBe('1')
+            expect(ring.animation).toBe('none')
+        }
         expect(await animatedProperties(page)).toEqual({})
     }
 
@@ -326,7 +365,7 @@ test.describe('waiting seats', () => {
             await createGame(page)
             await playToHands(page)
             await settled(page)
-            await stillRing(page, '[data-seat-chip][data-deciding]')
+            await stillRing(page, '[data-seat-panel] [data-deciding]')
         })
     })
 })

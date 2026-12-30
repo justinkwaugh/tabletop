@@ -75,7 +75,7 @@ test.describe('at the desk', () => {
         const pieceBox = await boxOf(page, `[data-motion="${piece}"]`)
         const seat = await page.evaluate(() => window.flightTable.seat)
         const seatBox = await boxOf(page, `[data-seat-panel="${seat}"]`)
-        const { frames, last, hiddenAfter, copiesAfter } = await page.evaluate(() =>
+        const { frames, last, landed, hiddenAfter, copiesAfter } = await page.evaluate(() =>
             window.flightTable.pawnHome()
         )
         const air = flying(frames)
@@ -87,10 +87,12 @@ test.describe('at the desk', () => {
         for (const frame of air) {
             expect(frame.hidden.join()).toContain(`data-motion="${piece}"`)
         }
-        const landed = last.copies[0]
-        expect(landed.x).toBeGreaterThanOrEqual(seatBox.left)
-        expect(landed.x).toBeLessThanOrEqual(seatBox.right)
-        expect(landed.inDialog).toBe(false)
+        expect(landed).toHaveLength(1)
+        expect(landed[0].x).toBeGreaterThanOrEqual(seatBox.left)
+        expect(landed[0].x).toBeLessThanOrEqual(seatBox.right)
+        expect(landed[0].inDialog).toBe(false)
+        expect(air.some(({ copies }) => copies.some(({ inDialog }) => inDialog))).toBe(false)
+        expect(last.copies).toEqual([])
         expect(hiddenAfter).toEqual([])
         expect(copiesAfter).toBe(0)
     })
@@ -103,8 +105,8 @@ test.describe('at the desk', () => {
         await page.getByRole('button', { name: 'Zoom in' }).click()
         await settled(page)
         const view = await boxOf(page, '[data-board-view]')
-        const { last, boardEnd } = await page.evaluate(() => window.flightTable.goodLeaves())
-        assertExists(boardEnd, 'The good leaves from the board')
+        const { last, boardEnd } = await page.evaluate(() => window.flightTable.goodOntoSpace())
+        assertExists(boardEnd, 'The good lands on the board')
         const heldX = Math.min(view.right, Math.max(view.left, boardEnd.x))
         const heldY = Math.min(view.bottom, Math.max(view.top, boardEnd.y))
         expect(Math.abs(last.copies[0].x - heldX)).toBeLessThan(2)
@@ -173,7 +175,7 @@ test.describe('at the desk', () => {
         }) => {
             await openTable(page)
             const { frames, hiddenAfter, copiesAfter } = await page.evaluate(() =>
-                window.flightTable.pawnHome()
+                window.flightTable.goodOntoSpace()
             )
             const places = new Set(
                 flying(frames).flatMap(({ copies }) =>
@@ -181,6 +183,21 @@ test.describe('at the desk', () => {
                 )
             )
             expect(places.size).toBe(1)
+            expect(hiddenAfter).toEqual([])
+            expect(copiesAfter).toBe(0)
+        })
+
+        test('S65 a pawn that goes home never crosses the board: its piece hides at once, and its copy never shows', async ({
+            page
+        }) => {
+            await openTable(page)
+            const piece = await page.evaluate(() => window.flightTable.pieceOfPawn())
+            const { frames, last, landed, hiddenAfter, copiesAfter } = await page.evaluate(() =>
+                window.flightTable.pawnHome()
+            )
+            expect(flying(frames)).toEqual([])
+            expect(last.hidden.join()).toContain(`data-motion="${piece}"`)
+            expect(landed).toHaveLength(1)
             expect(hiddenAfter).toEqual([])
             expect(copiesAfter).toBe(0)
         })
@@ -271,13 +288,16 @@ test.describe('at phone width', () => {
         await page.screenshot({ path: test.info().outputPath('phone-pawn-home-mid-flight.png') })
     })
 
-    test('R-3.6 with no seat open, the seat strip’s chip stands in, and is never hidden', async ({
+    test('R-3.6 the viewer’s good leaves its cell on the own plate, which is never hidden', async ({
         page
     }) => {
         await openTable(page)
         const seat = await page.evaluate(() => window.flightTable.seat)
         await expect(page.locator(`[data-open-seat="${seat}"]`)).toHaveCount(0)
-        const chip = await boxOf(page, `[data-seat-chip="${seat}"]`)
+        const chip = await boxOf(
+            page,
+            `[data-own-plate="${seat}"] [data-plate-cell="good:food"] [data-plate-piece]`
+        )
         const { frames, last, hiddenAfter } = await page.evaluate(() =>
             window.flightTable.goodLeaves()
         )
@@ -285,24 +305,25 @@ test.describe('at phone width', () => {
         expect(Math.abs(flying(frames)[0].copies[0].x - chip.x)).toBeLessThan(12)
         expect(Math.abs(flying(frames)[0].copies[0].y - chip.y)).toBeLessThan(12)
         for (const frame of frames) {
-            expect(frame.hidden.join()).not.toContain('data-seat-chip')
+            expect(frame.hidden.join()).not.toContain('data-own-plate')
         }
-        expect(last.copies.length).toBeGreaterThan(0)
+        expect(last.copies).toEqual([])
         expect(hiddenAfter).toEqual([])
     })
 
-    test('R-3.6 a pawn on the framed board leaves from its own rectangle, and lands on the chip', async ({
+    test('R-3.6 a pawn on the framed board leaves from its own rectangle, and ends on the strip of its seat’s panel in sight', async ({
         page
     }) => {
         await openTable(page)
         const seat = await page.evaluate(() => window.flightTable.seat)
         const piece = await page.evaluate(() => window.flightTable.pieceOfPawn())
         const pieceBox = await boxOf(page, `[data-motion="${piece}"]`)
-        const chip = await boxOf(page, `[data-seat-chip="${seat}"]`)
+        const panel = await boxOf(page, `[data-seat-column] [data-seat-panel="${seat}"]`)
+        const table = await boxOf(page, '[data-game-ui]')
         const view = await boxOf(page, '[data-board-view]')
         const held = (value: number, low: number, high: number) =>
             Math.min(high, Math.max(low, value))
-        const { frames, last } = await page.evaluate(() => window.flightTable.pawnHome())
+        const { frames, last, landed } = await page.evaluate(() => window.flightTable.pawnHome())
         const air = flying(frames)
         expect(air.length).toBeGreaterThan(5)
         expect(Math.abs(air[0].copies[0].x - held(pieceBox.x, view.left, view.right))).toBeLessThan(
@@ -311,8 +332,13 @@ test.describe('at phone width', () => {
         expect(Math.abs(air[0].copies[0].y - held(pieceBox.y, view.top, view.bottom))).toBeLessThan(
             12
         )
-        expect(Math.abs(last.copies[0].x - chip.x)).toBeLessThan(2)
-        expect(Math.abs(last.copies[0].y - chip.y)).toBeLessThan(2)
+        // The players list stands left of the table, a strip of it in sight.
+        expect(panel.x).toBeLessThan(table.left)
+        expect(landed[0].x).toBeGreaterThan(table.left)
+        expect(landed[0].x).toBeLessThan(panel.right)
+        expect(landed[0].y).toBeGreaterThan(panel.top)
+        expect(landed[0].y).toBeLessThan(panel.bottom)
+        expect(last.copies).toEqual([])
         await page.screenshot({ path: test.info().outputPath('phone-after-pawn.png') })
     })
 
@@ -321,7 +347,7 @@ test.describe('at phone width', () => {
     }) => {
         await openTable(page)
         const seat = await page.evaluate(() => window.flightTable.seat)
-        await page.locator(`[data-seat-chip="${seat}"]`).click()
+        await page.locator(`[data-seat-column] [data-open-seat-of="${seat}"]`).click()
         const sheet = page.locator(`[data-open-seat="${seat}"]`)
         await expect(sheet).toBeVisible()
         await settled(page)
@@ -350,7 +376,7 @@ test.describe('at phone width', () => {
     }) => {
         await openTable(page)
         const seat = await page.evaluate(() => window.flightTable.seat)
-        await page.locator(`[data-seat-chip="${seat}"]`).click()
+        await page.locator(`[data-seat-column] [data-open-seat-of="${seat}"]`).click()
         await expect(page.locator(`[data-open-seat="${seat}"]`)).toBeVisible()
         await settled(page)
         // A seat with little fits its sheet: the cap is drawn in, as a seat with much would need.

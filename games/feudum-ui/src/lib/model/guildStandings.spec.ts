@@ -2,7 +2,7 @@ import { setPawns } from '@tabletop/feudum/testing'
 import { HydratedFeudumGameState, type GuildId } from '@tabletop/feudum'
 import { describe, expect, it } from 'vitest'
 import { FeudumHost } from '$lib/testing/sessionHarness.js'
-import { guildStandingsOf, type GuildStandingsView } from './guildStandings.js'
+import { guildStandingsOf, type StandingRow } from './guildStandings.js'
 
 const Names: Readonly<Record<string, string>> = { p1: 'Ana', p2: 'Bram', p3: 'Cleo', p4: 'Dov' }
 
@@ -13,15 +13,15 @@ function nameOf(playerId: string): string {
 function standingsOn(
     numPlayers: number,
     arrange: (state: HydratedFeudumGameState) => void
-): { state: HydratedFeudumGameState; view: GuildStandingsView } {
+): { state: HydratedFeudumGameState; view: readonly StandingRow[] } {
     const host = new FeudumHost(numPlayers)
     host.edit(arrange)
     const state = new HydratedFeudumGameState(structuredClone(host.state))
     return { state, view: guildStandingsOf(state, nameOf) }
 }
 
-function rowOf(view: GuildStandingsView, guild: GuildId) {
-    const row = view.rows.find((candidate) => candidate.guild === guild)
+function rowOf(view: readonly StandingRow[], guild: GuildId) {
+    const row = view.find((candidate) => candidate.guild === guild)
     expect(row).toBeDefined()
     return row!
 }
@@ -30,7 +30,7 @@ describe('Guild standings (R-4.5, R-4.7)', () => {
     it('R-1.3, R-4.5.3 one row per guild in ring order; three seats play no apprentice', () => {
         const { view } = standingsOn(3, () => undefined)
 
-        expect(view.rows.map(({ guild }) => guild)).toEqual([
+        expect(view.map(({ guild }) => guild)).toEqual([
             'farmer',
             'merchant',
             'alchemist',
@@ -38,17 +38,12 @@ describe('Guild standings (R-4.5, R-4.7)', () => {
             'noble',
             'monk'
         ])
-        expect(view.ranks).toEqual(['master', 'journeyman'])
         expect(rowOf(view, 'farmer').places.map(({ rank }) => rank)).toEqual([
             'master',
             'journeyman'
         ])
-        expect(rowOf(view, 'farmer').places[0]).toMatchObject({
-            holder: undefined,
-            label: 'Farmer master: vacant'
-        })
+        expect(rowOf(view, 'farmer').places[0].holder).toBeUndefined()
         expect(rowOf(view, 'farmer').others).toEqual([])
-        expect(rowOf(view, 'farmer').othersLabel).toBe('Farmer, no place: none')
     })
 
     it('R-4.5.3 four seats play the apprentice: places read master, journeyman, apprentice', () => {
@@ -63,7 +58,6 @@ describe('Guild standings (R-4.5, R-4.7)', () => {
             }
         })
 
-        expect(view.ranks).toEqual(['master', 'journeyman', 'apprentice'])
         const places = rowOf(view, 'merchant').places
         expect(places.map(({ rank, holder }) => [rank, holder?.playerId])).toEqual([
             ['master', 'p1'],
@@ -71,10 +65,7 @@ describe('Guild standings (R-4.5, R-4.7)', () => {
             ['apprentice', 'p3']
         ])
         expect(places[0].holder?.stars).toBe(state.statusStars('p1', 'merchant'))
-        expect(places[0].label).toBe(
-            `Merchant master: Ana, ${state.statusStars('p1', 'merchant')} stars`
-        )
-        expect(places[2].label).toBe('Merchant apprentice: Cleo, 1 star')
+        expect(places[2].holder).toEqual({ playerId: 'p3', name: 'Cleo', stars: 1 })
     })
 
     it('R-4.5-H1 a tie keeps the holder: the seat level on stars stands outranked, in seat order', () => {
@@ -99,7 +90,6 @@ describe('Guild standings (R-4.5, R-4.7)', () => {
                 label: 'Bram, 1 star, outranked'
             }
         ])
-        expect(monk.othersLabel).toBe('Monk, no place: Bram, 1 star, outranked')
     })
 
     it('R-4.5.2 stars with every marker placed: "no marker", not "outranked"', () => {
@@ -121,17 +111,5 @@ describe('Guild standings (R-4.5, R-4.7)', () => {
                 label: 'Bram, 2 stars, no marker'
             }
         ])
-    })
-
-    it('R-4.7 a reeve follows its holder: flagged, and said in the place', () => {
-        const { view } = standingsOn(3, (edited) => {
-            setPawns(edited, 'p1', ['farmer', 'farmer'])
-            edited.guilds.tracks.farmer = { master: { playerId: 'p1', reeve: true } }
-        })
-
-        const [master, journeyman] = rowOf(view, 'farmer').places
-        expect(master.holder).toEqual({ playerId: 'p1', name: 'Ana', stars: 2, reeve: true })
-        expect(master.label).toBe('Farmer master: Ana, 2 stars, reeve')
-        expect(journeyman.holder).toBeUndefined()
     })
 })

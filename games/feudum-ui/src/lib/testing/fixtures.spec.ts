@@ -5,7 +5,14 @@ import {
     HydratedFeudumGameState
 } from '@tabletop/feudum'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fixtureNamed, FixtureNames, SeatNames, type Fixture } from './fixtures.js'
+import {
+    fixtureNamed,
+    FixtureNames,
+    LongerNames,
+    LongNames,
+    SeatNames,
+    type Fixture
+} from './fixtures.js'
 
 beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined)
@@ -45,7 +52,7 @@ describe.each(FixtureNames)('the fixture %s', (name) => {
     it('R-1.4 seats invented names', async () => {
         const { host } = await fixtureNamed(name).build()
         const names = host.game.players.map((player) => player.name)
-        expect(SeatNames).toEqual(expect.arrayContaining(names))
+        expect([...SeatNames, ...LongNames, ...LongerNames]).toEqual(expect.arrayContaining(names))
     })
 })
 

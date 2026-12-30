@@ -1,9 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
-import { boxOf, settled, shot } from './helpers.js'
-import { panel, primary, bright } from './locators.js'
-
-/** What each panel says and sends is proved in the session specs. */
+import { settled, shot } from './helpers.js'
+import { panel, primary } from './locators.js'
 
 const problems = new WeakMap<Page, string[]>()
 
@@ -35,6 +33,8 @@ async function openTable(page: Page, call: string) {
     await page.evaluate(() => document.fonts.ready)
 }
 
+const waiting = (page: Page) => page.locator('[data-header-waiting]')
+
 /** Scaled art rasters a few pixels differently between loads, so the markup stands for the page. */
 async function worldOf(page: Page, call: string) {
     await openTable(page, call)
@@ -61,113 +61,139 @@ for (const [name, opener] of [
     }
 }
 
-test('S33 with Defend: the line first, both buttons, the tally under it', async ({ page }) => {
+/** R-3.14.1, R-3.14.2 */
+const answerChip = (page: Page) =>
+    page.locator('[data-board-surface] [data-answer] [data-answer-chip] [role="button"]')
+const answerCross = (page: Page) =>
+    page.locator('[data-board-surface] [data-answer] [data-decline] [role="button"]')
+const litCard = (page: Page) =>
+    page.locator('[data-hand-mode="answering"] [data-hand-card][data-picked] button.face')
+
+test('S33 with Defend: no words in the tray; the Defend chip and cross on the board, the card lit', async ({
+    page
+}) => {
     await openTable(page, `openDefendTable(true, 'asked')`)
-    await expect(panel(page).locator('[data-flow-line]')).toContainText('conquers your knight')
-    await expect(primary(page)).toHaveText([
-        "Flip Defend · +1 defence · +1 vp · can't be undone",
-        "Let it stand · can't be undone"
-    ])
-    await expect(panel(page).locator('[data-combat-tally]')).toBeVisible()
+    await expect(panel(page).locator('[data-flow-line]')).toHaveCount(0)
+    await expect(primary(page)).toHaveCount(0)
+    await expect(panel(page).locator('[data-combat-tally]')).toHaveCount(0)
+    await expect(answerChip(page)).toHaveAccessibleName('Flip Defend')
+    await expect(answerCross(page)).toHaveAccessibleName('Let it stand')
+    await expect(litCard(page)).toHaveCount(1)
     await shot(page, 'S33-asked-held')
 })
 
-test('S34 without Defend: the same line, no note, one button', async ({ page }) => {
+test('S34 without Defend: the cross alone, and no card lit', async ({ page }) => {
     await openTable(page, `openDefendTable(false, 'asked')`)
-    await expect(panel(page).locator('[data-flow-line]')).toContainText('conquers your knight')
-    await expect(panel(page).locator('[data-note-line]')).toHaveCount(0)
-    await expect(primary(page)).toHaveText(["Let it stand · can't be undone"])
+    await expect(panel(page).locator('[data-flow-line]')).toHaveCount(0)
+    await expect(primary(page)).toHaveCount(0)
+    await expect(answerChip(page)).toHaveCount(0)
+    await expect(answerCross(page)).toHaveAccessibleName('Let it stand')
+    await expect(litCard(page)).toHaveCount(0)
     await shot(page, 'S34-asked-not-held')
 })
 
-test('S38 the asked seat with and without an answer', async ({ page }) => {
+test('S38 the asked seat: no words in the tray; the Royal Immunity chip and cross with Defend, the cross alone without', async ({
+    page
+}) => {
     await openTable(page, `openStarveTable(true, 'asked')`)
-    await expect(primary(page)).toHaveText([
-        "Royal Immunity · 1 food · can't be undone",
-        "Let it go · can't be undone"
-    ])
+    await expect(panel(page).locator('[data-flow-line]')).toHaveCount(0)
+    await expect(primary(page)).toHaveCount(0)
+    await expect(answerChip(page)).toHaveAccessibleName('Royal Immunity')
+    await expect(answerCross(page)).toHaveAccessibleName('Let it go')
+    await expect(litCard(page)).toHaveCount(1)
     await shot(page, 'S38-asked-held')
     await openTable(page, `openStarveTable(false, 'asked')`)
-    await expect(panel(page).locator('[data-flow-line]')).toContainText('starves your')
+    await expect(panel(page).locator('[data-flow-line]')).toHaveCount(0)
     await expect(panel(page).locator('[data-note-line]')).toHaveCount(0)
-    await expect(primary(page)).toHaveText(["Let it go · can't be undone"])
+    await expect(primary(page)).toHaveCount(0)
+    await expect(answerChip(page)).toHaveCount(0)
+    await expect(answerCross(page)).toHaveAccessibleName('Let it go')
+    await expect(litCard(page)).toHaveCount(0)
     await shot(page, 'S38-asked-not-held')
 })
 
-test('R-4.8 the commit: the stepper raises the tally the third seat reads afterwards', async ({
+test('R-4.8.2 the commit: the saltpeter chip by the attacker raises the tally; the third seat reads the fight', async ({
     page
 }) => {
     await openTable(page, `openCommitTable('attacker')`)
-    await expect(panel(page).locator('[data-rows="saltpeter"]')).toContainText('Saltpeter 0')
-    // R-4.8.2
-    await expect(
-        panel(page).getByRole('button', { name: 'Add saltpeter' }).locator('.beside-art')
-    ).toHaveText('+')
-    await expect(panel(page).getByRole('button', { name: 'Take saltpeter off' })).toHaveCount(0)
-    await expect(primary(page)).toContainText('Attack')
-    const before = await primary(page).innerText()
-    await panel(page).getByRole('button', { name: 'Add saltpeter' }).click()
-    await expect(primary(page)).not.toHaveText(before)
-    // docs/user-interactions.md: no "−" with one on; Undo takes it back.
-    await expect(panel(page).locator('[data-rows="saltpeter"] button')).toHaveCount(1)
+    const board = page.locator('[data-board-surface]')
+    const saltpeter = board.locator('[data-commit-chip="Add saltpeter"]')
+    await expect(saltpeter.locator('[data-chip-bonus="1"]')).toHaveCount(1)
+    await expect(panel(page).locator('[data-rows="saltpeter"]')).toHaveCount(0)
+    await expect(panel(page).locator('[data-combat-tally]')).toHaveCount(0)
+    await expect(primary(page).filter({ hasText: 'Attack' })).toHaveCount(0)
+    const attack = board.locator('[data-fight-tally] [data-tally-total="attack"]')
+    const before = Number(await attack.textContent())
+    await saltpeter.locator('[role="button"]').click()
+    await expect(attack).toHaveText(String(before + 1))
     await shot(page, 'commit-attacker')
     await openTable(page, `openCommitTable('third')`)
-    await expect(panel(page).locator('[data-waiting]')).toHaveText(/^Waiting on Player \d\.$/)
-    await expect(panel(page).locator('[data-combat-tally]')).toBeVisible()
+    await expect(waiting(page)).toHaveText(/^Waiting on\s+Player \d$/)
+    await expect(board.locator('[data-fight-tally]')).toHaveCount(1)
+    await expect(board.locator('[data-fight-send]')).toHaveCount(0)
+    await expect(panel(page).locator('[data-combat-tally]')).toHaveCount(0)
     await shot(page, 'commit-third')
 })
 
-test('S50 the at-will row opens its lists; a card pick hides it; S51 no seal during play', async ({
+test('S50 the plate stages a tile, the hand its writs; a card pick holds the plate; S51 no seal during play', async ({
     page
 }) => {
     await openTable(page, 'openAtWillTable()')
-    const chips = panel(page).locator('[data-rows="at-will"]')
-    await expect(chips.getByRole('button', { name: 'Writs 2' })).toHaveCount(1)
-    await expect(chips.getByRole('button', { name: 'Tiles 2' })).toHaveCount(1)
-    await chips.getByRole('button', { name: 'Writs 2' }).click()
-    const offers = panel(page).locator('[data-writ-offer]')
-    await expect(offers).toHaveCount(2)
-    await expect(panel(page)).not.toContainText('Seal · 1 seal')
+    await expect(panel(page).locator('[data-rows="at-will"]')).toHaveCount(0)
+    const tiles = page.locator('[data-own-plate] button[data-plate-cell^="tile:"]')
+    await expect(tiles).toHaveCount(2)
+    await expect(page.locator('[data-bottom-hand] [data-mat-writ]')).toHaveCount(2)
+    await page.locator('[data-mat-writ="writ.mandate.5"] button.face').click()
+    // R-4.4-H1 Its other half is short of a good, which either tile can bring.
+    await expect(page.locator('[data-raised-writ] [data-mat-half]')).toHaveCount(2)
+    await expect(page.locator('[data-raised-writ] [data-cost-short]')).toHaveCount(1)
+    await expect(page.locator('[data-own-plate] button[data-tile-pays]')).toHaveCount(2)
+    await expect(page.locator('[data-raised-writ]')).not.toContainText('Seal')
     await shot(page, 'S50-writs')
-    await chips.getByRole('button', { name: 'Tiles 2' }).click()
+    await page.locator('[data-mat-writ="writ.mandate.5"] button.face').click()
+    await expect(page.locator('[data-tile-pays]')).toHaveCount(0)
     // R-4.3
-    const tile = panel(page).locator('[data-rows^="tile:"]').first().getByRole('button')
+    const tile = tiles.first()
     await expect(tile).toHaveAccessibleName(/^Spend [A-Z][a-z]+ I{1,3}V?$/)
-    await expect(tile.locator('svg[role="img"]')).toBeVisible()
-    await expect(tile.locator('span.beside-art')).toHaveText('Spend')
-    await shot(page, 'tile-rows')
     await tile.click()
-    await expect(panel(page).locator('[data-rows="goods"]')).toContainText('food')
+    await expect(tile).toHaveAttribute('aria-pressed', 'true')
+    const food = page.locator('[data-own-plate] [data-plate-good="food"]')
+    await expect(food).toHaveAccessibleName(/^food \d+$/)
     await shot(page, 'tiles')
-    await panel(page).locator('[data-cards] button').first().click()
-    await expect(chips).toHaveCount(0)
+    await tile.click()
+    await expect(food).toHaveCount(0)
+    await page.locator('[data-hand-mode="playing"] [data-hand-card] button.face').first().click()
+    await expect(page.locator('[data-own-plate] button[data-plate-cell]')).toHaveCount(0)
 })
 
-test('S52 the writ limit: faces, the primary and the at-will row', async ({ page }) => {
+test('S52 the writ limit: each writ once, in the hand’s place, with its discard', async ({
+    page
+}) => {
     await openTable(page, 'openWritLimitTable()')
-    await expect(panel(page).locator('[data-flow-line]').first()).toHaveText('Discard 1')
-    await expect(panel(page).locator('[data-writs] > div')).toHaveCount(4)
-    await expect(panel(page).locator('[data-rows="at-will"]')).toBeVisible()
+    await expect(page.locator('[data-spoken-line]')).toHaveText('Discard 1')
+    await expect(page.locator('[data-mat-writ]')).toHaveCount(4)
+    await expect(page.locator('[data-writ-tabs] [data-discard-tab]')).toHaveCount(4)
+    await expect(panel(page).locator('button')).toHaveCount(0)
     await shot(page, 'S52-writ-limit')
 })
 
-test('S53 nourish: the order row, the picker, and a feed brightens its pawn', async ({ page }) => {
+const feeds = (page: Page, feed: string) => page.locator(`[data-feed="${feed}"]:enabled`)
+const chips = (page: Page) => waiting(page).locator('[data-waiting-seat]')
+
+test('S53 nourish: a tab at each hungry pawn, no words in the tray; the band names who feeds', async ({
+    page
+}) => {
     await openTable(page, `openNourishTable('seat')`)
-    await expect(panel(page).locator('[data-order-row="nourish"]')).toBeVisible()
-    // Contract, Round end
-    const rows = panel(page).locator('[data-nourish-rows]')
-    const send = panel(page).locator('[data-nourish-send]')
-    await expect(panel(page).locator('[data-nourish-summary]')).toHaveCount(0)
-    const [rowsBox, sendBox] = [await boxOf(rows), await boxOf(send)]
-    expect(sendBox.y).toBeGreaterThanOrEqual(rowsBox.y + rowsBox.height)
-    await expect(send.locator('[data-primary]')).toHaveText('Feed 2 · leave 1')
-    await expect(panel(page).locator('[data-nourish-pawn] [data-pawn-cube]')).toHaveCount(3)
-    await panel(page).getByRole('button', { name: 'Unfed' }).first().hover()
-    await expect(bright(page).first()).toBeAttached()
+    await expect(page.locator('[data-feed-pawn]')).toHaveCount(3)
+    await expect(feeds(page, 'food')).toHaveCount(3)
+    await expect(panel(page).locator('[data-order-row], [data-primary]')).toHaveCount(0)
+    await expect(page.locator('[data-table-header]')).toContainText('Your turn')
     await shot(page, 'S53-nourish')
     await openTable(page, `openNourishTable('other')`)
-    await expect(panel(page).locator('[data-order-row="nourish"]')).toBeVisible()
-    await expect(panel(page).locator('[data-waiting]')).toHaveText(/^Waiting on Player \d\.$/)
+    await expect(page.locator('[data-feed-pawn]')).toHaveCount(0)
+    await expect(panel(page).locator('[data-order-row]')).toHaveCount(0)
+    await expect(page.locator('[data-table-header]')).not.toContainText('Feeding')
+    await expect(chips(page)).toHaveCount(1)
     await shot(page, 'S53-nourish-waiting')
 })
 
@@ -175,78 +201,54 @@ for (const [width, viewport] of [
     ['desk', { width: 1440, height: 900 }],
     ['phone', { width: 390, height: 844 }]
 ] as const) {
-    test(`S53 R-4.10-H4 nourish at once, ${width}: a hotseat serves each seat deciding, and the waiting line names them`, async ({
+    test(`S53 R-4.10-H4 nourish at once, ${width}: a hotseat serves each seat deciding, and a watcher’s band names them`, async ({
         page
     }) => {
         await page.setViewportSize(viewport)
         await openTable(page, `openNourishTogetherTable('hotseat')`)
-        const row = panel(page).locator('[data-order-row="nourish"]')
-        await expect(row.locator('[data-deciding]')).toHaveCount(2)
-        await expect(row.locator('[data-next]')).toHaveCount(0)
-        await expect(panel(page).locator('[data-nourish-pawn]')).toHaveCount(3)
-        await expect(panel(page).locator('[data-primary]')).toHaveText(/Feed 2/)
+        const lit = page.locator('[data-pick^="pawn:"][data-pick-role="lit"]')
+        await expect(lit).toHaveCount(3)
+        const first = await lit.first().getAttribute('data-pick')
         await shot(page, `S53-nourish-together-first-${width}`)
 
-        await panel(page).locator('[data-primary]').click()
-        await settled(page)
+        for (const feed of ['food', 'wine', 'unfed']) {
+            await feeds(page, feed).first().click()
+            await settled(page)
+        }
 
-        await expect(row.locator('[data-deciding]')).toHaveCount(1)
-        await expect(row.locator('[data-done]')).toHaveCount(2)
-        await expect(panel(page).locator('[data-nourish-pawn]')).not.toHaveCount(0)
-        await expect(panel(page).locator('[data-primary]')).toHaveText(/^Feed/)
+        await expect(lit).toHaveCount(3)
+        await expect(lit.first()).not.toHaveAttribute('data-pick', first ?? '')
+        await expect(page.locator('[data-feed-answer]')).toHaveCount(0)
         await shot(page, `S53-nourish-together-second-${width}`)
 
         await openTable(page, `openNourishTogetherTable('watcher')`)
-        await expect(panel(page).locator('[data-waiting]')).toHaveText(
-            /^Waiting on Player \d and Player \d\.$/
-        )
-        await expect(panel(page).locator('[data-waiting] [data-seat-chip]')).toHaveCount(2)
-        await expect(row.locator('[data-deciding]')).toHaveCount(2)
-        // No seat is next while seats feed at once: the header names the step, as for hands.
-        await expect(page.locator('[data-table-header]')).toContainText('Feeding')
+        await expect(page.locator('[data-table-header]')).not.toContainText('Feeding')
+        await expect(chips(page)).toHaveCount(2)
         await shot(page, `S53-nourish-together-waiting-${width}`)
     })
 }
 
-test('S55 landscapes: the order row, each filled space, and a row brightens it', async ({
+test('S55 landscapes: a chip by each and no list; the band names who still collects', async ({
     page
 }) => {
     await openTable(page, `openLandscapesTable('seat')`)
-    await expect(panel(page).locator('[data-order-row="landscapes"]')).toBeVisible()
-    await expect(primary(page)).toHaveText('Leave')
-    await expect(primary(page)).toHaveAccessibleName('Leave all')
-    await panel(page)
-        .getByRole('button', { name: /^collect/ })
-        .first()
-        .hover()
-    await expect(bright(page).first()).toBeAttached()
+    await expect(page.locator('[data-collect-space]')).toHaveCount(2)
+    await expect(panel(page).locator('[data-order-row]')).toHaveCount(0)
+    await expect(primary(page)).toHaveCount(0)
     await shot(page, 'S55-landscapes')
     await openTable(page, `openLandscapesTable('other')`)
-    await expect(panel(page).locator('[data-waiting]')).toHaveText(/^Waiting on Player \d\.$/)
+    await expect(page.locator('[data-collect-space]')).toHaveCount(0)
+    await expect(waiting(page)).toHaveText(/^Waiting on\s+Player \d$/)
     await shot(page, 'S55-landscapes-waiting')
 })
 
-test('S54 the dawn sheet stands in the action area, with the next decision above it', async ({
-    page
-}) => {
-    await openTable(page, 'openDawnTable()')
-    const sheet = panel(page).locator('[data-dawn-sheet]')
-    await expect(sheet).toBeVisible()
-    await expect(sheet.locator('[data-dawn-row]')).toHaveCount(3)
-    await expect(panel(page)).not.toContainText('Epoch II dawn')
-    await expect(sheet).toContainText('Dawn of epoch II')
-    await shot(page, 'S54-dawn-sheet')
-})
-
-test('S56 the summary replaces the panel: a charter stands face up with its score', async ({
-    page
-}) => {
+test('S56 the end table stands in the hand’s place, and the panel is empty', async ({ page }) => {
     await openTable(page, 'openGameEndTable()')
-    const summary = panel(page).locator('[data-game-end]')
-    await expect(summary).toBeVisible()
-    await expect(summary.locator('[data-game-end-seat]')).toHaveCount(3)
-    await expect(summary.locator('[data-game-end-charter]')).toHaveCount(1)
-    await expect(summary.locator('[data-game-winner]')).toContainText(/wins?$/)
+    const end = page.locator('[data-end-table]')
+    await expect(end).toBeVisible()
+    await expect(end.locator('[data-end-row]')).toHaveCount(3)
+    await expect(end.locator('[data-end-total] [data-end-shown]').first()).toHaveText(/^\d+$/)
+    await expect(end.locator('[data-score-leader]').first()).toBeVisible()
     await expect(primary(page)).toHaveCount(0)
     await shot(page, 'S56-game-end')
 })

@@ -8,6 +8,7 @@ import {
     ChickenSpaces,
     dummyRowColour,
     FarmerBarn,
+    goodsTotal,
     type GuildId,
     GuildIds,
     GuildTrackSpaces,
@@ -25,11 +26,12 @@ import {
 import { guildPanelAsset } from '$lib/art/assetMap.js'
 import { everyAssetSupplied } from '$lib/testing/fakeArt.js'
 import { atPlayingCards } from '$lib/testing/turnTable.js'
+import { StarPath } from '$lib/utils/pieceShapes.js'
 import { GuildAreaWidth } from '$lib/utils/boardGeometry.js'
 import GuildArea from './GuildArea.svelte'
 import GuildAreas from './GuildAreas.svelte'
-import { count } from '$lib/testing/markupReads.js'
-import { anasPaintOf as paintOf, colourPaintOf } from '$lib/testing/fakePaint.js'
+import { count as countOf } from '$lib/testing/markupReads.js'
+import { anasPaintOf as paintOf, colourPaintOf, nameOf } from '$lib/testing/fakePaint.js'
 
 const folder = vi.hoisted(() => {
     const files: Record<string, string> = {}
@@ -54,6 +56,19 @@ function area(guild: GuildId, state: HydratedFeudumGameState, width?: number) {
     return render(GuildArea, {
         props: { guild, state, paintOf, colourPaintOf, ...(width ? { width } : {}) }
     }).body
+}
+
+function tag(html: string, attribute: string) {
+    const [, attributes, inside] =
+        html.match(new RegExp(`<g([^>]* ${attribute}="[^>]*)>([^]*?)</g>`)) ?? []
+    if (attributes === undefined) {
+        return undefined
+    }
+    return {
+        value: attributes.match(new RegExp(`${attribute}="([^"]*)"`))?.[1],
+        name: attributes.match(/aria-label="([^"]*)"/)?.[1],
+        shown: inside.match(/data-tag-number[^>]*>([^<]*)</)?.[1]
+    }
 }
 
 const sealOf = (index: number) => Seals[index].id
@@ -134,7 +149,7 @@ describe('GuildArea draws from state (R-1.3)', () => {
         if (dummy) {
             expect(html).toContain(`colour-${dummyRowColour(state, dummy)}`)
         }
-        expect(count(html, 'data-knight-row=')).toBe(knightRows(state).length)
+        expect(countOf(html, 'data-knight-row=')).toBe(knightRows(state).length)
     })
 
     it("R-4.2.4 sets the controller's marker on a monster icon", async () => {
@@ -176,7 +191,11 @@ describe('GuildArea draws from state (R-1.3)', () => {
     it('R-4.6.2 shows the coffer from state', async () => {
         const state = await table()
         state.guilds.monk.coffer = 23
-        expect(area('monk', state)).toContain('data-coffer="23">23s<')
+        expect(tag(area('monk', state), 'data-coffer')).toEqual({
+            value: '23',
+            name: "23 shillings in the Monk's coffer",
+            shown: '23'
+        })
     })
 
     it('R-1.4-H3 draws every chicken, with a bead only where state has one', async () => {
@@ -187,9 +206,9 @@ describe('GuildArea draws from state (R-1.3)', () => {
         )
         state.guilds.farmer.chickens['guild.farmer.chicken.1'] = sealOf(3)
         const html = area('farmer', state)
-        expect(count(html, 'data-chicken=')).toBe(ChickenSpaces.length)
+        expect(countOf(html, 'data-chicken=')).toBe(ChickenSpaces.length)
         expect(html).toContain(`data-world="bead:${sealOf(3)}"`)
-        expect(count(html, 'data-world="bead:')).toBe(1)
+        expect(countOf(html, 'data-world="bead:')).toBe(1)
     })
 
     it('R-4.6.2 shows the purse, R-1.3 the barn with its limit from the data', async () => {
@@ -197,8 +216,17 @@ describe('GuildArea draws from state (R-1.3)', () => {
         state.guilds.farmer.purse = 31
         state.guilds.farmer.barn = { ...state.guilds.farmer.barn, food: 2, wood: 0 }
         const html = area('farmer', state)
-        expect(html).toContain('data-purse="31">31s<')
-        expect(html).toContain(`of ${FarmerBarn.capacity}`)
+        expect(tag(html, 'data-purse')).toEqual({
+            value: '31',
+            name: "31 shillings in the Farmer's purse",
+            shown: '31'
+        })
+        const held = goodsTotal(state.guilds.farmer.barn)
+        expect(tag(html, 'data-barn')).toEqual({
+            value: String(held),
+            name: `${held} of ${FarmerBarn.capacity} goods in the barn`,
+            shown: String(held)
+        })
         expect(html).toContain(`data-world="good:${FarmerBarn.id}:food:1"`)
         expect(html).not.toContain(`data-world="good:${FarmerBarn.id}:wood:0"`)
     })
@@ -220,6 +248,43 @@ describe('GuildArea draws from state (R-1.3)', () => {
         expect(html).toContain(`seat-${playerId}`)
     })
 
+    it("R-4.5.1 a rank's marker carries its seat's stars as a number under a small star, named in words", async () => {
+        const state = await table()
+        const { playerId } = state.players[1]
+        state.guilds.tracks.monk.master = { playerId, reeve: false }
+        const stars = vi.spyOn(state, 'statusStars')
+        const master = GuildTrackSpaces.find(
+            ({ guild, rank }) => guild === 'monk' && rank === 'master'
+        )
+        for (const [count, said] of [
+            [1, '1 star'],
+            [12, '12 stars']
+        ] as const) {
+            stars.mockReturnValue(count)
+            const html = area('monk', state)
+            const marker = html.slice(html.indexOf(`data-world="rank:${master?.id}"`))
+            const face = marker.match(/data-rank-stars="(\d+)"[^]*?<\/g>/)?.[0] ?? ''
+            expect(face).toContain(`data-rank-stars="${count}"`)
+            expect(countOf(face, `d="${StarPath}"`)).toBe(1)
+            expect(face).toMatch(new RegExp(`<text[^>]*>${count}</text>`))
+            expect(marker).toContain(`influence marker, ${said}"`)
+        }
+    })
+
+    it('Contract, Guild standings: no guild board draws a star pill', async () => {
+        for (const files of [{}, everyAssetSupplied()]) {
+            folder.files = files
+            const state = await table()
+            for (const guild of GuildIds) {
+                state.guilds.tracks[guild].master = {
+                    playerId: state.players[0].playerId,
+                    reeve: true
+                }
+                expect(area(guild, state), guild).not.toContain('★')
+            }
+        }
+    })
+
     it('R-4.5.3 dims the apprentice space below its player count, and only then', async () => {
         const three = area('monk', await table(3))
         const five = area('monk', await table(5))
@@ -228,15 +293,68 @@ describe('GuildArea draws from state (R-1.3)', () => {
     })
 })
 
+describe('docs/phone-rendering.md: a board that slides in carries no group opacity', () => {
+    it.each(['drawn', 'printed'])('%s', async (look) => {
+        if (look === 'printed') {
+            folder.files = everyAssetSupplied()
+        }
+        const state = await table()
+        for (const guild of GuildIds) {
+            expect(area(guild, state), guild).not.toMatch(/<(g|svg)[^>]* opacity="/)
+        }
+    })
+})
+
+describe.each(['drawn', 'printed'])('Contract, The table: the counts on the %s boards', (look) => {
+    beforeEach(() => {
+        folder.files = look === 'printed' ? everyAssetSupplied() : {}
+    })
+
+    it.each([
+        [0, '0 shillings', undefined, true],
+        [1, '1 shilling', undefined, false],
+        [5, '5 shillings', '5', false]
+    ] as const)(
+        'R-4.6.2 as a cost tab: %i shows the coin, and its number past one; none dims the coin',
+        async (held, said, shown, dimmed) => {
+            const state = await table()
+            state.guilds.farmer.purse = held
+            state.guilds.monk.coffer = held
+            for (const [guild, attribute, where] of [
+                ['farmer', 'data-purse', "Farmer's purse"],
+                ['monk', 'data-coffer', "Monk's coffer"]
+            ] as const) {
+                const html = area(guild, state)
+                expect(tag(html, attribute)).toEqual({
+                    value: String(held),
+                    name: `${said} in the ${where}`,
+                    shown
+                })
+                expect(html.includes('data-none')).toBe(dimmed)
+            }
+        }
+    )
+
+    it('R-1.3 edges the barn’s tag in gold only when the barn is full', async () => {
+        const state = await table()
+        const barn = { saltpeter: 1, sulfur: 1, iron: 3, wood: 3, food: 2 }
+        state.guilds.farmer.barn = barn
+        expect(goodsTotal(barn)).toBe(FarmerBarn.capacity)
+        expect(area('farmer', state)).toContain('data-full')
+        state.guilds.farmer.barn = { ...barn, food: 1 }
+        expect(area('farmer', state)).not.toContain('data-full')
+    })
+})
+
 describe('GuildArea is one component at any scale', () => {
-    it('R-1.3 draws the same content at board and bench scale, the width alone changing', async () => {
+    it('R-1.3 draws the same content at board and grown scale, the width alone changing', async () => {
         const state = await table()
         for (const guild of GuildIds) {
             const board = area(guild, state)
-            const bench = area(guild, state, GuildAreaWidth * 2)
+            const grown = area(guild, state, GuildAreaWidth * 2)
             const content = (html: string) => html.slice(html.indexOf('data-guild='))
-            expect(content(bench)).toBe(content(board))
-            expect(bench).toContain(`width="${GuildAreaWidth * 2}"`)
+            expect(content(grown)).toBe(content(board))
+            expect(grown).toContain(`width="${GuildAreaWidth * 2}"`)
         }
     })
 
@@ -259,7 +377,7 @@ describe('GuildArea is one component at any scale', () => {
 
     it('R-1.2.3 stands all six areas on the board', async () => {
         const html = render(GuildAreas, {
-            props: { state: await table(), paintOf, colourPaintOf }
+            props: { state: await table(), paintOf, colourPaintOf, nameOf }
         }).body
         for (const guild of GuildIds) {
             expect(html).toContain(`data-guild="${guild}"`)
@@ -272,7 +390,7 @@ describe('GuildArea on the printed panel (R-1.3)', () => {
         folder.files = everyAssetSupplied()
     })
 
-    it('R-1.3 lays each guild over its own printed panel, at board and bench scale', async () => {
+    it('R-1.3 lays each guild over its own printed panel, at board and grown scale', async () => {
         const state = await table()
         for (const guild of GuildIds) {
             for (const width of [undefined, 440]) {
@@ -315,17 +433,27 @@ describe('GuildArea on the printed panel (R-1.3)', () => {
         expect(area('farmer', state)).toContain(`data-world="bead:${sealOf(3)}"`)
     })
 
-    it('R-4.6.2 says the purse, coffer, barn and rosary the print cannot', async () => {
+    it('R-4.6.2 says the purse, coffer, barn and rosary the print cannot, each a bare number on a tag', async () => {
         const state = await table()
         state.guilds.farmer.purse = 31
         state.guilds.monk.coffer = 23
         state.guilds.monk.rosary = [sealOf(0)]
         const farmer = area('farmer', state)
         const monk = area('monk', state)
-        expect(farmer).toContain('data-purse="31">31s<')
-        expect(farmer).toContain(`of ${FarmerBarn.capacity}`)
-        expect(monk).toContain('data-coffer="23">23s<')
-        expect(monk).toContain(`data-rosary-total="${rosaryBeadSum(state)}"`)
+        const held = goodsTotal(state.guilds.farmer.barn)
+        const total = rosaryBeadSum(state)
+        expect(tag(farmer, 'data-purse')?.shown).toBe('31')
+        expect(tag(farmer, 'data-barn')).toEqual({
+            value: String(held),
+            name: `${held} of ${FarmerBarn.capacity} goods in the barn`,
+            shown: String(held)
+        })
+        expect(tag(monk, 'data-coffer')?.shown).toBe('23')
+        expect(tag(monk, 'data-rosary-total')).toEqual({
+            value: String(total),
+            name: `Rosary total ${total}`,
+            shown: String(total)
+        })
     })
 
     it('R-5-H1 keeps a concealed seal on a printed scroll told to no one', async () => {

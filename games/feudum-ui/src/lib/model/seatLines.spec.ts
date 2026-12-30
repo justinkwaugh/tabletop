@@ -1,15 +1,13 @@
 // @vitest-environment node
-import { buildFeudum, giveSeal, giveTile, holdWrit } from '@tabletop/feudum/testing'
+import { giveSeal, giveTile, holdWrit } from '@tabletop/feudum/testing'
 import { describe, expect, it } from 'vitest'
 import { HydratedFeudumGameState, Mandates } from '@tabletop/feudum'
 import { FeudumHost } from '$lib/testing/sessionHarness.js'
-import { emptySpace, giveBead } from '$lib/testing/turnTable.js'
+import { giveBead } from '$lib/testing/turnTable.js'
 import { fillBarrel } from '$lib/testing/followUpTable.js'
 import { seatPanelOf } from './seatPanel.js'
-import { pawnsNoteOf, seatLinesOf, serviceShieldOf } from './seatLines.js'
+import { pawnsNoteOf, seatLinesOf } from './seatLines.js'
 import { nameOf } from '$lib/testing/fakePaint.js'
-
-/** Contract, Seat panel */
 
 const Owner = 'p2'
 const Other = 'p1'
@@ -45,19 +43,17 @@ function midGame(state: HydratedFeudumGameState): void {
 }
 
 describe('Seat panel lines (contract: Seat panel)', () => {
-    it('R-3.1, R-3.2 Line one: another seat sees the backs with their count, then the played cards', () => {
+    it('R-3.1, R-3.2 Line one: another seat sees the played cards alone; the hand is on the band', () => {
         const { cards } = linesOf(table(midGame), Other)
         expect(cards).toEqual([
-            { item: 'backs', count: 2 },
             { item: 'played', card: expect.objectContaining({ kind: 'move', mark: 'regular' }) },
             { item: 'played', card: expect.objectContaining({ kind: 'harvest', mark: 'special' }) }
         ])
     })
 
-    it('R-3.1 The seat itself reads "2 in hand", not its hand again, while its desk shows the hand', () => {
+    it('R-3.1 The seat itself reads its played cards alone while its desk shows the hand', () => {
         const { cards } = linesOf(table(midGame), Owner, false, true)
-        expect(items(cards)).toEqual(['in-hand', 'played', 'played'])
-        expect(cards[0]).toEqual({ item: 'in-hand', count: 2 })
+        expect(items(cards)).toEqual(['played', 'played'])
         expect(JSON.stringify(cards)).not.toContain('"tax"')
         expect(JSON.stringify(cards)).not.toContain('"conquer"')
     })
@@ -160,6 +156,49 @@ describe('Seat panel lines (contract: Seat panel)', () => {
         expect(held[6]).toMatchObject({ pouch: { status: 'finalised', good: 'sulfur' } })
     })
 
+    it("Contract, Seat panel: another seat's pieces stand in one row in the own plate's order, then its writs; no barrel", () => {
+        const state = table((row) => {
+            giveTile(row, Owner)
+            giveTile(row, Owner)
+            fillBarrel(row, Owner, 2)
+            holdWrit(row, Owner, Mandates[0].id)
+            giveSeal(row, Owner)
+        })
+        state.getPlayerState(Owner).vessels.ship = 1
+        state.getPlayerState(Owner).vessels.submersible = 2
+        const { row } = linesOf(state, Other)
+        expect(items(row)).toEqual([
+            'good',
+            'good',
+            'good',
+            'good',
+            'good',
+            'shillings',
+            'markers',
+            'discs',
+            'tile',
+            'tile',
+            'vessel',
+            'vessel',
+            'writs',
+            'seals'
+        ])
+        expect(items(row)).not.toContain('barrel')
+        expect(row[10]).toEqual({ item: 'vessel', vessel: 'ship', count: 1 })
+        expect(row[11]).toEqual({ item: 'vessel', vessel: 'submersible', count: 2 })
+        expect(row[12]).toMatchObject({ item: 'writs', count: 1 })
+        expect(row[7]).toEqual({ item: 'discs', free: state.freeDiscs(Owner) })
+    })
+
+    it('Contract, Seat panel: the row is for another seat; the seat itself and a watcher keep the three lines', () => {
+        const state = table()
+        const view = (viewerId: string | undefined) =>
+            seatPanelOf({ state, playerId: Owner, viewerId, nameOf })
+        expect(view(Other).other).toBe(true)
+        expect(view(Owner).other).toBe(false)
+        expect(view(undefined).other).toBe(false)
+    })
+
     it("R-4.5 No guild crest stands on any line: the guild standings hold every seat's places", () => {
         const view = seatPanelOf({ state: table(), playerId: Owner, viewerId: Other, nameOf })
         expect(view).not.toHaveProperty('guilds')
@@ -167,22 +206,7 @@ describe('Seat panel lines (contract: Seat panel)', () => {
     })
 })
 
-describe('The ribbon shield and the pawns note (contract: Seat panel)', () => {
-    it('R-3.7.5, R-4.9.2 No shield before the seat serves or rules a feudum', () => {
-        const view = seatPanelOf({ state: table(), playerId: Owner, viewerId: Other, nameOf })
-        expect(serviceShieldOf(view)).toBeUndefined()
-    })
-
-    it('R-3.7.5, R-4.9.2, R-4.9-H2 The shield says service, vassal and voyage', () => {
-        const state = table((row) => {
-            row.militaryService[Owner] = 'track.military.1'
-            row.voyageTrack[Owner] = 'track.voyage.4'
-            buildFeudum(row, Owner, emptySpace(row, 'town'))
-        })
-        const view = seatPanelOf({ state, playerId: Owner, viewerId: Other, nameOf })
-        expect(serviceShieldOf(view)).toBe('Service 1/3 · vassal · voyage 4')
-    })
-
+describe('The pawns note (contract: Seat panel)', () => {
     it('R-1.1 Pawns in supply are a tooltip; none, no note', () => {
         const state = table()
         const view = seatPanelOf({ state, playerId: Owner, viewerId: Other, nameOf })

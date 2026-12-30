@@ -1,21 +1,31 @@
-import { assertExists } from '@tabletop/common'
+import { assertExists, type Point } from '@tabletop/common'
 import { flushSync, mount, unmount } from 'svelte'
 import { dev } from '$app/environment'
 import GameTable from '$lib/components/GameTable.svelte'
+import { routeWalk } from '$lib/animators/boardPlan.js'
+import type { TrailStep } from '$lib/model/boardOffer.js'
 import type { FeudumGameSession } from '$lib/model/session.svelte.js'
+import { routeOfStep, spaceGeometry } from '$lib/utils/boardGeometry.js'
 import { fixtureNamed, forfeitRound } from './fixtures.js'
 import { tableMarkupProblems } from './renderedMarkup.js'
 import { settled, type FeudumHost } from './sessionHarness.js'
+import TableKeys from './TableKeys.svelte'
 
 export interface FixturePage {
     readonly host: FeudumHost
     readonly seat: string
     show(playerId: string): Promise<void>
+    /** One screen for all seats: it follows the seat whose turn it is. */
+    showAll(): Promise<void>
+    showSpectator(): Promise<void>
+    reload(): Promise<void>
     settled(): Promise<void>
-    /** R-3.2 Every seat plays out its cards by forfeit, and the round ends by the real roll. */
+    hearKeys(): void
+    /** R-3.2 By forfeit, and the round ends by the real roll. */
     forfeitRound(): Promise<void>
-    /** Contract, Palette and S71 */
     markupProblems(): string[]
+    /** R-1.2.3 But for the slots it leaves and takes. */
+    roads(steps: readonly Pick<TrailStep, 'from' | 'to' | 'medium'>[]): readonly Point[]
 }
 
 export async function openFixture(name: string): Promise<void> {
@@ -35,6 +45,10 @@ export async function openFixture(name: string): Promise<void> {
     async function show(playerId: string) {
         const session = sessions.get(playerId) ?? (await host.openSeat(playerId))
         sessions.set(playerId, session)
+        await mounted(session)
+    }
+
+    async function mounted(session: FeudumGameSession) {
         if (table) {
             await unmount(table)
         }
@@ -50,16 +64,41 @@ export async function openFixture(name: string): Promise<void> {
         host,
         seat,
         show,
+        showAll: async () => mounted(await host.openHotseat()),
+        showSpectator: async () => mounted(await host.openSpectator()),
+        reload: async () => {
+            sessions.delete(seat)
+            await show(seat)
+        },
         settled: async () => {
-            if (showing) {
-                await settled(showing)
+            if (!showing) {
+                return
             }
+            await settled(showing)
+            while (showing.stepRun.running) {
+                await new Promise((resolve) => requestAnimationFrame(resolve))
+            }
+            flushSync()
+        },
+        hearKeys: () => {
+            assertExists(showing, 'A table is shown')
+            mount(TableKeys, { target: document.body, props: { gameSession: showing } })
+            flushSync()
         },
         forfeitRound: () => forfeitRound(host),
         markupProblems: () => {
             assertExists(showing, 'A table is shown')
             return tableMarkupProblems(target, showing.colors)
-        }
+        },
+        roads: (steps) =>
+            steps.flatMap((step, index) => {
+                const route = routeOfStep(step)
+                assertExists(route, `A route from ${step.from} to ${step.to}`)
+                return [
+                    ...(index > 0 ? [spaceGeometry(step.from).centre] : []),
+                    ...routeWalk(route, step.from)
+                ]
+            })
     }
     Object.assign(window, { feudumFixture: page })
 }
