@@ -21,7 +21,8 @@
 
 <span class="cost">
     {#each named as { good, faint }, index (index)}<GoodToken {good} {faint} {size} />{/each}
-    {#if kinds.length > 0}<span>{kinds.join(', ')}</span>{/if}
+    {#each kinds as kind, index (kind)}<span>{kind}{index < kinds.length - 1 ? ',' : ''}</span
+        >{/each}
 </span>
 
 <style>

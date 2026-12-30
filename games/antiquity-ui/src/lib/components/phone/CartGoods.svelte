@@ -5,7 +5,9 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { producerName } from '$lib/words/goodWords.js'
     import { ventureProblem } from '$lib/words/prompts.js'
+    import { SETTLEMENT_WORDS } from '$lib/words/settlementWords.js'
     import GoodToken from '../GoodToken.svelte'
+    import SettlementIcon from '../SettlementIcon.svelte'
 
     const session = getGameSession()
     const flights = getGoodsFlights()
@@ -23,7 +25,11 @@
             )
         )
     )
-    const others = $derived(land.ventures.filter((venture) => venture.tool.kind !== 'producer'))
+    const others = $derived(
+        land.ventures.flatMap((venture) =>
+            venture.tool.kind === 'producer' ? [] : [{ venture, kind: venture.tool.kind }]
+        )
+    )
     const spent = $derived(land.carts === 0)
 </script>
 
@@ -54,28 +60,20 @@
             </button>
         {/if}
     {/each}
-    {#each others as venture (venture.tool.kind)}
+    {#each others as { venture, kind } (kind)}
         {@const open = ventureProblem(session, venture) === undefined}
-        {@const chosen = tool?.kind === venture.tool.kind}
+        {@const chosen = tool?.kind === kind}
         <button
             type="button"
-            class="thing {venture.tool.kind}"
+            class="thing {kind}"
             class:open
             class:chosen
             aria-pressed={chosen}
             disabled={spent}
             onclick={() => land.pickUp(venture.tool)}
         >
-            <svg viewBox="-28 -31 56 58" aria-hidden="true">
-                {#if venture.tool.kind === 'inn'}
-                    <path fill={color} d="M-23 24V-4L0 -28 23 -4V24Z"></path>
-                    <path class="door" d="M-7 22V5H7V22Z"></path>
-                {:else}
-                    <path fill={color} d="M-24 -20H-12V-12H-6V-20H6V-12H12V-20H24V22H-24Z"></path>
-                    <path class="door" d="M-7 21V4H7V21Z"></path>
-                {/if}
-            </svg>
-            <span>{venture.tool.kind === 'inn' ? 'Inn' : 'City'}</span>
+            <SettlementIcon {kind} fill={color} size={22} />
+            <span>{SETTLEMENT_WORDS[kind].name}</span>
         </button>
     {/each}
     {#if land.canClean}
@@ -162,7 +160,7 @@
         line-height: 1.05;
     }
 
-    .thing svg {
+    .clean svg {
         width: 22px;
         height: 22px;
         stroke: var(--aq-ink);
@@ -174,13 +172,8 @@
         color: var(--aq-ink-off);
     }
 
-    .thing:not(.open) svg {
+    .thing:not(.open) :global(.icon) {
         opacity: 0.4;
-    }
-
-    .door {
-        fill: var(--aq-ink);
-        stroke: none;
     }
 
     .inn {

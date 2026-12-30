@@ -27,6 +27,7 @@
     } from '$lib/map/mapShape.js'
     import { Arrivals } from '$lib/animators/arrivals.svelte.js'
     import { getGoodsFlights } from '$lib/animators/goodsFlights.svelte.js'
+    import { SETTLEMENT_SHAPES } from '$lib/map/landShapes.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
     // The part of the screen the map is seen in.
@@ -284,8 +285,8 @@
     {@const { x, y } = hexCenter(hex)}
     {#if proposed}<path class="chosen" d={hexPath(hex, 3)}></path>{/if}
     <g transform="translate({x} {y})">
-        <path class="inn" fill={session.colorOf(playerId)} d="M-23 24V-4L0 -28 23 -4V24Z"></path>
-        <path class="door" d="M-7 22V5H7V22Z"></path>
+        <path class="inn" fill={session.colorOf(playerId)} d={SETTLEMENT_SHAPES.inn.walls}></path>
+        <path class="door" d={SETTLEMENT_SHAPES.inn.door}></path>
     </g>
 {/snippet}
 
