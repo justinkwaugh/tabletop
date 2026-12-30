@@ -2,8 +2,8 @@
 // Town underway scenario on the table's zoning map, under the title on a streetcar's destination
 // blind, with a streetcar and a bicycle in the two companies' colours at its ends.
 //
-// The board is the table's own, photographed in the running dev harness, and the lettering is
-// Google Fonts' Righteous, so it needs the network:
+// The board is the table's own, photographed in the running dev harness, and the lettering is the
+// game's own Righteous:
 //   node scripts/render-cover.mjs   (PORT defaults to 5250)
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -15,6 +15,9 @@ const COVER = fileURLToPath(
 const MAP = readFileSync(new URL('../src/lib/images/zoning-map.webp', import.meta.url)).toString(
     'base64'
 )
+const RIGHTEOUS = readFileSync(
+    new URL('../src/lib/fonts/Righteous.woff2', import.meta.url)
+).toString('base64')
 const HARNESS = `http://localhost:${process.env.PORT ?? 5250}/`
 const WIDTH = 880
 const HEIGHT = 680
@@ -59,7 +62,8 @@ const card = await browser.newPage({
 })
 await card.setContent(
     `<style>
-        @import url('https://fonts.googleapis.com/css2?family=Righteous&display=block');
+        @font-face { font-family: Righteous; font-display: block;
+            src: url(data:font/woff2;base64,${RIGHTEOUS}) format('woff2') }
         body { margin: 0; width: ${WIDTH}px; height: ${HEIGHT}px; overflow: hidden; position: relative;
             background: radial-gradient(ellipse at 50% 45%, rgb(0 0 0 / 0) 45%, rgb(0 0 0 / .4) 100%),
                 url(data:image/webp;base64,${MAP}) 50% 50% / cover }

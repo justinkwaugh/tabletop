@@ -415,8 +415,9 @@
         const at = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse())
         return { x: at.x, y: at.y }
     }
-    function track(event: PointerEvent) {
-        const svg = event.currentTarget as SVGSVGElement
+    type BoardPointerEvent = PointerEvent & { currentTarget: SVGSVGElement }
+    function track(event: BoardPointerEvent) {
+        const svg = event.currentTarget
         if (event.pointerType !== 'touch') {
             pointer = boardPoint(svg, event.clientX, event.clientY)
             return
@@ -439,11 +440,11 @@
     const HOLD = { delay: 350, slop: 8 }
     let press: { x: number; y: number; timer: ReturnType<typeof setTimeout> } | undefined
     let held = false
-    function pressDown(event: PointerEvent) {
+    function pressDown(event: BoardPointerEvent) {
         letGo()
         held = false
         if (event.pointerType !== 'touch' || !event.isPrimary) return
-        const svg = event.currentTarget as SVGSVGElement
+        const svg = event.currentTarget
         const { clientX, clientY } = event
         press = {
             x: clientX,
@@ -1176,10 +1177,6 @@
 
     .lot-hover {
         fill: none;
-        pointer-events: none;
-    }
-
-    .slab {
         pointer-events: none;
     }
 

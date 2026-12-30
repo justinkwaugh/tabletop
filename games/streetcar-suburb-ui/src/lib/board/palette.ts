@@ -1,14 +1,11 @@
-import { Color } from '@tabletop/common'
+import { assertExists, Color } from '@tabletop/common'
 import { HouseColor, type BoardStyle } from '@tabletop/streetcar-suburb'
 
 // The two streetcar companies' colours, as the designer's examples draw them.
 // `lane` is the paint of a lane down a street, a little darker than its line elsewhere.
-export const LINE_COLORS: Record<
-    string,
-    { line: string; dark: string; light: string; lane: string }
-> = {
-    [Color.Red]: { line: '#d42f2a', dark: '#7a1512', light: '#f08b84', lane: '#c4372e' },
-    [Color.Purple]: { line: '#7d3fa0', dark: '#3e1854', light: '#c79be0', lane: '#7c409e' }
+const LINE_COLORS: Partial<Record<Color, { line: string; dark: string; lane: string }>> = {
+    [Color.Red]: { line: '#d42f2a', dark: '#7a1512', lane: '#c4372e' },
+    [Color.Purple]: { line: '#7d3fa0', dark: '#3e1854', lane: '#7c409e' }
 }
 
 // What runs along a company's lines in the town: red's are streetcar tracks, purple's bike paths.
@@ -19,7 +16,9 @@ export function transitOf(color: Color): Transit {
 }
 
 export function lineColors(color: Color) {
-    return LINE_COLORS[color] ?? LINE_COLORS[Color.Red]
+    const colors = LINE_COLORS[color]
+    assertExists(colors, `No streetcar company has the colour ${color}`)
+    return colors
 }
 
 // The abstract set's discs and cubes, and an ink that reads on each.

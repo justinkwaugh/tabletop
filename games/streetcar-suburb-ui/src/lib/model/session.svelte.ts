@@ -3,7 +3,7 @@ import {
     type PresentedTransition,
     type TitlePreferences
 } from '@tabletop/frontend-components'
-import { Color } from '@tabletop/common'
+import { assertExists, Color } from '@tabletop/common'
 import {
     ActionType,
     DrawLine,
@@ -27,7 +27,7 @@ export type MoveInterrupter = {
     abandon(): void
 }
 
-export const LINE_NAMES: Record<string, string> = { [Color.Red]: 'Red', [Color.Purple]: 'Purple' }
+const LINE_NAMES: Partial<Record<Color, string>> = { [Color.Red]: 'Red', [Color.Purple]: 'Purple' }
 
 export class StreetcarGameSession extends GameSession<
     StreetcarGameState,
@@ -105,7 +105,10 @@ export class StreetcarGameSession extends GameSession<
     }
 
     lineName(playerId: string): string {
-        return LINE_NAMES[this.colorOf(playerId)] ?? 'Red'
+        const color = this.colorOf(playerId)
+        const name = LINE_NAMES[color]
+        assertExists(name, `No streetcar company has the colour ${color}`)
+        return name
     }
 
     score(playerId: string): Score {

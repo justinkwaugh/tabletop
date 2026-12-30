@@ -218,5 +218,4 @@ export const EDGE_COUNT = TOWN.sides.length
 export type EdgeId = Type.Static<typeof EdgeId>
 export const EdgeId = Type.Integer({ minimum: 0, maximum: EDGE_COUNT - 1 })
 
-export const CORNER_COUNT = TOWN.corners.length
 export type CornerId = number
