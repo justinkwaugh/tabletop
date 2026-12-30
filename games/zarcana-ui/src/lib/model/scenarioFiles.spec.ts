@@ -30,6 +30,19 @@ describe('the scenarios the harness offers', () => {
             expect(actions).toEqual([])
         }
     )
+
+    it.each(files)('%s has every card once', (name) => {
+        const { state } = JSON.parse(readFileSync(join(FOLDER, name), 'utf8'))
+        const { board, deck, discard, factions, hiddenCards } = new HydratedZarcanaGameState(state)
+        const cards = [
+            ...board.territories.flatMap((territory) => territory.layers),
+            ...factions.flatMap((faction) => faction.knownHand()),
+            ...hiddenCards.map((hidden) => hidden.cardId),
+            ...deck.items,
+            ...discard
+        ].filter((card) => typeof card === 'number')
+        expect(cards).toHaveLength(new Set(cards).size)
+    })
 })
 
 // Every power has one of its own, on the card in the middle.

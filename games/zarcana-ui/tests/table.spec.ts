@@ -271,6 +271,26 @@ test('a wild power is used as the suit chosen for it, and only that suit', async
     await expect(page.locator('.history')).toContainText(/grew .*on The Moon/)
 })
 
+test('a player with no pyramids may place one, or draw, pass or call the end', async ({ page }) => {
+    await openScenario(page, 'Call the end')
+    const file = new URL('../src/scenarios/call-the-end.json', import.meta.url)
+    const position = JSON.parse(readFileSync(file, 'utf8'))
+    position.state.board.pyramids = []
+    await page.getByLabel('Scenario file').setInputFiles({
+        name: 'position.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(position))
+    })
+    const panel = page.locator('.panel')
+    await expect(panel).toContainText('Place a small pyramid on any territory')
+    for (const name of ['Draw', 'Call the end', 'Pass']) {
+        await expect(panel.getByRole('button', { name, exact: true })).toBeVisible()
+    }
+    await panel.getByRole('button', { name: 'Pass', exact: true }).click()
+    await page.getByText('History', { exact: true }).click()
+    await expect(page.locator('.history')).toContainText('passed')
+})
+
 test('a card may be laid from the deck itself, which stays level with the discards', async ({
     page
 }) => {
@@ -299,6 +319,37 @@ test('a card may be laid from the deck itself, which stays level with the discar
 
 test.describe('with motion', () => {
     test.use({ reducedMotion: 'no-preference' })
+
+    test('the second of two cards discarded for a wild power flies onto the first, and back', async ({
+        page
+    }) => {
+        await openScenario(page, 'Middle game')
+        const flown = () =>
+            page.evaluate(
+                () =>
+                    new Promise<boolean>((resolve) => {
+                        const watcher = new MutationObserver(() => {
+                            if (!document.querySelector('.flyer')) return
+                            watcher.disconnect()
+                            resolve(true)
+                        })
+                        watcher.observe(document.body, { childList: true, subtree: true })
+                        setTimeout(() => resolve(false), 2000)
+                    })
+            )
+        await page.getByRole('button', { name: 'Discard 2 for wild' }).click()
+        await page.locator('.fan .hit[aria-label="Two of Cups"]').click()
+        const staged = flown()
+        await page.locator('.fan .hit[aria-label="Judgement"]').click()
+        expect(await staged).toBe(true)
+        await expect(page.locator('.flyer')).toHaveCount(0)
+        await expect(page.locator('.panel')).toContainText('choose a suit')
+        const back = flown()
+        await page.getByRole('button', { name: 'Undo', exact: true }).click()
+        expect(await back).toBe(true)
+        await expect(page.locator('.flyer')).toHaveCount(0)
+        await expect(page.locator('.fan .hit[aria-label="Judgement"]')).toBeVisible()
+    })
 
     test('a card laid from an empty deck waits for the discards to be shuffled', async ({
         page
