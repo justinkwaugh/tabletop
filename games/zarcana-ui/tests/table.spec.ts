@@ -199,7 +199,7 @@ test('a power that stands its minion up asks which, where it matters', async ({ 
         { id: 10, x: 1, y: 0, facing: 'west' }
     ])
     const panel = page.locator('.panel')
-    const asked = 'which minion acts, and stands up?'
+    const asked = 'choose a minion to stand up'
     await page.locator('.fan .hit[aria-label="The Lovers"]').click()
     await page.locator('[aria-label="Space 0, 2"]').dispatchEvent('click')
     await panel.getByRole('button', { name: /small/i }).click()
@@ -395,7 +395,7 @@ test('the Moon asks which territory a minion stands on, then where to send it', 
     const space = (at: string) => page.locator(`[aria-label="Space ${at}"]`)
     // Activated where it lies, there is only itself to send.
     await space('0, 0').dispatchEvent('click')
-    await expect(panel).toContainText('send this card where?')
+    await expect(panel).toContainText('choose where to send this card')
 
     // Played from the hand, with pyramids on two cards, one of them pointing at a third.
     await dealt(page, 18, [
@@ -405,14 +405,14 @@ test('the Moon asks which territory a minion stands on, then where to send it', 
     await page.locator('.fan .hit[aria-label="The Moon"]').click()
     await expect(panel).toContainText('send the territory a minion stands on')
     await space('0, 0').dispatchEvent('click')
-    await expect(panel).toContainText('where?')
+    await expect(panel).toContainText('choose where to send')
     // A tap off the spaces it may go to lets go of it.
     await space('1, 0').dispatchEvent('click')
     await expect(panel).toContainText('send the territory a minion stands on')
     await space('1, 0').dispatchEvent('click')
-    await expect(panel).toContainText('send the Nine of Discs where?')
+    await expect(panel).toContainText('choose where to send the Nine of Discs')
     await space('0, 2').dispatchEvent('click')
-    await expect(panel).not.toContainText('where?')
+    await expect(panel).not.toContainText('choose where to send')
     await expect(page.locator('[aria-label="Pyramid 10"]')).toBeAttached()
     await page.getByText('History', { exact: true }).click()
     await expect(page.locator('.history')).toContainText('sent Nine of Discs across the board')

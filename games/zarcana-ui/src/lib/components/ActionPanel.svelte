@@ -148,7 +148,7 @@
         <span
             ><PromptWords
                 text={session.facingFor
-                    ? 'Which way should it point?'
+                    ? 'Choose which way it points'
                     : count > 0
                       ? 'Turn more pyramids,'
                       : 'Choose a pyramid to turn'}
@@ -241,7 +241,7 @@
             {:else if session.selectedMinion === undefined && session.minionChoices.length > 0}
                 <PromptWords text={asks.minion} />
             {:else if session.actorChoices.size > 0}
-                <PromptWords text="which minion acts, and stands up?" />
+                <PromptWords text={ASK.standUp} />
             {:else if session.chosenBlow}
                 <PromptWords text={`${uncapitalized(session.chosenBlow.label)}; ${asks.how}`} />
             {:else if session.facingFor}
@@ -259,7 +259,7 @@
                         : boardPrompt(asks, marked)}
                 />
             {:else if session.sentTerritory}
-                <PromptWords text={`send ${session.sentTerritory} where?`} />
+                <PromptWords text={`choose where to send ${session.sentTerritory}`} />
             {:else if session.layPrompt}
                 {#if session.layPrompt.fromPile}<PromptWords
                         text="lay a card from hand, or from the deck"

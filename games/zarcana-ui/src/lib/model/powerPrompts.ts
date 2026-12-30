@@ -61,7 +61,7 @@ export const POWER_PROMPTS: Record<Power, PowerPrompts> = {
     [Power.Emperor]: {
         ...ATTACK,
         pyramid: 'shrink a pyramid and demand cards',
-        how: 'demand how many cards?'
+        how: 'choose how many cards to demand'
     },
     // The buttons say it: Replace it with your [Small] [Medium].
     [Power.Hierophant]: { ...SHARED_PROMPTS.replace, how: '' },
@@ -106,7 +106,7 @@ export const POWER_PROMPTS: Record<Power, PowerPrompts> = {
     [Power.Moon]: {
         ...GENERIC_PROMPTS,
         target: 'send the territory a minion stands on',
-        where: 'send it where?'
+        where: 'choose where to send it'
     },
     [Power.Sun]: BUILD,
     [Power.Judgement]: SHARED_PROMPTS.recall,
@@ -114,8 +114,8 @@ export const POWER_PROMPTS: Record<Power, PowerPrompts> = {
     [Power.Gateway]: {
         ...MOVE,
         target: 'send a minion to any territory',
-        minionFirst: { target: 'send it where?' },
-        where: 'send it where?'
+        minionFirst: { target: 'choose where to send it' },
+        where: 'choose where to send it'
     },
     [Power.Doppelganger]: SHARED_PROMPTS.copy
 }
