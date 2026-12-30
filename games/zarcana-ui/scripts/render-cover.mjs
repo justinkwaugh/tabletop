@@ -4,7 +4,7 @@
  * across the middle of its capitals by a bolt of lightning, as the badge's strikes.
  *
  * The badge, scripts/cover-art/emblem.webp, is the publisher's, rendered from the vector art in
- * the 5th edition's rules and trimmed to its ring. The font is Alegreya Bold (SIL Open Font
+ * the 6th edition's rules and trimmed to its ring. The font is Alegreya Bold (SIL Open Font
  * License, cover-art/Alegreya-OFL.txt).
  *
  * Prerequisites: Playwright's Chromium is installed (pnpm exec playwright install chromium).

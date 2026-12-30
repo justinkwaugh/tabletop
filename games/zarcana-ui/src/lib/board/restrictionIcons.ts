@@ -1,4 +1,4 @@
-// Taken by scripts/extract-restriction-icons.py from the 5th edition of Zarcana's rules: each
+// Taken by scripts/extract-restriction-icons.py from the 6th edition of Zarcana's rules: each
 // restriction's icon, as shapes from back to front in points. Do not edit by hand.
 export type IconShape = {
     d: string

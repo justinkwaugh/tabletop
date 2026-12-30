@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Takes the restriction icons, as drawn, from page 3 of the 5th edition of Zarcana's rules.
+"""Takes the restriction icons, as drawn, from page 3 of the 6th edition of Zarcana's rules.
 
-    python3 extract-restriction-icons.py ZarcanaRules5e.pdf > ../src/lib/board/restrictionIcons.ts
+    python3 extract-restriction-icons.py ZarcanaRules.6.pdf > ../src/lib/board/restrictionIcons.ts
 
 Needs pdftocairo (Poppler). Each icon is a list of shapes, back to front, painted in ink or paper.
 """
@@ -100,7 +100,7 @@ def main():
         for name, (left, top, right, bottom) in BOXES.items():
             if points and all(left <= x <= right and top <= y <= bottom for x, y in points):
                 icons[name].append((commands, fill, stroke, width, points))
-    print("// Taken by scripts/extract-restriction-icons.py from the 5th edition of Zarcana's rules: each")
+    print("// Taken by scripts/extract-restriction-icons.py from the 6th edition of Zarcana's rules: each")
     print("// restriction's icon, as shapes from back to front in points. Do not edit by hand.")
     print("export type IconShape = {")
     print("    d: string\n    fill?: 'ink' | 'paper'\n    stroke?: 'ink' | 'paper' | 'edge'\n}")
