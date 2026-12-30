@@ -60,7 +60,9 @@
     const threat = $derived(!ended && session.takThreat && !session.isViewingHistory)
     const showTak = $derived(threat || tak.coming !== undefined)
 
-    const inHand = $derived(session.plan ? session.plan.carried - dropped(session.plan) : 0)
+    const inHand = $derived(
+        session.movePlan ? session.movePlan.carried - dropped(session.movePlan) : 0
+    )
 
     // A tap on the space the hand is over drops one there: back onto the lifted stack before any
     // drop (carrying one fewer, or putting it back), or another on the space dropped on last. With
@@ -100,7 +102,7 @@
     {/if}
     {#if ended}
         <GameEndPanel />
-    {:else if session.plan}
+    {:else if session.movePlan}
         <span>Carrying {inHand}:</span>
         <button type="button" class="act" onclick={dropHere}>Drop</button>
         <span>here or move</span>
@@ -111,7 +113,7 @@
             <span>{session.isViewingHistory ? 'The game begins' : 'Waiting for turn'}</span>
         {/if}
     {:else}
-        {#if session.canPlace && !session.plan && !session.isOpening}
+        {#if session.canPlace && !session.movePlan && !session.isOpening}
             <span>Place</span>
             <span class="kinds" role="radiogroup" aria-label="Piece to place">
                 {#each session.placeChoices as choice (choice.as)}
