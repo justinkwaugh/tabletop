@@ -202,9 +202,9 @@ export class HandMotion<U extends TableState = TableState> {
         this.presenting = true
         const token = (this.restaging = {})
         change()
-        void tick().then(() => {
+        void tick().then(async () => {
             if (this.restaging !== token) return
-            this.prepare({
+            this.session.cardFlights.flying = this.prepare({
                 from,
                 fromActions,
                 to: this.session.turnState,
@@ -214,6 +214,8 @@ export class HandMotion<U extends TableState = TableState> {
                 factionId: this.session.shownHandFaction?.id,
                 boardFlown: new Set()
             })
+            await tick()
+            if (this.restaging !== token) return
             const timeline = gsap.timeline({ paused: true })
             this.play(timeline, new Map(), () => undefined)
             const joined = (state: U, actions: readonly GameAction[]) =>
@@ -687,6 +689,7 @@ export class HandMotion<U extends TableState = TableState> {
         this.touched = []
         for (const element of this.hidden) element.style.visibility = ''
         this.hidden = []
+        this.session.cardFlights.flying = []
         this.plan = undefined
         this.piles = undefined
         this.before = undefined
