@@ -115,11 +115,6 @@ export function riderKey(key: string, leg: number): string {
     return `${key}:rider-${leg}`
 }
 
-// A lot's colour on the ground while its house may be taken.
-export function zoneKey(key: string): string {
-    return `${key}:zone`
-}
-
 // A planned house's sign, apart from the house built there.
 export function signKey(key: string): string {
     return `${key}:sign`
@@ -814,9 +809,6 @@ export class BoardAnimator implements MoveInterrupter {
         )
         const fade = { opacity: 0, duration: PULL.rise * 0.4, ease: 'none' }
         timeline.to([node, shadow], fade, loose + PULL.rise * 0.6)
-        const zone = this.nodeOf(zoneKey(lot), touched)
-        this.tweened.add(zone)
-        timeline.to(zone, { opacity: 0, duration: PULL.rise, ease: 'power1.inOut' }, loose)
         this.raiseDust(lot, SIGN_DUST, loose + PULL.rise * 0.45, timeline, touched)
     }
 

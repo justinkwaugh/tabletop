@@ -10,15 +10,7 @@
         type House
     } from '@tabletop/streetcar-suburb'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import {
-        CELL,
-        LABEL_SIZE,
-        round,
-        pathOf,
-        SHADOW_SHIFT,
-        roundedPathOf,
-        boxOf
-    } from '$lib/board/view.js'
+    import { CELL, LABEL_SIZE, round, pathOf, SHADOW_SHIFT, boxOf } from '$lib/board/view.js'
     import {
         bareSignLook,
         bedLook,
@@ -58,14 +50,7 @@
     import { pyramidOutline, shareHidden, stackOutline, towerOutline } from '$lib/board/cover.js'
     import { pyramidAt, restingHeight } from '$lib/board/pyramid.js'
     import { dashedOutline, edgeTarget, runs } from '$lib/board/shapes.js'
-    import {
-        PIECE_COLORS,
-        SOLID,
-        ZONE_TINTS,
-        lineColors,
-        shadeOf,
-        transitOf
-    } from '$lib/board/palette.js'
+    import { PIECE_COLORS, SOLID, lineColors, shadeOf, transitOf } from '$lib/board/palette.js'
     import { headingsOf, type Ride } from '$lib/board/ride.js'
     import {
         bedFoot,
@@ -80,7 +65,7 @@
         type Puff
     } from '$lib/board/construction.js'
     import { recentTurn } from '$lib/history/lastTurn.js'
-    import { HOUSE, LOT_CORNER, STREET_HALF } from '$lib/board/townSizes.js'
+    import { HOUSE } from '$lib/board/townSizes.js'
     import {
         BoardAnimator,
         buildingKey,
@@ -90,7 +75,6 @@
         shadowKey,
         signKey,
         riderKey,
-        zoneKey,
         type Laying
     } from '$lib/animators/boardAnimator.svelte.js'
     import LookImage from './LookImage.svelte'
@@ -355,8 +339,6 @@
     // the printed board, a marker line along the grid.
     const LANE = 0.115 * CELL
     const MARKER = 0.11 * CELL
-    // The lawn's own corners: a hexagon's corner of radius r starts r × tan 30° along its edge.
-    const ZONE_CORNER = LOT_CORNER / 2 / (0.5 - STREET_HALF)
 
     function outlineOf(item: Building): Point[] {
         if (town) return towerOutline(item.height, projection)
@@ -873,19 +855,6 @@
                     ></image>
                 </g>
             {/key}
-        {/if}
-
-        <!-- In the town a lot whose house may be taken is coloured in, as on a zoning map. -->
-        {#if town && ready}
-            {#each things as item (item.key)}
-                {#if item.kind === 'house' && (!settled.has(item.cell) || animator.settling.has(item.house.id))}
-                    <path
-                        d={roundedPathOf(view.hexagon(item.cell, STREET_HALF), ZONE_CORNER)}
-                        fill={ZONE_TINTS[houseColor(item.house.id)]}
-                        {@attach animator.node(zoneKey(item.key))}
-                    ></path>
-                {/if}
-            {/each}
         {/if}
 
         {#if session.showCoordinates}
