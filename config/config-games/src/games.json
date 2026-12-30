@@ -324,6 +324,10 @@
         "packageId": "horseless-carriage"
     },
     {
+        "gameId": "cannes",
+        "packageId": "cannes"
+    },
+    {
         "gameId": "zarcana",
         "packageId": "zarcana"
     }
