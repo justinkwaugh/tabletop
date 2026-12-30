@@ -124,7 +124,7 @@ A large share of players play on phones with very small screens. Treat every reg
 
 ### Columns on a phone
 
-Below the `sm` breakpoint, `DefaultTableLayout` moves the history controls above the table, lays the sidebar, game column and any end column side by side wider than the screen, and opens on the game column; players swipe sideways to reach the others.
+Below the `sm` breakpoint, `DefaultTableLayout` moves the history controls above the table, lays the sidebar, game column and any end column side by side wider than the screen, and opens on the game column, as it does again each time the window narrows to phone width, such as a phone turned back upright; players swipe sideways to reach the others.
 
 **Set `phoneColumns.paged` in every new title**, and in an older one when its layout is reworked; the component leaves it off by default. Each column is then a page the table snaps to: one swipe moves one column, from a side column to the game column and never past it. CSS snapping pages native swipes; swipes the board or an inner scroller carries on to the table go through `pageSideways` (`utils/sidewaysPages.ts`), which turns them at most one page and glides onto it.
 
