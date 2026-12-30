@@ -1050,8 +1050,10 @@
         display: contents;
     }
 
+    /* An iPhone may cut what lies past the svg's box, so every browser does: `view.frame` has the
+       room. */
     .board {
-        overflow: visible;
+        overflow: hidden;
         user-select: none;
         -webkit-user-select: none;
         -webkit-touch-callout: none;
