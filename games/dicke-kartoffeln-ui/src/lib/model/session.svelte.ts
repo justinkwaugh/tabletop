@@ -207,12 +207,12 @@ export class DickeKartoffelnGameSession extends GameSession<
         this.planningRound ? planKindFor(this.planningRound) : undefined
     )
 
-    planner: HydratedDickeKartoffelnPlayerState | undefined = $derived(
+    planningPlayer: HydratedDickeKartoffelnPlayerState | undefined = $derived(
         this.planning ? this.myPlayerState : undefined
     )
 
     preview: PlanPreview | undefined = $derived.by(() => {
-        const player = this.planner
+        const player = this.planningPlayer
         if (!player || !this.planKind) {
             return undefined
         }
@@ -250,7 +250,7 @@ export class DickeKartoffelnGameSession extends GameSession<
     }
 
     private planField(fieldId: number) {
-        return this.planner?.fields.find((field) => field.id === fieldId)
+        return this.planningPlayer?.fields.find((field) => field.id === fieldId)
     }
 
     // Worms already taken from a field in the draft, and worms spread onto it.
@@ -273,7 +273,7 @@ export class DickeKartoffelnGameSession extends GameSession<
     })
 
     fieldTargets: number[] = $derived.by(() => {
-        const player = this.planner
+        const player = this.planningPlayer
         if (!player) {
             return []
         }
@@ -371,7 +371,7 @@ export class DickeKartoffelnGameSession extends GameSession<
 
     // Every sack of every harvested field, organic crops to whichever of Bio or Norm pays more now.
     offerAll() {
-        const player = this.planner
+        const player = this.planningPlayer
         if (this.planKind !== PlanKind.RegisterSales || !player) {
             return
         }
@@ -388,7 +388,7 @@ export class DickeKartoffelnGameSession extends GameSession<
     }
 
     offeringAll: boolean = $derived.by(() => {
-        const player = this.planner
+        const player = this.planningPlayer
         if (this.planKind !== PlanKind.RegisterSales || !player) {
             return false
         }

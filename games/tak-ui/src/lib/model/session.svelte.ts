@@ -206,7 +206,7 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
         return this.gameState.movableStacks(playerId)
     })
 
-    plan: MovePlan | undefined = $derived.by(() => {
+    movePlan: MovePlan | undefined = $derived.by(() => {
         const fromKey = this.ownSelection.from?.value
         if (fromKey === undefined || !this.canMove) return undefined
         const from = this.movable.find(
@@ -218,13 +218,15 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
 
     // The board as shown: the game's, or as the move being chosen leaves it, with the hand.
     staged: { stacks: ShownStack[]; hand?: Hand } | undefined = $derived(
-        this.plan ? stagedBoard(this.gameState.board, this.plan) : undefined
+        this.movePlan ? stagedBoard(this.gameState.board, this.movePlan) : undefined
     )
 
-    taps: Tap[] = $derived(this.plan ? nextTaps(this.gameState.board, this.plan) : [])
+    taps: Tap[] = $derived(this.movePlan ? nextTaps(this.gameState.board, this.movePlan) : [])
 
     // Where the hand is.
-    handAt: OffsetCoordinates | undefined = $derived(this.plan ? current(this.plan) : undefined)
+    handAt: OffsetCoordinates | undefined = $derived(
+        this.movePlan ? current(this.movePlan) : undefined
+    )
 
     // "Tak": the opponent of the player to move has a road one move away.
     takThreat: boolean = $derived(this.takThreatIn(this.gameState))
@@ -264,7 +266,7 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
     }
 
     tapKind(coords: OffsetCoordinates): Tap['kind'] | 'lift' | 'place' | undefined {
-        if (this.plan) return this.taps.find((tap) => sameSpace(tap.coords, coords))?.kind
+        if (this.movePlan) return this.taps.find((tap) => sameSpace(tap.coords, coords))?.kind
         if (this.movable.some((space) => sameSpace(space, coords))) return 'lift'
         if (this.placing !== undefined && this.isEmptySpace(coords)) return 'place'
         return undefined
@@ -286,7 +288,7 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
                 this.select(liftStack(this.ownSelection, key))
                 return
             case 'fewer': {
-                if (this.plan && this.plan.carried <= 1) {
+                if (this.movePlan && this.movePlan.carried <= 1) {
                     this.letGo()
                     return
                 }
@@ -298,7 +300,7 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
             case 'next':
             case 'along': {
                 const selection = addTap(this.ownSelection, key)
-                const plan = this.plan
+                const plan = this.movePlan
                 if (plan === undefined) return
                 const board = this.gameState.board
                 const next = settleForced(
@@ -328,7 +330,7 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
 
     // Tapping where there is nothing to choose puts the lifted stack back.
     letGo() {
-        if (this.moving || this.plan === undefined) return
+        if (this.moving || this.movePlan === undefined) return
         this.select(liftStack(this.ownSelection, undefined))
     }
 
