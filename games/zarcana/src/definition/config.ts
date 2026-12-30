@@ -49,9 +49,9 @@ export const ZarcanaGameConfigOptions: GameConfigOptions = [
     {
         id: 'extraCards',
         type: ConfigOptionType.Boolean,
-        name: 'The Gateway and the Doppelganger',
+        name: 'The Portal and the Doppelganger',
         description:
-            'Two cards many tarot decks carry besides the 78: the Gateway teleports a pyramid to another territory, and the Doppelganger has the power and value of the last card discarded.',
+            'Two cards many tarot decks carry besides the 78: the Portal teleports a pyramid to another territory, and the Doppelganger has the power and value of the last card discarded.',
         default: false
     }
 ]

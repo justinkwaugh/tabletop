@@ -1,10 +1,10 @@
 # Zarcana rules interpretations
 
-Rules base: Looney Labs' current _Zarcana_ rulebook by John Cooper (`ZarcanaRules5e.pdf` on looneylabs.com), whose card table gives each power its restriction icons. One rule has changed since it was posted (discard for wild, below). Where it is silent, Andrew Plotkin's 1999 _Zarcana Rules Summary_ (eblong.com/zarf) is followed. The rule choices were settled with the user on 2026-12-23. Each reading has a test in `src/definition/rules.spec.ts`.
+Rules base: Looney Labs' _Zarcana_ rulebook by John Cooper, 6th edition (`ZarcanaRules.6.pdf`), whose card table gives each power its restriction icons. The 5th edition (`ZarcanaRules5e.pdf`) differs in four rules, each noted below: discard for wild, royalty on the board, the Magician and Death. It also calls the Portal the Gateway. The 6th edition calls the Discs Coins; the deck drawn here has Discs, so the game keeps that name. Where it is silent, Andrew Plotkin's 1999 _Zarcana Rules Summary_ (eblong.com/zarf) is followed. The rule choices were settled with the user on 2026-12-23. Each reading has a test in `src/definition/rules.spec.ts`.
 
 ## Table
 
-- **Deck.** The 78-card tarot. The **Gateway and the Doppelganger** are added by a game option (off by default; the user's choice).
+- **Deck.** The 78-card tarot. The **Portal and the Doppelganger** are added by a game option (off by default; the user's choice).
 - **Game length.** Three cards are set aside unseen (the rules' minimum), or 25 for a short game (a game option).
 - **Starting board.** Nine cards face up in a square for three or four players, four in a square for two, and thirteen for five or six (one more beside the middle of each side). Cards lie in a basket weave, each turned a quarter from its neighbours; the weave is drawn, not stored.
 - **Hands.** Three cards each, dealt after the board. A hand is seen only by its player.
@@ -13,7 +13,7 @@ Rules base: Looney Labs' current _Zarcana_ rulebook by John Cooper (`ZarcanaRule
 ## Who starts
 
 - Every player holds out a card face down, or holds back; nobody else can tell which, and the card stays in the hand until the bids are shown.
-- The cards held out are shown and discarded. The highest value goes first: a spot card its number, royalty 11, a major its number, the Gateway 0, the Doppelganger the value of the last card discarded (0 with none).
+- The cards held out are shown and discarded. The highest value goes first: a spot card its number, royalty 11, a major its number, the Portal 0, the Doppelganger the value of the last card discarded (0 with none).
 - Tied players bid again and may no longer hold back. If everyone held back, everyone bids again and must bid. A player with no cards left holds back without being asked; if every player still in the bidding has no cards, the first player is drawn at random among them (our reading; the rules do not say).
 - **Seats** (the user's choice, 2026-12-24: Gnostica's tournament rule, as fixed seats mean nothing online; the rules keep the seating and go round from the first player): the seats are re-sorted by bid. The first player is followed by the others, highest bid first; players tied for first come next, by what they bid again. Those who held back sit last. Level bids, and those who held back, sit in the order they sat to the first player's left.
 
@@ -23,14 +23,14 @@ Rules base: Looney Labs' current _Zarcana_ rulebook by John Cooper (`ZarcanaRule
 
 - One option of eight: **Start** (a small pyramid upright on any territory, only with no pyramids on the board); **play a card** (any of your pyramids uses it); **use a territory** (one of your pyramids on a face-up card uses its power); **discard for wild**; **reorient** any or all of your pyramids; **draw** up to three, never past six in the hand; **pass**; **call the end**.
 - The turn ends by itself once the option's powers are used. A card played from the hand goes to the discard pile before its power is used.
-- **Royalty** played from the hand is wild: it acts as a cup, rod, disc or sword. On the board it is its own suit. Turned over by the Fool it is its own suit.
-- **Discard for wild:** any two cards, whatever their suits, for one use of any suit's power. The posted 5th edition rules ask for two of the same suit, the majors counting as one; Andy Looney noted the change in correspondence.
+- **Royalty** is wild: it acts as a cup, rod, disc or sword, played from the hand or used on the board. The 5th edition kept it to its own suit on the board; the 6th says only that it "can be used as a wild". Turned over by the Fool it is its own suit.
+- **Discard for wild:** any two cards, whatever their suits, for one use of any suit's power (the 5th edition asked for two of the same suit).
 - A wild power keeps the restrictions of the suit it acts as.
 - **Powers left unused.** A played or activated card's power may be left unused, wasting the option. A card the Fool turns over must be used if any pyramid can use it (Zarf).
 
 ## Restrictions
 
-The rulebook's icons, per card: upright only, lying only, on a card only, the limit of three pyramids per space, the hand limit of six, and the minion standing up once the power is used. The stand-up icon takes effect as soon as the card's power is finished, not at the end of a turn the High Priestess has extended (our reading: the icon says "when the turn ends", but the rods power itself says to move the piece "and stand it up"). A limit restricts the power's use: a draw of three with four cards in hand draws two. Only the Star ignores the hand limit, and nothing makes a player discard down to six.
+The rulebook's icons, per card: upright only, lying only, on a card only, the limit of three pyramids per space, the hand limit of six, and the minion standing up once the power is used. The stand-up icon takes effect as soon as the card's power is finished, not at the end of a turn the High Priestess has extended (our reading: the icon says "when the turn ends", but the rods power itself says to move the piece "and stand it up"). A limit restricts the power's use: a draw of three with four cards in hand draws two. Only the Star and the Magician ignore the hand limit, and nothing makes a player discard down to six.
 
 ## Targets
 
@@ -47,7 +47,7 @@ The rulebook's icons, per card: upright only, lying only, on a card only, the li
 ## Major arcana
 
 - **Fool:** the top card of the draw pile is turned over and played as from the hand (royalty not wild), then discarded; twice. With no card left to turn over, the rest is skipped.
-- **Magician:** wild.
+- **Magician:** draw a card, then a wild power, the card seen before the suit is chosen. It has no hand limit icon, so the card is drawn even with six in the hand. With no card left to draw it is wild at once (our reading). The 5th edition drew no card.
 - **High Priestess** (hand limit): draw up to two, then take another whole turn. The card that gave it cannot be used again in that turn (Zarf): not activated, nor played again should it be shuffled back in and drawn. It may still be one of a pair discarded for a wild power, which does not use it (the user's choice).
 - **Empress** (upright): a cup ignoring the limit of three, usable from the wasteland.
 - **Emperor** (hand limit): a sword attack; when it attacks another colour's pyramid, the attacker may demand up to three cards, no more than their hand has room for. The player attacked chooses which (the user's choice), and hands over as many as they hold up to the demand.
@@ -56,10 +56,10 @@ The rulebook's icons, per card: upright only, lying only, on a card only, the li
 - **Chariot** (limit three, stands up): the minion moves one space in any direction, once or twice.
 - **Strength** (upright, on a card, limit three): a cup, once or twice, by the same minion.
 - **Hermit** (stands up): the minion moves one space in any direction, ignoring the limit.
-- **Wheel of Fortune** (on a card): builds as a disc, the card face down. Only its builder may look at it; minions on it cannot use it; it scores nothing until the end turns it up (the 5th edition; Zarf's summary lets nobody look).
+- **Wheel of Fortune** (on a card): builds as a disc, the card face down. Only its builder may look at it; minions on it cannot use it; it scores nothing until the end turns it up (the rulebook; Zarf's summary lets nobody look).
 - **Justice:** trade hands with another player.
 - **Hanged Man:** every pyramid in the minion's own space, the minion too, is destroyed, and the top card there is discarded.
-- **Death:** a sword, once or twice by the same pyramid ("the attacking piece"); the two attacks together destroy a pyramid that cannot shrink. An attacker lost to the void by its first attack makes no second.
+- **Death:** one attack that destroys the targeted pyramid whatever its size, one that cannot shrink among them. It cannot attack a card, as its text names only a piece (our reading). The 5th edition gave it one or two sword attacks, which the 6th's note on invincible minions still mentions.
 - **Temperance:** a disc usable from the wasteland and under other colours' pyramids.
 - **Devil:** turn any pyramids, of any colour, in the minion's space or the four beside it.
 - **Tower:** a sword attack, or the targeted card discarded whoever stands on it.
@@ -68,8 +68,8 @@ The rulebook's icons, per card: upright only, lying only, on a card only, the li
 - **Sun** (on a card): a disc whose card may come from the hand.
 - **Judgement** (hand limit): take up to three cards from the top of the discard pile, not counting the Judgement itself.
 - **World:** the power of any other major face up on top of a space; not the Doppelganger while the World is the last discard, which would only be the World again (our reading).
-- **Gateway** (on a card, limit three, stands up): the minion teleports to any other territory, upright (the 5th edition; Zarf's summary limits it to the same suit).
-- **Doppelganger:** the power and value of the last card discarded before it, royalty as its suit; none with an empty discard pile.
+- **Portal** (on a card, limit three, stands up): the minion teleports to any other territory, upright (the rulebook; Zarf's summary limits it to the same suit).
+- **Doppelganger:** the power and value of the last card discarded before it, royalty wild; none with an empty discard pile.
 
 ## Draw pile
 

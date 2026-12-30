@@ -1,12 +1,11 @@
 import backEmblem from '$lib/images/back-emblem.webp'
-import { isRoyalty, ONE_COIN_SIZE_MAX, suitOf } from '@tabletop/card-territory'
+import { ONE_COIN_SIZE_MAX } from '@tabletop/card-territory'
 import {
     addLooks,
     type CoinFace,
     type CoinPlace,
     setCardRules,
-    type BackDesign,
-    suitIcon
+    type BackDesign
 } from '@tabletop/card-territory-ui'
 import { LYING_LOOKS } from '@tabletop/card-territory-ui/lying'
 import { CARD_URLS, TAROT_ART } from '@tabletop/card-territory-ui/tarot'
@@ -27,11 +26,12 @@ export function isFaceDownKey(cardId: number): boolean {
 
 // The coin a major or an extra card shows: one, as every card in Zarcana has one action, as the
 // rulebook's stickers draw it, those in perspective traced from them; the shared coin where
-// another title's power does the same (the Magician's wild, the Hierophant's replacing, the
-// Gateway's winged pyramid, Justice's trade, the World's chameleon).
+// another title's power does the same (the Hierophant's replacing, the
+// Portal's winged pyramid, Justice's trade, the World's chameleon).
 const MAJOR_FACES: Partial<Record<Power, CoinFace>> = {
     [Power.Fool]: 'playTwice',
     [Power.Wild]: 'any',
+    [Power.Magician]: 'drawWild',
     [Power.HighPriestess]: 'drawAgain',
     [Power.Empress]: 'cupLimitless',
     [Power.Emperor]: 'swordDemand',
@@ -52,18 +52,14 @@ const MAJOR_FACES: Partial<Record<Power, CoinFace>> = {
     [Power.Sun]: 'buildFromHand',
     [Power.Judgement]: 'resurrect',
     [Power.World]: 'copy',
-    [Power.Gateway]: 'relocate',
+    [Power.Portal]: 'relocate',
     [Power.Doppelganger]: 'mimicDiscard'
 }
 
-// The coin a card shows: its suit's power on a minor card; royalty's wild coin in the hand, where
-// it is wild, and its suit's on the board, where it has its suit's power alone, as when it is
-// about to be laid there; a major's or an extra card's own.
+// The coin a card shows: its power's, royalty's its suit's alone once the Fool turns it over.
 export function zarcanaCoinFaces(cardId: number, place: CoinPlace): readonly CoinFace[] {
     if (isFaceDownKey(cardId)) return []
-    const suit = suitOf(cardId)
-    if (suit !== undefined) return [place === 'hand' && isRoyalty(cardId) ? 'any' : suitIcon(suit)]
-    const face = MAJOR_FACES[cardPower(cardId)]
+    const face = powerCoin(cardPower(cardId, { royaltyWild: place !== 'turnedOver' }))
     return face ? [face] : []
 }
 
@@ -105,7 +101,7 @@ const LIGHTNING_BACK: BackDesign = {
     edgeLine: 5
 }
 
-// Tells the shared drawing about Zarcana's cards: the tarot's art, their coins, the Gateway and the
+// Tells the shared drawing about Zarcana's cards: the tarot's art, their coins, the Portal and the
 // Doppelganger, and those laid face down; and gives it the pictures of its pyramids lying down.
 export function useZarcanaCards() {
     addLooks(LYING_LOOKS)

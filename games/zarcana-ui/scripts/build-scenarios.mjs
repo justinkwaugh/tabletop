@@ -11,7 +11,7 @@ import {
     Definition,
     deckCards,
     DOPPELGANGER,
-    GATEWAY,
+    PORTAL,
     MachineState,
     newTurn,
     ZarcanaGameStateValidator,
@@ -134,10 +134,10 @@ write('middle-game', 'Middle game', {
     discard: [D(2), S(3), C(7)]
 })
 
-write('extra-cards', 'Gateway and Doppelganger', {
+write('extra-cards', 'Portal and Doppelganger', {
     config: { extraCards: true },
     territories: square([
-        GATEWAY,
+        PORTAL,
         C(3),
         R(9),
         D(4),
@@ -194,6 +194,7 @@ const POWERS = [
     ['suit-rods', R(4), South],
     ['suit-discs', D(3), South],
     ['suit-swords', S(3), East],
+    ['suit-royalty', S(13), South],
     ['major-00-fool', Major.Fool, Up],
     ['major-01-magician', Major.Magician, Up],
     ['major-02-high-priestess', Major.HighPriestess, Up],
@@ -216,13 +217,13 @@ const POWERS = [
     ['major-19-sun', Major.Sun, South],
     ['major-20-judgement', Major.Judgement, Up],
     ['major-21-world', Major.World, Up],
-    ['extra-gateway', GATEWAY, East],
+    ['extra-portal', PORTAL, East],
     ['extra-doppelganger', DOPPELGANGER, Up]
 ]
 
 for (const [slug, cardId, facing] of POWERS) {
     write(slug, slug, {
-        config: { extraCards: cardId === GATEWAY || cardId === DOPPELGANGER },
+        config: { extraCards: cardId === PORTAL || cardId === DOPPELGANGER },
         territories: square([C(8), S(8), D(8), R(7), cardId, C(7), D(7), S(6), R(6)]).map(
             // A second major for the World to copy.
             (territory) =>

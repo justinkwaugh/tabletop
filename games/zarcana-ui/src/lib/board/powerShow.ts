@@ -15,7 +15,7 @@ import {
     victory
 } from '@tabletop/card-territory-ui'
 import {
-    gateway,
+    portal,
     hangedMan,
     highPriestess,
     justice,
@@ -71,7 +71,7 @@ function tintOf(power: Power): string {
             return MAJOR_TINTS.hermit
         case Power.Lovers:
             return '#f0476f'
-        case Power.Gateway:
+        case Power.Portal:
             return '#1f9e96'
         case Power.Temperance:
         case Power.HighPriestess:
@@ -195,9 +195,9 @@ export function powerShowOf(action: GameAction, scene: Scene): PowerShow | undef
             const start = before.get(use.minionId)
             const end = after.get(use.minionId)
             if (!start || !end) return { charges }
-            if (result?.power === Power.Gateway) {
+            if (result?.power === Power.Portal) {
                 return {
-                    effect: gateway(start.at, end.at, round(start), round(end)),
+                    effect: portal(start.at, end.at, round(start), round(end)),
                     charges,
                     gated: use.minionId
                 }
@@ -271,7 +271,7 @@ export function powerShowOf(action: GameAction, scene: Scene): PowerShow | undef
             const extra =
                 use.demand !== undefined && minion
                     ? levy(body(target), tip(minion), use.demand, STRIKE)
-                    : use.combined
+                    : result?.power === Power.Death
                       ? scythe(body(target), STRIKE)
                       : undefined
             return {
@@ -378,7 +378,8 @@ export function powerShowOf(action: GameAction, scene: Scene): PowerShow | undef
         case UseKind.Draw: {
             const minion = before.get(use.minionId)
             const count = result?.drawnCount ?? 0
-            if (!minion || count === 0) return { charges }
+            // The Magician's card has no flavour of its own, his wild power after it the suit's.
+            if (!minion || count === 0 || result?.power === Power.Magician) return { charges }
             return {
                 effect:
                     result?.power === Power.Star

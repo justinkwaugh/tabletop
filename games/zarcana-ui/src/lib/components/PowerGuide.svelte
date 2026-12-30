@@ -38,9 +38,9 @@
             text: 'Turn over the top card of the deck and play it, then do the same with the next card. You must play each one if any of your pyramids can. Royalty is not wild.'
         },
         {
-            power: Power.Wild,
+            power: Power.Magician,
             name: 'The Magician',
-            text: 'Counts as any one of cups, rods, discs or swords: choose which.'
+            text: 'Draw a card, ignoring the hand limit, then choose cups, rods, discs or swords.'
         },
         {
             power: Power.HighPriestess,
@@ -100,7 +100,7 @@
         {
             power: Power.Death,
             name: 'Death',
-            text: 'One pyramid attacks once or twice, as with swords.'
+            text: 'Destroy the targeted pyramid, whatever its size.'
         },
         {
             power: Power.Temperance,
@@ -141,8 +141,8 @@
     ]
     const EXTRAS: Entry[] = [
         {
-            power: Power.Gateway,
-            name: 'The Gateway',
+            power: Power.Portal,
+            name: 'The Portal',
             text: 'Move a pyramid to any other territory and stand it up.'
         },
         {
@@ -181,9 +181,8 @@
     <h3>Suits</h3>
     {#each SUITS as entry (entry.power)}{@render row(entry)}{/each}
     <p class="note">
-        Royalty played from the hand is wild: choose a suit, cups, rods, discs or swords, on the
-        coins beside its name. On the board it has only its suit’s power. Discarding any two cards
-        also gives a wild power.
+        Royalty is wild, played from the hand or used on the board: choose cups, rods, discs or
+        swords. Discarding any two cards also gives a wild power.
     </p>
     <h3>Major arcana</h3>
     {#each MAJORS as entry (entry.power)}{@render row(entry)}{/each}

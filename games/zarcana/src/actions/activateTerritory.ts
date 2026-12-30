@@ -73,7 +73,7 @@ export class HydratedActivateTerritory
         const space = { x: this.x, y: this.y }
         const cardId = state.board.faceUpCard(space)
         if (cardId === undefined) throw Error('A face-up card to activate')
-        state.pushCard(cardId, { space, wildRoyalty: false })
+        state.pushCard(cardId, { space })
         this.metadata = { cardId }
     }
 }

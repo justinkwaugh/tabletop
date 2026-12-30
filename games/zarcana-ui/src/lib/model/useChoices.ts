@@ -1,6 +1,7 @@
 import { sizeName, type Space, targetSpaceOf } from '@tabletop/card-territory'
 import { CHOOSE, pieceTargetKey, spaceTargetKey } from '@tabletop/card-territory-ui'
 import {
+    attackOutcome,
     cardName,
     type HydratedZarcanaGameState,
     isLegalUse,
@@ -86,7 +87,9 @@ export function useChoice(
         }
         case UseKind.Attack: {
             const size = STOCK.sizeOf(use.pieceId)
-            const shrinks = !use.combined && size > STOCK.sizeOf(use.minionId)
+            const power = usedPower(state.requireFrame().power, use.kind)
+            const outcome = attackOutcome(state, power, use.minionId, use.pieceId)
+            const shrinks = outcome?.destroyed === false
             const blow = shrinks ? CHOOSE.shrinkTo(sizeName(size - 1)) : CHOOSE.destroy()
             const label = use.demand
                 ? `${blow} and demand ${use.demand} card${use.demand > 1 ? 's' : ''}`
@@ -129,12 +132,12 @@ export function useChoice(
         }
         case UseKind.Trade:
             return { ...base, label: CHOOSE.tradeHands(nameOf(use.factionId)) }
-        // The High Priestess's cards are drawn one at a time: the panel says how many. With none to
-        // draw, or no room for one, her extra turn is left.
+        // The Magician draws one card, and the High Priestess one at a time: the panel says how many.
+        // With none to draw, or no room for one, her extra turn is left.
         case UseKind.Draw: {
             if (use.count === 0) return { ...base, label: 'Take another turn' }
-            const priestess = state.requireFrame().power === Power.HighPriestess
-            return { ...base, label: priestess ? 'Draw' : `Draw ${use.count}` }
+            const star = state.requireFrame().power === Power.Star
+            return { ...base, label: star ? `Draw ${use.count}` : 'Draw' }
         }
         case UseKind.Recall:
             return {

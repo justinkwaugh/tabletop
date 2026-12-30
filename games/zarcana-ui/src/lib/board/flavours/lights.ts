@@ -10,7 +10,7 @@ import {
 } from '@tabletop/card-territory-ui'
 import { crescentMoon } from './parts.js'
 
-// The flavours of the powers under the sky's cards, and of the Gateway.
+// The flavours of the powers under the sky's cards, and of the Portal.
 
 const {
     band,
@@ -455,9 +455,9 @@ export function moon(
     }
 }
 
-// The Gateway: a wreath of roses, as grows round its card's arch, opens under the minion and another
+// The Portal: a wreath of roses, as grows round its card's arch, opens under the minion and another
 // where it goes, a whirlpool of light in each and a shaft of it standing over them.
-export function gateway(
+export function portal(
     from: Point,
     to: Point,
     fromOutline: Outline,

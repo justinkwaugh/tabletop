@@ -14,7 +14,6 @@ import {
     drawWithReshuffle,
     Facing,
     HydratedDeck,
-    isRoyalty,
     picked,
     PUBLIC_FACTION_FIELDS,
     type Space,
@@ -268,20 +267,22 @@ export class HydratedZarcanaGameState
         return frame
     }
 
-    // What a card does: royalty is wild from the hand but not when the Fool turns it over; the
-    // Doppelganger takes on the last card discarded before it, and has no power without one.
-    resolvePower(cardId: number, wildRoyalty: boolean): { power: Power; copied?: number } {
+    // What a card does: royalty is wild, but not where the Fool turned the card over; the Magician
+    // is wild at once with no card left for him to draw; the Doppelganger takes on the last card
+    // discarded before it, and has no power without one.
+    resolvePower(cardId: number, royaltyWild = true): { power: Power; copied?: number } {
         if (cardId === DOPPELGANGER) {
             const mimicked = this.lastDiscard(DOPPELGANGER)
             if (mimicked === undefined) return { power: Power.Doppelganger }
-            return { power: this.resolvePower(mimicked, false).power, copied: mimicked }
+            return { power: this.resolvePower(mimicked, royaltyWild).power, copied: mimicked }
         }
-        if (wildRoyalty && isRoyalty(cardId)) return { power: Power.Wild }
-        return { power: cardPower(cardId) }
+        const power = cardPower(cardId, { royaltyWild })
+        const drawsNone = power === Power.Magician && this.drawableCount() === 0
+        return { power: drawsNone ? Power.Wild : power }
     }
 
-    pushCard(cardId: number, from: { space?: Space; wildRoyalty: boolean; forced?: boolean }) {
-        const { power, copied } = this.resolvePower(cardId, from.wildRoyalty)
+    pushCard(cardId: number, from: { space?: Space; forced?: boolean } = {}) {
+        const { power, copied } = this.resolvePower(cardId, !from.forced)
         const frame: Frame = { cardId, power, used: 0 }
         if (copied !== undefined) frame.copied = copied
         if (from.space) {
@@ -299,7 +300,7 @@ export class HydratedZarcanaGameState
     // The World takes on the power of a major on the board.
     copyCard(cardId: number) {
         const frame = this.requireFrame()
-        const resolved = this.resolvePower(cardId, false)
+        const resolved = this.resolvePower(cardId, !frame.forced)
         frame.power = resolved.power
         frame.copied = resolved.copied ?? cardId
     }
@@ -323,22 +324,25 @@ export class HydratedZarcanaGameState
             .filter((pieceId) => this.isMinion(pieceId))
     }
 
+    // The Magician's card drawn: any minion his card allows may use the wild power that follows.
+    turnWild() {
+        this.requireFrame().power = Power.Wild
+    }
+
     // One use of the current power done by this minion. A power used up is put away, standing
-    // its minion up where the card says to, as is one whose minion left the board using it, such
-    // as Death's stranded by its first attack: only the same minion may use it again.
+    // its minion up where the card says to.
     finishUse(minionId: number) {
         const frame = this.requireFrame()
         frame.used += 1
         frame.minionId = minionId
-        const lost = this.board.pyramid(minionId) === undefined
-        if (lost || frame.used >= useCount(frame.power)) this.putAwayFrame()
+        if (frame.used >= useCount(frame.power)) this.putAwayFrame()
     }
 
     // The Fool's top card, turned over and discarded, its power to be used before the Fool goes on.
     turnOver(cardId: number) {
         this.requireFrame().used += 1
         this.discard.push(cardId)
-        this.pushCard(cardId, { wildRoyalty: false, forced: true })
+        this.pushCard(cardId, { forced: true })
     }
 
     // Puts away the power in use, and under it each Fool whose last card this was.

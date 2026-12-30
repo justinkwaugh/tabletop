@@ -9,8 +9,8 @@ import { Power } from './powers.js'
 export type Frame = Type.Static<typeof Frame>
 export const Frame = Type.Object({
     cardId: CardId,
-    // What the card does: its own power, the wild power of royalty from the hand, or what the
-    // World or the Doppelganger took on.
+    // What the card does: its own power, what the World or the Doppelganger took on, or, once the
+    // Magician has drawn his card, the wild power.
     power: Type.Enum(Power),
     // The space of the territory activated; none for a card from the hand or the Fool.
     x: Type.Optional(Coordinate),

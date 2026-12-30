@@ -21,7 +21,7 @@ const GROW_OR_CLONE: PowerPrompts = {
     how: ''
 }
 
-// Rods: the minion moving itself (the Chariot twice, the Hermit and the Gateway anywhere).
+// Rods: the minion moving itself (the Chariot twice, the Hermit and the Portal anywhere).
 const { reach: _push, ...SHARED_MOVE } = SHARED_PROMPTS.move
 const MOVE: PowerPrompts = {
     ...SHARED_MOVE,
@@ -56,6 +56,7 @@ export const POWER_PROMPTS: Record<Power, PowerPrompts> = {
     // Used as a suit chosen first, in that suit's words.
     [Power.Wild]: GENERIC_PROMPTS,
     [Power.Fool]: GENERIC_PROMPTS,
+    [Power.Magician]: DRAW,
     [Power.HighPriestess]: DRAW,
     [Power.Empress]: GROW_OR_CLONE,
     [Power.Emperor]: {
@@ -85,7 +86,7 @@ export const POWER_PROMPTS: Record<Power, PowerPrompts> = {
         target: 'destroy the territory a minion stands on',
         minionFirst: { target: 'destroy the territory your minion stands on' }
     },
-    [Power.Death]: ATTACK,
+    [Power.Death]: { ...ATTACK, target: 'destroy a pyramid', pyramid: 'destroy a pyramid' },
     [Power.Temperance]: {
         ...BUILD,
         target: 'lay a card anywhere a minion targets',
@@ -111,7 +112,7 @@ export const POWER_PROMPTS: Record<Power, PowerPrompts> = {
     [Power.Sun]: BUILD,
     [Power.Judgement]: SHARED_PROMPTS.recall,
     [Power.World]: SHARED_PROMPTS.copy,
-    [Power.Gateway]: {
+    [Power.Portal]: {
         ...MOVE,
         target: 'send a minion to any territory',
         minionFirst: { target: 'choose where to send it' },

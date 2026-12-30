@@ -8,7 +8,7 @@ import { Length } from './config.js'
 import { ZarcanaRuntime } from './runtime.js'
 import { MachineState } from './states.js'
 import { STOCK } from '../model/board.js'
-import { DOPPELGANGER, GATEWAY } from '../model/cards.js'
+import { DOPPELGANGER, PORTAL } from '../model/cards.js'
 import { ZarcanaGameStateValidator, type ZarcanaProjectedState } from '../model/gameState.js'
 import { legalUses } from '../model/candidates.js'
 import { Power } from '../model/powers.js'
@@ -267,7 +267,7 @@ describe('the turn', () => {
         const { game, state } = position({
             territories: square([CUP, CUP + 1]),
             pyramids: [pyramid(small(0), 0, 0, Facing.East)],
-            hands: [[SWORD, SWORD + 1, Major.Sun, GATEWAY], []],
+            hands: [[SWORD, SWORD + 1, Major.Sun, PORTAL], []],
             config: { extraCards: true }
         })
         const discardForWild = (...cardIds: number[]) =>
@@ -276,7 +276,7 @@ describe('the turn', () => {
         fails(() => discardForWild(SWORD, SWORD))
         for (const pair of [
             [SWORD, SWORD + 1],
-            [Major.Sun, GATEWAY]
+            [Major.Sun, PORTAL]
         ]) {
             expect(hydrate(discardForWild(...pair)).currentFrame()?.power).toBe(Power.Wild)
         }
@@ -287,7 +287,7 @@ describe('the turn', () => {
         expect(moved.board.pyramids).toEqual([pyramid(small(0), 1, 0)])
     })
 
-    it('makes royalty wild from the hand and its own suit on the board', () => {
+    it('makes royalty wild from the hand and on the board', () => {
         const page = minorCard(Suit.Swords, PAGE)
         const { game, state } = position({
             territories: square([page, CUP]),
@@ -298,7 +298,22 @@ describe('the turn', () => {
         const moved = use(game, played, { kind: UseKind.Move, minionId: small(0), x: 1, y: 0 })
         expect(moved.board.pyramids[0]?.x).toBe(1)
         const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
-        fails(() => use(game, activated, { kind: UseKind.Move, minionId: small(0), x: 1, y: 0 }))
+        const again = use(game, activated, { kind: UseKind.Move, minionId: small(0), x: 1, y: 0 })
+        expect(again.board.pyramids[0]?.x).toBe(1)
+    })
+
+    it('gives royalty its suit alone where the Fool turned it over', () => {
+        const page = minorCard(Suit.Swords, PAGE)
+        const { game, state } = position({
+            territories: square([CUP, ROD]),
+            pyramids: [pyramid(small(0), 0, 0, Facing.East)],
+            hands: [[Major.Fool], []],
+            deck: [CUP + 1, page]
+        })
+        const played = act(game, state, { type: ActionType.PlayCard, cardId: Major.Fool })
+        const turned = act(game, played, { type: ActionType.TurnOverCard, revealsInfo: true })
+        expect(turned.discard).toEqual([Major.Fool, page])
+        expect(hydrate(turned).currentFrame()?.power).toBe(Power.Sword)
     })
 })
 
@@ -444,61 +459,110 @@ describe('suit powers', () => {
 })
 
 describe('major arcana', () => {
-    it("lets Death's two attacks destroy a pyramid that cannot shrink", () => {
+    it('has Death destroy the pyramid targeted whatever its size, but no card', () => {
         const { game, state } = position({
             territories: square([Major.Death, CUP]),
-            pyramids: [
-                pyramid(small(0), 0, 0, Facing.East),
-                pyramid(large(1), 1, 0),
-                ...STOCK.piecesOf(1, PyramidSize.Medium).map((id) => pyramid(id, 1, 1))
-            ]
+            pyramids: [pyramid(small(0), 0, 0, Facing.East), pyramid(large(1), 1, 0)]
         })
-        const swordState = position({
-            territories: square([SWORD, CUP]),
-            pyramids: state.board.pyramids
-        })
-        const sword = act(swordState.game, swordState.state, {
-            type: ActionType.ActivateTerritory,
-            x: 0,
-            y: 0
-        })
-        fails(() =>
-            use(swordState.game, sword, {
-                kind: UseKind.Attack,
-                minionId: small(0),
-                pieceId: large(1)
-            })
-        )
         const death = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
         const after = use(game, death, {
             kind: UseKind.Attack,
             minionId: small(0),
-            pieceId: large(1),
-            combined: true
+            pieceId: large(1)
         })
-        expect(after.board.pyramids.map((piece) => piece.id)).not.toContain(large(1))
-        expect(after.machineState).toBe(MachineState.ChoosingOption)
+        expect(after.board.pyramids.map((piece) => piece.id)).toEqual([small(0)])
+        expect(hydrate(after).turnFactionId).toBe(1)
+
+        const empty = position({
+            territories: square([Major.Death, CUP]),
+            pyramids: [pyramid(small(0), 0, 0, Facing.East)]
+        })
+        const activate = { type: ActionType.ActivateTerritory, x: 0, y: 0 }
+        const idle = act(empty.game, empty.state, activate)
+        fails(() => use(empty.game, idle, { kind: UseKind.AttackCard, minionId: small(0) }))
     })
 
-    it("ends Death's attacks with a minion lost to the void by the first", () => {
-        const { game, state } = position({
-            territories: [
-                { x: 0, y: 0, cards: [CUP] },
-                { x: 5, y: 0, cards: [ROD] }
-            ],
-            pyramids: [
-                pyramid(small(0), -1, 0, Facing.East),
-                pyramid(small(0, 1), 5, 0),
-                pyramid(small(1), 5, 0)
-            ],
-            hands: [[Major.Death]]
+    it('lets Death alone attack a pyramid that cannot shrink', () => {
+        const attackWith = (cardId: number) => {
+            const { game, state } = position({
+                territories: square([cardId, CUP]),
+                pyramids: [
+                    pyramid(small(0), 0, 0, Facing.East),
+                    pyramid(large(1), 1, 0),
+                    ...STOCK.piecesOf(1, PyramidSize.Medium).map((id) => pyramid(id, 1, 1))
+                ]
+            })
+            const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
+            const attack: PowerUse = {
+                kind: UseKind.Attack,
+                minionId: small(0),
+                pieceId: large(1)
+            }
+            return use(game, activated, attack)
+        }
+        fails(() => attackWith(SWORD))
+        const after = attackWith(Major.Death)
+        expect(after.board.pyramids.map((piece) => piece.id)).not.toContain(large(1))
+    })
+
+    describe('the Magician', () => {
+        const draw = { kind: UseKind.Draw, minionId: small(0), count: 1 } as const
+        const move = { kind: UseKind.Move, minionId: small(0), x: 1, y: 0 } as const
+        const setup = (options: Partial<Parameters<typeof position>[0]> = {}) =>
+            position({
+                territories: square([CUP, ROD]),
+                pyramids: [pyramid(small(0), 0, 0, Facing.East)],
+                hands: [[Major.Magician], []],
+                deck: [SWORD],
+                ...options
+            })
+        const play = { type: ActionType.PlayCard, cardId: Major.Magician }
+
+        it('draws a card, then takes a wild power', () => {
+            const { game, state } = setup()
+            const played = act(game, state, play)
+            fails(() => use(game, played, move))
+            // A card drawn must say it reveals information.
+            fails(() => use(game, played, draw))
+            const drawn = use(game, played, draw, true)
+            expect(drawn.factions[0]?.hand).toEqual([SWORD])
+            expect(hydrate(drawn).currentFrame()?.power).toBe(Power.Wild)
+            const moved = use(game, drawn, move)
+            expect(moved.board.pyramids).toEqual([pyramid(small(0), 1, 0)])
+            expect(hydrate(moved).turnFactionId).toBe(1)
         })
-        const played = act(game, state, { type: ActionType.PlayCard, cardId: Major.Death })
-        const after = use(game, played, { kind: UseKind.AttackCard, minionId: small(0) })
-        expect(after.board.pyramids.map((piece) => piece.id)).toEqual([small(0, 1), small(1)])
-        // The other pyramid makes no second attack: the turn is over.
-        expect(after.machineState).toBe(MachineState.ChoosingOption)
-        expect(hydrate(after).turnFactionId).toBe(1)
+
+        it('draws past six in the hand', () => {
+            const hand = [CUP + 1, CUP + 2, CUP + 3, ROD + 1, ROD + 2, ROD + 3]
+            const { game, state } = setup({
+                territories: square([Major.Magician, ROD]),
+                hands: [hand, []]
+            })
+            const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
+            const drawn = use(game, activated, draw, true)
+            expect(drawn.factions[0]?.handCount).toBe(7)
+        })
+
+        it('is wild at once with no card left to draw', () => {
+            const { game, state } = setup({
+                territories: square([Major.Magician, ROD]),
+                hands: [[], []],
+                deck: [],
+                discard: []
+            })
+            const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
+            expect(use(game, activated, move).board.pyramids).toEqual([pyramid(small(0), 1, 0)])
+        })
+
+        it('draws for the World too', () => {
+            const { game, state } = setup({
+                territories: square([Major.World, Major.Magician]),
+                hands: [[], []]
+            })
+            const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
+            const copied = use(game, activated, { kind: UseKind.Copy, x: 1, y: 0 })
+            expect(use(game, use(game, copied, draw, true), move).board.pyramids[0]?.x).toBe(1)
+        })
     })
 
     it('lets the Tower destroy a card whoever stands on it', () => {
@@ -807,10 +871,10 @@ describe('major arcana', () => {
         expect(hydrate(played).cardValue(DOPPELGANGER)).toBe(3)
     })
 
-    it('teleports through the Gateway to any other territory', () => {
+    it('teleports through the Portal to any other territory', () => {
         const { game, state } = position({
             territories: [
-                { x: 0, y: 0, cards: [GATEWAY] },
+                { x: 0, y: 0, cards: [PORTAL] },
                 { x: 0, y: 1, cards: [CUP] },
                 { x: 0, y: 2, cards: [ROD] }
             ],

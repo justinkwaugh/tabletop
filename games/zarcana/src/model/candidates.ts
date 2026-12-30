@@ -78,7 +78,6 @@ function* usesBy(
         case UseKind.Attack:
             for (const pieceId of inTarget) {
                 yield { kind, minionId, pieceId }
-                if (power === Power.Death) yield { kind, minionId, pieceId, combined: true }
                 if (power === Power.Emperor) {
                     for (const demand of [3, 2, 1]) yield { kind, minionId, pieceId, demand }
                 }
@@ -144,7 +143,7 @@ function moveDestinations(
     target: Space
 ): Space[] {
     if (power === Power.Rod) return [target]
-    if (power === Power.Gateway) {
+    if (power === Power.Portal) {
         return state.board.territories.map(spaceOf).filter((space) => !sameSpace(space, from))
     }
     return neighbours(from)

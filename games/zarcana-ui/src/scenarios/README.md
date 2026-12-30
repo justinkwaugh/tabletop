@@ -18,16 +18,16 @@ and Judgement.
   tap anywhere else puts it away.
 - Play the Fool: turn over two cards, each played if any pyramid can.
 - Play the Emperor with a pyramid lying towards Bob's: attack and demand cards; Bob chooses which.
-- Play the Knight of Swords: royalty from the hand is wild, any suit's power.
+- Play the Knight of Swords: royalty is wild, any suit's power.
 
-## Gateway and Doppelganger
+## Portal and Doppelganger
 
-The extra cards in play: the Gateway on the board, the Doppelganger in hand with the Devil last
+The extra cards in play: the Portal on the board, the Doppelganger in hand with the Devil last
 discarded, the Wheel of Fortune and the World on the board.
 
 - Play the Doppelganger: it is the Devil. Choose the minion, then turn as many pyramids on its space
   and the four beside it as you like, then Done; Undo takes back one turn at a time.
-- Use the Gateway: teleport to any other territory.
+- Use the Portal: teleport to any other territory.
 - Use the World: copy the Wheel of Fortune, and build face down.
 
 ## Ready to call the end
@@ -49,8 +49,9 @@ part, then:
 | Suit rods                 | The medium moves south and stands up.                                              |
 | Suit discs                | The deck's top card covers the south territory, once the button is pressed.        |
 | Suit swords               | Destroy Bob's small pyramid.                                                       |
+| Suit royalty              | The Queen of Swords is wild: choose a suit first; it then plays as that suit.      |
 | Major 00 fool             | Turn over two cards, each used at once if any pyramid can.                         |
-| Major 01 magician         | Choose a suit first; it then plays as that suit.                                   |
+| Major 01 magician         | Draw a card, then choose a suit; it then plays as that suit.                       |
 | Major 02 high priestess   | Draw up to two, then take another turn, her card no longer offered in it.          |
 | Major 03 empress          | Grow or add, as Cups, past three in a space.                                       |
 | Major 04 emperor          | Destroy Bob's small pyramid, then demand none to three cards; Bob chooses which.   |
@@ -62,7 +63,7 @@ part, then:
 | Major 10 wheel of fortune | A card is laid face down to the south; only Alice may look at it, by its eye.      |
 | Major 11 justice          | Trade hands with Bob.                                                              |
 | Major 12 hanged man       | Destroy the middle card and the medium with it.                                    |
-| Major 13 death            | Shrink Bob's large pyramid to medium, then destroy it with the second attack.      |
+| Major 13 death            | Destroy Bob's large pyramid at once.                                               |
 | Major 14 temperance       | A card is laid to the east, under Bob's small pyramid.                             |
 | Major 15 devil            | Turn any of the pyramids on the middle card and the four beside it, then Done.     |
 | Major 16 tower            | Destroy Bob's small pyramid, or the territory under it.                            |
@@ -71,5 +72,5 @@ part, then:
 | Major 19 sun              | Lay the deck's top card to the south, or tap one in the hand.                      |
 | Major 20 judgement        | Take back up to three discards.                                                    |
 | Major 21 world            | Copy the Hermit in the far corner.                                                 |
-| Extra gateway             | Send the medium to any other territory, standing up.                               |
+| Extra portal              | Send the medium to any other territory, standing up.                               |
 | Extra doppelganger        | It is the Star, last discarded: draw four.                                         |

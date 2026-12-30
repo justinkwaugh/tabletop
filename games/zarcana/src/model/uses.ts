@@ -28,13 +28,13 @@ export enum UseKind {
     Grow = 'grow',
     // A cup: a new pyramid where the minion targets, no larger than one of yours there.
     Clone = 'clone',
-    // A rod, the Chariot, the Hermit or the Gateway: the minion moves.
+    // A rod, the Chariot, the Hermit or the Portal: the minion moves.
     Move = 'move',
     // A disc, the Wheel of Fortune, Temperance or the Sun: a card laid where the minion targets.
     Build = 'build',
     // A sword, Death, the Emperor or the Tower: a pyramid where the minion targets is attacked.
     Attack = 'attack',
-    // A sword, Death, the Emperor or the Tower: the card where the minion targets is destroyed.
+    // A sword, the Emperor or the Tower: the card where the minion targets is destroyed.
     AttackCard = 'attackCard',
     Convert = 'convert',
     DestroySpace = 'destroySpace',
@@ -79,8 +79,6 @@ export const AttackUse = Type.Object({
     kind: Type.Literal(UseKind.Attack),
     minionId: PieceId,
     pieceId: PieceId,
-    // Death's two attacks as one, destroying a pyramid that cannot be shrunk.
-    combined: Type.Optional(Type.Literal(true)),
     // The Emperor's demand for cards from the colour attacked.
     demand: Type.Optional(Type.Integer({ minimum: 1, maximum: 3 }))
 })
@@ -213,16 +211,16 @@ type Check = string | undefined
 const USE_POWERS: Record<UseKind, readonly Power[]> = {
     [UseKind.Grow]: [Power.Cup, Power.Wild, Power.Empress, Power.Strength],
     [UseKind.Clone]: [Power.Cup, Power.Wild, Power.Empress, Power.Strength],
-    [UseKind.Move]: [Power.Rod, Power.Wild, Power.Chariot, Power.Hermit, Power.Gateway],
+    [UseKind.Move]: [Power.Rod, Power.Wild, Power.Chariot, Power.Hermit, Power.Portal],
     [UseKind.Build]: [Power.Disc, Power.Wild, Power.WheelOfFortune, Power.Temperance, Power.Sun],
     [UseKind.Attack]: [Power.Sword, Power.Wild, Power.Death, Power.Emperor, Power.Tower],
-    [UseKind.AttackCard]: [Power.Sword, Power.Wild, Power.Death, Power.Emperor, Power.Tower],
+    [UseKind.AttackCard]: [Power.Sword, Power.Wild, Power.Emperor, Power.Tower],
     [UseKind.Convert]: [Power.Hierophant],
     [UseKind.DestroySpace]: [Power.HangedMan],
     [UseKind.PlaceInWasteland]: [Power.Lovers],
     [UseKind.ReorientAround]: [Power.Devil],
     [UseKind.Trade]: [Power.Justice],
-    [UseKind.Draw]: [Power.HighPriestess, Power.Star],
+    [UseKind.Draw]: [Power.Magician, Power.HighPriestess, Power.Star],
     [UseKind.Recall]: [Power.Judgement],
     [UseKind.Transport]: [Power.Moon],
     [UseKind.Copy]: [Power.World]
@@ -407,7 +405,7 @@ function checkMove(state: HydratedZarcanaGameState, use: UseOf<UseKind.Move>): C
     const moving = usedPower(power(state), UseKind.Move)
     if (moving === Power.Rod) {
         if (!sameSpace(destination, targetSpaceOf(piece))) return 'A rod moves where it points'
-    } else if (moving === Power.Gateway) {
+    } else if (moving === Power.Portal) {
         if (sameSpace(destination, piece)) return 'Teleport to another territory'
         if (!state.board.territoryAt(destination)) return 'Teleport to a territory'
     } else if (!areNeighbours(piece, destination)) {
@@ -438,13 +436,17 @@ function checkBuild(state: HydratedZarcanaGameState, use: UseOf<UseKind.Build>):
 
 // A pyramid shrinks under an attack by a smaller one, and is destroyed by one its size or
 // larger. One that cannot shrink, its owner having no smaller pyramid left, cannot be attacked.
+// Death destroys any.
 export function attackOutcome(
     state: HydratedZarcanaGameState,
+    attacking: Power,
     attackerId: number,
     victimId: number
 ): { destroyed: true } | { destroyed: false; to: number } | undefined {
     const victimSize = STOCK.sizeOf(victimId)
-    if (victimSize <= STOCK.sizeOf(attackerId)) return { destroyed: true }
+    if (attacking === Power.Death || victimSize <= STOCK.sizeOf(attackerId)) {
+        return { destroyed: true }
+    }
     const smaller = resized(victimSize, -1)
     assertExists(smaller, 'A larger pyramid has a smaller size')
     const to = state.board.freePiece(STOCK.factionOf(victimId), smaller)
@@ -455,13 +457,7 @@ function checkAttack(state: HydratedZarcanaGameState, use: UseOf<UseKind.Attack>
     if (use.pieceId === use.minionId) return 'A pyramid cannot attack itself'
     if (!inTarget(state, use.minionId, use.pieceId)) return 'That pyramid is not targeted'
     const attacking = usedPower(power(state), UseKind.Attack)
-    const outcome = attackOutcome(state, use.minionId, use.pieceId)
-    if (use.combined) {
-        if (attacking !== Power.Death || state.requireFrame().used > 0) {
-            return 'Only Death attacks twice at once'
-        }
-        if (outcome !== undefined) return "Death's attacks combine only on one that cannot shrink"
-    } else if (outcome === undefined) {
+    if (attackOutcome(state, attacking, use.minionId, use.pieceId) === undefined) {
         return 'That pyramid cannot shrink, so it cannot be attacked'
     }
     if (use.demand !== undefined) {
@@ -543,9 +539,16 @@ function checkTrade(state: HydratedZarcanaGameState, use: UseOf<UseKind.Trade>):
     return undefined
 }
 
+// The cards a power draws, or as many of them as there is room for.
+const POWER_DRAWS: Partial<Record<Power, number>> = {
+    [Power.Magician]: 1,
+    [Power.HighPriestess]: HIGH_PRIESTESS_DRAWS,
+    [Power.Star]: 4
+}
+
 export function drawLimit(state: HydratedZarcanaGameState, drawing: Power): number {
-    const most = drawing === Power.Star ? 4 : HIGH_PRIESTESS_DRAWS
-    const room = drawing === Power.Star ? most : state.handRoom(turnFactionId(state))
+    const most = POWER_DRAWS[drawing] ?? 0
+    const room = restrictionsOf(drawing).handLimit ? state.handRoom(turnFactionId(state)) : most
     return Math.min(most, room, state.drawableCount())
 }
 
@@ -597,7 +600,7 @@ export function copyable(state: HydratedZarcanaGameState): Space[] {
         .filter((territory) => {
             const cardId = state.board.faceUpCard(territory)
             if (cardId === undefined || !(isMajor(cardId) || isExtraCard(cardId))) return false
-            const copied = state.resolvePower(cardId, false).power
+            const copied = state.resolvePower(cardId).power
             return copied !== Power.World && copied !== Power.Doppelganger
         })
         .map(spaceOf)
@@ -622,8 +625,11 @@ export function applyUse(state: HydratedZarcanaGameState, use: PowerUse): UseRes
     result.removed.push(...state.board.clearVoid())
     const minionAfter =
         result.swapped && result.swapped.from === use.minionId ? result.swapped.to : use.minionId
-    if (use.kind === UseKind.Attack && use.combined) state.requireFrame().used += 1
-    if (use.kind === UseKind.Draw && state.requireFrame().power === Power.HighPriestess) {
+    if (used === Power.Magician) {
+        state.turnWild()
+        return result
+    }
+    if (used === Power.HighPriestess) {
         const turn = state.currentTurn()
         turn.extraTurns += 1
         turn.barred.push(state.requireFrame().cardId)
@@ -777,8 +783,9 @@ function applyAttack(
 ): UseResult {
     const victim = state.board.requirePyramid(use.pieceId)
     nameCard(state, victim, result)
-    const outcome = use.combined ? undefined : attackOutcome(state, use.minionId, use.pieceId)
-    if (outcome === undefined || outcome.destroyed) {
+    const outcome = attackOutcome(state, result.power, use.minionId, use.pieceId)
+    assertExists(outcome, 'A pyramid that can be attacked')
+    if (outcome.destroyed) {
         result.removed.push(state.board.removePyramid(use.pieceId))
     } else {
         state.board.swapPyramid(use.pieceId, { ...victim, id: outcome.to })

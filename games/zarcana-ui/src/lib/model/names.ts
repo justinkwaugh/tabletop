@@ -1,4 +1,4 @@
-import { isRoyalty, PyramidSize, sizeName, type Space } from '@tabletop/card-territory'
+import { PyramidSize, sizeName, type Space } from '@tabletop/card-territory'
 import {
     cardName,
     cardPower,
@@ -33,6 +33,7 @@ const POWER_NAMES: Record<Power, string> = {
     [Power.Sword]: 'Swords: attack',
     [Power.Wild]: 'Wild: cups, rods, discs or swords',
     [Power.Fool]: 'The Fool: play two cards from the deck',
+    [Power.Magician]: 'The Magician: draw a card, then a wild power',
     [Power.HighPriestess]: 'The High Priestess: draw two and play again',
     [Power.Empress]: 'The Empress: grow or clone without limit',
     [Power.Emperor]: 'The Emperor: attack and demand cards',
@@ -44,7 +45,7 @@ const POWER_NAMES: Record<Power, string> = {
     [Power.WheelOfFortune]: 'Wheel of Fortune: hidden territory',
     [Power.Justice]: 'Justice: trade hands',
     [Power.HangedMan]: 'The Hanged Man: destroy this space',
-    [Power.Death]: 'Death: attack twice',
+    [Power.Death]: 'Death: destroy a pyramid',
     [Power.Temperance]: 'Temperance: build anywhere',
     [Power.Devil]: 'The Devil: turn pyramids nearby',
     [Power.Tower]: 'The Tower: destroy a territory',
@@ -53,7 +54,7 @@ const POWER_NAMES: Record<Power, string> = {
     [Power.Sun]: 'The Sun: build from the hand',
     [Power.Judgement]: 'Judgement: take from the discard pile',
     [Power.World]: 'The World: copy a major on the board',
-    [Power.Gateway]: 'The Gateway: teleport',
+    [Power.Portal]: 'The Portal: teleport',
     [Power.Doppelganger]: 'The Doppelganger: no card to copy'
 }
 
@@ -96,11 +97,9 @@ export function restrictionWords(kinds: readonly (keyof Restrictions)[]): string
     return kinds.map((kind) => RESTRICTION_NAMES[kind])
 }
 
-// What a card does, and its restrictions, for its tooltip: as on the board, and, for royalty,
-// wild from the hand.
+// What a card does, and its restrictions, for its tooltip.
 export function cardSummary(cardId: number): string {
     const power = cardPower(cardId)
     const rules = restrictionWords(restrictionsOn(power))
-    const wild = isRoyalty(cardId) ? ' (wild when played from the hand)' : ''
-    return [`${cardName(cardId)} — ${powerName(power)}${wild}.`, ...rules].join(' ')
+    return [`${cardName(cardId)} — ${powerName(power)}.`, ...rules].join(' ')
 }

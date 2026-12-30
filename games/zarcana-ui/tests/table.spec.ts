@@ -271,6 +271,42 @@ test('a wild power is used as the suit chosen for it, and only that suit', async
     await expect(page.locator('.history')).toContainText(/grew .*on The Moon/)
 })
 
+test('the Magician draws a card, then is a wild power that may still be skipped', async ({
+    page
+}) => {
+    await openScenario(page, 'Major 01 magician')
+    const panel = page.locator('.panel')
+    const hand = page.locator('.hand .fan .hit')
+    await expect(hand).toHaveCount(2)
+    await page.locator('[aria-label="Space 0, 0"]').click({ force: true })
+    await expect(panel.getByRole('button', { name: 'Skip' })).toBeVisible()
+    await expect(panel).not.toContainText('choose a suit')
+    await panel.getByRole('button', { name: 'Draw', exact: true }).click()
+    await expect(hand).toHaveCount(3)
+    await expect(panel).toContainText('choose a suit')
+    await panel.getByRole('button', { name: 'Cup' }).click()
+    await page.locator('[aria-label="Pyramid 5"]').dispatchEvent('click')
+    await expect(panel).toContainText('grow a pyramid, or add one')
+    await expect(panel.getByRole('button', { name: 'Skip' })).toBeVisible()
+})
+
+test('royalty is wild on the board, and Death destroys a larger pyramid at once', async ({
+    page
+}) => {
+    const panel = page.locator('.panel')
+    await openScenario(page, 'Suit royalty')
+    await page.locator('[aria-label="Space 0, 0"]').click({ force: true })
+    await expect(panel).toContainText('Queen of Swords')
+    await expect(panel).toContainText('choose a suit')
+
+    await openScenario(page, 'Major 13 death')
+    await page.locator('[aria-label="Space 0, 0"]').click({ force: true })
+    await page.locator('[aria-label="Pyramid 5"]').dispatchEvent('click')
+    await panel.getByRole('button', { name: 'Destroy it' }).click()
+    await page.getByText('History', { exact: true }).click()
+    await expect(page.locator('.history')).toContainText(/destroyed Bob's .*on Eight of Swords/)
+})
+
 test('a player with no pyramids may place one, or draw, pass or call the end', async ({ page }) => {
     await openScenario(page, 'Call the end')
     const file = new URL('../src/scenarios/call-the-end.json', import.meta.url)

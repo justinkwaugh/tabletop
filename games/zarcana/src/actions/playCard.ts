@@ -8,7 +8,6 @@ import { CardId } from '../model/cards.js'
 import { isTurnFaction } from './acting.js'
 
 // A card from the hand to the discard pile; any of the player's pyramids may use its power.
-// Royalty played so is wild.
 export type PlayCard = Type.Static<typeof PlayCard>
 export const PlayCard = Type.Evaluate(
     Type.Intersect([
@@ -62,5 +61,5 @@ export function canPlayFromHand(
 export function playFromHand(state: HydratedZarcanaGameState, factionId: number, cardId: number) {
     state.faction(factionId).takeFromHand([cardId])
     state.discard.push(cardId)
-    state.pushCard(cardId, { wildRoyalty: true })
+    state.pushCard(cardId)
 }

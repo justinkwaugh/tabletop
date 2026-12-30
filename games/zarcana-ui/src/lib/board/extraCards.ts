@@ -1,14 +1,14 @@
 import type { ExtraCard } from '@tabletop/card-territory-ui'
-import { DOPPELGANGER, GATEWAY } from '@tabletop/zarcana'
+import { DOPPELGANGER, PORTAL } from '@tabletop/zarcana'
 import doppelgangerUrl from '$lib/images/doppelganger.webp'
-import gatewayUrl from '$lib/images/gateway.webp'
+import portalUrl from '$lib/images/portal.webp'
 
 // The two cards Zarcana adds to the tarot, whose art is made up from the deck's own: the
-// Gateway's arch of the Magician's roses under the Fool's sun, the Eight of Cups' traveller going
+// Portal's arch of the Magician's roses under the Fool's sun, the Eight of Cups' traveller going
 // through it, and the Doppelganger's Page of Cups over his own dark reflection.
 const EXTRA_CARDS: Partial<Record<number, ExtraCard & { artUrl: string }>> = {
-    [GATEWAY]: {
-        artUrl: gatewayUrl,
+    [PORTAL]: {
+        artUrl: portalUrl,
         mark: '0',
         // A stone archway, the moon showing through it.
         emblem: [

@@ -1014,17 +1014,9 @@ export class ZarcanaGameSession extends CardTableSession<
     offeredHand: ReadonlySet<number> = $derived(
         this.pickMode ? this.tappableHand : new Set(this.handLays.keys())
     )
-    // A card picked from the hand to lay on the board shows the coin it will have there; a card a
-    // turn's Fool played from the deck has its own power, royalty not wild.
     override coinPlaceInHand(cardId: number, inPlay: boolean): CoinPlace {
-        if (inPlay) {
-            const { played, joined } = this.inPlay
-            return joined !== undefined || cardId === played ? 'hand' : 'board'
-        }
-        const laid = this.choices.some(
-            (choice) => choice.use.kind === UseKind.Build && choice.use.cardId === cardId
-        )
-        return laid ? 'board' : 'hand'
+        const { played, joined } = this.inPlay
+        return inPlay && joined === undefined && cardId !== played ? 'turnedOver' : 'hand'
     }
 
     // Judgement's cards, each taken with those over it.

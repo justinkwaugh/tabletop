@@ -13,7 +13,7 @@ export const ROYALTY_VALUE = 11
 
 // Two cards many tarot decks carry besides the 78, which the rules give powers: ids after the
 // tarot's.
-export const GATEWAY = TAROT_CARD_COUNT
+export const PORTAL = TAROT_CARD_COUNT
 export const DOPPELGANGER = TAROT_CARD_COUNT + 1
 export const CARD_COUNT = TAROT_CARD_COUNT + 2
 
@@ -25,17 +25,17 @@ export function isCardId(value: number): boolean {
 }
 
 export function isExtraCard(cardId: number): boolean {
-    return cardId === GATEWAY || cardId === DOPPELGANGER
+    return cardId === PORTAL || cardId === DOPPELGANGER
 }
 
 export function deckCards(extraCards: boolean): number[] {
-    return extraCards ? [...TAROT_CARDS, GATEWAY, DOPPELGANGER] : [...TAROT_CARDS]
+    return extraCards ? [...TAROT_CARDS, PORTAL, DOPPELGANGER] : [...TAROT_CARDS]
 }
 
 // What a card scores and bids: a spot card its number, royalty 11, a major its number, the
-// Gateway 0. The Doppelganger's is that of the card it mimics, so the state works it out.
+// Portal 0. The Doppelganger's is that of the card it mimics, so the state works it out.
 export function printedValue(cardId: number): number {
-    if (cardId === GATEWAY) return 0
+    if (cardId === PORTAL) return 0
     if (cardId === DOPPELGANGER) throw Error("The Doppelganger's value is the last discard's")
     const major = majorOf(cardId)
     if (major !== undefined) return major
@@ -43,7 +43,7 @@ export function printedValue(cardId: number): number {
 }
 
 export function cardName(cardId: number): string {
-    if (cardId === GATEWAY) return 'The Gateway'
+    if (cardId === PORTAL) return 'The Portal'
     if (cardId === DOPPELGANGER) return 'The Doppelganger'
     return tarotCardName(cardId)
 }

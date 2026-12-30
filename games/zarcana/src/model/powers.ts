@@ -1,5 +1,5 @@
-import { Major, majorOf, Suit, suitOf } from '@tabletop/card-territory'
-import { DOPPELGANGER, GATEWAY } from './cards.js'
+import { isRoyalty, Major, majorOf, Suit, suitOf } from '@tabletop/card-territory'
+import { DOPPELGANGER, PORTAL } from './cards.js'
 
 export enum Power {
     // Grow one of your pyramids a size, or clone one beside it.
@@ -13,6 +13,8 @@ export enum Power {
     // A cup, rod, disc or sword, chosen as it is used.
     Wild = 'wild',
     Fool = 'fool',
+    // A card drawn, then a wild power.
+    Magician = 'magician',
     HighPriestess = 'highPriestess',
     Empress = 'empress',
     Emperor = 'emperor',
@@ -33,7 +35,7 @@ export enum Power {
     Sun = 'sun',
     Judgement = 'judgement',
     World = 'world',
-    Gateway = 'gateway',
+    Portal = 'portal',
     Doppelganger = 'doppelganger'
 }
 
@@ -65,6 +67,7 @@ const RESTRICTIONS: Record<Power, Restrictions> = {
     [Power.Sword]: {},
     [Power.Wild]: {},
     [Power.Fool]: {},
+    [Power.Magician]: {},
     [Power.HighPriestess]: { handLimit: true },
     [Power.Empress]: { upright: true },
     [Power.Emperor]: { handLimit: true },
@@ -85,7 +88,7 @@ const RESTRICTIONS: Record<Power, Restrictions> = {
     [Power.Sun]: { onCard: true },
     [Power.Judgement]: { handLimit: true },
     [Power.World]: {},
-    [Power.Gateway]: { onCard: true, population: true, standUp: true },
+    [Power.Portal]: { onCard: true, population: true, standUp: true },
     [Power.Doppelganger]: {}
 }
 
@@ -110,7 +113,7 @@ export function isSuitPower(power: Power): power is SuitPower {
 
 const MAJOR_POWER: Record<Major, Power> = {
     [Major.Fool]: Power.Fool,
-    [Major.Magician]: Power.Wild,
+    [Major.Magician]: Power.Magician,
     [Major.HighPriestess]: Power.HighPriestess,
     [Major.Empress]: Power.Empress,
     [Major.Emperor]: Power.Emperor,
@@ -133,21 +136,24 @@ const MAJOR_POWER: Record<Major, Power> = {
     [Major.World]: Power.World
 }
 
-// A card's own power, as it has on the board. Royalty played from the hand is wild instead.
-export function cardPower(cardId: number): Power {
-    if (cardId === GATEWAY) return Power.Gateway
+// A card's power, on the board or played from the hand. Royalty is wild, but for the Fool, who
+// gives it its suit's power alone.
+export function cardPower(cardId: number, { royaltyWild = true } = {}): Power {
+    if (cardId === PORTAL) return Power.Portal
     if (cardId === DOPPELGANGER) return Power.Doppelganger
     const suit = suitOf(cardId)
-    if (suit !== undefined) return suitPower(suit)
+    if (suit !== undefined) {
+        return royaltyWild && isRoyalty(cardId) ? Power.Wild : suitPower(suit)
+    }
     const major = majorOf(cardId)
     if (major === undefined) throw Error(`Card ${cardId} has no power`)
     return MAJOR_POWER[major]
 }
 
-// How many times the one minion may use the power: the Chariot moves, Strength grows or clones
-// and Death attacks once or twice. The Fool turns over two cards.
+// How many times the one minion may use the power: the Chariot moves and Strength grows or clones
+// once or twice. The Fool turns over two cards.
 export function useCount(power: Power): number {
-    return [Power.Chariot, Power.Strength, Power.Death, Power.Fool].includes(power) ? 2 : 1
+    return [Power.Chariot, Power.Strength, Power.Fool].includes(power) ? 2 : 1
 }
 
 // Which suit powers a power lets its minion use, for the cups, rods, discs and swords it acts
