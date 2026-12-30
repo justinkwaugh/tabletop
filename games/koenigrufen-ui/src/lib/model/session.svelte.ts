@@ -131,6 +131,9 @@ export class KoenigrufenGameSession extends GameSession<
         )
     }
 
+    // Whose seat is lit. A played card lights the next seat as it sets off.
+    shownActiveIds: string[] = $derived(this.gameState.activePlayerIds)
+
     readonly machineState = $derived(this.gameState.machineState)
 
     readonly myHand: string[] = $derived(
@@ -295,7 +298,11 @@ export class KoenigrufenGameSession extends GameSession<
         present: (trick) => {
             this.shownTrick = trick
         },
-        keepsTricks: () => this.keepTricks
+        keepsTricks: () => this.keepTricks,
+        isViewer: (playerId) => this.myPlayer?.id === playerId,
+        light: (playerIds) => {
+            this.shownActiveIds = playerIds
+        }
     })
 
     // The talon as the table shows it. The talon animator sets it to the talon a transition ends on,
