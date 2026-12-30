@@ -19,7 +19,6 @@ import { HydratedActivateTerritory } from '../../actions/activateTerritory.js'
 import { type ZarcanaProjectedState, HydratedZarcanaGameState } from '../../model/gameState.js'
 import { legalUses } from '../../model/candidates.js'
 import { revealsCards } from '../../model/uses.js'
-import { sameSuit } from '../../model/cards.js'
 import { Power } from '../../model/powers.js'
 
 export const engine = new GameEngine(ZarcanaRuntime)
@@ -190,16 +189,13 @@ function optionAction(
         if (cardId !== undefined) return userAction({ ...base, type: ActionType.PlayCard, cardId })
     }
     if (roll < 0.8) {
-        const hand = faction.knownHand()
-        for (const [index, first] of hand.entries()) {
-            const second = hand.slice(index + 1).find((other) => sameSuit(first, other))
-            if (second !== undefined) {
-                return userAction({
-                    ...base,
-                    type: ActionType.DiscardForWild,
-                    cardIds: [first, second]
-                })
-            }
+        const [first, second] = faction.knownHand()
+        if (first !== undefined && second !== undefined) {
+            return userAction({
+                ...base,
+                type: ActionType.DiscardForWild,
+                cardIds: [first, second]
+            })
         }
     }
     if (roll < 0.88) {

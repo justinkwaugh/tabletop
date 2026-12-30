@@ -263,22 +263,27 @@ describe('the turn', () => {
         expect(hydrate(three).turnFactionId).toBe(1)
     })
 
-    it('discards two of a suit, or two trumps, for a wild power', () => {
+    it('discards any two cards for a wild power, whatever their suits', () => {
         const { game, state } = position({
             territories: square([CUP, CUP + 1]),
             pyramids: [pyramid(small(0), 0, 0, Facing.East)],
             hands: [[SWORD, SWORD + 1, Major.Sun, GATEWAY], []],
             config: { extraCards: true }
         })
-        fails(() =>
-            act(game, state, { type: ActionType.DiscardForWild, cardIds: [SWORD, Major.Sun] })
-        )
-        const trumps = act(game, state, {
-            type: ActionType.DiscardForWild,
-            cardIds: [Major.Sun, GATEWAY]
-        })
-        expect(hydrate(trumps).currentFrame()?.power).toBe(Power.Wild)
-        const moved = use(game, trumps, { kind: UseKind.Move, minionId: small(0), x: 1, y: 0 })
+        const discardForWild = (...cardIds: number[]) =>
+            act(game, state, { type: ActionType.DiscardForWild, cardIds })
+        fails(() => discardForWild(SWORD))
+        fails(() => discardForWild(SWORD, SWORD))
+        for (const pair of [
+            [SWORD, SWORD + 1],
+            [Major.Sun, GATEWAY]
+        ]) {
+            expect(hydrate(discardForWild(...pair)).currentFrame()?.power).toBe(Power.Wild)
+        }
+        const mixed = discardForWild(SWORD, Major.Sun)
+        expect(hydrate(mixed).currentFrame()?.power).toBe(Power.Wild)
+        expect(mixed.discard).toEqual([SWORD, Major.Sun])
+        const moved = use(game, mixed, { kind: UseKind.Move, minionId: small(0), x: 1, y: 0 })
         expect(moved.board.pyramids).toEqual([pyramid(small(0), 1, 0)])
     })
 

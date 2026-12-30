@@ -512,8 +512,7 @@ test("a wild power's suit may be tapped on its coin, one card's or two discarded
     await expect(panel).toContainText('Play or activate a card')
 
     await panel.getByRole('button', { name: 'Discard 2 for wild' }).click()
-    // Two of the major arcana, which are a suit.
-    await page.locator('.fan .hit[aria-label="The Emperor"]').click()
+    await page.locator('.fan .hit[aria-label="Two of Cups"]').click()
     await page.locator('.fan .hit[aria-label="Judgement"]').click()
     await tapQuarter(0.5, 0.15)
     await expect(chosen('Cup')).toBeVisible()

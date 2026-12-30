@@ -140,7 +140,7 @@
         >
     {:else if session.pickMode === 'wild'}
         <span
-            ><PromptWords text="Discard 2 cards of one suit for a wild power" />
+            ><PromptWords text="Discard any 2 cards for a wild power" />
             {@render button('Cancel', () => session.cancelMode(), true)}</span
         >
     {:else if session.reorienting}

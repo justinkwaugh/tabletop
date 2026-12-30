@@ -14,6 +14,7 @@ const small = (faction: number) => STOCK.piecesOf(faction, PyramidSize.Small)[0]
 
 const CUP = SPOT(Suit.Cups)
 const ROD = SPOT(Suit.Rods)
+const SWORD = SPOT(Suit.Swords)
 
 const square = (cards: number[]) =>
     cards.map((cardId, index) => ({ x: index % 3, y: Math.floor(index / 3), cards: [cardId] }))
@@ -106,13 +107,13 @@ describe('a play carried by the step after it', () => {
     })
 })
 
-// Two rods discarded for a wild power, used as a rod.
-const wildPair = [ROD + 1, ROD + 2]
-const doubles: PositionSetup = { ...rods, hands: [[...wildPair, CUP + 1], [CUP + 2]] }
+// A rod and a sword discarded for a wild power, used as a rod.
+const wildPair = [ROD + 1, SWORD]
+const pairHeld: PositionSetup = { ...rods, hands: [[...wildPair, CUP + 1], [CUP + 2]] }
 
 describe('a pair discarded for a wild power, carried by the step after it', () => {
     it('discards the pair and uses the power in one action, or skips it', () => {
-        const { game, state } = position(doubles)
+        const { game, state } = position(pairHeld)
         const discard = { type: ActionType.DiscardForWild, cardIds: wildPair }
         const discarded = onHost(game, state, discard).updatedState
         const steps: Fields[] = [
@@ -127,13 +128,13 @@ describe('a pair discarded for a wild power, carried by the step after it', () =
         }
     })
 
-    it('is refused for cards of two suits, a card not held, or beside a card played', () => {
-        const { game, state } = position(doubles)
+    it('is refused for a card not held, one card twice, or beside a card played', () => {
+        const { game, state } = position(pairHeld)
         const refused = (fields: Record<string, unknown>) =>
             expect(() =>
                 onHost(game, state, { type: ActionType.UsePower, use: move, ...fields })
             ).toThrow()
-        refused({ wildPair: [ROD + 1, CUP + 1] })
+        refused({ wildPair: [ROD + 1, ROD + 1] })
         refused({ wildPair: [ROD + 1, ROD + 3] })
         refused({ wildPair, play: CUP + 1 })
     })
@@ -180,7 +181,7 @@ describe("a player's own client applying a carried play ahead of the host", () =
     })
 
     it('discards a pair with its wild power used', () => {
-        onBothSides(doubles, { type: ActionType.UsePower, use: move, wildPair }).same()
+        onBothSides(pairHeld, { type: ActionType.UsePower, use: move, wildPair }).same()
     })
 
     it('refuses a play carried by a step the card does not lead to', () => {

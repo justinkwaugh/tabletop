@@ -1,10 +1,8 @@
 import * as Type from 'typebox'
 import {
-    isMajor,
     isRoyalty,
     majorOf,
     rankOf,
-    suitOf,
     TAROT_CARD_COUNT,
     TAROT_CARDS,
     tarotCardName
@@ -34,11 +32,6 @@ export function deckCards(extraCards: boolean): number[] {
     return extraCards ? [...TAROT_CARDS, GATEWAY, DOPPELGANGER] : [...TAROT_CARDS]
 }
 
-// The majors and the two extra cards: one "suit" for discarding doubles.
-export function isTrump(cardId: number): boolean {
-    return isMajor(cardId) || isExtraCard(cardId)
-}
-
 // What a card scores and bids: a spot card its number, royalty 11, a major its number, the
 // Gateway 0. The Doppelganger's is that of the card it mimics, so the state works it out.
 export function printedValue(cardId: number): number {
@@ -47,12 +40,6 @@ export function printedValue(cardId: number): number {
     const major = majorOf(cardId)
     if (major !== undefined) return major
     return isRoyalty(cardId) ? ROYALTY_VALUE : (rankOf(cardId) ?? 0)
-}
-
-// Cards of one suit, or both trumps, may be discarded together for a wild power.
-export function sameSuit(a: number, b: number): boolean {
-    if (isTrump(a) || isTrump(b)) return isTrump(a) && isTrump(b)
-    return suitOf(a) === suitOf(b)
 }
 
 export function cardName(cardId: number): string {

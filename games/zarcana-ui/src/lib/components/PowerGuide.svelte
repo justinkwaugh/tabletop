@@ -183,7 +183,7 @@
     <p class="note">
         Royalty played from the hand is wild: choose which suit to use it as, cups, rods, discs or
         swords, on the coins beside its name. On the board it has only its suit’s power. Discarding
-        two cards of one suit, the major arcana counting as one, also gives a wild power.
+        any two cards also gives a wild power.
     </p>
     <h3>Major arcana</h3>
     {#each MAJORS as entry (entry.power)}{@render row(entry)}{/each}

@@ -5,12 +5,16 @@ import { ActionType } from '../definition/actions.js'
 import type { HydratedZarcanaGameState } from '../model/gameState.js'
 import { FactionId } from '../model/board.js'
 import { holdsAll } from '@tabletop/card-territory'
-import { CardId, sameSuit } from '../model/cards.js'
+import { CardId } from '../model/cards.js'
 import { isTurnFaction } from './acting.js'
 
-export const WildPair = Type.Array(CardId, { minItems: 2, maxItems: 2 })
+export const WILD_PAIR_SIZE = 2
+export const WildPair = Type.Array(CardId, {
+    minItems: WILD_PAIR_SIZE,
+    maxItems: WILD_PAIR_SIZE
+})
 
-// Two cards of one suit, or two trumps, discarded for one use of any suit's power.
+// Any two cards discarded for one use of any suit's power.
 export type DiscardForWild = Type.Static<typeof DiscardForWild>
 export const DiscardForWild = Type.Evaluate(
     Type.Intersect([
@@ -60,8 +64,6 @@ export function canDiscardForWild(
     cardIds: readonly number[]
 ): boolean {
     if (!isTurnFaction(state, playerId, factionId)) return false
-    const [first, second] = cardIds
-    if (first === undefined || second === undefined || !sameSuit(first, second)) return false
     return state.hasPyramids(factionId) && holdsAll(state.faction(factionId).knownHand(), cardIds)
 }
 

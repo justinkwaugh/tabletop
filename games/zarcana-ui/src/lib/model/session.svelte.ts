@@ -64,13 +64,13 @@ import {
     SUIT_POWERS,
     type SuitPower,
     usedPower,
-    sameSuit,
     SkipPower,
     Start,
     STOCK,
     TurnOverCard,
     UseKind,
     UsePower,
+    WILD_PAIR_SIZE,
     type ZarcanaPreferences,
     ZarcanaPreferenceDefinition,
     type ZarcanaProjectedState
@@ -254,7 +254,7 @@ export class ZarcanaGameSession extends CardTableSession<
     // How many cards the pick needs.
     pickCount: number = $derived.by(() => {
         if (this.pickMode === 'bid') return 1
-        if (this.pickMode === 'wild') return 2
+        if (this.pickMode === 'wild') return WILD_PAIR_SIZE
         const tribute = this.turnState.tribute
         if (this.pickMode === 'tribute' && tribute && this.myFaction) {
             return Math.min(tribute.count, this.myFaction.handCount)
@@ -265,11 +265,7 @@ export class ZarcanaGameSession extends CardTableSession<
     pickable(cardId: number): boolean {
         if (!this.pickMode) return false
         if (this.picks.includes(cardId)) return true
-        if (this.picks.length >= this.pickCount) return false
-        if (this.pickMode !== 'wild') return true
-        // Only cards that make a pair: with the one picked, or with any other in the hand.
-        const partners = this.picks.length > 0 ? this.picks : (this.myFaction?.hand ?? [])
-        return partners.some((other) => other !== cardId && sameSuit(other, cardId))
+        return this.picks.length < this.pickCount
     }
 
     startWild() {

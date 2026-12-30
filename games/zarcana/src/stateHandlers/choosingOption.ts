@@ -2,7 +2,11 @@ import { type HydratedAction, type MachineStateHandler, MachineContext } from '@
 import { HydratedActivateTerritory, isActivateTerritory } from '../actions/activateTerritory.js'
 import { HydratedCallEnd, isCallEnd } from '../actions/callEnd.js'
 import { canPlayCarried, carriesFromHand, playCarried } from '../actions/carriedPlay.js'
-import { HydratedDiscardForWild, isDiscardForWild } from '../actions/discardForWild.js'
+import {
+    HydratedDiscardForWild,
+    isDiscardForWild,
+    WILD_PAIR_SIZE
+} from '../actions/discardForWild.js'
 import { drawsLeft, HydratedDrawCards, isDrawCards } from '../actions/drawCards.js'
 import { HydratedPass, isPass } from '../actions/pass.js'
 import { HydratedPlayCard, isPlayCard } from '../actions/playCard.js'
@@ -13,7 +17,6 @@ import { HydratedTurnOverCard, isTurnOverCard } from '../actions/turnOverCard.js
 import { HydratedUsePower, isUsePower } from '../actions/usePower.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
-import { sameSuit } from '../model/cards.js'
 import { HydratedZarcanaGameState } from '../model/gameState.js'
 import { afterOption, turnHolder } from './flow.js'
 import { UsingPowersStateHandler } from './usingPowers.js'
@@ -89,7 +92,7 @@ export class ChoosingOptionStateHandler implements MachineStateHandler<
                 HydratedActivateTerritory.canActivate(state, faction.id, territory)
             )
             if (canActivate) actions.push(ActionType.ActivateTerritory)
-            if (hasDouble(faction.knownHand())) actions.push(ActionType.DiscardForWild)
+            if (faction.handCount >= WILD_PAIR_SIZE) actions.push(ActionType.DiscardForWild)
             actions.push(ActionType.Reorient)
         }
         if (drawsLeft(state, faction.id) > 0) actions.push(ActionType.DrawCards)
@@ -108,10 +111,4 @@ export class ChoosingOptionStateHandler implements MachineStateHandler<
     ): MachineState {
         return afterOption(context.gameState, context)
     }
-}
-
-function hasDouble(hand: readonly number[]): boolean {
-    return hand.some((cardId, index) =>
-        hand.slice(index + 1).some((other) => sameSuit(cardId, other))
-    )
 }

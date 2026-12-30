@@ -1,6 +1,6 @@
 # Zarcana rules interpretations
 
-Rules base: Looney Labs' current _Zarcana_ rulebook by John Cooper (`ZarcanaRules5e.pdf` on looneylabs.com), whose card table gives each power its restriction icons. Where it is silent, Andrew Plotkin's 1999 _Zarcana Rules Summary_ (eblong.com/zarf) is followed. The rule choices were settled with the user on 2026-12-23. Each reading has a test in `src/definition/rules.spec.ts`.
+Rules base: Looney Labs' current _Zarcana_ rulebook by John Cooper (`ZarcanaRules5e.pdf` on looneylabs.com), whose card table gives each power its restriction icons. One rule has changed since it was posted (discard for wild, below). Where it is silent, Andrew Plotkin's 1999 _Zarcana Rules Summary_ (eblong.com/zarf) is followed. The rule choices were settled with the user on 2026-12-23. Each reading has a test in `src/definition/rules.spec.ts`.
 
 ## Table
 
@@ -24,7 +24,7 @@ Rules base: Looney Labs' current _Zarcana_ rulebook by John Cooper (`ZarcanaRule
 - One option of eight: **Start** (a small pyramid upright on any territory, only with no pyramids on the board); **play a card** (any of your pyramids uses it); **use a territory** (one of your pyramids on a face-up card uses its power); **discard for wild**; **reorient** any or all of your pyramids; **draw** up to three, never past six in the hand; **pass**; **call the end**.
 - The turn ends by itself once the option's powers are used. A card played from the hand goes to the discard pile before its power is used.
 - **Royalty** played from the hand is wild: it acts as a cup, rod, disc or sword. On the board it is its own suit. Turned over by the Fool it is its own suit.
-- **Discard for wild:** two cards of one suit, or two trumps (the majors, the Gateway and the Doppelganger), for one use of any suit's power.
+- **Discard for wild:** any two cards, whatever their suits, for one use of any suit's power. The posted 5th edition rules ask for two of the same suit, the majors counting as one; Andy Looney noted the change in correspondence.
 - A wild power keeps the restrictions of the suit it acts as.
 - **Powers left unused.** A played or activated card's power may be left unused, wasting the option. A card the Fool turns over must be used if any pyramid can use it (Zarf).
 
