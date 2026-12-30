@@ -2743,7 +2743,11 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
         const haul = this.haulOnCard
         const controls: PlayedControls = {
             ...(panel.dejaVu ? { dejaVu: panel.dejaVu } : {}),
-            ...(panel.forfeit ? { forfeit: panel.forfeit } : {}),
+            ...(panel.onCard && panel.flow?.donePlay
+                ? { done: 'Done' }
+                : panel.forfeit
+                  ? { forfeit: panel.forfeit }
+                  : {}),
             ...(send ? { send } : {}),
             ...(left !== undefined ? { markers: { left } } : {}),
             ...(haul ? { haul } : {})
@@ -3064,11 +3068,11 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
         await this.sendPaid(this.tilesPaid, () => this.sendCardPlay(play))
     }
 
-    /** R-3.7.1, R-4.6.3 */
+    /** R-3.7.1, R-4.6.3, R-3.8-H1 */
     async pressPlayedDone() {
-        const trade = this.guild.donePlay
-        if (trade) {
-            await this.sendPaid(this.tilesPaid, () => this.sendCardPlay(trade))
+        const play = this.guild.donePlay ?? this.turn.flow?.donePlay
+        if (play) {
+            await this.sendPaid(this.tilesPaid, () => this.sendCardPlay(play))
             return
         }
         this.pressStep(() => this.move.stop())

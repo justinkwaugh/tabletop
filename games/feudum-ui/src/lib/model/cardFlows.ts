@@ -321,6 +321,8 @@ export interface FlowView {
     readonly primaryNamed?: string
     readonly confirms?: boolean
     readonly play?: FlowPlay
+    /** R-3.8-H1 What Done on the card sends while a pick is still open. */
+    readonly donePlay?: FlowPlay
     readonly handedOff?: ActionType
     /** R-1.1 */
     readonly markersLeft?: number
@@ -560,6 +562,12 @@ function influenceFlow({ state, playerId, input, read }: FlowInput): FlowView {
         pressed ? reasonInfluenceRefused(state, playerId, data) : 'A space is still to press.',
         (maker) => maker.createPlayerAction(Influence, data)
     )
+    const donePlay =
+        offers.short && !pressed && spaces.length > 0
+            ? playIf(reasonInfluenceRefused(state, playerId, data), (maker) =>
+                  maker.createPlayerAction(Influence, data)
+              )
+            : undefined
     const previews = influencePreview(state, playerId, {
         spaceIds: [...spaces],
         ...(money ? { moneyIsInfluence: money } : {})
@@ -573,7 +581,7 @@ function influenceFlow({ state, playerId, input, read }: FlowInput): FlowView {
         money || choice.moneyOut
             ? []
             : offers.moneyIsInfluence
-                  .filter((spaceId) => spaces.includes(spaceId))
+                  .filter((spaceId) => offers.short || spaces.includes(spaceId))
                   .flatMap((spaceId) => {
                       const merchant = merchantAt(state, playerId, spaceId)
                       return merchant
@@ -581,7 +589,12 @@ function influenceFlow({ state, playerId, input, read }: FlowInput): FlowView {
                                 {
                                     target: merchant,
                                     notes: [moneyNote],
-                                    press: choose({ money: spaceId }),
+                                    press: choose({
+                                        money: spaceId,
+                                        ...(spaces.includes(spaceId)
+                                            ? {}
+                                            : { spaces: [...spaces, spaceId] })
+                                    }),
                                     decline: choose({ moneyOut: true })
                                 }
                             ]
@@ -592,7 +605,12 @@ function influenceFlow({ state, playerId, input, read }: FlowInput): FlowView {
               target: spaceTarget(spaceId),
               press: (draft) => {
                   if (spaces.includes(spaceId)) {
-                      choose({ spaces: spaces.filter((id) => id !== spaceId) })(draft)
+                      const { money: paid, ...rest } = choice
+                      draft.stack('influence', {
+                          ...rest,
+                          ...(paid && paid !== spaceId ? { money: paid } : {}),
+                          spaces: spaces.filter((id) => id !== spaceId)
+                      })
                   } else if (spaces.length < offers.markers) {
                       choose({ spaces: [...spaces, spaceId] })(draft)
                   }
@@ -612,6 +630,7 @@ function influenceFlow({ state, playerId, input, read }: FlowInput): FlowView {
         picked: offers.short ? spaces.map(spaceTarget) : [],
         previews,
         ...(offers.short ? { markersLeft: offers.markers - spaces.length } : {}),
+        ...(donePlay ? { donePlay } : {}),
         ...(play
             ? {
                   ...(money

@@ -261,6 +261,40 @@ scenario(
     EveryWidth
 )
 
+scenario(
+    'S10 R-1.1, R-3.8.3 short of markers: the merchant’s shilling places its own, and Done sends it alone',
+    'cards-influence-money-short',
+    async (table) => {
+        const forfeit = table.page.locator('[data-played-forfeit]')
+        const done = table.page.locator('[data-played-done]')
+        await table.playCard('Influence')
+        const merchant = await merchantPick(table)
+        await expect(table.chip(merchant)).toHaveAccessibleName('Money is Influence · 1 shilling')
+        await expect(table.page.locator('[data-markers-left="2"]')).toHaveCount(1)
+        await expect(forfeit).toHaveCount(1)
+        await expect(done).toHaveCount(0)
+        await expectFramed(table, [
+            table.chip(merchant).locator('> rect').first(),
+            ...(await table.page.locator('[data-board-surface] [data-decline] circle').all())
+        ])
+
+        await table.pressPick(merchant)
+        await expect(preview(table, Forest2)).toHaveAttribute('data-preview-role', 'ruler')
+        await expect(table.chip(merchant)).toHaveCount(0)
+        await expect(table.page.locator('[data-markers-left="1"]')).toHaveCount(1)
+        await expect(forfeit).toHaveCount(0)
+        await expectPressable(table, done)
+
+        const flights = await table.flightsOf(() => table.press(done))
+        // The ruler's rank moves with it: those markers are named with their stars.
+        expect(
+            flights.filter((flight) => /^markers: .* influence marker$/.test(flight))
+        ).toHaveLength(1)
+        await expect(table.undo()).toBeVisible()
+    },
+    EveryWidth
+)
+
 scenario('S11 R-3.13-H1 Forfeit only', 'cards-last-conquer', async (table) => {
     await expect(table.panel().locator('[data-rows="card"]')).toHaveCount(0)
     await expect(table.forfeit()).toHaveCount(1)

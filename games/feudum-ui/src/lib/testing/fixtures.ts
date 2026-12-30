@@ -2101,6 +2101,21 @@ export const Fixtures = {
             return { host, seat }
         }
     },
+    'cards-influence-money-short': {
+        arranged:
+            "R-1.1, R-3.8.3 Two markers left for three spaces, one of them the merchant's under a lone marker: a seat gets that low late in the game.",
+        build: async () => {
+            const { host, seat } = await fixtureNamed('cards-influence-money-two').build()
+            host.edit((state) => {
+                addPawn(state, seat, 'monk', Forest3)
+                const player = state.getPlayerState(seat)
+                state.supply.influence[seat] += player.influenceSupply - 2
+                player.influenceSupply = 2
+                state.recomputeRanks()
+            })
+            return { host, seat }
+        }
+    },
     'cards-influence-low': {
         arranged:
             "R-3.8 Three pawns on the lowest spaces of the map, the first two under another seat's markers: walking there takes rounds.",

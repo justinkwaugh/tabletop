@@ -386,6 +386,116 @@ describe('R-3.8 Influence', () => {
         expect(sentBy(turn)).toMatchObject({ type: ActionType.Influence, spaceIds: [spaces[0]] })
     })
 
+    /** R-1.1, R-3.8.3 The merchant under a lone marker, a farmer and the first pawn on two more, with fewer markers than spaces. */
+    async function moneyShort(markers: number) {
+        let spaces: SpaceId[] = []
+        const turn = await table(['influence', 'tax'], (state, { seat, other }) => {
+            spaces = emptySpaces(state, 'outpost').slice(0, 2)
+            const [merchantAt, farmerAt] = spaces
+            addPawn(state, seat, 'merchant', merchantAt)
+            addPawn(state, seat, 'farmer', farmerAt)
+            placeMarker(state, other, merchantAt)
+            spendMarkers(state, seat, markers, spaces)
+        })
+        const { session, seat } = turn
+        pickCard(session, 'influence')
+        const [merchantAt, second] = spaces
+        expect(influenceOffers(session.gameState, seat).spaces).toHaveLength(3)
+        const merchant = merchantOf(session, seat, merchantAt)
+        const moneyOffered = () => chipOf(session.boardOffer, merchant) !== undefined
+        return { turn, session, merchantAt, second, merchant, moneyOffered }
+    }
+
+    it('R-1.1, R-3.8.3 one marker left: Money is Influence is offered at once, and its press sends', async () => {
+        const { turn, session, merchantAt, merchant, moneyOffered } = await moneyShort(1)
+        expect(session.turn.flow?.markersLeft).toBe(1)
+        expect(moneyOffered()).toBe(true)
+        expect(declinesOf(session.boardOffer, merchant)).toBe(true)
+        await pressTarget(session, merchant)
+        expect(sentBy(turn)).toMatchObject({
+            type: ActionType.Influence,
+            spaceIds: [merchantAt],
+            moneyIsInfluence: merchantAt
+        })
+    })
+
+    it.each([
+        ['its cross, then the space', true],
+        ['the space alone', false]
+    ] as const)('R-1.1, R-3.8.3 one marker left, %s: plain Influence', async (_, crossed) => {
+        const { turn, session, merchantAt, merchant, moneyOffered } = await moneyShort(1)
+        if (crossed) {
+            await session.declineBoardTarget(merchant)
+            flushSync()
+            expect(moneyOffered()).toBe(false)
+            expect(host?.sent.size).toBe(0)
+        }
+        await pressTarget(session, spaceTarget(merchantAt))
+        expect(sentBy(turn)).toMatchObject({ spaceIds: [merchantAt] })
+        expect(sentBy(turn)).not.toHaveProperty('moneyIsInfluence')
+    })
+
+    it('R-1.1, R-3.8.3 two markers left: Money places one as ruler, and the last one placed sends both', async () => {
+        const { turn, session, merchantAt, second, merchant, moneyOffered } = await moneyShort(2)
+        await pressTarget(session, merchant)
+        expect(host?.sent.size).toBe(0)
+        expect(moneyOffered()).toBe(false)
+        expect(session.turn.flow?.markersLeft).toBe(1)
+        expect(session.boardOffer.previews).toEqual([
+            expect.objectContaining({ spaceId: merchantAt, role: 'ruler' })
+        ])
+        await pressTarget(session, spaceTarget(second))
+        expect(sentBy(turn)).toMatchObject({
+            spaceIds: [merchantAt, second],
+            moneyIsInfluence: merchantAt
+        })
+    })
+
+    it('R-1.1, R-3.8.3 a paid marker taken back takes its shilling back, and the offer returns', async () => {
+        const { turn, session, merchantAt, second, merchant, moneyOffered } = await moneyShort(2)
+        await pressTarget(session, merchant)
+        await pressTarget(session, spaceTarget(merchantAt))
+        expect(session.turn.flow?.markersLeft).toBe(2)
+        expect(moneyOffered()).toBe(true)
+        await pressTarget(session, spaceTarget(merchantAt))
+        expect(session.boardOffer.previews?.map(({ role }) => role)).toEqual(['serf'])
+        expect(moneyOffered()).toBe(true)
+        await pressTarget(session, spaceTarget(second))
+        expect(sentBy(turn)).toMatchObject({ spaceIds: [merchantAt, second] })
+        expect(sentBy(turn)).not.toHaveProperty('moneyIsInfluence')
+    })
+
+    it('R-3.8-H1 short of markers, one placed: Done stands in place of Forfeit and sends it alone', async () => {
+        const { turn, session, second } = await moneyShort(2)
+        expect(session.playedControls).toMatchObject({ forfeit: 'Forfeit', markers: { left: 2 } })
+        expect(session.playedControls?.done).toBeUndefined()
+
+        await pressTarget(session, spaceTarget(second))
+        expect(host?.sent.size).toBe(0)
+        expect(session.playedControls).toMatchObject({ done: 'Done', markers: { left: 1 } })
+        expect(session.playedControls?.forfeit).toBeUndefined()
+
+        await pressTarget(session, spaceTarget(second))
+        expect(session.playedControls?.done).toBeUndefined()
+        expect(session.playedControls?.forfeit).toBe('Forfeit')
+
+        await pressTarget(session, spaceTarget(second))
+        await session.pressPlayedDone()
+        flushSync()
+        expect(sentBy(turn)).toMatchObject({ type: ActionType.Influence, spaceIds: [second] })
+    })
+
+    it('R-3.8-H1, R-3.8.3 Done after Money alone sends the paid marker', async () => {
+        const { turn, session, merchantAt, merchant } = await moneyShort(2)
+        await pressTarget(session, merchant)
+        await session.pressPlayedDone()
+        flushSync()
+        expect(sentBy(turn)).toMatchObject({
+            spaceIds: [merchantAt],
+            moneyIsInfluence: merchantAt
+        })
+    })
+
     it("R-3.8-H1 a preview's cross leaves its space out; a space press sends the rest", async () => {
         const turn = await merchantUnderLoneMarker()
         const { session, spaceId } = turn
