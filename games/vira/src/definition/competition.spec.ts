@@ -1,14 +1,18 @@
-import { assert, assertExists, GameEngine, validateGameResult } from '@tabletop/common'
+import { assert, assertExists, GameEngine, GameResult, validateGameResult } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { isEndHand } from '../actions/endHand.js'
+import { Suit } from '../components/cards.js'
 import { BidColour, Contract } from '../components/contracts.js'
 import { ViraGameStateValidator } from '../model/gameState.js'
 import { PinnarPerBet } from '../model/payments.js'
 import {
     createGame,
     createTestSession,
+    forehandDeclares,
     playOut,
+    seats,
     startTestGame,
+    suitedDeal,
     TestMasterSeed,
     type TestSession
 } from '../util/testHelper.js'
@@ -61,6 +65,43 @@ describe('a game', () => {
         expect(dealers.slice(0, 3)).toEqual(dealers.slice(3, 6))
         expect(new Set(dealers.slice(0, 3)).size).toBe(3)
         expect(session.actions.filter(isEndHand)).toHaveLength(12)
+    })
+
+    it('is dealt first by the last seat, then passes to the dealer’s left', () => {
+        const session = startTestGame()
+        const [first, second, last] = session.state.turnManager.turnOrder
+        const dealers: string[] = []
+        for (let hand = 0; hand < 4; hand++) {
+            dealers.push(session.state.dealerId)
+            playHand(session)
+        }
+        expect(dealers).toEqual([last, first, second, last])
+    })
+
+    it('is a draw between the players who tie for the highest balance', () => {
+        const session = startTestGame({ deals: Deals.Short })
+        for (let hand = 1; hand < 6; hand++) {
+            playHand(session)
+        }
+        suitedDeal(session)
+        const [forehand = '', middle = '', dealer = ''] = seats(session)
+        session.edit((state) => {
+            state.pool = 0
+            for (const player of state.players) {
+                player.balance = player.playerId === forehand ? -10 : 5
+            }
+        })
+        // Surrendered in Common trumps, begär pays 1 bet into the pool and no pinnar. Of its 8
+        // pinnar each player then takes 2, and Forehand, still last, the odd 2.
+        forehandDeclares(session, { contract: Contract.Begar, colour: BidColour.Plain })
+        session.act(forehand, ActionType.NameTrump, { suit: Suit.Clubs })
+        session.act(forehand, ActionType.Exchange, { cardIds: [] })
+        session.act(forehand, ActionType.Surrender)
+
+        expect(session.state.machineState).toBe(MachineState.EndOfGame)
+        expect([forehand, middle, dealer].map(session.balance)).toEqual([-14, 7, 7])
+        expect(session.state.result).toBe(GameResult.Draw)
+        expect(session.state.winningPlayerIds.toSorted()).toEqual([middle, dealer].toSorted())
     })
 
     it('shares out the pool at the end, and the highest balance wins', () => {

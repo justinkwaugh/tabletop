@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Suit } from './cards.js'
+import { Suit, SuitCategory } from './cards.js'
 import {
     BidColour,
     BidLadder,
@@ -8,6 +8,7 @@ import {
     Contracts,
     definitionOf,
     Exposure,
+    type GaskMisar,
     gaskMisarDefinition,
     isWellFormedBid,
     mayPlayGaskMisar,
@@ -16,7 +17,86 @@ import {
     trumpsAllowed
 } from './contracts.js'
 
+type TableRow = { tricks?: number; misar?: GaskMisar; pinnar: number[] }
+
+const closed = (cards: GaskMisar['cards']) => ({ cards, exposure: Exposure.Closed })
+const ouverte = (cards: GaskMisar['cards']) => ({ cards, exposure: Exposure.Ouverte })
+const royale = (cards: GaskMisar['cards']) => ({ cards, exposure: Exposure.Royale })
+
+// Copied from the Stockholm table on Pagat, the bid table docs/rules-interpretations.md names;
+// Gallardo's table has the same goals and pinnar. Pinnar for Common, Second Preference, Preference.
+const StockholmTable: [Contract, TableRow][] = [
+    [Contract.Begar, { tricks: 6, pinnar: [0, 0, 1] }],
+    [Contract.Turne6, { tricks: 6, pinnar: [0, 0, 1] }],
+    [Contract.SevenSpel, { tricks: 7, pinnar: [0, 0, 1] }],
+    [Contract.Vingel6, { tricks: 6, pinnar: [0, 1, 1] }],
+    [Contract.Gask0, { tricks: 7, misar: closed(11), pinnar: [0, 0, 1] }],
+    [Contract.Gok, { misar: ouverte(13), pinnar: [0] }],
+    [Contract.Turne7, { tricks: 7, pinnar: [0, 1, 1] }],
+    [Contract.KopMisar1, { misar: closed(11), pinnar: [0] }],
+    [Contract.Gask1, { tricks: 8, misar: closed(12), pinnar: [0, 0, 1] }],
+    [Contract.EightSpel, { tricks: 8, pinnar: [0, 1, 1] }],
+    [Contract.Vingel7, { tricks: 7, pinnar: [1, 1, 3] }],
+    [Contract.Turne8, { tricks: 8, pinnar: [1, 1, 3] }],
+    [Contract.KopMisar2, { misar: closed(12), pinnar: [0] }],
+    [Contract.Gask2, { tricks: 9, misar: closed(13), pinnar: [0, 1, 1] }],
+    [Contract.Solo6, { tricks: 6, pinnar: [0, 1, 1] }],
+    [Contract.Vingel8, { tricks: 8, pinnar: [1, 3, 5] }],
+    [Contract.KopMisar3, { misar: closed(12), pinnar: [0] }],
+    [Contract.Gask3, { tricks: 10, misar: ouverte(12), pinnar: [0, 1, 2] }],
+    [Contract.NineSpel, { tricks: 9, pinnar: [1, 1, 3] }],
+    [Contract.KopMisar4, { misar: closed(12), pinnar: [1] }],
+    [Contract.Gask4, { tricks: 11, misar: ouverte(13), pinnar: [1, 1, 3] }],
+    [Contract.Tringel9, { tricks: 9, pinnar: [3, 5, 11] }],
+    [Contract.KopMisar5, { misar: closed(12), pinnar: [1] }],
+    [Contract.Gask6, { tricks: 12, pinnar: [1, 2, 4] }],
+    [Contract.Solo7, { tricks: 7, pinnar: [0, 1, 2] }],
+    [Contract.KopMisar6, { misar: closed(12), pinnar: [1] }],
+    [Contract.Gask5, { tricks: 12, pinnar: [1, 3, 5] }],
+    [Contract.Solo8, { tricks: 8, pinnar: [1, 2, 4] }],
+    [Contract.Vira, { tricks: 13, pinnar: [2, 4, 8] }],
+    [Contract.SoloPetiteMisar, { misar: closed(12), pinnar: [2] }],
+    [Contract.Solo9, { tricks: 9, pinnar: [2, 4, 8] }],
+    [Contract.SoloGrandeMisar, { misar: closed(13), pinnar: [4] }],
+    [Contract.Solo10, { tricks: 10, pinnar: [4, 8, 16] }],
+    [Contract.SoloPetiteMisarOuverte, { misar: ouverte(12), pinnar: [8] }],
+    [Contract.SoloPetiteMisarOuverteRoyale, { misar: royale(12), pinnar: [16] }],
+    [Contract.Solo11, { tricks: 11, pinnar: [8, 16, 32] }],
+    [Contract.SoloGrandeMisarOuverte, { misar: ouverte(13), pinnar: [24] }],
+    [Contract.SoloGrandeMisarOuverteRoyale, { misar: royale(13), pinnar: [32] }],
+    [Contract.Solo12, { tricks: 12, pinnar: [16, 32, 64] }],
+    [Contract.SoloVira, { tricks: 13, pinnar: [32, 64, 128] }]
+]
+
+function tableRow(contract: Contract): TableRow {
+    const definition = definitionOf(contract)
+    if (definition.kind === 'misar') {
+        const { cards, exposure, pinnar } = definition
+        return { misar: { cards, exposure }, pinnar: [pinnar] }
+    }
+    const { tricks, misar, pinnar } = definition
+    return {
+        tricks,
+        misar,
+        pinnar: [
+            pinnar[SuitCategory.Common],
+            pinnar[SuitCategory.SecondPreference],
+            pinnar[SuitCategory.Preference]
+        ]
+    }
+}
+
 describe('the Stockholm bid table', () => {
+    it.each(StockholmTable)('gives %s its goal, hand and pinnar', (contract, row) => {
+        expect(tableRow(contract)).toEqual(row)
+    })
+
+    it('has a row for every contract', () => {
+        expect(StockholmTable.map(([contract]) => contract)).toEqual(
+            Contracts.map(({ contract }) => contract)
+        )
+    })
+
     it('lists all 40 contracts in rising rank', () => {
         const ranks = Contracts.map((definition) => definition.rank)
         expect(ranks).toEqual(Array.from({ length: 40 }, (_, index) => index + 1))

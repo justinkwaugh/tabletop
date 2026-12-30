@@ -43,6 +43,18 @@ describe('the auction', () => {
         expect(turnOf('middle').canBid('middle', begarInColour)).toBe(false)
     })
 
+    it('lets Middlehand hold the dealer’s bid, but not the dealer Middlehand’s', () => {
+        const turnOf = auction()
+        turnOf('fore').bid('fore', begar)
+        turnOf('middle').bid('middle', begarInColour)
+        expect(turnOf('dealer').canBid('dealer', begarInColour)).toBe(false)
+        turnOf('dealer').bid('dealer', sevenSpel)
+        turnOf('fore').pass('fore', () => 0)
+        expect(turnOf('middle').canBid('middle', sevenSpel)).toBe(true)
+        turnOf('middle').bid('middle', sevenSpel)
+        expect(turnOf('dealer').canBid('dealer', sevenSpel)).toBe(false)
+    })
+
     it('allows jump bids', () => {
         const turnOf = auction()
         turnOf('fore').bid('fore', begar)

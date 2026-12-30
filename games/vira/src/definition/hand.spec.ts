@@ -150,6 +150,33 @@ describe('a hand of begär', () => {
         expect(() => session.act(forehand, ActionType.Exchange, { cardIds: [] })).toThrow()
     })
 
+    it('lets nobody exchange more cards than the stock holds', () => {
+        const { session, forehand, middle, dealer } = suitedGame()
+        const spades = (count: number) => cards(Suit.Spades, 'A', 'K', 'Q', 'J').slice(0, count)
+        forehandDeclares(session, { contract: Contract.Begar, colour: BidColour.Plain })
+        session.act(forehand, ActionType.NameTrump, { suit: Suit.Clubs })
+        session.act(forehand, ActionType.Exchange, {
+            cardIds: cards(Suit.Hearts, 'A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5')
+        })
+        expect(session.state.stockCount).toBe(3)
+        const omkop = (count: number) => ({
+            cardIds: cards(Suit.Clubs, 'A', 'K', 'Q', 'J').slice(0, count)
+        })
+        expect(() => session.act(forehand, ActionType.Exchange, omkop(4))).toThrow()
+        session.act(forehand, ActionType.Exchange, omkop(1))
+        session.act(forehand, ActionType.Stand)
+
+        expect(session.state.stockCount).toBe(2)
+        expect(() => session.act(middle, ActionType.Exchange, { cardIds: spades(3) })).toThrow()
+        session.act(middle, ActionType.Exchange, { cardIds: spades(1) })
+        expect(() =>
+            session.act(dealer, ActionType.Exchange, { cardIds: cards(Suit.Diamonds, 'A', 'K') })
+        ).toThrow()
+        session.act(dealer, ActionType.Exchange, { cardIds: cards(Suit.Diamonds, 'A') })
+        expect(session.state.stockCount).toBe(0)
+        expect(session.hand(dealer)).toHaveLength(13)
+    })
+
     it('holds the declarer to the colour bid', () => {
         const { session, forehand } = suitedGame()
         forehandDeclares(session, { contract: Contract.Begar, colour: BidColour.Colour })

@@ -9,6 +9,7 @@ import {
     forehandDeclares,
     playOut,
     seats,
+    stackDeal,
     startTestGame,
     suitedDeal,
     type TestSession
@@ -277,6 +278,57 @@ describe('gök', () => {
         })
         session.act(middle, ActionType.Bid, { bid: { contract: Contract.Turne7 } })
         expect(session.hydrated().lowGuardsToPass(forehand)).toBeUndefined()
+    })
+
+    it('brings no penalty when the gök is surrendered', () => {
+        const { session, forehand, middle, dealer } = middlehandGok()
+        session.act(middle, ActionType.Discard, { cardIds: cards(Suit.Clubs, ...Ranks) })
+        session.act(middle, ActionType.Surrender)
+        expect(lastRecord(session)).toMatchObject({
+            surrendered: true,
+            settlement: { outcome: 'simple', poolBetar: -2, pinnarPerOpponent: 0 },
+            thiefPasses: []
+        })
+        expect(lastRecord(session)?.thiefPenalty).toBeUndefined()
+        expect(session.balance(middle)).toBe(-16)
+        expect(session.balance(forehand)).toBe(0)
+        expect(session.balance(dealer)).toBe(0)
+    })
+
+    it('brings no penalty when the gök is lost by one trick', () => {
+        const session = startTestGame()
+        // The dealer is the thief. Middlehand must take Forehand's 3 of spades with the ace, then
+        // leads the 2 of hearts and takes nothing more.
+        stackDeal(
+            session,
+            [
+                [...cards(Suit.Spades, '3'), ...cards(Suit.Hearts, ...Ranks.slice(0, 12))],
+                [
+                    ...cards(Suit.Hearts, '2'),
+                    ...cards(Suit.Spades, ...Ranks.filter((rank) => rank !== '3'))
+                ],
+                cards(Suit.Diamonds, ...Ranks)
+            ],
+            cards(Suit.Clubs, ...Ranks)
+        )
+        const [forehand = '', middle = '', dealer = ''] = seats(session)
+        session.act(forehand, ActionType.Bid, { bid: Begar })
+        session.act(middle, ActionType.Bid, { bid: Gok })
+        session.act(dealer, ActionType.Pass)
+        session.act(forehand, ActionType.Pass)
+        expect(session.state.auction.gokPasses).toEqual([
+            { playerId: dealer, needed: 2, held: 1 },
+            { playerId: forehand, needed: 1, held: 1 }
+        ])
+        playGok(session, middle, Suit.Clubs)
+        expect(lastRecord(session)).toMatchObject({
+            declarerTricks: 1,
+            settlement: { outcome: 'simple', poolBetar: -2, pinnarPerOpponent: 0 },
+            thiefPasses: []
+        })
+        expect(lastRecord(session)?.thiefPenalty).toBeUndefined()
+        expect(session.balance(forehand)).toBe(0)
+        expect(session.balance(dealer)).toBe(0)
     })
 
     it('brings no penalty when the gök is lost', () => {
