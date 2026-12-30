@@ -95,6 +95,20 @@ test.describe('on a phone', () => {
         await chip.tap()
         await expect(page.locator('.card').first()).toBeInViewport({ ratio: 1 })
     })
+
+    test('a turn replayed from the history turns to the board', async ({ page }) => {
+        await openScenario(page, 'Midgame')
+        await page.getByRole('button', { name: 'Show the players' }).first().tap()
+        await page.getByRole('tab', { name: 'History' }).tap()
+        const board = page.locator('.plate-under')
+        await expect(board).not.toBeInViewport({ ratio: 0.5 })
+        await page.getByTitle('Replay on the board').nth(2).tap()
+        await expect(board).toBeInViewport({ ratio: 1 })
+        await expect
+            .poll(() => page.evaluate(() => window.streetcarSession.isViewingHistory))
+            .toBe(false)
+        await expect(board).toBeInViewport({ ratio: 1 })
+    })
 })
 
 for (const [width, height] of [

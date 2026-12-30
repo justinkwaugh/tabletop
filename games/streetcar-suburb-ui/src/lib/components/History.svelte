@@ -5,6 +5,9 @@
     import { lineColors } from '$lib/board/palette.js'
     import HistoryEntryLine from './HistoryEntryLine.svelte'
 
+    // A replay plays on the board, which the table may have to turn to; it holds a moment first.
+    let { onreplay }: { onreplay: () => void } = $props()
+
     const session = getGameSession()
 
     let replaying = $state.raw<{ entryId: string; entries: HistoryEntry[] } | undefined>(undefined)
@@ -14,6 +17,7 @@
     async function replay(entry: HistoryEntry) {
         if (replaying) return
         replaying = { entryId: entry.id, entries: liveEntries }
+        onreplay()
         try {
             await session.history.replayRange(entry.firstIndex, entry.lastIndex)
         } finally {

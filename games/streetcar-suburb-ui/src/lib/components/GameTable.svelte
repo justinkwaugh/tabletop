@@ -69,11 +69,14 @@
     // As DefaultTableLayout, whose columns are pages a phone swipes between below this.
     const phone = new MediaQuery('width < 40rem')
     let table: HTMLElement | undefined = $state()
-    function showPlayers() {
-        sideTab = 'players'
+    function turnTo(column: 'side' | 'board') {
         const columns = table?.querySelector('.table-scroller')
         assertExists(columns, 'The table lays its columns out in a scroller')
-        columns.scrollTo({ left: 0, behavior: 'smooth' })
+        columns.scrollTo({ left: column === 'side' ? 0 : columns.scrollWidth, behavior: 'smooth' })
+    }
+    function showPlayers() {
+        sideTab = 'players'
+        turnTo('side')
     }
 
     let expanded = $state(false)
@@ -135,7 +138,7 @@
                     <PlayersPanel />
                 {/snippet}
                 {#snippet history()}
-                    <History />
+                    <History onreplay={() => turnTo('board')} />
                 {/snippet}
                 {#snippet chat()}
                     <div class="sc-chat contents">
