@@ -48,6 +48,11 @@ platform packages every game shares. Platform changes since the baseline are sti
 `platform changes`; report them to the user, because a platform fix the game needs is a reason
 to pass `--logic` even when the count says otherwise. That override is the user's call.
 
+When the platform changes touch `libs/frontend-components`, run `pnpm check` in the game's UI
+package before releasing, and stop on an error. The release's own build and bundle do not type
+check the UI, so a shared session member that clashes with one of the title's
+(`docs/agent-coding-policy.md`, rule 43) would ship.
+
 For the frontend there is no exclusion: it bundles the platform packages, so a change to
 `libs/frontend-components` or `libs/common` is a frontend change and `release needed: frontend`
 means release it.
