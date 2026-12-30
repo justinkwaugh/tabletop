@@ -1,6 +1,8 @@
 <script lang="ts">
     import { card, Suit } from '@tabletop/coiffeur-jass'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { cardArt } from '$lib/utils/cardImages.js'
+    import CardPicture from './CardPicture.svelte'
     import SuitIcon from './SuitIcon.svelte'
 
     let {
@@ -26,6 +28,8 @@
     // French hearts and diamonds print their indices in red.
     const red = $derived(style === 'french' && (suit === Suit.Roses || suit === Suit.Bells))
 
+    const art = $derived(cardArt(cardId, style))
+
     // A card that cannot be chosen stays focusable, so the keyboard can still open it to look.
     function activate() {
         if (selectable) onclick?.()
@@ -50,11 +54,16 @@
             <span class="rank">{rank}</span>
             <span class="small"><SuitIcon {suit} {style} /></span>
         </span>
-        <span class="pip"><SuitIcon {suit} {style} /></span>
-        <span class="index bottom">
-            <span class="rank">{rank}</span>
-            <span class="small"><SuitIcon {suit} {style} /></span>
-        </span>
+        {#if art}
+            <!-- The index stays under the picture, seen only while the picture is missing. -->
+            <span class="art"><CardPicture src={art} /></span>
+        {:else}
+            <span class="pip"><SuitIcon {suit} {style} /></span>
+            <span class="index bottom">
+                <span class="rank">{rank}</span>
+                <span class="small"><SuitIcon {suit} {style} /></span>
+            </span>
+        {/if}
     </span>
 </svelte:element>
 
@@ -141,6 +150,11 @@
         width: 52%;
         aspect-ratio: 1;
         transform: translate(-50%, -50%);
+    }
+
+    .art {
+        position: absolute;
+        inset: 0;
     }
 
     .card[aria-disabled='true'] {

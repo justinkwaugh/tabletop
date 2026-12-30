@@ -1,9 +1,19 @@
 import { card, Rank, Suit } from '@tabletop/coiffeur-jass'
 
-// Swiss suits and indices, or the French ones familiar in North America.
-export type CardStyle = 'swiss' | 'french'
+// Swiss suits and indices, drawn or as printed in a pack of 1850, or the French ones familiar in
+// North America.
+export type CardStyle = 'swiss' | 'swiss1850' | 'french'
 
-const SuitNames: Readonly<Record<CardStyle, Readonly<Record<Suit, string>>>> = {
+// The two sets of names: a style takes its suits, indices and ranks from one of them.
+type Naming = 'swiss' | 'french'
+
+const Namings: Readonly<Record<CardStyle, Naming>> = {
+    swiss: 'swiss',
+    swiss1850: 'swiss',
+    french: 'french'
+}
+
+const SuitNames: Readonly<Record<Naming, Readonly<Record<Suit, string>>>> = {
     swiss: {
         [Suit.Acorns]: 'acorns',
         [Suit.Shields]: 'shields',
@@ -20,7 +30,7 @@ const SuitNames: Readonly<Record<CardStyle, Readonly<Record<Suit, string>>>> = {
     }
 }
 
-const Indices: Readonly<Record<CardStyle, Readonly<Record<Rank, string>>>> = {
+const Indices: Readonly<Record<Naming, Readonly<Record<Rank, string>>>> = {
     swiss: {
         [Rank.Ace]: 'A',
         [Rank.King]: 'K',
@@ -45,7 +55,7 @@ const Indices: Readonly<Record<CardStyle, Readonly<Record<Rank, string>>>> = {
     }
 }
 
-const RankNames: Readonly<Record<CardStyle, Readonly<Record<Rank, string>>>> = {
+const RankNames: Readonly<Record<Naming, Readonly<Record<Rank, string>>>> = {
     swiss: {
         [Rank.Ace]: 'Ace',
         [Rank.King]: 'King',
@@ -86,18 +96,19 @@ export type CardNames = {
 }
 
 export function cardNames(style: CardStyle): CardNames {
+    const naming = Namings[style]
     return {
         style,
-        suit: (suit) => SuitNames[style][suit],
-        index: (rank) => Indices[style][rank],
-        rank: (rank) => RankNames[style][rank],
+        suit: (suit) => SuitNames[naming][suit],
+        index: (rank) => Indices[naming][rank],
+        rank: (rank) => RankNames[naming][rank],
         card: (cardId) => {
             const { suit, rank } = card(cardId)
-            return `${RankNames[style][rank]} of ${SuitNames[style][suit]}`
+            return `${RankNames[naming][rank]} of ${SuitNames[naming][suit]}`
         },
         short: (cardId) => {
             const { suit, rank } = card(cardId)
-            return `${Indices[style][rank]} ${SuitNames[style][suit]}`
+            return `${Indices[naming][rank]} ${SuitNames[naming][suit]}`
         }
     }
 }

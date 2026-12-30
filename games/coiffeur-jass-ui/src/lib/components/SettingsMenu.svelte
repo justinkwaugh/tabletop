@@ -16,6 +16,11 @@
             hint: 'Acorns, shields, roses and bells; Ober and Under'
         },
         {
+            style: 'swiss1850',
+            name: 'Swiss, 1850',
+            hint: 'The same suits, from a pack printed in Hasle bei Burgdorf'
+        },
+        {
             style: 'french',
             name: 'French',
             hint: 'Clubs, spades, hearts and diamonds; Queen and Jack'
