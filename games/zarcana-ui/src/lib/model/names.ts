@@ -37,7 +37,7 @@ const POWER_NAMES: Record<Power, string> = {
     [Power.HighPriestess]: 'The High Priestess: draw two and play again',
     [Power.Empress]: 'The Empress: grow or clone without limit',
     [Power.Emperor]: 'The Emperor: attack and demand cards',
-    [Power.Hierophant]: 'The Hierophant: convert',
+    [Power.Hierophant]: 'The Hierophant: replace an enemy pyramid',
     [Power.Lovers]: 'The Lovers: a pyramid in the wasteland',
     [Power.Chariot]: 'The Chariot: move twice',
     [Power.Strength]: 'Strength: grow or clone twice',

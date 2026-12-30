@@ -60,7 +60,7 @@
         {
             power: Power.Hierophant,
             name: 'The Hierophant',
-            text: 'Attack as with swords, but replace the target with one of yours, upright.'
+            text: 'Target an enemy pyramid of any size, as with swords, and replace it with one of yours, no larger, standing up.'
         },
         {
             power: Power.Lovers,
