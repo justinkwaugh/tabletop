@@ -55,19 +55,24 @@ async function expectNoOffsetMatrix(page: Page, step: () => Promise<unknown>) {
     expect(await restless(page)).toBe(0)
 }
 
-for (const style of ['town', 'abstract'] as const) {
+for (const [pieces, style, pyramids] of [
+    ['the town', 'town', false],
+    ['cubes', 'abstract', false],
+    ['cubes in pyramids', 'abstract', true]
+] as const) {
     for (const topDown of [false, true]) {
-        test(`lines, houses, buildings, Undo and history move without an offset matrix(), ${style}${topDown ? ', straight down' : ''}`, async ({
+        test(`lines, houses, buildings, Undo and history move without an offset matrix(), ${pieces}${topDown ? ', top-down' : ''}`, async ({
             page
         }) => {
             await openScenario(page, 'Building boom', { clock: true })
             await page.evaluate(
-                ({ style, topDown }) => {
+                ({ style, topDown, pyramids }) => {
                     const session = window.streetcarSession
                     session.setBoardStyle(style)
                     if (session.topDownView !== topDown) session.toggleTopDownView()
+                    if (session.pyramids !== pyramids) session.togglePyramids()
                 },
-                { style, topDown }
+                { style, topDown, pyramids }
             )
             await settle(page)
             const line = page.getByRole('button', { name: /^Lay a line along / }).first()

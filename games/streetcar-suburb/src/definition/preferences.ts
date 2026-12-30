@@ -29,7 +29,7 @@ export const StreetcarPreferenceDefinition = {
             topDownView: false,
             boardStyle: 'abstract',
             linesThroughBuildings: false,
-            pyramids: true,
+            pyramids: false,
             numbersOnBuildings: true
         },
         version: 1

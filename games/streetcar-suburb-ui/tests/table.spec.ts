@@ -130,10 +130,13 @@ for (const [width, height] of [
             for (const full of [false, true]) {
                 if (full) await page.getByRole('button', { name: 'Enter full screen' }).tap()
                 await settle(page)
+                const room = full ? height : height - (await boxOf(page.locator('.board-side'))).y
+                // The board is fitted a moment after its room changes.
+                await expect
+                    .poll(async () => (await boxOf(page.locator('.plate-under'))).height)
+                    .toBeGreaterThan(room * 0.7)
                 const plate = await boxOf(page.locator('.plate-under'))
                 const card = await boxOf(page.locator('.turn-card'))
-                const room = full ? height : height - (await boxOf(page.locator('.board-side'))).y
-                expect(plate.height).toBeGreaterThan(room * 0.7)
                 expect(card.x).toBeGreaterThan(plate.x + plate.width)
                 for (const name of ['Zoom in', 'Zoom out', /^(Enter|Exit) full screen$/]) {
                     const button = await boxOf(page.getByRole('button', { name }))
@@ -286,6 +289,7 @@ test('the lines behind buildings show through them where the view menu says so',
     await choice('Top-down view').click()
     await expect(through.first()).toBeAttached()
     await otherPieces(page).click()
+    await choice('Cubes in pyramids').click()
     await expect(page.locator('svg.board [data-look^="pyramid-"]').first()).toBeAttached()
     await expect(through).toHaveCount(0)
 })
@@ -294,9 +298,12 @@ test('the view menu stands three cubes in a pyramid or one on another', async ({
     await openScenario(page, 'Finished game')
     const choice = (name: string) => page.getByRole('menuitemcheckbox', { name })
     const pyramids = page.locator('svg.board [data-look^="pyramid-"]')
-    await expect(pyramids.first()).toBeAttached()
+    await expect(page.locator('svg.board [data-look^="stack-"]').first()).toBeAttached()
+    await expect(pyramids).toHaveCount(0)
     await page.getByRole('button', { name: 'View options' }).click()
-    await expect(choice('Cubes in pyramids')).toBeChecked()
+    await expect(choice('Cubes in pyramids')).not.toBeChecked()
+    await choice('Cubes in pyramids').click()
+    await expect(pyramids.first()).toBeAttached()
     await choice('Cubes in pyramids').click()
     await expect(pyramids).toHaveCount(0)
     await otherPieces(page).click()
@@ -333,11 +340,9 @@ test('the view menu names the other pieces and lists what belongs to the view', 
         'Cubes in pyramids',
         'Numbers on buildings'
     ]
-    await expect(listed).toHaveText(['Town', 'Top-down view', pyramids, 'Coordinates'])
-    const inPyramids = page.getByRole('menuitemcheckbox', { name: pyramids })
-    await inPyramids.click()
     await expect(listed).toHaveText(['Town', 'Top-down view', lines, pyramids, 'Coordinates'])
-    await inPyramids.click()
+    await page.getByRole('menuitemcheckbox', { name: pyramids }).click()
+    await expect(listed).toHaveText(['Town', 'Top-down view', pyramids, 'Coordinates'])
     await topDown.click()
     await expect(listed).toHaveText(['Town', 'Top-down view', pyramids, numbers, 'Coordinates'])
     await otherPieces(page).click()
