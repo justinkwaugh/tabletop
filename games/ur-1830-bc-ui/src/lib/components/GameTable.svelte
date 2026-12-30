@@ -73,7 +73,7 @@
             <!-- The panels keep the wheel: past a panel's end the page does not scroll. -->
             <DefaultTabs
                 playersTitle="Players"
-                contentClass="p-0 mt-0 dark:bg-transparent h-full overflow-auto overscroll-contain rounded-lg"
+                contentClass="relative p-0 mt-0 dark:bg-transparent h-full overflow-auto overscroll-contain rounded-lg"
                 activeTabClass="py-1 px-3 rounded-[6px] bg-[var(--ur-shell)] text-[var(--ur-bitumen)] font-bold"
                 inactiveTabClass="py-1 px-3 rounded-[6px] text-[var(--ur-shell)] font-bold hover:bg-[var(--ur-shell)]/15"
             >
@@ -144,6 +144,12 @@
     .ur-table {
         background: var(--ur-page);
         color: var(--ur-text);
+    }
+    /* Each scrolling pane is positioned, so the hidden labels in it scroll with it: anchored any
+       higher, those past the pane's end stretch the table and the whole table scrolls. */
+    .column,
+    .pane {
+        position: relative;
     }
     .column {
         display: flex;

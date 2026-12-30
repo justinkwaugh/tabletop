@@ -1,13 +1,13 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    let { playerId }: { playerId: string } = $props()
+    let { playerId, possessive = false }: { playerId: string; possessive?: boolean } = $props()
 
     const session = getGameSession()
 </script>
 
 <b style:color={session.inkOn(playerId)} style:background={session.colorOf(playerId)}
-    >{session.getPlayerName(playerId)}</b
+    >{session.getPlayerName(playerId)}{#if possessive}’s{/if}</b
 >
 
 <style>

@@ -324,6 +324,10 @@
         "packageId": "horseless-carriage"
     },
     {
+        "gameId": "cannes",
+        "packageId": "cannes"
+    },
+    {
         "gameId": "zark-city",
         "packageId": "zark-city"
     }

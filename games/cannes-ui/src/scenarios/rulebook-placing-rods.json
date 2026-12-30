@@ -1,0 +1,423 @@
+{
+    "game": {
+        "id": "scenario-rulebook-placing-rods",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "cannes",
+        "deleted": false,
+        "name": "rulebook placing rods",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "ann",
+                "name": "Thunderstruck_Merchant",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "bob",
+                "name": "QuartermasterOdalys",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "cas",
+                "name": "cartographer_joe",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "dee",
+                "name": "Wilhelmina_vdBerg",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "pirateShip": false,
+            "storedTiles": false
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 3842108683,
+        "activePlayerIds": ["ann"],
+        "createdAt": "2026-12-28T18:46:43.483Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-28T18:46:43.483Z",
+        "protectedInformation": true,
+        "progress": {
+            "fraction": 0,
+            "label": "41 tiles and 10 cigars left"
+        }
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "U4PtZrtvIFwiJFfL5NPdH",
+        "gameId": "scenario-rulebook-placing-rods",
+        "seed": 3842108683,
+        "prng": {
+            "seed": 3842108683,
+            "invocations": 6
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "c3613da404044455941b0daa624b9e6598419736d2d71b1c92a73f550925d84c",
+            "invocations": 40
+        },
+        "masterSeed": "00000000000000000000000000000005",
+        "activePlayerIds": ["ann"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "ann",
+                "color": "black",
+                "score": 0,
+                "rods": [
+                    {
+                        "q": 1,
+                        "r": -1,
+                        "side": 0
+                    },
+                    {
+                        "q": 1,
+                        "r": -1,
+                        "side": 2
+                    },
+                    {
+                        "q": 0,
+                        "r": -1,
+                        "side": 0
+                    },
+                    {
+                        "q": 2,
+                        "r": -2,
+                        "side": 2
+                    }
+                ],
+                "schedule": {
+                    "people": 0,
+                    "beer": 0,
+                    "chip": 0,
+                    "computer": 0,
+                    "script": 0,
+                    "effects": 0,
+                    "star": 0,
+                    "action": 0,
+                    "girlie": 0,
+                    "sciFi": 0
+                },
+                "hand": ["computer.2", "computer.1", "party-2-invites-c.1"],
+                "handCount": 3
+            },
+            {
+                "playerId": "bob",
+                "color": "red",
+                "score": 0,
+                "rods": [
+                    {
+                        "q": 0,
+                        "r": -3,
+                        "side": 1
+                    },
+                    {
+                        "q": 0,
+                        "r": -3,
+                        "side": 0
+                    }
+                ],
+                "schedule": {
+                    "people": 0,
+                    "beer": 0,
+                    "chip": 0,
+                    "computer": 0,
+                    "script": 0,
+                    "effects": 0,
+                    "star": 0,
+                    "action": 0,
+                    "girlie": 0,
+                    "sciFi": 0
+                },
+                "hand": [],
+                "handCount": 0
+            },
+            {
+                "playerId": "cas",
+                "color": "yellow",
+                "score": 0,
+                "rods": [],
+                "schedule": {
+                    "people": 0,
+                    "beer": 0,
+                    "chip": 0,
+                    "computer": 0,
+                    "script": 0,
+                    "effects": 0,
+                    "star": 0,
+                    "action": 0,
+                    "girlie": 0,
+                    "sciFi": 0
+                },
+                "hand": [],
+                "handCount": 0
+            },
+            {
+                "playerId": "dee",
+                "color": "blue",
+                "score": 0,
+                "rods": [],
+                "schedule": {
+                    "people": 0,
+                    "beer": 0,
+                    "chip": 0,
+                    "computer": 0,
+                    "script": 0,
+                    "effects": 0,
+                    "star": 0,
+                    "action": 0,
+                    "girlie": 0,
+                    "sciFi": 0
+                },
+                "hand": [],
+                "handCount": 0
+            }
+        ],
+        "machineState": "Networking",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "ann",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["ann", "bob", "cas", "dee"],
+            "turnCounts": {
+                "ann": 0,
+                "bob": 0,
+                "cas": 0,
+                "dee": 0
+            },
+            "seriesKeeps": "latest"
+        },
+        "options": {
+            "pirateShip": false,
+            "storedTiles": false
+        },
+        "tiles": [
+            {
+                "tileId": "for-sale.1",
+                "hex": {
+                    "q": 2,
+                    "r": -1
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "beer-1.1",
+                "hex": {
+                    "q": 2,
+                    "r": 0
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "people-1.1",
+                "hex": {
+                    "q": 2,
+                    "r": -2
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "party-1-invite-a.1",
+                "hex": {
+                    "q": 2,
+                    "r": -3
+                },
+                "turns": 2
+            },
+            {
+                "tileId": "computer.1",
+                "hex": {
+                    "q": 2,
+                    "r": -4
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "chip-2.1",
+                "hex": {
+                    "q": 1,
+                    "r": -1
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "golf-left.1",
+                "hex": {
+                    "q": 1,
+                    "r": -2
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "studio-action.1",
+                "hex": {
+                    "q": 1,
+                    "r": -3
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "chip-1.1",
+                "hex": {
+                    "q": 1,
+                    "r": -4
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "party-2-invites-b.1",
+                "hex": {
+                    "q": 0,
+                    "r": -1
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "script.1",
+                "hex": {
+                    "q": 0,
+                    "r": -2
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "studio-girlie.1",
+                "hex": {
+                    "q": 0,
+                    "r": -3
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "special-effects.1",
+                "hex": {
+                    "q": -1,
+                    "r": 2
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "party-1-invite-b.1",
+                "hex": {
+                    "q": -1,
+                    "r": 0
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "people-1.2",
+                "hex": {
+                    "q": -1,
+                    "r": -1
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "contract.1",
+                "hex": {
+                    "q": -1,
+                    "r": -2
+                },
+                "turns": 0
+            },
+            {
+                "tileId": "star.1",
+                "hex": {
+                    "q": -1,
+                    "r": -3
+                },
+                "turns": 0
+            }
+        ],
+        "cigars": [
+            {
+                "q": 1,
+                "r": -2,
+                "side": 0
+            },
+            {
+                "q": 1,
+                "r": -3,
+                "side": 1
+            },
+            {
+                "q": -1,
+                "r": -3,
+                "side": 0
+            }
+        ],
+        "drawPile": {
+            "items": [
+                "party-chip.1",
+                "party-2-invites-e.1",
+                "golf-left.1",
+                "contract.1",
+                "party-people.1",
+                "beer-1.2",
+                "party-2-invites-f.1",
+                "script.1",
+                "party-2-invites-d.1",
+                "computer.3",
+                "for-sale.1",
+                "chip-1.3",
+                "people-1.1",
+                "beer-2.1",
+                "chip-1.2",
+                "people-1.2",
+                "chip-1.4",
+                "star.2",
+                "special-effects.1",
+                "party-1-invite-a.1",
+                "party-2-invites-a.1",
+                "studio-scifi.1",
+                "special-effects.2",
+                "party-0-invites.2",
+                "script.2",
+                "beer-1.1",
+                "chip-1.1",
+                "party-1-invite-b.1",
+                "party-2-invites-b.1",
+                "star.1",
+                "people-2.1",
+                "studio-girlie.1",
+                "party-beer.1",
+                "chip-2.1",
+                "party-0-invites.1",
+                "for-sale.2",
+                "studio-action.1",
+                "golf-right.1"
+            ],
+            "remaining": 38
+        },
+        "discardPile": {
+            "items": [],
+            "remaining": 0
+        },
+        "popularity": {
+            "action": 13,
+            "girlie": 13,
+            "sciFi": 13
+        },
+        "turn": {
+            "tiles": 1,
+            "rods": 0,
+            "supplied": []
+        }
+    },
+    "actions": []
+}

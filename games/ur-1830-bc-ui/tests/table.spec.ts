@@ -79,3 +79,15 @@ test('dividing water sends nothing until it is all placed', async ({ page }) => 
     await expect(send).toBeDisabled()
     await expect(page.getByText('All the water that can be used must be used')).toBeVisible()
 })
+
+test('a player panel taller than the window scrolls by itself, not the whole table', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 1440, height: 600 })
+    await openScenario(page, 'Settlement second round')
+    const overflow = (selector: string) =>
+        page.locator(selector).evaluate((element) => element.scrollHeight - element.clientHeight)
+
+    expect(await overflow('.side-column .overscroll-contain')).toBeGreaterThan(0)
+    expect(await overflow('.table-scroller')).toBe(0)
+})
