@@ -1,12 +1,14 @@
 import backEmblem from '$lib/images/back-emblem.webp'
 import { isRoyalty, ONE_COIN_SIZE_MAX, suitOf } from '@tabletop/card-territory'
 import {
+    addLooks,
     type CoinFace,
     type CoinPlace,
     setCardRules,
     type BackDesign,
     suitIcon
 } from '@tabletop/card-territory-ui'
+import { LYING_LOOKS } from '@tabletop/card-territory-ui/lying'
 import { CARD_URLS, TAROT_ART } from '@tabletop/card-territory-ui/tarot'
 import { cardName, cardPower, Power } from '@tabletop/zarcana'
 import { extraArtUrl, extraCard } from './extraCards.js'
@@ -103,9 +105,10 @@ const LIGHTNING_BACK: BackDesign = {
     edgeLine: 5
 }
 
-// Tells the shared card drawing about Zarcana's cards: the tarot's art, their coins, the Gateway
-// and the Doppelganger, and those laid face down.
+// Tells the shared drawing about Zarcana's cards: the tarot's art, their coins, the Gateway and the
+// Doppelganger, and those laid face down; and gives it the pictures of its pyramids lying down.
 export function useZarcanaCards() {
+    addLooks(LYING_LOOKS)
     setCardRules({
         ...TAROT_ART,
         coinFaces: zarcanaCoinFaces,

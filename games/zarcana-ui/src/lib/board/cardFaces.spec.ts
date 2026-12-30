@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { isMajor, minorCard, PAGE, Suit } from '@tabletop/card-territory'
+import { lookUrl, PYRAMID_LOOKS } from '@tabletop/card-territory-ui'
 import { DOPPELGANGER, GATEWAY } from '@tabletop/zarcana'
-import { zarcanaCoinFaces } from './cardFaces.js'
+import { useZarcanaCards, zarcanaCoinFaces } from './cardFaces.js'
 
 describe("Zarcana's coins", () => {
     it("shows royalty wild in the hand and as its suit's power on the board", () => {
@@ -23,5 +24,12 @@ describe("Zarcana's coins", () => {
             DOPPELGANGER
         ]
         for (const cardId of cards) expect(zarcanaCoinFaces(cardId, 'board')).toHaveLength(1)
+    })
+})
+
+describe("Zarcana's pyramids", () => {
+    it('have a picture for every way they point', () => {
+        useZarcanaCards()
+        expect(PYRAMID_LOOKS.filter((look) => lookUrl(look) === undefined)).toEqual([])
     })
 })
