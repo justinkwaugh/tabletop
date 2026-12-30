@@ -42,7 +42,9 @@
     <div class="say">
         {#if !session.isViewingHistory}
             <span class="whose" class:plans
-                >{#if whose}<span>{whose}</span>{:else}<Name playerId={others[0]} />’s turn{/if}
+                >{#if whose}<span>{whose}</span>{:else}<span class="theirs"
+                        ><Name playerId={others[0]} possessive /> turn</span
+                    >{/if}
                 {#if plans}
                     <span class="wait">
                         <Clock size={17} label={session.compact ? 'Waits for' : ''} />
@@ -118,6 +120,13 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         color: var(--rb-quiet);
+    }
+
+    .theirs {
+        display: inline-flex;
+        gap: 5px;
+        align-items: baseline;
+        max-width: 100%;
     }
 
     .plans {
