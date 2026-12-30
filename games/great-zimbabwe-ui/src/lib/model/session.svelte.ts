@@ -281,7 +281,7 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
 
     // The plan is for the player's next turn of Religion and Culture, which `turn` names: it is
     // gone once that turn begins, and it is nobody else's.
-    private plan: { turn: string; selection: PlanSelection } = $state.raw({
+    private keptPlan: { turn: string; selection: PlanSelection } = $state.raw({
         turn: '',
         selection: {}
     })
@@ -768,11 +768,11 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
     })
 
     private planSelection: PlanSelection = $derived(
-        this.plan.turn === this.planTurn?.key ? this.plan.selection : {}
+        this.keptPlan.turn === this.planTurn?.key ? this.keptPlan.selection : {}
     )
 
     private keepPlan(selection: PlanSelection) {
-        if (this.planTurn) this.plan = { turn: this.planTurn.key, selection }
+        if (this.planTurn) this.keptPlan = { turn: this.planTurn.key, selection }
     }
 
     // Monuments the player may take into the plan or out of it.
