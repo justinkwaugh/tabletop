@@ -153,11 +153,20 @@ export type GetGameOptions = {
 
 export type RealtimeTokenOptions = { relayStats?: boolean }
 
+/** What else an Undo takes back or leaves, for the Player whose Action it takes back. */
+export type UndoExtent = {
+    /** Later Actions that stay, planned or not. */
+    readonly keptActionIds?: readonly string[]
+    /** Planned Actions that leave the plan. */
+    readonly undoneStepIds?: readonly string[]
+}
+
 export class TabletopApi {
     readonly supportsReproductionSeed?: boolean = true
     readonly supportsHostView?: boolean = true
     readonly supportsHostReplay?: boolean = true
     readonly supportsPlanning?: boolean = true
+    readonly supportsKeepingOnUndo?: boolean = true
     private static readonly API_PREFIX = '/api/v1'
     private readonly host: string
     private readonly sseHost: string
@@ -1109,7 +1118,8 @@ export class TabletopApi {
 
     async undoAction(
         game: Game,
-        actionId: string
+        actionId: string,
+        { keptActionIds = [], undoneStepIds = [] }: UndoExtent = {}
     ): Promise<{
         actionReplay?: ProcessedActionReplay
         canonicalReplay: CanonicalActionReplay
@@ -1122,7 +1132,15 @@ export class TabletopApi {
         plan?: PlayerPlan
     }> {
         const response = await this.titleRequest(game.typeId!)
-            .post({ gameId: game.id, actionId }, `/game/${game.typeId}/undo`)
+            .post(
+                {
+                    gameId: game.id,
+                    actionId,
+                    ...(undoneStepIds.length > 0 ? { undoneStepIds } : {}),
+                    ...(keptActionIds.length > 0 ? { keptActionIds } : {})
+                },
+                `/game/${game.typeId}/undo${keptActionIds.length > 0 ? '/keeping' : ''}`
+            )
             .unauthorized(this.on401)
             .badRequest(this.handleError)
             .json<UndoActionResponse>()

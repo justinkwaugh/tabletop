@@ -66,7 +66,8 @@ export type Technology = Type.Static<typeof Technology>
 export const Technology = Type.Object({
     cardId: Type.String(),
     playerId: Type.String(),
-    price: Price,
+    // Unset on the card Ogun brings until its first craftsman is placed.
+    price: Type.Optional(Price),
     cattle: Type.Integer({ minimum: 0 })
 })
 

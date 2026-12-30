@@ -14,6 +14,7 @@ import { openSubjects, researchCost } from '../model/choices.js'
 import { costProblem } from '../model/construction.js'
 import {
     addTransporter,
+    nameOfNext,
     breedProblem,
     make,
     makeProblem,
@@ -203,6 +204,9 @@ export const MakeTransporter = Type.Evaluate(
             retireId: Type.Optional(Type.String()),
             leaveAt: Type.Optional(Position),
             scrapped: Type.Optional(Type.Literal(true)),
+            // Which one of the factory's this turn it is, from the second on. A plan knows it by
+            // that, also when the one before it is not made after all.
+            nth: Type.Optional(Type.Integer({ minimum: 2 })),
             metadata: Type.Optional(MakeDetails)
         })
     ])
@@ -227,6 +231,7 @@ export class HydratedMakeTransporter
     declare retireId?: string
     declare leaveAt?: Position
     declare scrapped?: true
+    declare nth?: number
     declare metadata?: MakeDetails
 
     constructor(data: MakeTransporter) {
@@ -292,8 +297,7 @@ export class HydratedResearch extends HydratableAction<typeof Research> implemen
         )
         assertMayProduce(state, this.playerId, [tileOf(this.place)])
         pay(state, this.payment)
-        player.research.push(this.subject)
-        player.freshResearch.push(this.subject)
+        player.learn(this.subject)
     }
 }
 
@@ -399,7 +403,8 @@ export class HydratedBreedDonkeys
         ])
         const [{ place }] = state.transportersOn(this.tile)
         retire(state, this)
-        const { id } = addTransporter(state, this.playerId, TransporterKind.Donkey, { place })
+        const id = nameOfNext(state, this.playerId, this.tile)
+        addTransporter(state, this.playerId, TransporterKind.Donkey, { place }, id)
         state.bred.push(this.tile)
         this.metadata = { transporterId: id, ...(retired ? { retired: retired.kind } : {}) }
     }

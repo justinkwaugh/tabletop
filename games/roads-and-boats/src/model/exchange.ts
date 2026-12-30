@@ -164,6 +164,14 @@ export function closeExchange(state: State, exchangeId: string) {
     state.exchanges = state.exchanges.filter(({ id }) => id !== exchangeId)
 }
 
+// A plan can use up a transporter that somebody has asked to exchange with.
+export function dropExchangesOfNone(state: State) {
+    const ids = new Set(state.transporters.map(({ id }) => id))
+    state.exchanges = state.exchanges.filter(
+        ({ transporterId, otherId }) => ids.has(transporterId) && ids.has(otherId)
+    )
+}
+
 export function lapseExchanges(state: State) {
     if (state.exchanges.length === 0) return
     const land = state.land()

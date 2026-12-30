@@ -1,8 +1,8 @@
 # Card territory
 
 The family library for territory games played with Looney Pyramids on a board of cards: Zarcana,
-the first title on it, then Zark City and Gnostica. It holds what the three share; each title keeps
-its own cards' powers, its turn and its Actions.
+the first title on it, then Zark City. It holds what they share; each title keeps its own cards'
+powers, its turn and its Actions.
 
 - `pyramids.ts`: sizes and facings, and `PyramidStock`, a title's pyramids per size and colour,
   from which a pyramid's id gives its colour and size.

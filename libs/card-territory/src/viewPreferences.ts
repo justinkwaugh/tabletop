@@ -47,7 +47,7 @@ export const TABLE_VIEW_DEFAULTS: TableViewValues = {
     discardsInOrder: false
 }
 
-// How a player likes the tarot cards drawn, for the titles played with them (Zarcana, Gnostica),
+// How a player likes the tarot cards drawn, for the titles played with them (Zarcana),
 // whose cards carry the powers' coins: spread beside the table's view.
 export const TAROT_VIEW_PREFERENCES = {
     // A name banner in the style of the art's own on the pip cards, whose art has none.
@@ -75,7 +75,7 @@ export const TAROT_VIEW_DEFAULTS: TarotViewValues = {
 }
 
 // How a player likes to choose the minion using a power, for the titles whose powers minions use
-// (Zarcana, Gnostica): spread beside the table's view.
+// (Zarcana): spread beside the table's view.
 export const MINION_PREFERENCES = {
     // A power's targets offered at once, every pyramid and space the viewer's minions reach, the
     // minion acting picked for them; otherwise the minion is chosen first.

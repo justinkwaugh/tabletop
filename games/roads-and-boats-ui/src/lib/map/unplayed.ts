@@ -1,7 +1,8 @@
-import type {
-    Building,
-    HydratedRoadsAndBoatsGameState,
-    Transporter
+import {
+    tileOf,
+    type Building,
+    type HydratedRoadsAndBoatsGameState,
+    type Transporter
 } from '@tabletop/roads-and-boats'
 import { standLayout } from '$lib/pieces/standLayout.js'
 import { buildingBody } from '$lib/pieces/buildingBody.js'
@@ -20,7 +21,15 @@ export type Unplayed = {
     readonly walls: readonly string[]
 }
 
-export function unplayedIn(shown: State, recorded: State): Unplayed {
+export function unplayedIn(shown: State, recorded: State, playerId: string): Unplayed {
+    // What the factories of the others will have made matters where the player is or was.
+    const own = new Set(
+        [shown, recorded].flatMap((state) =>
+            state.transportersOf(playerId).map(({ place }) => tileOf(place))
+        )
+    )
+    const lookOf = ({ type, strengthened, ore, batchesMade, place }: Building) =>
+        JSON.stringify([type, strengthened, ore, own.has(tileOf(place)) ? batchesMade : 0])
     const wallsOf = ({ walls }: State) =>
         new Map(walls.map(({ edge, strength }) => [edge, strength]))
     const [walls, recordedWalls] = [shown, recorded].map(wallsOf)
@@ -53,10 +62,6 @@ function changed<Piece extends { id: string }>(
 
 function standingOf({ place, dock, aboard, cargo, flock }: Transporter): string {
     return JSON.stringify([place, dock, aboard, cargo, flock])
-}
-
-function lookOf({ type, strengthened, ore }: Building): string {
-    return JSON.stringify([type, strengthened, ore])
 }
 
 const CORNER = 0.42

@@ -53,6 +53,19 @@ describe('the history of a game', () => {
         ])
     })
 
+    it.each([
+        [Phase.Building, 'the last phase that one Done has ended', { through: Phase.Movement }],
+        [Phase.Movement, 'the phase that it stopped in', {}]
+    ])('goes on in the %s phase, after %s', (phase, _what, got) => {
+        const ended = recordedAction(ActionType.EndPhase, 'ann', {
+            phase: Phase.Production,
+            through: Phase.Movement,
+            metadata: { made: [], wasted: [], ...got }
+        })
+        const built = recordedAction(ActionType.BuildRoad, 'ann')
+        expect(historyEntries([ended, built])).toMatchObject([{ kind: 'work', phase }])
+    })
+
     it('counts every step of every transporter', () => {
         const steps = actions.filter(isMove).reduce((sum, { path }) => sum + path.length, 0)
         const told = entries

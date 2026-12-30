@@ -1,0 +1,957 @@
+{
+ "game": {
+  "id": "scenario-selling-many-cars",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "horseless-carriage",
+  "deleted": false,
+  "name": "selling many cars",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "ann",
+    "name": "TheMarbledMerchant",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "ben",
+    "name": "Wilhelmina_vdBerg",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "cleo",
+    "name": "cartographer_joe",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "dirk",
+    "name": "GrainAndGlory77",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 12,
+  "activePlayerIds": [
+   "cleo"
+  ],
+  "createdAt": "2026-12-29T22:48:18.167Z",
+  "storage": "remote",
+  "category": "standard",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "TyFC75ZD_LDmPDRMM7_0n",
+  "gameId": "scenario-selling-many-cars",
+  "seed": 568570549,
+  "prng": {
+   "seed": 568570549,
+   "invocations": 781
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "8e167b2a9497779b76acbae5e06a789522d0d63c4c022a8776c7cb9d943bfc14",
+   "invocations": 12
+  },
+  "masterSeed": "0000000000000000000000000000000c",
+  "activePlayerIds": [
+   "cleo"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "ann",
+    "color": "yellow",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "kind": "expansion",
+       "x": 12,
+       "y": 7,
+       "rotation": 3,
+       "mirrored": false
+      },
+      {
+       "kind": "expansion",
+       "x": 18,
+       "y": 8,
+       "rotation": 2,
+       "mirrored": true
+      }
+     ],
+     "stations": [
+      {
+       "x": 0,
+       "y": 4,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 3,
+       "y": 3,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      },
+      {
+       "x": 5,
+       "y": 5,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "familyLine"
+      },
+      {
+       "x": 8,
+       "y": 2,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 9,
+       "y": 7,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "paint"
+      },
+      {
+       "x": 8,
+       "y": 10,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-4",
+       "type": "battery"
+      },
+      {
+       "x": 6,
+       "y": 0,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-5",
+       "type": "planning"
+      },
+      {
+       "x": 14,
+       "y": 7,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "2-1",
+       "type": "familyLine"
+      },
+      {
+       "x": 12,
+       "y": 10,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "2-2",
+       "type": "mediumDealer"
+      },
+      {
+       "x": 16,
+       "y": 10,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "2-3",
+       "type": "door"
+      }
+     ],
+     "indicators": [
+      {
+       "x": 11,
+       "y": 9,
+       "dimension": "design",
+       "stationId": "1-3"
+      },
+      {
+       "x": 7,
+       "y": 10,
+       "dimension": "reliability",
+       "stationId": "1-4"
+      },
+      {
+       "x": 16,
+       "y": 12,
+       "dimension": "design",
+       "stationId": "2-3"
+      }
+     ]
+    },
+    "building": "built",
+    "research": {
+     "reliability": 1,
+     "speed": 0,
+     "design": 1,
+     "range": 1,
+     "safety": 1
+    },
+    "assembly": 1,
+    "gantt": 8,
+    "wealth": 6,
+    "playedCards": [
+     "benz-03"
+    ]
+   },
+   {
+    "playerId": "ben",
+    "color": "red",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "kind": "expansion",
+       "x": 12,
+       "y": 11,
+       "rotation": 1,
+       "mirrored": true
+      },
+      {
+       "kind": "expansion",
+       "x": 5,
+       "y": -6,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "stations": [
+      {
+       "x": 1,
+       "y": 4,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 5,
+       "y": 5,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      },
+      {
+       "x": 7,
+       "y": 2,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "truckLine"
+      },
+      {
+       "x": 5,
+       "y": 8,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 9,
+       "y": 8,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "paint"
+      },
+      {
+       "x": 9,
+       "y": 0,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-4",
+       "type": "brakes"
+      },
+      {
+       "x": 10,
+       "y": 6,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-5",
+       "type": "battery"
+      }
+     ],
+     "indicators": [
+      {
+       "x": 11,
+       "y": 10,
+       "dimension": "design",
+       "stationId": "1-3"
+      },
+      {
+       "x": 8,
+       "y": 0,
+       "dimension": "safety",
+       "stationId": "1-4"
+      },
+      {
+       "x": 11,
+       "y": 5,
+       "dimension": "reliability",
+       "stationId": "1-5"
+      }
+     ]
+    },
+    "building": "built",
+    "research": {
+     "reliability": 1,
+     "speed": 0,
+     "design": 2,
+     "range": 0,
+     "safety": 1
+    },
+    "assembly": 1,
+    "gantt": 1,
+    "wealth": 0,
+    "playedCards": [
+     "fiat-02"
+    ]
+   },
+   {
+    "playerId": "cleo",
+    "color": "green",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "kind": "expansion",
+       "x": 5,
+       "y": 12,
+       "rotation": 3,
+       "mirrored": true
+      },
+      {
+       "kind": "expansion",
+       "x": 12,
+       "y": 1,
+       "rotation": 1,
+       "mirrored": false
+      }
+     ],
+     "stations": [
+      {
+       "x": 1,
+       "y": 4,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 0,
+       "y": 1,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      },
+      {
+       "x": 5,
+       "y": 3,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "truckLine"
+      },
+      {
+       "x": 8,
+       "y": 8,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 6,
+       "y": 0,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "paint"
+      },
+      {
+       "x": 8,
+       "y": 1,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-4",
+       "type": "battery"
+      },
+      {
+       "x": 7,
+       "y": 11,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "2-1",
+       "type": "familyLine"
+      },
+      {
+       "x": 7,
+       "y": 14,
+       "rotation": 1,
+       "mirrored": false,
+       "id": "2-2",
+       "type": "mediumDealer"
+      },
+      {
+       "x": 3,
+       "y": 2,
+       "rotation": 2,
+       "mirrored": false,
+       "id": "2-3",
+       "type": "door"
+      },
+      {
+       "x": 5,
+       "y": 12,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "2-4",
+       "type": "battery"
+      },
+      {
+       "x": 5,
+       "y": 14,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "2-5",
+       "type": "paint"
+      },
+      {
+       "id": "2-9",
+       "type": "marketing",
+       "x": 8,
+       "y": 5,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "indicators": [
+      {
+       "x": 5,
+       "y": 1,
+       "dimension": "design",
+       "stationId": "1-3"
+      },
+      {
+       "x": 9,
+       "y": 3,
+       "dimension": "reliability",
+       "stationId": "1-4"
+      },
+      {
+       "x": 5,
+       "y": 2,
+       "dimension": "design",
+       "stationId": "2-3"
+      },
+      {
+       "x": 5,
+       "y": 11,
+       "dimension": "reliability",
+       "stationId": "2-4"
+      },
+      {
+       "x": 6,
+       "y": 17,
+       "dimension": "design",
+       "stationId": "2-5"
+      }
+     ]
+    },
+    "building": "built",
+    "research": {
+     "reliability": 1,
+     "speed": 1,
+     "design": 2,
+     "range": 0,
+     "safety": 0
+    },
+    "assembly": 3,
+    "gantt": 1,
+    "wealth": 7,
+    "playedCards": [
+     "vauxhall-14"
+    ]
+   },
+   {
+    "playerId": "dirk",
+    "color": "purple",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "kind": "expansion",
+       "x": 11,
+       "y": 12,
+       "rotation": 3,
+       "mirrored": true
+      },
+      {
+       "kind": "expansion",
+       "x": 1,
+       "y": -6,
+       "rotation": 0,
+       "mirrored": true
+      }
+     ],
+     "stations": [
+      {
+       "x": 3,
+       "y": 4,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "0-1",
+       "type": "research"
+      },
+      {
+       "x": 6,
+       "y": 6,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "0-2",
+       "type": "planning"
+      },
+      {
+       "x": 8,
+       "y": 3,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-1",
+       "type": "truckLine"
+      },
+      {
+       "x": 5,
+       "y": 9,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "1-2",
+       "type": "smallDealer"
+      },
+      {
+       "x": 10,
+       "y": 9,
+       "rotation": 3,
+       "mirrored": false,
+       "id": "1-3",
+       "type": "battery"
+      },
+      {
+       "x": 8,
+       "y": 1,
+       "rotation": 0,
+       "mirrored": false,
+       "id": "2-1",
+       "type": "brakes"
+      }
+     ],
+     "indicators": [
+      {
+       "x": 11,
+       "y": 11,
+       "dimension": "reliability",
+       "stationId": "1-3"
+      },
+      {
+       "x": 10,
+       "y": 2,
+       "dimension": "safety",
+       "stationId": "2-1"
+      }
+     ]
+    },
+    "building": "built",
+    "research": {
+     "reliability": 1,
+     "speed": 1,
+     "design": 1,
+     "range": 0,
+     "safety": 1
+    },
+    "assembly": 1,
+    "gantt": 3,
+    "wealth": 0,
+    "playedCards": [
+     "peugeot-02"
+    ]
+   }
+  ],
+  "machineState": "Selling",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "cleo",
+     "start": 0
+    }
+   ],
+   "turnOrder": [
+    "ann",
+    "dirk",
+    "ben",
+    "cleo"
+   ],
+   "turnCounts": {
+    "ann": 6,
+    "ben": 5,
+    "cleo": 6,
+    "dirk": 5
+   },
+   "seriesKeeps": "latest"
+  },
+  "introductory": false,
+  "oneAtATime": false,
+  "year": 2,
+  "tracks": {
+   "bottom": "design",
+   "left": "reliability",
+   "obsolete": "left",
+   "offBoard": [
+    "range",
+    "safety",
+    "speed"
+   ]
+  },
+  "minimums": {
+   "reliability": 0,
+   "speed": 0,
+   "design": 0,
+   "range": 0,
+   "safety": 0
+  },
+  "market": [
+   {
+    "x": 2,
+    "y": 0,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 0,
+    "y": 1,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 0,
+    "y": 0,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 2,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 1,
+    "y": 0,
+    "sparks": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 2,
+    "y": 1,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 1
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 0,
+     "truck": 2
+    }
+   },
+   {
+    "x": 5,
+    "y": 2,
+    "sparks": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 0,
+    "y": 6,
+    "sparks": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 4,
+    "y": 2,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 2,
+    "y": 4,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 1,
+    "y": 1,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 2,
+     "sports": 0,
+     "truck": 1
+    }
+   },
+   {
+    "x": 3,
+    "y": 0,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 0,
+     "truck": 1
+    }
+   },
+   {
+    "x": 3,
+    "y": 1,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 0,
+    "y": 2,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 0,
+     "truck": 2
+    }
+   },
+   {
+    "x": 1,
+    "y": 2,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 1
+    }
+   },
+   {
+    "x": 2,
+    "y": 2,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 2,
+     "sports": 0,
+     "truck": 1
+    }
+   },
+   {
+    "x": 3,
+    "y": 2,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 2,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 0,
+    "y": 3,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 2,
+    "y": 3,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 1,
+     "truck": 0
+    }
+   },
+   {
+    "x": 3,
+    "y": 3,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 0,
+     "truck": 3
+    }
+   },
+   {
+    "x": 6,
+    "y": 5,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 2,
+     "truck": 0
+    }
+   }
+  ],
+  "prices": [
+   3,
+   4,
+   6,
+   0
+  ],
+  "timecard": {
+   "clocks": 31,
+   "flipped": false
+  },
+  "researched": [],
+  "windows": [],
+  "cardsInPlay": []
+ },
+ "actions": []
+}

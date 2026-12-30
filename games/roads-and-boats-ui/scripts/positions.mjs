@@ -150,6 +150,26 @@ const inTurn = {
                 }
             }
         }),
+    // Red comes last at the sawmill and the mint, and is alone at the coal burner.
+    'online-plan-production': () =>
+        country({
+            online: true,
+            phase: Production,
+            order: [YELLOW, BLUE, RED],
+            towns: {
+                '0,3': QUARRY,
+                '0,4': {
+                    ...TOWNS['0,4'],
+                    goods: { trunks: 4 },
+                    crew: [
+                        [RED, 'donkey', {}],
+                        [YELLOW, 'donkey', {}]
+                    ]
+                },
+                '1,3': { ...TOWNS['1,3'], crew: [[RED, 'wagon', {}]] },
+                '2,7': { goods: { goose: 3 } }
+            }
+        }),
     'order-of-the-wonder': () => {
         const table = country({ phase: Building })
         for (const playerId of [RED, BLUE, YELLOW]) {

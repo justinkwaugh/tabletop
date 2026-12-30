@@ -5,19 +5,18 @@ import {
     PlanStanding,
     foreseePlan,
     nextPlanMove,
-    planProgress,
-    type GameAction
+    planProgress
 } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { BuildingType, SchoolSite } from '../components/buildings.js'
 import { goodsOf } from '../components/goods.js'
 import { Module } from '../components/modules.js'
 import { TransporterKind as Kind } from '../components/transporters.js'
-import { isSkipPhase } from '../actions/phases.js'
 import { undecidedOn } from '../model/conflicts.js'
 import { Phase } from '../model/phases.js'
 import { Position, from } from '../testing/position.js'
-import { engine, type Move, type Table } from '../testing/table.js'
+import { contextOf, end, endPlan, goes, loads, plan, planned } from '../testing/plans.js'
+import { engine } from '../testing/table.js'
 import { ActionType } from './actions.js'
 import { heldUpBy, RoadsAndBoatsPlanning } from './planning.js'
 import { MachineState } from './states.js'
@@ -30,13 +29,7 @@ function corridor({ phase = Phase.Movement, seats = 3, wood = 1 } = {}) {
     const second = position.transporter('ben', Kind.Donkey, '9,0/0')
     if (seats > 2) position.transporter('cleo', Kind.Donkey, '5,0/0')
     position.drop('1,0/0', { trunks: wood })
-    const load = (transporterId: string): Move => ({
-        type: ActionType.MoveGoods,
-        transporterId,
-        from: '1,0/0',
-        to: transporterId,
-        goods: goodsOf({ trunks: 1 })
-    })
+    const load = (transporterId: string) => loads(transporterId, '1,0/0', { trunks: 1 })
     return { table: position.table, position, ann, ben, second, load }
 }
 
@@ -52,24 +45,6 @@ function builders() {
     })
     return { table: position.table, first, second }
 }
-
-let steps = 0
-function planned({ state }: Table, playerId: string, move: Move): GameAction {
-    steps += 1
-    return {
-        id: `p${steps}`,
-        gameId: state.gameId,
-        source: ActionSource.User,
-        playerId,
-        simultaneousGroupId: `turn-${state.turn}`,
-        ...move
-    }
-}
-
-const contextOf = ({ game, state }: Table, playerId: string) => ({ engine, game, state, playerId })
-const end = (phase: Phase): Move => ({ type: ActionType.EndPhase, phase })
-const plan: Move = { type: ActionType.PlanAhead }
-const endPlan: Move = { type: ActionType.EndPlan }
 
 describe('planning ahead', () => {
     it('plays at once what nobody holds up, and plans the rest', () => {
@@ -111,8 +86,7 @@ describe('planning ahead', () => {
         const { table, second } = corridor()
         table.act('ben', plan)
         expect(table.state.activePlayerIds).not.toContain('ben')
-        const far = { type: ActionType.Move, transporterId: second, geese: 0 }
-        table.act('ben', { ...far, path: [{ place: '8,0/0' }] })
+        table.act('ben', goes(second, '8,0/0'))
         expect(table.hydrated.transporter(second).place).toBe('8,0/0')
         expect(table.state.activePlayerIds).not.toContain('ben')
     })
@@ -120,11 +94,11 @@ describe('planning ahead', () => {
     it('foresees the rest of the turn without playing on for anybody else', () => {
         const { table } = corridor({ wood: 0 })
         table.act('ben', plan)
-        const steps = [planned(table, 'ben', end(Phase.Movement))]
+        const through = Phase.Building
+        const steps = [planned(table, 'ben', { ...end(Phase.Movement), through })]
         const foreseen = foreseePlan(contextOf(table, 'ben'), steps)
         expect(foreseen?.broken).toBeUndefined()
         const last = foreseen?.outcomes.at(-1)
-        expect(last?.processedActions.filter(isSkipPhase)).toHaveLength(1)
         const byId = (id: string) => last?.state.players.find(({ playerId }) => playerId === id)
         expect(byId('ben')).toMatchObject({ phase: Phase.Wonder })
         expect(byId('ann')).toMatchObject({ phase: Phase.Movement })
@@ -275,13 +249,6 @@ describe('whoever plans ahead', () => {
         expect(table.player('ben').acceptsOrder).toBe(false)
     })
 
-    it('has the production behind them', () => {
-        const { table } = corridor({ phase: Phase.Production })
-        const { planning } = engine.runtime
-        expect(planning?.planningState(table.state, 'ben')).toBeUndefined()
-        expect(() => table.act('ben', plan)).toThrow('another phase')
-    })
-
     // There is one of each kind, so the other tile that still has room for it counts too.
     it('waits for whoever could still build the only business school of a kind', () => {
         const position = new Position({
@@ -317,6 +284,16 @@ describe('whoever plans ahead', () => {
         table.act('ben', plan)
         expect(undecidedOn(table.hydrated, Phase.Building)).not.toContain('ben')
         expect(undecidedOn(table.hydrated, Phase.Wonder)).toContain('ben')
+    })
+
+    // Ann may have built by then where cleo would come first in a new order.
+    it('lets the order of the building stand when their plan has not worked out either', () => {
+        const { table } = corridor()
+        table.act('ben', plan)
+        table.act('ben', { ...endPlan, failed: true })
+        expect(undecidedOn(table.hydrated, Phase.Building)).not.toContain('ben')
+        table.act('ben', end(Phase.Movement))
+        expect(table.player('ben').acceptsOrder).toBe(true)
     })
 
     // Nobody can reach the ground of a docked boat, yet it cannot take on goods before the last wall.

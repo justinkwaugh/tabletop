@@ -10,7 +10,7 @@ import { ANANSI_PRICE, ATETE_RESOURCE_USES, GodId, TIURAKH_FROM_LEVEL } from '..
 import { RESOURCES, type CellId, type Resource } from '../components/map.js'
 import { HUB_FEE, MAX_MONUMENT_LEVEL } from '../components/setup.js'
 import { cellsOf } from './board.js'
-import { heldTechnology } from './craftsmen.js'
+import { heldTechnology, listedPrice } from './craftsmen.js'
 import {
     MainAction,
     type Craftsman,
@@ -230,7 +230,7 @@ export class Ritual {
     private payment(craftsman: Craftsman, free = false): RitualPayment | undefined {
         const technology = heldTechnology(this.state, craftsman.playerId, craftsman.type)
         if (!technology) return undefined
-        const amount = free ? 0 : this.anansi ? ANANSI_PRICE : technology.price
+        const amount = free ? 0 : this.anansi ? ANANSI_PRICE : listedPrice(technology)
         return {
             cardId: technology.cardId,
             playerId: technology.playerId,

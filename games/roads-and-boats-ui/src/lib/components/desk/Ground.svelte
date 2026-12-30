@@ -142,7 +142,7 @@
 
     .strip.left .sky {
         padding-right: 8px;
-        padding-left: var(--hand);
+        padding-left: var(--hand, 8px);
     }
 
     .strip .earth {

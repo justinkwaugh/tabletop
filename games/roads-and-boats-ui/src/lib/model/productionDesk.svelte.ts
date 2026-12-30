@@ -10,6 +10,7 @@ import {
     UseManager,
     asIngredients,
     batchesLeft,
+    countedAs,
     crewAt,
     fleetRecipe,
     isPlaceHolder,
@@ -495,8 +496,8 @@ export class ProductionDesk {
     }
 
     private async makeTransporter({ payment }: Way, at?: Position) {
-        const { session, job, donkey, scraps } = this
-        if (!isJob(job, 'fleet') || !this.canMake) return
+        const { session, job, donkey, scraps, me } = this
+        if (!isJob(job, 'fleet') || !this.canMake || me === undefined) return
         await this.submitFor(
             job,
             session.createPlayerAction(MakeTransporter, {
@@ -505,6 +506,7 @@ export class ProductionDesk {
                 ...(donkey ? { donkeyId: donkey.id } : {}),
                 ...(at ? { at: { ...at } } : {}),
                 ...(scraps ? { scrapped: true } : {}),
+                ...countedAs(session.gameState, me, job.building.id),
                 ...this.farewell
             })
         )

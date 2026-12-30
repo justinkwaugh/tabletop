@@ -518,6 +518,15 @@ describe('Inherited Undo from a complete projection', () => {
         })
     })
 
+    it('leaves what the Player keeps to be done again', () => {
+        const { history, explored, recorded } = completeProjectionScenario({ steps: 4 })
+        const undone = recorded.slice(2)
+        expect(history.undoThrough(explored, undone).redo).toEqual([])
+        const { state, redo } = history.undoThrough(explored, undone, new Set([undone[1].id]))
+        expect(redo).toEqual([undone[1]])
+        expect(state.steps).toHaveLength(2)
+    })
+
     it('does not depend on current rules reproducing what older rules recorded', () => {
         const checkpointRuntime: GameRuntime<NoteGameState, HydratedNoteGameState> = {
             ...noteGameRuntime,

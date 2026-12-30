@@ -15,7 +15,11 @@ import type { GameContext } from './gameContext.svelte.js'
 export class GameUndo<T extends GameState, U extends HydratedGameState<T> & T> {
     constructor(private readonly context: GameContext<T, U>) {}
 
-    preview(target: GameAction, perspective?: Visibility.Perspective): GameContext<T, U> {
+    preview(
+        target: GameAction,
+        perspective?: Visibility.Perspective,
+        kept: ReadonlySet<string> = new Set()
+    ): GameContext<T, U> {
         const result = this.context.clone()
         const undone: GameAction[] = []
         let action: GameAction
@@ -28,7 +32,8 @@ export class GameUndo<T extends GameState, U extends HydratedGameState<T> & T> {
 
         const { state, redo } = new ExplorationHistory(result.engine).undoThrough(
             result.state,
-            undone
+            undone,
+            kept
         )
         if (perspective === undefined) result.engine.validateCanonicalState(state)
         result.updateGameState(state)
@@ -38,7 +43,9 @@ export class GameUndo<T extends GameState, U extends HydratedGameState<T> & T> {
             game: result.game,
             reapplied: redo
         })
-        for (const action of afterUndo) this.redo(result, action, perspective)
+        // What an Action once changed may not fit where one between the kept is gone.
+        const patchesFit = kept.size === 0
+        for (const action of afterUndo) this.redo(result, action, patchesFit, perspective)
         result.runtime.hydrator.hydrateState(result.state)
         result.verifyFullChecksum()
         return result
@@ -47,6 +54,7 @@ export class GameUndo<T extends GameState, U extends HydratedGameState<T> & T> {
     private redo(
         context: GameContext<T, U>,
         original: GameAction,
+        patchesFit: boolean,
         perspective?: Visibility.Perspective
     ): void {
         const action = structuredClone(original)
@@ -54,7 +62,8 @@ export class GameUndo<T extends GameState, U extends HydratedGameState<T> & T> {
         delete action.undoPatch
         const state = context.state
         const declaration = isOutOfTurnDeclaration(action) && !Visibility.isRedactedAction(action)
-        if (perspective !== undefined && action.forwardPatch !== undefined && !declaration) {
+        const isPatched = patchesFit && perspective !== undefined && !declaration
+        if (isPatched && action.forwardPatch !== undefined) {
             const updatedState = context.engine.applyProcessedAction({
                 action,
                 state,

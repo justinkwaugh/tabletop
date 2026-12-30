@@ -16,12 +16,18 @@ import {
     type RoadsAndBoatsProjectedState
 } from '../model/gameState.js'
 import { simultaneousGroupId } from '../model/groups.js'
-import { Phase, canPlanIn, phaseRank } from '../model/phases.js'
-import { amongOthers, startPlanning } from '../model/planning.js'
+import { mustAnnounce } from '../model/managers.js'
+import { Phase, phaseRank } from '../model/phases.js'
+import { amongOthers, previewFor, startPlanning } from '../model/planning.js'
 import { ActionType } from './actions.js'
 import { MachineState } from './states.js'
 
 const PLANNABLE: readonly string[] = [
+    ActionType.Produce,
+    ActionType.MakeTransporter,
+    ActionType.Research,
+    ActionType.UpgradeFactory,
+    ActionType.BreedDonkeys,
     ActionType.MoveGoods,
     ActionType.Move,
     ActionType.Fly,
@@ -61,7 +67,8 @@ export class RoadsAndBoatsPlanning implements GamePlanning<State> {
         'bridges',
         'walls',
         'buildings',
-        'transporters'
+        'transporters',
+        'bred'
     ] satisfies readonly (keyof State)[]
 
     canPlan({ type }: GameAction): boolean {
@@ -78,14 +85,19 @@ export class RoadsAndBoatsPlanning implements GamePlanning<State> {
 
     planningState(state: State, playerId: string): State | undefined {
         const player = this.playerIn(state, playerId)
-        if (player === undefined || !canPlanIn(player.phase)) return undefined
+        if (player === undefined) return undefined
         if (state.players.length === 1 || state.oneAtATime) return undefined
         const { machineState } = state
         const isAtWonder = machineState === MachineState.BuildingWonder && player.plansAhead
         if (machineState !== MachineState.Working && !isAtWonder) return undefined
-        const planned = new HydratedRoadsAndBoatsGameState(structuredClone(state))
+        const planned = new HydratedRoadsAndBoatsGameState(state)
+        if (mustAnnounce(planned, playerId)) return undefined
         startPlanning(planned, playerId)
         return planned.dehydrate()
+    }
+
+    previewState(state: State, playerId: string): State | undefined {
+        return this.playerIn(state, playerId) && previewFor(state, playerId)
     }
 
     isOvertaken(state: State, action: GameAction): boolean {

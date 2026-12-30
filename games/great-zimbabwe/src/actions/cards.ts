@@ -26,6 +26,7 @@ import { Resource, type CellId } from '../components/map.js'
 import { MAX_REQUIREMENT, monumentVictoryPoints } from '../components/setup.js'
 import { SPECIALISTS, SPECIALIST_IDS, SpecialistId } from '../components/specialists.js'
 import { ActionType } from '../definition/actions.js'
+import { pricedTechnologiesOf } from '../model/craftsmen.js'
 import { MainAction, type HydratedZimbabweGameState, type Monument } from '../model/gameState.js'
 import {
     countedRequirement,
@@ -116,7 +117,7 @@ export const ChooseGod = Type.Evaluate(
             godId: Type.Enum(GodId),
             // The monument Anyanwu raises.
             cell: Type.Optional(Type.String()),
-            // The price on the technology card Ogun brings.
+            // The price on Ogun's technology card, which older games set as it was taken.
             price: Type.Optional(Price),
             metadata: Type.Optional(ChooseGodMetadata)
         })
@@ -212,8 +213,12 @@ export class HydratedChooseGod extends HydratableAction<typeof ChooseGod> implem
             assert(this.price === undefined, 'That god brings no technology to price')
             return undefined
         }
-        assertExists(this.price, 'A new technology needs a price')
-        state.technologies.push({ cardId, playerId: this.playerId, price: this.price, cattle: 0 })
+        state.technologies.push({
+            cardId,
+            playerId: this.playerId,
+            ...(this.price !== undefined ? { price: this.price } : {}),
+            cattle: 0
+        })
         return cardId
     }
 
@@ -377,11 +382,13 @@ export function pricingRight(
     state: HydratedZimbabweGameState,
     playerId: string
 ): PricingRight | undefined {
-    if (!hasTurn(state, playerId) || state.technologiesOf(playerId).length === 0) return undefined
+    if (!hasTurn(state, playerId)) return undefined
+    const priced = pricedTechnologiesOf(state, playerId)
+    if (priced.length === 0) return undefined
     const turn = state.cultureTurn()
     if (!turn.started && state.adores(playerId, GodId.Dziva)) return PricingRight.Any
     if (turn.mainAction !== undefined && turn.mainAction !== MainAction.Craftsmen) return undefined
-    const raisable = state.technologiesOf(playerId).some((technology) => technology.price < 3)
+    const raisable = priced.some((technology) => technology.price < 3)
     return raisable ? PricingRight.Raise : undefined
 }
 
@@ -427,9 +434,10 @@ export class HydratedSetPrices extends HydratableAction<typeof SetPrices> implem
         const turn = turnOf(state, this.playerId)
         const right = pricingRight(state, this.playerId)
         assert(right !== undefined, 'You cannot change prices now')
+        const priced = pricedTechnologiesOf(state, this.playerId)
         const changes = this.prices.map(({ cardId, price }) => {
-            const technology = state.technology(cardId)
-            assert(technology.playerId === this.playerId, 'That technology is not yours')
+            const technology = priced.find((candidate) => candidate.cardId === cardId)
+            assertExists(technology, 'You hold no priced card of that technology')
             assert(technology.price !== price, `${technologyCard(cardId).type} keeps its price`)
             assert(right === PricingRight.Any || price > technology.price, 'Prices only go up')
             const change = { cardId, from: technology.price, to: price }

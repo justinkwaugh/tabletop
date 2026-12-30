@@ -34,6 +34,7 @@ export type FleetOrder = {
     readonly donkeyId?: string
     readonly at?: Position
     readonly scrapped?: true
+    readonly nth?: number
 } & Farewell
 
 export type Farewell = { readonly retireId?: string; readonly leaveAt?: Position }
@@ -111,6 +112,10 @@ export function makeProblem(
     const recipe = fleetRecipe(building)
     if (recipe === undefined) return 'That building makes no transporters'
     if (batchesLeft(state, building) < 1) return 'The factory can make no more this turn'
+    const { playerId, nth } = order
+    if (nth !== undefined && isTaken(state, nameOfNext(state, playerId, building.id, nth))) {
+        return 'That one has been made already'
+    }
     const crew = crewAt(state, order.playerId, building.place, land)
     if (crew.length === 0) return 'You have no transporter there'
     if (recipe.fromDonkey) {
@@ -180,23 +185,51 @@ export function make(state: State, order: FleetOrder): Transporter {
     if (order.donkeyId !== undefined) {
         state.transporters = state.transporters.filter(({ id }) => id !== order.donkeyId)
     }
-    const made = addTransporter(state, order.playerId, recipe.makes, site)
+    const id = nameOfNext(state, order.playerId, building.id, order.nth)
+    const made = addTransporter(state, order.playerId, recipe.makes, site, id)
     made.cargo = cargo
     // Whoever has too many may put the newest out of use (rulebook, Limited number of transporters).
     if (order.scrapped) retire(state, { retireId: made.id })
     return made
 }
 
+// By factory or pasture and turn, so that a plan knows it by the same name whatever becomes of the
+// others it makes.
+export function nameOfNext(
+    state: State,
+    playerId: string,
+    from: string,
+    nth = nthOfNext(state, playerId, from)
+): string {
+    const name = `${playerId}:${state.turn}:${from}`
+    return nth === 1 ? name : `${name}:${nth}`
+}
+
+function nthOfNext(state: State, playerId: string, from: string): number {
+    let nth = 1
+    while (isTaken(state, nameOfNext(state, playerId, from, nth))) nth += 1
+    return nth
+}
+
+// What an order for the next one says of it, which is nothing for the first of the turn.
+export function countedAs(state: State, playerId: string, from: string): Pick<FleetOrder, 'nth'> {
+    const nth = nthOfNext(state, playerId, from)
+    return nth > 1 ? { nth } : {}
+}
+
+function isTaken(state: State, transporterId: string): boolean {
+    return state.transporters.some(({ id }) => id === transporterId)
+}
+
 export function addTransporter(
     state: State,
     playerId: string,
     kind: TransporterKind,
-    { place, dock }: Position
+    { place, dock }: Position,
+    id = nextNumber(state, playerId)
 ): Transporter {
-    const player = state.getPlayerState(playerId)
-    player.transportersMade += 1
     const transporter: Transporter = {
-        id: `${playerId}:${player.transportersMade}`,
+        id,
         playerId,
         kind,
         place,
@@ -205,6 +238,12 @@ export function addTransporter(
     }
     state.transporters.push(transporter)
     return transporter
+}
+
+function nextNumber(state: State, playerId: string): string {
+    const player = state.getPlayerState(playerId)
+    player.transportersMade += 1
+    return `${playerId}:${player.transportersMade}`
 }
 
 export function breedProblem(

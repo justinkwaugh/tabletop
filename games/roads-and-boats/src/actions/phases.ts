@@ -17,16 +17,20 @@ import {
     takeSlot
 } from '../model/order.js'
 import { Phase } from '../model/phases.js'
+import { endIdlePhases, skipPhase } from '../model/planning.js'
+import { WonderChoice } from '../model/playerState.js'
 import { Made, Wasted } from '../model/production.js'
 import { isAloft } from '../model/transporter.js'
-import { leavePhase } from '../model/turn.js'
+import { isPlanning, leavePhase } from '../model/turn.js'
 import { PlayerAction, actingPlayer, actInPhase } from './shared.js'
 
 export type EndPhaseDetails = Type.Static<typeof EndPhaseDetails>
 export const EndPhaseDetails = Type.Object({
     made: Type.Array(Made),
     wasted: Type.Array(Wasted),
-    crashed: Type.Optional(Type.Integer())
+    crashed: Type.Optional(Type.Integer()),
+    // The last phase that ended with this, if more than one did.
+    through: Type.Optional(Type.Enum(Phase))
 })
 
 export type EndPhase = Type.Static<typeof EndPhase>
@@ -36,9 +40,9 @@ export const EndPhase = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.EndPhase),
             phase: Type.Enum(Phase),
-            skipWonder: Type.Optional(Type.Literal(true)),
-            // The order of play stands for the wonder too, so nobody waits for the player there.
-            letsOrderStand: Type.Optional(Type.Literal(true)),
+            ...WonderChoice.properties,
+            // Only in a plan, where no phase ends by itself: the last idle one that ends with this.
+            through: Type.Optional(Type.Enum(Phase)),
             metadata: Type.Optional(EndPhaseDetails)
         })
     ])
@@ -50,12 +54,18 @@ export function isEndPhase(action?: GameAction): action is EndPhase {
     return action?.type === ActionType.EndPhase
 }
 
+// As far as it goes in a plan, and as far as it got once it has been played.
+export function lastPhaseOf({ phase, through, metadata }: EndPhase): Phase {
+    return (metadata ? metadata.through : through) ?? phase
+}
+
 export class HydratedEndPhase extends HydratableAction<typeof EndPhase> implements EndPhase {
     declare type: ActionType.EndPhase
     declare playerId: string
     declare phase: Phase
     declare skipWonder?: true
     declare letsOrderStand?: true
+    declare through?: Phase
     declare metadata?: EndPhaseDetails
 
     constructor(data: EndPhase) {
@@ -64,7 +74,8 @@ export class HydratedEndPhase extends HydratableAction<typeof EndPhase> implemen
 
     apply(state: HydratedRoadsAndBoatsGameState) {
         const player = actInPhase(state, this.playerId, this.phase)
-        assert(this.phase !== Phase.Wonder, 'The building phase is the last to end')
+        const last = this.through ?? this.phase
+        assert(last !== Phase.Wonder, 'The building phase is the last to end')
         const aloft = state.transportersOf(this.playerId).filter(isAloft)
         assert(
             aloft.length === 0 || landingPlaces(state).length === 0,
@@ -72,15 +83,20 @@ export class HydratedEndPhase extends HydratableAction<typeof EndPhase> implemen
         )
         crash(state, aloft)
         assert(
-            this.phase === Phase.Building || !(this.skipWonder || this.letsOrderStand),
+            last === Phase.Building || !(this.skipWonder || this.letsOrderStand),
             'The wonder comes after the building phase'
         )
-        if (this.skipWonder) player.leaveWonder()
+        assert(
+            this.through === undefined || isPlanning(state, player),
+            'Only a plan can end several phases at once'
+        )
+        const left = leavePhase(state, player)
+        const through = endIdlePhases(state, player, last, this)
         this.metadata = {
-            ...leavePhase(state, player),
-            ...(aloft.length > 0 ? { crashed: aloft.length } : {})
+            ...left,
+            ...(aloft.length > 0 ? { crashed: aloft.length } : {}),
+            ...(through ? { through } : {})
         }
-        if (this.letsOrderStand) acceptOrder(state, player)
     }
 }
 
@@ -116,7 +132,7 @@ export class HydratedSkipPhase extends HydratableAction<typeof SkipPhase> implem
     apply(state: HydratedRoadsAndBoatsGameState) {
         const player = state.getPlayerState(this.playerId)
         assert(player.phase === this.phase, 'That phase is over')
-        this.metadata = leavePhase(state, player)
+        this.metadata = skipPhase(state, player)
     }
 }
 

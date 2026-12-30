@@ -15,8 +15,10 @@ import type { Building, HydratedRoadsAndBoatsGameState } from './gameState.js'
 import { tileOf, type Land, type PlaceId } from './land.js'
 import { managerProblem } from './managers.js'
 import { launchSites } from './movement.js'
+import { isPaused } from './order.js'
 import { asIngredients, sourcesAt, suggestPayment, type Payment } from './payment.js'
 import { Phase } from './phases.js'
+import type { HydratedRoadsAndBoatsPlayerState } from './playerState.js'
 import { batchesLeft, donkeyPair, offersAt, runsUnattended, type Offer } from './production.js'
 import type { Stack } from './stacks.js'
 import type { TileId } from './tiles.js'
@@ -270,4 +272,17 @@ export function hasBuildingToDo(state: State, playerId: string): boolean {
             .transportersOf(playerId)
             .some((transporter) => worksFrom(state, transporter, present.land).length > 0)
     )
+}
+
+export function hasNothingToDo(state: State, player: HydratedRoadsAndBoatsPlayerState): boolean {
+    return !isPaused(state, player.playerId) && isPhaseIdle(state, player)
+}
+
+export function isPhaseIdle(
+    state: State,
+    { playerId, phase, begun }: HydratedRoadsAndBoatsPlayerState
+): boolean {
+    if (phase === Phase.Production) return !hasProductionToDo(state, playerId)
+    if (phase === Phase.Movement) return state.transportersOf(playerId).length === 0
+    return phase === Phase.Building && !begun && !hasBuildingToDo(state, playerId)
 }

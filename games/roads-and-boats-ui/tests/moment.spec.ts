@@ -143,7 +143,7 @@ test.describe('while the history is open', () => {
         await openHistory(page)
         await lines(page).last().click()
         await expect(past(page)).toBeVisible()
-        await page.getByRole('button', { name: 'Undo' }).click()
+        await page.getByRole('button', { name: 'Undo', exact: true }).click()
         await settle(page)
         await expect(past(page)).toBeHidden()
     })

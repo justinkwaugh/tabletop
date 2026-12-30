@@ -1,8 +1,8 @@
 # Card territory UI
 
-The table shared by the card-territory titles (Zarcana, Zark City, Gnostica): everything a player
-sees except a title's prompts, its rules guide, its words for the history and its powers' flavours.
-A title fills in what the library asks of it and draws nothing of the table itself.
+The table shared by the card-territory titles (Zarcana, Zark City): everything a player sees except
+a title's prompts, its rules guide, its words for the history and its powers' flavours. A title
+fills in what the library asks of it and draws nothing of the table itself.
 
 - **The session**: a title's session extends `CardTableSession` (`model/tableSession.svelte.ts`),
   which holds the view settings, the hand's order, the card flights and the hand's motion; who

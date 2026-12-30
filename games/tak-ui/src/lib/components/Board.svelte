@@ -206,7 +206,8 @@
     const calloutAt = $derived.by(() => {
         const coming = takCallout.coming
         const coords = coming ? takSpaceOf(coming.to, coming.action) : session.takSpace
-        if (coords === undefined || session.plan || (animator.shown && !coming)) return undefined
+        if (coords === undefined || session.movePlan || (animator.shown && !coming))
+            return undefined
         const stack = placed.filter((piece) => sameSpace(piece.coords, coords))
         if (stack.length === 0) return undefined
         return { x: view.center(coords).x, y: Math.min(...stack.map(topOf)) - CALLOUT_GAP }

@@ -50,6 +50,18 @@ export function isOtherPlayersGroupAction(
     )
 }
 
+/** Whether a Player who undoes `target` can keep `action`, a later one of their own. */
+export function canOutliveUndo(
+    action: Pick<GameAction, 'id' | 'source' | 'playerId'>,
+    target: Pick<GameAction, 'id' | 'playerId'>
+): boolean {
+    return (
+        action.source === ActionSource.User &&
+        action.playerId === target.playerId &&
+        action.id !== target.id
+    )
+}
+
 export function playerUndoRestriction(
     undoneActions: readonly UndoAction[],
     target: Pick<GameAction, 'simultaneousGroupId'>,

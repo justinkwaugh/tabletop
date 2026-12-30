@@ -1,0 +1,401 @@
+{
+ "game": {
+  "id": "scenario-plan-returned",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "horseless-carriage",
+  "deleted": false,
+  "name": "plan returned",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "ann",
+    "name": "TheMarbledMerchant",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "ben",
+    "name": "Wilhelmina_vdBerg",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "cleo",
+    "name": "cartographer_joe",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 12,
+  "activePlayerIds": [
+   "cleo"
+  ],
+  "createdAt": "2026-12-29T22:48:18.149Z",
+  "storage": "remote",
+  "category": "standard",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "aemwvHRWFmqom9HZ97OjI",
+  "gameId": "scenario-plan-returned",
+  "seed": 568570549,
+  "prng": {
+   "seed": 568570549,
+   "invocations": 290
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "8e167b2a9497779b76acbae5e06a789522d0d63c4c022a8776c7cb9d943bfc14",
+   "invocations": 6
+  },
+  "masterSeed": "0000000000000000000000000000000c",
+  "activePlayerIds": [
+   "cleo"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "ann",
+    "color": "yellow",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "kind": "expansion",
+       "x": 0,
+       "y": -6,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "stations": [
+      {
+       "id": "0-1",
+       "type": "research",
+       "x": 0,
+       "y": 4,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "id": "0-2",
+       "type": "planning",
+       "x": 3,
+       "y": 4,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "id": "1-1",
+       "type": "familyLine",
+       "x": 5,
+       "y": 8,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "id": "1-2",
+       "type": "smallDealer",
+       "x": 5,
+       "y": 5,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "indicators": []
+    },
+    "building": "built",
+    "research": {
+     "reliability": 1,
+     "speed": 0,
+     "design": 1,
+     "range": 1,
+     "safety": 0
+    },
+    "assembly": 1,
+    "gantt": 3,
+    "wealth": 0,
+    "playedCards": []
+   },
+   {
+    "playerId": "ben",
+    "color": "red",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "stations": [
+      {
+       "id": "0-1",
+       "type": "research",
+       "x": 0,
+       "y": 4,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "id": "0-2",
+       "type": "planning",
+       "x": 3,
+       "y": 4,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "id": "0-102",
+       "type": "familyLine",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "id": "0-103",
+       "type": "familyLine",
+       "x": 4,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "id": "0-104",
+       "type": "familyLine",
+       "x": 8,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "id": "0-105",
+       "type": "familyLine",
+       "x": 5,
+       "y": 3,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "id": "0-106",
+       "type": "familyLine",
+       "x": 5,
+       "y": 6,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "indicators": []
+    },
+    "building": "built",
+    "research": {
+     "reliability": 1,
+     "speed": 1,
+     "design": 1,
+     "range": 0,
+     "safety": 0
+    },
+    "assembly": 1,
+    "gantt": 0,
+    "wealth": 0,
+    "playedCards": []
+   },
+   {
+    "playerId": "cleo",
+    "color": "green",
+    "factory": {
+     "floors": [
+      {
+       "kind": "main",
+       "x": 0,
+       "y": 0,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "stations": [
+      {
+       "id": "0-1",
+       "type": "research",
+       "x": 0,
+       "y": 4,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "id": "0-2",
+       "type": "planning",
+       "x": 3,
+       "y": 4,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "indicators": []
+    },
+    "building": "returned",
+    "research": {
+     "reliability": 1,
+     "speed": 0,
+     "design": 1,
+     "range": 0,
+     "safety": 1
+    },
+    "assembly": 1,
+    "gantt": 1,
+    "wealth": 0,
+    "playedCards": [],
+    "order": {
+     "stations": [
+      {
+       "id": "1-1",
+       "type": "familyLine",
+       "x": 5,
+       "y": 8,
+       "rotation": 0,
+       "mirrored": false
+      },
+      {
+       "id": "1-2",
+       "type": "smallDealer",
+       "x": 5,
+       "y": 5,
+       "rotation": 0,
+       "mirrored": false
+      }
+     ],
+     "indicators": [],
+     "expansion": {
+      "x": 0,
+      "y": -6,
+      "rotation": 0,
+      "mirrored": false
+     }
+    }
+   }
+  ],
+  "machineState": "Building",
+  "turnManager": {
+   "series": [],
+   "turnOrder": [
+    "ann",
+    "cleo",
+    "ben"
+   ],
+   "turnCounts": {
+    "ann": 2,
+    "ben": 2,
+    "cleo": 2
+   },
+   "seriesKeeps": "latest"
+  },
+  "introductory": false,
+  "oneAtATime": false,
+  "year": 1,
+  "tracks": {
+   "bottom": "design",
+   "left": "reliability",
+   "obsolete": "bottom",
+   "offBoard": [
+    "speed",
+    "range",
+    "safety"
+   ]
+  },
+  "minimums": {
+   "reliability": 0,
+   "speed": 0,
+   "design": 0,
+   "range": 0,
+   "safety": 0
+  },
+  "market": [
+   {
+    "x": 2,
+    "y": 0,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 0,
+    "y": 1,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   },
+   {
+    "x": 0,
+    "y": 0,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 0,
+     "sports": 0,
+     "truck": 1
+    }
+   },
+   {
+    "x": 1,
+    "y": 0,
+    "sparks": {
+     "family": 0,
+     "sports": 0,
+     "truck": 0
+    },
+    "buyers": {
+     "family": 1,
+     "sports": 0,
+     "truck": 0
+    }
+   }
+  ],
+  "prices": [
+   6,
+   0,
+   0,
+   0
+  ],
+  "timecard": {
+   "clocks": 24,
+   "flipped": false
+  },
+  "researched": [],
+  "windows": [],
+  "cardsInPlay": []
+ },
+ "actions": []
+}

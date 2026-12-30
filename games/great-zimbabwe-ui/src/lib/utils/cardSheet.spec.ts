@@ -33,6 +33,15 @@ describe('a card shown in full', () => {
         ])
     })
 
+    it('says when Ogun’s card gets its price', () => {
+        const { state } = ritualFixture()
+        const [player] = state.players
+        state.technologies.push({ cardId: 'blacksmith:1', playerId: player.playerId, cattle: 0 })
+        expect(facts({ kind: 'technology', cardId: 'blacksmith:1' }, state).Price).toBe(
+            'Set with the first blacksmith placed'
+        )
+    })
+
     it('names the craftsman a secondary one takes a good from, and no price while unheld', () => {
         const vessel = facts({ kind: 'technology', cardId: 'vesselMaker:1' })
         expect(vessel.Needs).toBe('Clay within 3 steps, and a good from any potter')

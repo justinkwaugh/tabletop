@@ -290,16 +290,19 @@ export class DisallowedUndoError extends BaseError {
     constructor({
         gameId,
         actionId,
-        reason
+        reason,
+        cause
     }: {
         gameId: string
         actionId: string
         reason: string
+        cause?: Error
     }) {
         super({
             name: GameServiceError.DisallowedUndo,
             message: `Action ${actionId} cannot be undone in game ${gameId} because ${reason}`,
-            metadata: { gameId: gameId, actionId: actionId, reason: reason }
+            metadata: { gameId: gameId, actionId: actionId, reason: reason },
+            cause
         })
     }
 }

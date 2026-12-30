@@ -19,7 +19,7 @@
     import ActionPlate from '../pieces/ActionPlate.svelte'
     import Pictogram from '../pieces/Pictogram.svelte'
     import RegionMark from '../pieces/RegionMark.svelte'
-    import Rupees from '../pieces/Rupees.svelte'
+    import RupeeCoin from '../pieces/RupeeCoin.svelte'
     import SpyCubes from '../pieces/SpyCubes.svelte'
     import CapabilityFace from './CapabilityFace.svelte'
     import HeadlineFace from './HeadlineFace.svelte'
@@ -199,7 +199,7 @@
         >
     {/if}
     {#if rupees > 0}
-        <span class="purse"><Rupees count={rupees} size={small ? 15 : 18} /></span>
+        <span class="purse"><RupeeCoin count={rupees} size={small ? 36 : 50} /></span>
     {/if}
     {#if note}<span class="note">{note}</span>{/if}
 </div>
@@ -406,23 +406,23 @@
     .prize path {
         fill: #f6e58c;
     }
+    /* Money decides what a card is worth taking, so it stands over the veils that dim the rest. */
     .purse {
         position: absolute;
-        right: 3px;
-        top: 50px;
-        padding: 1px 6px 1px 2px;
-        border-radius: 12px;
-        background: var(--pp-ink);
-        color: var(--pp-ivory);
+        right: 2px;
+        top: 29px;
+        z-index: 1;
+        pointer-events: none;
     }
     .small .purse {
-        top: 33px;
+        top: 22px;
     }
     .note {
         position: absolute;
-        right: 3px;
-        top: 26px;
-        padding: 2px 8px;
+        left: calc(var(--ribbon) + 3px);
+        top: 21px;
+        z-index: 1;
+        padding: 1px 6px;
         border-radius: 3px;
         background: var(--pp-ink);
         color: var(--pp-ivory);
