@@ -4,7 +4,7 @@ import type { BoundingBox, Point } from '@tabletop/common'
 // A space's width across its flats, in board units.
 export const CELL = 40
 // Seen from the near side of the table, the board's depth shows at this share of its width.
-export const TILT = 0.75
+export const TILT = 0.85
 export const TOP_DOWN = 1
 
 // Widths and heights as shares of a space's width. Streets run along every edge, and the board's

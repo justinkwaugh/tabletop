@@ -24,7 +24,7 @@ const HEIGHT = 680
 const QUALITY = 0.9
 // The board svg's width on the cover, and where its middle and top fall: the board and its tallest
 // stack stand clear of the sign.
-const BOARD = { width: 885, middle: 439, top: 84 }
+const BOARD = { width: 782, middle: 440, top: 93 }
 
 const browser = await chromium.launch()
 
