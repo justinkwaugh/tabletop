@@ -175,6 +175,14 @@ test('develops towns and auctions a share', async ({ page }) => {
     await expect
         .poll(() => page.evaluate(() => window.hcgSession.gameState.roundTrack.length))
         .toBe(1)
+    const trackToken = page.locator('.track-slot').first().locator('.player-token')
+    await expect(trackToken).toHaveText(
+        await page.evaluate(() => {
+            const session = window.hcgSession
+            return session.getPlayerName(session.gameState.roundTrack[0]).charAt(0).toUpperCase()
+        })
+    )
+    await expect(page.locator('.track-slot .player-token')).toHaveCount(1)
 
     await page.getByRole('button', { name: 'Choose Auction Share' }).click()
     await page.locator('.panel').getByRole('button', { name: 'Auction a Verbena share' }).click()

@@ -4,7 +4,7 @@ import {
     type AuctionParticipant,
     type AxialCoordinates
 } from '@tabletop/common'
-import { GameSession } from '@tabletop/frontend-components'
+import { GameSession, undoableStagedSelection } from '@tabletop/frontend-components'
 import {
     AuctionKind,
     BuildNetwork,
@@ -24,12 +24,11 @@ import {
     type HydratedHcgGameState
 } from '@tabletop/hill-country-grocers'
 import {
+    AuctionStageOrder,
+    BuildStageOrder,
+    DevelopStageOrder,
     addBuildHex,
     addPayee,
-    hasManualSelection,
-    popAuctionSelection,
-    popBuildSelection,
-    popDevelopSelection,
     selectAuctionCompany,
     selectBuildCompany,
     selectDevelopCity,
@@ -51,10 +50,39 @@ export type AuctionView = {
     upcomingInitialAuctions: CompanyId[]
 }
 
+type SessionOptions = ConstructorParameters<
+    typeof GameSession<HcgGameState, HydratedHcgGameState>
+>[0]
+
 export class HcgGameSession extends GameSession<HcgGameState, HydratedHcgGameState> {
     private buildSelection: BuildSelection = $state({})
     private developSelection: DevelopSelection = $state({})
     private auctionSelection: AuctionSelection = $state({})
+
+    constructor(options: SessionOptions) {
+        super(options)
+        this.localSelections.register(
+            undoableStagedSelection(
+                BuildStageOrder,
+                () => this.buildSelection,
+                (selection) => (this.buildSelection = selection)
+            )
+        )
+        this.localSelections.register(
+            undoableStagedSelection(
+                DevelopStageOrder,
+                () => this.developSelection,
+                (selection) => (this.developSelection = selection)
+            )
+        )
+        this.localSelections.register(
+            undoableStagedSelection(
+                AuctionStageOrder,
+                () => this.auctionSelection,
+                (selection) => (this.auctionSelection = selection)
+            )
+        )
+    }
 
     myPlayerId = $derived(this.myPlayer?.id)
 
@@ -308,25 +336,5 @@ export class HcgGameSession extends GameSession<HcgGameState, HydratedHcgGameSta
 
     async passBid() {
         await this.applyAction(this.createPlayerAction(PassBid, {}))
-    }
-
-    hasManualSelection(): boolean {
-        return hasManualSelection(this.buildSelection, this.developSelection, this.auctionSelection)
-    }
-
-    override async undo() {
-        if (this.hasManualSelection()) {
-            this.buildSelection = popBuildSelection(this.buildSelection)
-            this.developSelection = popDevelopSelection(this.developSelection)
-            this.auctionSelection = popAuctionSelection(this.auctionSelection)
-            return
-        }
-        await super.undo()
-    }
-
-    override beforeNewState(): void {
-        this.buildSelection = {}
-        this.developSelection = {}
-        this.auctionSelection = {}
     }
 }

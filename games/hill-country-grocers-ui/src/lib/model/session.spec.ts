@@ -19,7 +19,7 @@ afterEach(() => {
 })
 
 function spyOnActionUndo() {
-    return vi.spyOn(GameSession.prototype, 'undo').mockResolvedValue()
+    return vi.spyOn(GameSession.prototype, 'undoCommittedAction').mockResolvedValue()
 }
 
 function otherGrocers(
@@ -43,7 +43,7 @@ describe('building with a choice of grocers', () => {
         expect(session.buildCompanyOptions).toEqual([CompanyId.AlamoCity, CompanyId.Verbena])
         expect(session.buildCompany).toBeUndefined()
         expect(session.hexTargets).toEqual([])
-        expect(session.hasManualSelection()).toBe(false)
+        expect(session.hasLocalSelection).toBe(false)
     })
 
     it('Undo steps back through the staged store, then the grocer, before undoing an action', async () => {
@@ -59,7 +59,7 @@ describe('building with a choice of grocers', () => {
 
         await session.undo()
         expect(session.buildCompany).toBeUndefined()
-        expect(session.hasManualSelection()).toBe(false)
+        expect(session.hasLocalSelection).toBe(false)
         expect(actionUndo).not.toHaveBeenCalled()
 
         await session.undo()
@@ -124,7 +124,7 @@ describe('building for a lone grocer', () => {
         expect(session.buildCompanyOptions).toEqual([CompanyId.CompleteComestibles])
         expect(session.buildCompany).toBe(CompanyId.CompleteComestibles)
         expect(session.hexTargets.length).toBeGreaterThan(0)
-        expect(session.hasManualSelection()).toBe(false)
+        expect(session.hasLocalSelection).toBe(false)
     })
 
     it('Undo pops the staged store, then skips the automatic grocer to undo the action', async () => {
@@ -237,9 +237,9 @@ describe('the lifetime of staged choices', () => {
         session.selectBuildCompany(CompanyId.AlamoCity)
         await stageFirstHex(session)
 
-        session.beforeNewState()
+        await session.presentState(session.gameState.dehydrate())
         expect(session.buildCompany).toBeUndefined()
         expect(session.chosenHexes).toEqual([])
-        expect(session.hasManualSelection()).toBe(false)
+        expect(session.hasLocalSelection).toBe(false)
     })
 })

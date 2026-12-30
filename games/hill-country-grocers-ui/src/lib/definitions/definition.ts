@@ -4,7 +4,7 @@ import {
 } from '@tabletop/frontend-components/definition/gameUiDefinition'
 import { HcgInfo } from '@tabletop/hill-country-grocers'
 import type { HcgGameState, HydratedHcgGameState } from '@tabletop/hill-country-grocers'
-import coverImg from '$lib/images/hcg_cover.jpg'
+import coverImg from '$lib/images/hcg_cover.webp'
 
 export const UiDefinition: GameUiDefinition<HcgGameState, HydratedHcgGameState> = {
     info: {
