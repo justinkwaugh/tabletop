@@ -1,0 +1,197 @@
+{
+ "game": {
+  "id": "scenario-opening-bids",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "zark-city",
+  "deleted": false,
+  "name": "Opening bids",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "player-1",
+    "name": "Alice",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "player-2",
+    "name": "Bob",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "player-3",
+    "name": "Cleo",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 1078774217,
+  "activePlayerIds": [
+   "player-1",
+   "player-2",
+   "player-3"
+  ],
+  "createdAt": "2026-12-29T02:14:16.323Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-29T02:14:16.323Z",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "UgRVo7RqXvfD_HfgUfoP2",
+  "gameId": "scenario-opening-bids",
+  "seed": 1078774217,
+  "prng": {
+   "seed": 1078774217,
+   "invocations": 2
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "8e8b5eb05886d3452d51ebbf2828589643da94f9d7f67a01c965959d1431dacc",
+   "invocations": 64
+  },
+  "masterSeed": "8b3e1d2b4a69788796a5b4c3d2e1f003",
+  "activePlayerIds": [
+   "player-1",
+   "player-2",
+   "player-3"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "player-1",
+    "color": "red"
+   },
+   {
+    "playerId": "player-2",
+    "color": "yellow"
+   },
+   {
+    "playerId": "player-3",
+    "color": "green"
+   }
+  ],
+  "turnManager": {
+   "series": [],
+   "turnOrder": [
+    "player-1",
+    "player-2",
+    "player-3"
+   ],
+   "turnCounts": {
+    "player-1": 0,
+    "player-2": 0,
+    "player-3": 0
+   },
+   "seriesKeeps": "latest"
+  },
+  "machineState": "Bidding",
+  "factions": [
+   {
+    "id": 0,
+    "playerId": "player-1",
+    "hand": [
+     1,
+     32,
+     48
+    ],
+    "handCount": 3
+   },
+   {
+    "id": 1,
+    "playerId": "player-2",
+    "hand": [
+     16,
+     58,
+     50
+    ],
+    "handCount": 3
+   },
+   {
+    "id": 2,
+    "playerId": "player-3",
+    "hand": [
+     9,
+     29,
+     51
+    ],
+    "handCount": 3
+   }
+  ],
+  "board": {
+   "territories": [],
+   "pyramids": []
+  },
+  "deck": {
+   "items": [
+    46,
+    57,
+    44,
+    27,
+    11,
+    13,
+    7,
+    53,
+    49,
+    19,
+    33,
+    55,
+    43,
+    42,
+    12,
+    37,
+    56,
+    20,
+    40,
+    14,
+    3,
+    52,
+    41,
+    23,
+    47,
+    17,
+    60,
+    45,
+    62,
+    5,
+    15,
+    35,
+    22,
+    25,
+    4,
+    0,
+    30,
+    26,
+    36,
+    34,
+    24,
+    6,
+    39,
+    28,
+    2,
+    38,
+    21,
+    10,
+    61,
+    63,
+    8,
+    64,
+    31,
+    18,
+    59,
+    54
+   ],
+   "remaining": 56
+  },
+  "discard": []
+ },
+ "actions": []
+}
