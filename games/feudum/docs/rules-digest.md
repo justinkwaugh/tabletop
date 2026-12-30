@@ -175,11 +175,11 @@ Card symbols: x2 (may be replayed by Repeat); crossed x2 (never replayed); not-l
 2. **Successful move:** at least one piece moved at least one space. (RB p. 9)
 3. **Godspeed:** with a Monk pawn on the board, one monk may move +1 space at the end, whether or not it moved before. (RB p. 9)
 4. **Pilfer:** after all movement (Godspeed included), one piece that moved and stands on a space with a resource may take 1 resource there: a good on the space or a farm, or a good, target or shilling on a landscape. Not from a farm you rule, nor from a landscape your own serf tends; a non-farm location you rule is allowed. Limit 1 per Move. (RB p. 8; D 2017-05-22; FAQ (official))
-5. **Epic voyage:** a player who makes two successful moves in one round (by Repeat) may place a disc on epic voyage space 1 or advance their disc one space; on spaces 2, 4 and 6 they draw 2 Royal Writs and keep 1 (R-4.4). Optional, since discs are shared. (RB p. 8–9; D 2017-10-21; Img)
+5. **Epic voyage:** a player who makes two successful moves in one round (by Repeat) may place a disc on epic voyage space 1 or advance their disc one space; on spaces 2, 4 and 6 they draw 2 Royal Writs and keep 1 (R-4.4). Optional, since discs are shared. (RB p. 8–9; D 2017-10-21; Img) Note: the game asks only the first placement; each later step is taken unasked (R-3.7-H1, a known deviation).
 
 ### R-3.8 Influence
 
-1. Add 1 influence marker from your supply to each space holding at least one of your pawns — one per space however many pawns. Monsters do not influence. (RB p. 9; D 2017-01-27; FAQ)
+1. You may add 1 influence marker from your supply to each space holding at least one of your pawns — one per space however many pawns. Each such space is optional: add to any of them, or none (R-3.8-H1). Monsters do not influence. (RB p. 9; D 2017-01-27; FAQ)
 2. Placement follows R-4.1.
 3. **Money is Influence:** if your Merchant pawn is on a space ruled by an opponent's single marker, pay 1 shilling to the general supply: their marker becomes the serf and yours goes on top as ruler; if you already had a serf there it becomes your subject. One merchant only. (RB p. 9; D 2018-08-26; D 2024-10-11)
 

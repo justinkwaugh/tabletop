@@ -12,6 +12,7 @@ import {
     isDiscFollowUp,
     reasonDiscRefused,
     reevePointsIn,
+    reevePointsToCome,
     requireDrawnWrits,
     type DiscFollowUp
 } from '../model/followUps.js'
@@ -32,9 +33,7 @@ export type PlaceDiscMetadata = Type.Static<typeof PlaceDiscMetadata>
 export const PlaceDiscMetadata = Type.Object({
     /** R-4.7, R-4.9.1, R-3.7.5 What was offered; the input says only whether it was taken. */
     disc: Type.Union([Type.Literal('reeve'), Type.Literal('military'), Type.Literal('voyage')]),
-    /** R-4.7 */
     guildId: Type.Optional(GuildIdSchema),
-    /** R-4.7 */
     reevePoints: Type.Optional(ComponentCount),
     /** R-4.9.1, R-3.7.5 The track space taken; absent when the disc was kept. */
     space: Type.Optional(Type.Union([VoyageSpaceIdSchema, MilitarySpaceIdSchema])),
@@ -54,7 +53,10 @@ export const PlaceDisc = Type.Evaluate(
             type: Type.Literal(ActionType.PlaceDisc),
             playerId: Type.String(),
             metadata: Type.Optional(PlaceDiscMetadata),
-            /** R-3.7.5 Optional, since discs are shared; false keeps the disc. */
+            /**
+             * R-3.7.5 Optional, since discs are shared; false keeps the disc. R-3.7-H1 A later
+             * voyage step comes as a System Action with true.
+             */
             place: Type.Boolean()
         })
     ])
@@ -92,11 +94,12 @@ export type PlaceDiscOffer =
     | {
           readonly disc: 'reeve'
           readonly guildId: GuildId
+          /** R-4.7 What it scores as it is placed. */
+          readonly points: number
           readonly revealsInfo: false
       }
     | {
           readonly disc: 'military'
-          /** R-4.9.1 */
           readonly space: MilitarySpaceId
           /** R-4.9.2 What a disc on that space covers at a dawn. */
           readonly penalty: number
@@ -104,9 +107,11 @@ export type PlaceDiscOffer =
       }
     | {
           readonly disc: 'voyage'
-          /** R-3.7.5 */
           readonly space: VoyageSpaceId
-          /** R-3.7-H1 A disc is already on the track, so this takes no free disc. */
+          /**
+           * R-3.7-H1 A disc is already on the track, so this takes no free disc. A stored game
+           * stopped at such an ask still takes the answer.
+           */
           readonly advances: boolean
           /** R-3.7.5, R-4.4-H2 Writs the step draws: what the deck has of what the space asks. */
           readonly draw: number
@@ -125,7 +130,12 @@ export function placeDiscOffer(
     }
     switch (followUp.kind) {
         case 'reeve': {
-            return { disc: 'reeve', guildId: followUp.guildId, revealsInfo: false }
+            return {
+                disc: 'reeve',
+                guildId: followUp.guildId,
+                points: reevePointsToCome(state, playerId),
+                revealsInfo: false
+            }
         }
         case 'military': {
             const row = nextMilitarySpace(state, playerId)
@@ -218,7 +228,11 @@ export class HydratedPlaceDisc extends HydratableAction<typeof PlaceDisc> implem
         return { space: row.id }
     }
 
-    /** R-3.7.5, R-X.2 A draw is the only barrier here; R-4.4-H2 an empty deck draws nothing. */
+    /**
+     * R-3.7.5, R-X.2 A draw is the only barrier here; R-4.4-H2 an empty deck draws nothing.
+     * R-3.7-H1 After the first placement the barrier ends the Undo of the press that reached
+     * PlacingDisc.
+     */
     private stepVoyage(state: HydratedFeudumGameState) {
         const row = nextVoyageSpace(state, this.playerId)
         assert(row, 'R-3.7.5 The reason has found a space')

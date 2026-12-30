@@ -1,4 +1,4 @@
-import { ActionSource, assertExists } from '@tabletop/common'
+import { ActionSource, assertExists, MachineContext } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import type { PouchGood } from '../actions/finaliseHand.js'
 import { isStartRound } from '../actions/startRound.js'
@@ -131,7 +131,6 @@ function expectAsked(table: Table, asked: string, offers: string[]) {
     }
 }
 
-/** R-3.2 */
 function expectHeldTurn(table: Table, playerId: string) {
     expect(cardTurnSeat(table.hydrated())).toBe(playerId)
     expect(table.hydrated().turnManager.currentTurn()?.playerId).toBe(playerId)
@@ -315,12 +314,15 @@ describe('R-3.2 follow-ups run in order', () => {
 
         expect(table.state.machineState).toBe(MachineState.PlacingDisc)
         expectAsked(table, playerId, [ActionType.PlaceDisc])
-        const [reeve] = table.send(playerId, Disc)
-        expect(reeve).toMatchObject({ metadata: { disc: 'reeve' } })
-        expect(table.state.machineState).toBe(MachineState.PlacingDisc)
-
-        const [voyage] = table.send(playerId, Disc)
-        expect(voyage).toMatchObject({ metadata: { disc: 'voyage', space: 'track.voyage.2' } })
+        // R-3.7-H1 The voyage disc is on the track, so its step follows the reeve's answer unasked.
+        const [reeve, voyage] = table.send(playerId, Disc)
+        expect(reeve).toMatchObject({ source: ActionSource.User, metadata: { disc: 'reeve' } })
+        expect(voyage).toMatchObject({
+            type: ActionType.PlaceDisc,
+            source: ActionSource.System,
+            place: true,
+            metadata: { disc: 'voyage', space: 'track.voyage.2' }
+        })
 
         // R-3.2-H3 The voyage draw's keep comes ahead of the rest.
         expect(table.state.machineState).toBe(MachineState.KeepingWrits)
@@ -345,6 +347,44 @@ describe('R-3.2 follow-ups run in order', () => {
         expect(table.state.machineState).toBe(MachineState.PlayingCards)
         expect(table.asked).toBe(table.order[1])
     })
+
+    it('R-3.7-H1 entering PlacingDisc for a voyage step schedules one System PlaceDisc', () => {
+        const table = tableAtPlayingCards()
+        const playerId = table.asked
+        const gameState = table.hydrated()
+        const context = new MachineContext({ gameConfig: table.game.config, gameState })
+        gameState.voyageTrack[playerId] = 'track.voyage.3'
+        queueFollowUp(gameState, { kind: 'voyage' })
+        gameState.machineState = MachineState.PlacingDisc
+        FeudumStateHandlers[MachineState.PlacingDisc].enter(context)
+        expect(gameState.activePlayerIds).toEqual([playerId])
+        expect(context.getPendingActions()).toMatchObject([
+            { type: ActionType.PlaceDisc, source: ActionSource.System, playerId, place: true }
+        ])
+    })
+
+    it.each([
+        ['a first voyage placement', undefined, { kind: 'voyage' }],
+        ['a reeve', 'track.voyage.3', { kind: 'reeve', guildId: 'farmer' }],
+        ['a military disc', 'track.voyage.3', { kind: 'military' }]
+    ] as const)(
+        'R-3.7.5, R-4.7 entering PlacingDisc for %s schedules nothing',
+        (_, on, followUp) => {
+            const table = tableAtPlayingCards()
+            const playerId = table.asked
+            const gameState = table.hydrated()
+            const context = new MachineContext({ gameConfig: table.game.config, gameState })
+            if (on) {
+                gameState.voyageTrack[playerId] = on
+            }
+            setMaster(gameState, playerId, 'farmer')
+            queueFollowUp(gameState, followUp)
+            gameState.machineState = MachineState.PlacingDisc
+            FeudumStateHandlers[MachineState.PlacingDisc].enter(context)
+            expect(gameState.activePlayerIds).toEqual([playerId])
+            expect(context.getPendingActions()).toEqual([])
+        }
+    )
 
     it('R-4.7 a follow-up whose place has gone is dropped unasked', () => {
         const table = tableAtPlayingCards()
@@ -400,7 +440,6 @@ describe('R-4.4.4 DiscardingWrits', () => {
     })
 })
 
-/** `edit` runs before the cards run out. */
 function tableAtRoundEnd(
     numPlayers: number,
     edit: (state: HydratedFeudumGameState, order: string[]) => void = () => {},

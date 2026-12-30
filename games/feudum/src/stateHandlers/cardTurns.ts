@@ -13,7 +13,7 @@ import { nextOpenFollowUp } from '../model/followUps.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
 import { cardTurnSeat } from '../model/turns.js'
 
-/** R-3.2 The state that decides each follow-up. A new kind is one row here and one in `FollowUp`. */
+/** R-3.2 */
 const FollowUpStates: Readonly<Record<FollowUp['kind'], MachineState>> = {
     'keep-writs': MachineState.KeepingWrits,
     reeve: MachineState.PlacingDisc,

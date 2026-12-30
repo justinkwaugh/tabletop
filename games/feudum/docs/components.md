@@ -20,7 +20,7 @@ Conventions and assumptions:
 
 - **Img id** is the S1, I1, F1 ... label used in the picture transcription.
 - **Confidence** copies the transcription's tag and reason. Source short names: FB = publisher flat board scan, DTL/DLR = publisher flat close-ups, DRG = pre-production close-up, SETUP-L/R and BEAVER/ZAND2 = player photos, AID = fan map-aid cards, FAN-GUILD = fan guild tracker, RB-pN = rulebook PDF page N, REF = player reference, TT = the Tabletopia edition (v1.23): its textures, and its component manifest for copy counts.
-- Merchant market spaces are numbered 1 to 4 in fill order (incoming goods fill left to right, R-4.6.3); space 4 is the "last" space the setup leaves empty in the saltpeter and sulfur bins. TT prints each bin's prices from most to least expensive; space 1 is taken as the most expensive end, the only reading that fits saltpeter-4 = 2s and sulfur-4 = 1s [unsure: the direction rests on those two readings].
+- Merchant market spaces are numbered 1 to 4 in fill order (incoming goods fill left to right, R-4.6.3); space 4 is the "last" space the setup leaves empty in the saltpeter and sulfur bins. TT prints each bin's prices from most to least expensive; space 1 is the most expensive end, as the FAQ's buying order reads (the cheapest first, from the right; the bin fills from the left) and as saltpeter-4 = 2s and sulfur-4 = 1s fit (R-4.6-H7).
 - Prices are in shillings (written `Ns`).
 - The mandate numbers 1 to 8 are the transcription's own order (the rulebook's card layout), not printed on the cards.
 
@@ -276,7 +276,7 @@ Rows of unused colours are dummy rows (R-1.4.4). The transcription reads 5 rows 
 
 ### Apprentice's share (charity)
 
-The apprentice share of a trade or push goes to charity on the "opposite side of the board" (R-4.6.2). Read as: Farmer, Merchant and Alchemist pay the church coffer; Knight, Noble and Monk pay the farmer's purse. [unsure] inferred from the board layout. TT prints only two charity icons: on the Farmer panel a share icon pointing to the farmer's purse, and on the Monk panel one pointing to the church coffer. Neither ties a guild to a charity unambiguously, and the other four guilds print none, so all six stay unread (R-4.6-H3, provisional).
+The apprentice share of a trade or push goes to charity on the "opposite side of the board" (R-4.6.2). The Farmer, Merchant and Alchemist guilds stand on the West side, so they pay the church coffer on the East; the Knight, Noble and Monk guilds stand on the East, so they pay the farmer's purse on the West (R-4.6-H3). TT prints only two charity icons, on the Farmer panel (the farmer's purse) and the Monk panel (the church coffer); the rule's wording settles the rest.
 
 ## Tracks
 
@@ -645,9 +645,8 @@ One two-sided disc: seal side red with a white crown, no number; bead side strip
 | ----------------------------- | ---------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------- |
 | guild.monk.rosary             | rosary capacity, and whether the printed beads are spaces                          | 1      | a designer ruling (no capacity is printed)                     |
 | guild.farmer.chicken.*        | whether the board has exactly 4 chicken spaces, and which one takes the setup bead | 1      | a designer ruling (4 chickens are drawn; no spaces are marked) |
-| guild.*                       | which charity (purse or coffer) receives each guild's apprentice share             | 6      | the designer's ruling (R-4.6-H3)                               |
 | writ.charter.northern-kingdom | whether two dots mark badlands-2 and mountain-1                                    | 2      | the physical card beside the board                             |
 
-Total unread values: 10.
+Total unread values: 4.
 
-Also open but not unread: the provisional placeholders for values printed nowhere are R-1.4-H3 and R-4.6-H3.
+Also open but not unread: the provisional placeholders for values printed nowhere are R-1.4-H3.

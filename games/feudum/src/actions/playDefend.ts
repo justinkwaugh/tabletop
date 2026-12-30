@@ -14,7 +14,6 @@ import {
 
 export type PlayDefendMetadata = Type.Static<typeof PlayDefendMetadata>
 export const PlayDefendMetadata = Type.Object({
-    /** R-3.14.1 */
     vp: Type.Integer({ minimum: 0 })
 })
 

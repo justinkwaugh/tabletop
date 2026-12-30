@@ -18,7 +18,6 @@ import { flipTotals, reasonSealPicksRefused } from './sealFlips.js'
 
 export interface NobleTradeOffer {
     readonly price: number
-    /** R-4.6-H1 */
     readonly scrollSpaces: readonly ScrollSpaceId[]
     readonly most: number
 }
@@ -95,7 +94,6 @@ const NoblePush: GuildFunctionRow = {
         return flipsNow(state) > 0 ? undefined : 'No seal lies on the scrolls.'
     },
 
-    /** R-4.6.1, R-4.6-H5 */
     reasonRefused(state, _actor, { scrollSpaces = [] }) {
         const flips = flipsNow(state)
         return (

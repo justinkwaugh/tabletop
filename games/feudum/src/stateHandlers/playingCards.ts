@@ -43,7 +43,7 @@ type HydratedCardPlay =
 /** R-3.2, R-4.4-H1 */
 type PlayingCardsAction = HydratedCardPlay | AtWillAction | HydratedAdvanceTurn
 
-/** R-3.5 The Actions that play a card, regular or special. A new card adds its row here. */
+/** R-3.5 */
 const PlaysOfCard: Partial<Readonly<Record<ActionCardKind, readonly ActionType[]>>> = {
     defend: [ActionType.PlayDefend],
     move: [ActionType.Move],

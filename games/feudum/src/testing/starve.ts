@@ -21,7 +21,6 @@ function noFood(state: HydratedFeudumGameState, playerId: string): void {
     goods.food = 0
 }
 
-/** R-3.14.2 */
 export function giveFood(state: HydratedFeudumGameState, playerId: string): void {
     state.getPlayerState(playerId).goods.food += takeGoodFromHaversack(state, 'food')
 }
@@ -51,7 +50,6 @@ export function sealUnder({ table, role }: StarveTable): void {
     })
 }
 
-/** R-3.13.2 */
 export function starve(
     { table, attackerId, defenderId, role }: StarveTable,
     extra: Record<string, unknown> = {}
@@ -65,7 +63,6 @@ export function starve(
     })
 }
 
-/** R-3.14.2, R-3.14-H1 */
 export function answerStarve(
     { table, defenderId }: StarveTable,
     royalImmunity = false,
@@ -79,7 +76,6 @@ export function answerStarve(
     })
 }
 
-/** R-3.14.2, R-3.14-H2 */
 export function reclaim({ table, defenderId, role }: StarveTable, playerId = defenderId) {
     return table.send(playerId, {
         type: ActionType.ReclaimImmunitySeal,

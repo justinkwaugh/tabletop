@@ -5,7 +5,7 @@ import { GuildIds } from '../data/components.js'
 import { GuildRanks, GuildTrackSpaces } from '../data/guilds.js'
 import { LandscapeDawnVp, RegionIds } from '../data/regionTiles.js'
 import type { Epoch } from '../data/tracks.js'
-import { activeRegionIds, activeRegionVp, disloyaltyVp } from './activeRegions.js'
+import { activeRegionIds, activeRegionVp, disloyaltySpace, disloyaltyVp } from './activeRegions.js'
 import type { HydratedFeudumGameState } from './gameState.js'
 import { rankOf } from './guildStatus.js'
 import { drawGood } from './haversack.js'
@@ -16,12 +16,12 @@ import {
     GoodSchema,
     GuildIdSchema,
     LandscapeKindSchema,
+    MilitarySpaceIdSchema,
     SpaceIdSchema
 } from './stateSchemas.js'
 import { sunray } from './tracks.js'
 import { sum } from './collections.js'
 
-/** R-4.12 */
 export type DawnSheetRow = Type.Static<typeof DawnSheetRow>
 export const DawnSheetRow = Type.Object({
     playerId: Type.String(),
@@ -37,15 +37,20 @@ export const DawnSheetRow = Type.Object({
     landscapes: Type.Object({
         empty: ComponentCount,
         filled: ComponentCount,
-        vp: ComponentCount
+        vp: ComponentCount,
+        /** Each landscape counted above and its vp; absent from a dawn scored before it was kept. */
+        spaces: Type.Optional(
+            Type.Array(Type.Object({ spaceId: SpaceIdSchema, vp: ComponentCount }))
+        )
     }),
-    /** R-4.12.1 */
     activeRegions: Type.Object({
         regions: Type.Array(Type.Enum(RegionIds)),
         vp: ComponentCount
     }),
     /** R-4.9.2 Negative, or 0. */
     disloyaltyVp: Type.Integer({ maximum: 0 }),
+    /** R-4.9.2 The first service space uncovered and due, when the disloyalty costs anything. */
+    disloyaltySpace: Type.Optional(MilitarySpaceIdSchema),
     total: Type.Integer()
 })
 
@@ -61,7 +66,6 @@ export const LandscapeFilled = Type.Object({
 export type MapGood = Type.Static<typeof MapGood>
 export const MapGood = Type.Object({ spaceId: SpaceIdSchema, good: GoodSchema })
 
-/** R-4.12.1 */
 function rankRows(state: HydratedFeudumGameState, playerId: string): DawnSheetRow['ranks'] {
     return GuildIds.flatMap((guild) => {
         const rank = rankOf(state.guilds.tracks[guild], playerId)
@@ -79,10 +83,22 @@ function landscapeRow(
     state: HydratedFeudumGameState,
     playerId: string
 ): DawnSheetRow['landscapes'] {
-    const tended = Spaces.filter(({ id }) => landscapeTender(state.spaces[id]) === playerId)
-    const filled = tended.filter(({ id }) => (state.spaces[id].landscape?.amount ?? 0) > 0).length
-    const empty = tended.length - filled
-    return { empty, filled, vp: empty * LandscapeDawnVp.empty + filled * LandscapeDawnVp.filled }
+    const spaces = Spaces.filter(({ id }) => landscapeTender(state.spaces[id]) === playerId).map(
+        ({ id: spaceId }) => ({
+            spaceId,
+            vp:
+                (state.spaces[spaceId].landscape?.amount ?? 0) > 0
+                    ? LandscapeDawnVp.filled
+                    : LandscapeDawnVp.empty
+        })
+    )
+    const filled = spaces.filter(({ vp }) => vp === LandscapeDawnVp.filled).length
+    return {
+        empty: spaces.length - filled,
+        filled,
+        vp: sum(spaces.map(({ vp }) => vp)),
+        spaces
+    }
 }
 
 /** R-4.12.1, R-4.12.2 Scores the seat's row and returns it. Read before the landscapes fill. */
@@ -100,7 +116,16 @@ function scoreDawnRow(
     const disloyalty = disloyaltyVp(state, playerId, epoch)
     const total = sum(ranks.map((row) => row.vp)) + landscapes.vp + activeRegions.vp + disloyalty
     state.getPlayerState(playerId).score += total
-    return { playerId, ranks, landscapes, activeRegions, disloyaltyVp: disloyalty, total }
+    const disloyaltyAt = disloyaltySpace(state, playerId, epoch)
+    return {
+        playerId,
+        ranks,
+        landscapes,
+        activeRegions,
+        disloyaltyVp: disloyalty,
+        ...(disloyaltyAt && { disloyaltySpace: disloyaltyAt }),
+        total
+    }
 }
 
 /** R-4.12.1, R-4.12.2 */

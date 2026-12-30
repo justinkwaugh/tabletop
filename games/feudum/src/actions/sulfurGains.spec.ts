@@ -17,7 +17,6 @@ import { setBarrel } from '../testing/charters.js'
 
 const Trade = { type: ActionType.GuildAction, guildId: 'merchant', fn: 'trade' } as const
 
-/** R-4.6.3 */
 function merchant(barrel = 0) {
     return tableAtGuild((state, seat) => {
         setMaster(state, seat, 'merchant')

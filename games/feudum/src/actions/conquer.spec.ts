@@ -1,3 +1,4 @@
+import { latestPlayerUndoTarget } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
@@ -15,6 +16,7 @@ import {
     tableAtCombat
 } from '../testing/combat.js'
 import { setUp, spaceOfKind } from '../testing/improving.js'
+import { undoAction } from '../testing/walk.js'
 import { conquerOffers, reasonConquerRefused } from './conquer.js'
 import { cardTurnSeat } from '../model/turns.js'
 
@@ -219,7 +221,22 @@ describe('R-3.14-H1, R-X.2 whom Conquer asks', () => {
         expect(table.offered(attackerId)).toEqual([])
         expect(table.offered(thirdId)).toEqual([])
         expect(cardTurnSeat(table.hydrated())).toBe(attackerId)
-        expect(action.revealsInfo).toBe(true)
+        // R-X.2 The ask reveals nothing, so it is no barrier.
+        expect(action.revealsInfo).toBeFalsy()
+    })
+
+    it('R-X.2 the attacker may undo until the defender answers; the answer ends it', () => {
+        const combat = tableAtCombat()
+        const { table, attackerId, defenderId } = combat
+        const before = table.state
+
+        const [action] = conquer(combat, PawnOf(defenderId))
+
+        expect(table.state.machineState).toBe(MachineState.AwaitingDefence)
+        expect(latestPlayerUndoTarget(table.processed, attackerId)?.index).toBe(action.index)
+        expect(undoAction(action, table.state)).toEqual(before)
+        answer(combat)
+        expect(latestPlayerUndoTarget(table.processed, attackerId)).toBeUndefined()
     })
 
     it('R-3.14-H1 does not ask once Defend is played: no barrier, on to the commitment (S35)', () => {
@@ -311,7 +328,7 @@ describe('R-3.13.1, R-4.8.2 what the session reads before a Conquer', () => {
                 spaceId: Battlefield,
                 target: PawnOf(defenderId),
                 defenderId,
-                revealsInfo: true,
+                asks: true,
                 vp: 2,
                 strength: expect.objectContaining({
                     attack: expect.objectContaining({ total: 3 }),
@@ -331,7 +348,7 @@ describe('R-3.13.1, R-4.8.2 what the session reads before a Conquer', () => {
             expect.objectContaining({
                 target: PawnOf(thirdId),
                 defenderId: thirdId,
-                revealsInfo: false
+                asks: false
             })
         )
         expect(offers.some((offer) => offer.target.kind === 'feudum')).toBe(false)

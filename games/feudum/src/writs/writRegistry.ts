@@ -29,7 +29,6 @@ export interface MandateAlternativeEffect {
     readonly reveals: MandateReveal
 }
 
-/** R-4.4-H1, R-4.8.2 */
 export interface WeaponBonus {
     readonly alternative: MandateAlternativeId
     readonly turnedIn: readonly Good[]
@@ -59,7 +58,6 @@ export interface CharterRegistration {
 
 export type WritRegistration = MandateRegistration | WeaponRegistration | CharterRegistration
 
-/** R-6.2 */
 export interface CharterScore {
     readonly writId: WritId
     readonly vp: number
@@ -71,7 +69,6 @@ export class WritRegistry {
     private readonly weapons = new Map<WritId, WeaponRegistration>()
     private readonly charters = new Map<WritId, CharterRegistration>()
 
-    /** R-4.4 */
     register(registration: WritRegistration): void {
         const { writId, timing, printedText } = registration
         const writ = RoyalWrits.find((royalWrit) => royalWrit.id === writId)
@@ -125,7 +122,6 @@ export class WritRegistry {
         )
     }
 
-    /** R-4.4.2 */
     reasonMandateRefused(
         writId: WritId,
         alternative?: MandateAlternativeId,
@@ -145,12 +141,10 @@ export class WritRegistry {
         return this.weapons.get(writId)?.bonuses ?? []
     }
 
-    /** R-4.4-H1, R-4.8.2 */
     weaponBonus(writId: WritId, alternative: MandateAlternativeId): WeaponBonus | undefined {
         return this.weaponBonuses(writId).find((bonus) => bonus.alternative === alternative)
     }
 
-    /** R-4.4-H1, R-4.8.2 */
     reasonWeaponRefused(writId: WritId, alternative: MandateAlternativeId): string | undefined {
         if (!this.weapons.has(writId)) {
             return `${writId} has no effect in an attack`
@@ -182,7 +176,6 @@ export class WritRegistry {
             })
     }
 
-    /** R-4.4.3 */
     reasonCharterRefused(writId: WritId): string | undefined {
         return this.charters.has(writId) ? undefined : `${writId} has no end scoring`
     }

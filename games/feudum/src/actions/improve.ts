@@ -17,7 +17,13 @@ import {
     locationKindOf,
     replaceLocationDisc
 } from '../model/locationDiscs.js'
-import { canCoverWithWildTiles, payGoods } from '../model/payments.js'
+import {
+    canCoverWithWildTiles,
+    payGoods,
+    paymentCover,
+    type PaymentCover,
+    type WildTileSpend
+} from '../model/payments.js'
 import {
     collectTopTile,
     improvementTile,
@@ -38,6 +44,8 @@ import {
 import { returnGoodToHaversack } from '../model/supply.js'
 import {
     CardPlayFields,
+    CardTileFields,
+    cardTilesSpent,
     playCard,
     reasonCardPlayRefused,
     type CardPlayInput,
@@ -78,6 +86,7 @@ export const Improve = Type.Evaluate(
     Type.Intersect([
         Type.Omit(GameAction, ['playerId']),
         CardPlayFields,
+        CardTileFields,
         Type.Object({
             type: Type.Literal(ActionType.Improve),
             playerId: Type.String(),
@@ -180,16 +189,17 @@ function reasonFallbackRefused(
         : 'That stack has no earlier tile to take.'
 }
 
-/** R-3.9.1, R-3.9-H1, R-3.9-H2, R-4.3.2, R-4.3-H1 */
+/** R-3.9.1, R-3.9-H1, R-3.9-H2, R-4.3.2, R-4.3-H1, R-4.3-H3 Judged once the tiles are spent. */
 export function reasonImproveRefused(
-    state: HydratedFeudumGameState,
+    table: HydratedFeudumGameState,
     playerId: string,
     input: ImproveInput
 ): string | undefined {
-    const refused = reasonCardPlayRefused(state, playerId, 'improve', input)
+    const refused = reasonCardPlayRefused(table, playerId, 'improve', input, true)
     if (refused) {
         return refused
     }
+    const state = cardTilesSpent(table, playerId, input)
     const space = state.spaces[input.spaceId]
     if (space.ruler?.playerId !== playerId) {
         return "You don't rule that location."
@@ -225,46 +235,52 @@ export interface ImproveOffer {
     readonly revealsInfo: boolean
 }
 
-/** R-3.9.1 The locations the seat can improve now, and what each would take and bring. */
-export function improveOffers(state: HydratedFeudumGameState, playerId: string): ImproveOffer[] {
-    return state.ruledSpaceIds(playerId).flatMap((spaceId): ImproveOffer[] => {
-        const from = locationKindOf(state.spaces[spaceId].location)
-        const step = stepFrom(from)
-        if (!step || !canPay(state, playerId, step.cost)) {
-            return []
+/** R-3.9.1 What improving here would take and bring, the price aside; none for a feudum or no disc. */
+function improveOfferAt(state: HydratedFeudumGameState, spaceId: SpaceId): ImproveOffer[] {
+    const from = locationKindOf(state.spaces[spaceId].location)
+    const step = stepFrom(from)
+    if (!step) {
+        return []
+    }
+    const toFeudum = step.to === 'feudum'
+    const feudumGuilds = toFeudum
+        ? GuildIds.filter((guild) => discChoices(state, 'feudum', guild).length > 0)
+        : []
+    const discs = toFeudum ? [] : discChoices(state, step.to)
+    if (toFeudum ? feudumGuilds.length === 0 : discs.length === 0) {
+        return []
+    }
+    const tile = improvementTile(state, regionOf(spaceId))
+    return [
+        {
+            spaceId,
+            from,
+            to: step.to,
+            cost: step.cost,
+            feudumGuilds,
+            discs,
+            tile:
+                tile.kind === 'legal'
+                    ? {
+                          kind: 'legal',
+                          tileId: tile.tile.id,
+                          vp: tileVp(tile.tile, step.to)
+                      }
+                    : { kind: 'prohibited', candidates: tile.candidates },
+            revealsInfo: tile.kind === 'legal' || tile.candidates.length > 0
         }
-        const toFeudum = step.to === 'feudum'
-        const feudumGuilds = toFeudum
-            ? GuildIds.filter((guild) => discChoices(state, 'feudum', guild).length > 0)
-            : []
-        const discs = toFeudum ? [] : discChoices(state, step.to)
-        if (toFeudum ? feudumGuilds.length === 0 : discs.length === 0) {
-            return []
-        }
-        const tile = improvementTile(state, regionOf(spaceId))
-        return [
-            {
-                spaceId,
-                from,
-                to: step.to,
-                cost: step.cost,
-                feudumGuilds,
-                discs,
-                tile:
-                    tile.kind === 'legal'
-                        ? {
-                              kind: 'legal',
-                              tileId: tile.tile.id,
-                              vp: tileVp(tile.tile, step.to)
-                          }
-                        : { kind: 'prohibited', candidates: tile.candidates },
-                revealsInfo: tile.kind === 'legal' || tile.candidates.length > 0
-            }
-        ]
-    })
+    ]
 }
 
-/** R-4.3-H3 Improve takes no tile, so the seat spends one at will first. */
+/** R-3.9.1 The locations the seat can improve now, and what each would take and bring. */
+export function improveOffers(state: HydratedFeudumGameState, playerId: string): ImproveOffer[] {
+    return state
+        .ruledSpaceIds(playerId)
+        .flatMap((spaceId) => improveOfferAt(state, spaceId))
+        .filter((offer) => canPay(state, playerId, offer.cost))
+}
+
+/** R-4.3-H3 A location the seat could improve but for a good, which a tile can bring. */
 export function improveShortSpaces(state: HydratedFeudumGameState, playerId: string): SpaceId[] {
     return state.ruledSpaceIds(playerId).filter((spaceId) => {
         const step = stepFrom(locationKindOf(state.spaces[spaceId].location))
@@ -277,6 +293,20 @@ export function improveShortSpaces(state: HydratedFeudumGameState, playerId: str
     })
 }
 
+/** R-4.3-H3 */
+export type ImproveCover = ImproveOffer & { readonly cover: PaymentCover }
+
+/** R-4.3-H3 The locations short of their good, as offers, with the tiles the Improve may carry. */
+export function improveCovers(state: HydratedFeudumGameState, playerId: string): ImproveCover[] {
+    return improveShortSpaces(state, playerId).flatMap((spaceId) =>
+        improveOfferAt(state, spaceId).flatMap((offer): ImproveCover[] => {
+            const cover =
+                offer.cost === 'seal' ? undefined : paymentCover(state, playerId, offer.cost)
+            return cover ? [{ ...offer, cover }] : []
+        })
+    )
+}
+
 export class HydratedImprove extends HydratableAction<typeof Improve> implements Improve {
     declare type: ActionType.Improve
     declare playerId: string
@@ -287,6 +317,7 @@ export class HydratedImprove extends HydratableAction<typeof Improve> implements
     declare metadata?: ImproveMetadata
     declare asRepeat?: RepeatMode
     declare secondCard?: true
+    declare wildTiles?: WildTileSpend[]
 
     constructor(data: Improve) {
         super(data, ImproveValidator)
@@ -302,7 +333,7 @@ export class HydratedImprove extends HydratableAction<typeof Improve> implements
         const from = locationKindOf(location)
         const step = stepFrom(from)
         assertExists(step, 'R-3.9.1 A feudum cannot be improved')
-        playCard(state, this.playerId, 'improve', 'regular', this)
+        playCard(state, this.playerId, 'improve', 'regular', this, this.wildTiles)
 
         if (step.cost === 'seal') {
             moveConcealedSeal(state, { kind: 'held', playerId: this.playerId }, { kind: 'pile' })

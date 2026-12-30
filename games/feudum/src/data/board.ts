@@ -97,7 +97,6 @@ export const Regions: readonly Region[] = RegionIds.map((region) => ({
     spaces: Spaces.filter((space) => space.region === region)
 }))
 
-/** R-1.2.2 */
 export type RouteMedium = 'road' | VesselType | 'ferry'
 export const RouteMedia: readonly RouteMedium[] = [
     'road',

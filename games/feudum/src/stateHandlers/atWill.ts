@@ -1,4 +1,4 @@
-import type { HydratedAction } from '@tabletop/common'
+import type { HydratedAction, MachineContext, MachineStateHandler } from '@tabletop/common'
 import {
     isPlaceVessel,
     placeVesselOffers,
@@ -20,6 +20,7 @@ import {
     type HydratedSpendRegionTile
 } from '../actions/spendRegionTile.js'
 import { ActionType } from '../definition/actions.js'
+import type { MachineState } from '../definition/states.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
 
 /** R-4.4-H1, R-3.14-H2, R-4.4-H5 */
@@ -29,7 +30,6 @@ export type AtWillAction =
     | HydratedPlaceVessel
     | HydratedReclaimImmunitySeal
 
-/** R-4.4-H1 A new at-will action adds its row here and to `atWillOffers`. */
 export function isAtWillAction(action: HydratedAction): action is AtWillAction {
     return (
         isPlayMandate(action) ||
@@ -54,4 +54,30 @@ export function atWillOffers(state: HydratedFeudumGameState, playerId: string): 
             ActionType.ReclaimImmunitySeal
         )
     ]
+}
+
+type FeudumStateHandler = MachineStateHandler<HydratedAction, HydratedFeudumGameState>
+
+/**
+ * R-4.4-H1 Also takes the at-will actions its seat may send now. `after` is where play stands once
+ * one applies.
+ */
+export function withAtWill(
+    handler: FeudumStateHandler,
+    after: (context: MachineContext<HydratedFeudumGameState>) => MachineState
+): FeudumStateHandler {
+    return {
+        isValidAction: (action, context) =>
+            isAtWillAction(action) || handler.isValidAction(action, context),
+        validActionsForPlayer: (playerId, context) => {
+            const types = handler.validActionsForPlayer(playerId, context)
+            return [
+                ...types,
+                ...atWillOffers(context.gameState, playerId).filter((type) => !types.includes(type))
+            ]
+        },
+        enter: (context) => handler.enter(context),
+        onAction: (action, context) =>
+            isAtWillAction(action) ? after(context) : handler.onAction(action, context)
+    }
 }

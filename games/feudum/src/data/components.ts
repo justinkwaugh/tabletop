@@ -24,7 +24,6 @@ export interface GoodRow {
     readonly colour: string
 }
 
-/** R-1.1 */
 export const GoodRows: readonly GoodRow[] = [
     { id: 'good.saltpeter', good: 'saltpeter', count: 30, colour: 'white' },
     { id: 'good.sulfur', good: 'sulfur', count: 30, colour: 'yellow' },

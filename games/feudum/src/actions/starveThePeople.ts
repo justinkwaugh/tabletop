@@ -3,7 +3,6 @@ import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { Spaces, type SpaceId } from '../data/board.js'
 import { ActionType } from '../definition/actions.js'
-import { markRevealsInfo } from '../definition/revealing.js'
 import { StarveRole } from '../model/flow.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
 import { chickenBeads } from '../model/guildsState.js'
@@ -26,7 +25,6 @@ import {
 
 export type StarveThePeopleMetadata = Type.Static<typeof StarveThePeopleMetadata>
 export const StarveThePeopleMetadata = Type.Object({
-    /** R-3.14-H1 */
     asked: Type.Boolean(),
     /** R-3.13.2 Present when nobody was asked and the Starve resolved here. */
     starved: Type.Optional(StarveRecord)
@@ -94,8 +92,8 @@ export interface StarveOffer {
     readonly spaceId: SpaceId
     readonly targetPlayerId: string
     readonly role: StarveRole
-    /** R-3.14-H1 Whether the Starve would ask, and so be a barrier. */
-    readonly revealsInfo: boolean
+    /** R-3.14-H1 Whether the Starve would ask the owner. */
+    readonly asks: boolean
     /** R-3.13.2 How many chicken beads would go to the pile. */
     readonly beads: number
 }
@@ -126,7 +124,7 @@ export function starveOffers(
                     spaceId,
                     targetPlayerId,
                     role,
-                    revealsInfo: starveAsks(state, targetPlayerId),
+                    asks: starveAsks(state, targetPlayerId),
                     beads
                 }
             ]
@@ -163,9 +161,8 @@ export class HydratedStarveThePeople
             role: this.role
         }
         if (starveAsks(state, this.targetPlayerId)) {
+            // R-X.2 The ask reveals nothing (R-3.14-H1): the starver may undo until the answer.
             state.flow.starve = target
-            // R-X.2 The prompt asks a hidden hand, whatever the answer.
-            markRevealsInfo(this, true)
             this.metadata = { asked: true }
             return
         }

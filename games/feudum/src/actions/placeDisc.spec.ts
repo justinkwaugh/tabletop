@@ -1,4 +1,4 @@
-import { Visibility } from '@tabletop/common'
+import { ActionSource, Visibility } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { ActionType } from '../definition/actions.js'
 import { FeudumApiActions } from '../definition/apiActions.js'
@@ -13,6 +13,7 @@ import { canonicalOf } from '../testing/state.js'
 import { tableAtPlayingCards, type Table, drawnWrits, shortenWritDeck } from '../testing/table.js'
 import {
     HydratedPlaceDisc,
+    isPlaceDisc,
     PlaceDisc,
     placeDiscOffer,
     reasonPlaceDiscRefused
@@ -129,6 +130,43 @@ describe('PlaceDisc: a reeve', () => {
         expect(table.asked).toBe(table.order[1])
     })
 
+    it.each<[string, number, (state: HydratedFeudumGameState, seats: readonly string[]) => void]>([
+        ['1 with no other reeve of the seat', 1, () => undefined],
+        [
+            '2 with the seat’s own reeve on its rank in another guild',
+            2,
+            (state, [seat]) => {
+                state.guilds.tracks.noble.master = { playerId: seat, reeve: true }
+            }
+        ],
+        [
+            '1 with another seat’s reeve alone',
+            1,
+            (state, [, other]) => {
+                state.guilds.tracks.noble.master = { playerId: other, reeve: true }
+            }
+        ],
+        [
+            '1 with the seat’s rank elsewhere and no reeve on it',
+            1,
+            (state, [seat]) => {
+                state.guilds.tracks.noble.master = { playerId: seat, reeve: false }
+            }
+        ]
+    ])('R-4.7 is offered with the points it scores: %s', (_name, points, arrange) => {
+        const { table, playerId } = tableWith([{ kind: 'reeve', guildId: 'farmer' }], (state) =>
+            arrange(state, state.turnManager.turnOrder)
+        )
+        expect(placeDiscOffer(table.hydrated(), playerId)).toEqual({
+            disc: 'reeve',
+            guildId: 'farmer',
+            points,
+            revealsInfo: false
+        })
+        const [placed] = table.send(playerId, { type: ActionType.PlaceDisc, place: true })
+        expect(placed).toMatchObject({ metadata: { reevePoints: points } })
+    })
+
     it('R-4.7 is not offered where the seat already has one', () => {
         const { table } = tableWith([{ kind: 'reeve', guildId: 'farmer' }], (state, id) => {
             state.guilds.tracks.farmer.master = { playerId: id, reeve: true }
@@ -182,9 +220,12 @@ describe('PlaceDisc: a reeve', () => {
 })
 
 describe('PlaceDisc: the epic voyage', () => {
-    it('R-3.7.5 onto space 1 takes a free disc and draws nothing', () => {
+    it('R-3.7.5 onto space 1 is still asked: it takes a free disc and draws nothing', () => {
         const { table, playerId } = voyageAt(undefined)
         const deck = writDeckCount(table.hydrated())
+        expect(table.state.machineState).toBe(MachineState.PlacingDisc)
+        expect(table.asked).toBe(playerId)
+        expect(table.offered(playerId)).toEqual([ActionType.PlaceDisc])
         expect(placeDiscOffer(table.hydrated(), playerId)).toEqual({
             disc: 'voyage',
             space: 'track.voyage.1',
@@ -201,21 +242,49 @@ describe('PlaceDisc: the epic voyage', () => {
         expect(writDeckCount(state)).toBe(deck)
         expect(state.flow.writDraw).toBeUndefined()
         expect(action).toMatchObject({ metadata: { disc: 'voyage', space: 'track.voyage.1' } })
+        expect(action.source).toBe(ActionSource.User)
         expect(action.revealsInfo).toBeFalsy()
         expect(table.asked).toBe(table.order[1])
     })
 
-    it('R-3.7-H1 on one space advances the disc, needing no free disc', () => {
+    it('R-3.7.5 the first placement kept: place false leaves the track empty and the disc free', () => {
+        const { table, playerId } = voyageAt(undefined)
+        const free = table.hydrated().freeDiscs(playerId)
+        const [action] = table.send(playerId, { type: ActionType.PlaceDisc, place: false })
+        expect(action).toMatchObject({ place: false, metadata: { disc: 'voyage' } })
+        expect(Object.hasOwn(table.hydrated().voyageTrack, playerId)).toBe(false)
+        expect(table.hydrated().freeDiscs(playerId)).toBe(free)
+        expect(table.asked).toBe(table.order[1])
+    })
+
+    it.each([1, 2, 3, 4, 5, 6])(
+        'R-3.7-H1 with the disc on %i the step is a System PlaceDisc, the seat not asked',
+        (space) => {
+            const { table, playerId } = voyageAt(space)
+            const steps = table.processed.filter(isPlaceDisc)
+            expect(steps).toHaveLength(1)
+            expect(steps[0]).toMatchObject({
+                source: ActionSource.System,
+                playerId,
+                place: true,
+                metadata: { disc: 'voyage', space: `track.voyage.${space + 1}` }
+            })
+            expect(table.hydrated().voyageTrack[playerId]).toBe(`track.voyage.${space + 1}`)
+            expect(table.state.machineState).not.toBe(MachineState.PlacingDisc)
+            expect(table.state.flow.turn?.followUps).not.toContainEqual({ kind: 'voyage' })
+        }
+    )
+
+    it('R-3.7-H1 a step needs no free disc', () => {
         const { table, playerId } = tableWith([{ kind: 'voyage' }], (state, id) => {
             state.voyageTrack[id] = 'track.voyage.2'
             state.militaryService[id] = 'track.military.2'
         })
-        expect(table.hydrated().freeDiscs(playerId)).toBe(0)
-        expect(table.state.machineState).toBe(MachineState.PlacingDisc)
-        const [action] = table.send(playerId, { type: ActionType.PlaceDisc, place: true })
         expect(table.hydrated().voyageTrack[playerId]).toBe('track.voyage.3')
         expect(table.hydrated().freeDiscs(playerId)).toBe(0)
-        expect(action).toMatchObject({ metadata: { disc: 'voyage', space: 'track.voyage.3' } })
+        expect(table.processed.filter(isPlaceDisc)).toMatchObject([
+            { source: ActionSource.System, metadata: { space: 'track.voyage.3' } }
+        ])
     })
 
     it('R-3.7.5 is not offered to start with no free disc', () => {
@@ -226,27 +295,21 @@ describe('PlaceDisc: the epic voyage', () => {
         expect(table.asked).toBe(table.order[1])
     })
 
-    it('R-3.7.5 is not offered past the monastery', () => {
+    it('R-3.7.5 at the monastery nothing is scheduled and nothing asked', () => {
         const { table, playerId } = voyageAt(7)
+        expect(table.processed.filter(isPlaceDisc)).toEqual([])
         expect(table.state.machineState).toBe(MachineState.PlayingCards)
+        expect(table.asked).toBe(table.order[1])
         expect(table.hydrated().voyageTrack[playerId]).toBe('track.voyage.7')
     })
 
     it.each([2, 4, 6])(
-        'R-3.7.5, R-X.2 stepping onto %i draws 2 writs to keep 1, a barrier',
+        'R-3.7.5, R-X.2 the step onto %i draws 2 writs to keep 1, a barrier, and the seat keeps',
         (space) => {
+            const deck = writDeckCount(voyageAt(undefined).table.hydrated())
             const { table, playerId } = voyageAt(space - 1)
-            const deck = writDeckCount(table.hydrated())
-            expect(placeDiscOffer(table.hydrated(), playerId)).toEqual({
-                disc: 'voyage',
-                space: `track.voyage.${space}`,
-                advances: true,
-                draw: 2,
-                revealsInfo: true
-            })
-
-            const [action] = table.send(playerId, { type: ActionType.PlaceDisc, place: true })
-
+            const [action] = table.processed.filter(isPlaceDisc)
+            expect(action.source).toBe(ActionSource.System)
             expect(action.revealsInfo).toBe(true)
             expect(action).toMatchObject({
                 metadata: { disc: 'voyage', space: `track.voyage.${space}`, drawnCount: 2 }
@@ -261,36 +324,25 @@ describe('PlaceDisc: the epic voyage', () => {
                 shovelsOffered: false
             })
             expect(drawnWrits(state)).toHaveLength(2)
-            // R-3.7.5
             expect(action).toMatchObject({
                 metadata: { drawnWritIds: drawnWrits(state) }
             })
             expect(state.flow.turn?.followUps).toEqual([{ kind: 'keep-writs' }])
             expect(table.state.machineState).toBe(MachineState.KeepingWrits)
             expect(table.asked).toBe(playerId)
+            expect(table.offered(playerId)).toContain(ActionType.KeepWrits)
         }
     )
 
-    it.each([1, 3, 5])('R-3.7.5, R-X.2 stepping onto %i is no barrier', (space) => {
-        const { table, playerId } = voyageAt(space === 1 ? undefined : space - 1)
-        const [action] = table.send(playerId, { type: ActionType.PlaceDisc, place: true })
+    it.each([3, 5])('R-3.7.5, R-X.2 the step onto %i is no barrier', (space) => {
+        const { table } = voyageAt(space - 1)
+        const [action] = table.processed.filter(isPlaceDisc)
         expect(action.revealsInfo).toBeFalsy()
         expect(table.hydrated().flow.writDraw).toBeUndefined()
     })
 
-    it('R-X.2 declining a step that would draw is no barrier and draws nothing', () => {
-        const { table, playerId } = voyageAt(1)
-        const deck = writDeckCount(table.hydrated())
-        const [action] = table.send(playerId, { type: ActionType.PlaceDisc, place: false })
-        expect(action.revealsInfo).toBeFalsy()
-        expect(table.hydrated().voyageTrack[playerId]).toBe('track.voyage.1')
-        expect(writDeckCount(table.hydrated())).toBe(deck)
-        expect(table.asked).toBe(table.order[1])
-    })
-
     it('R-5.1 the drawn writs are the drawer’s, the count is public', () => {
         const { table, playerId } = voyageAt(1)
-        table.send(playerId, { type: ActionType.PlaceDisc, place: true })
         const other = projector.project(
             canonicalOf(table.hydrated()),
             { kind: 'player', playerId: table.order[1] },
@@ -307,16 +359,11 @@ describe('PlaceDisc: the epic voyage', () => {
     })
 
     it('R-4.4-H2 a deck of one draws it and keeps it; the count says so', () => {
-        const { table, playerId } = voyageAt(1)
-        table.moveTo((state) => {
+        const { table } = tableWith([{ kind: 'voyage' }], (state, id) => {
+            state.voyageTrack[id] = 'track.voyage.1'
             shortenWritDeck(state, 1)
-            return state.machineState
         })
-        expect(placeDiscOffer(table.hydrated(), playerId)).toMatchObject({
-            draw: 1,
-            revealsInfo: true
-        })
-        const [action] = table.send(playerId, { type: ActionType.PlaceDisc, place: true })
+        const [action] = table.processed.filter(isPlaceDisc)
         expect(action).toMatchObject({ metadata: { drawnCount: 1 } })
         expect(action.revealsInfo).toBe(true)
         expect(table.hydrated().flow.writDraw).toMatchObject({ drawnCount: 1, keep: 1 })
@@ -324,18 +371,13 @@ describe('PlaceDisc: the epic voyage', () => {
     })
 
     it('R-4.4-H2 an empty deck draws nothing: no keep, no barrier, the disc still steps', () => {
-        const { table, playerId } = voyageAt(1)
-        table.moveTo((state) => {
+        const { table, playerId } = tableWith([{ kind: 'voyage' }], (state, id) => {
+            state.voyageTrack[id] = 'track.voyage.1'
             shortenWritDeck(state, 0)
-            return state.machineState
         })
-        expect(placeDiscOffer(table.hydrated(), playerId)).toMatchObject({
-            advances: true,
-            draw: 0,
-            revealsInfo: false
-        })
-        const [action] = table.send(playerId, { type: ActionType.PlaceDisc, place: true })
+        const [action] = table.processed.filter(isPlaceDisc)
         expect(action).toMatchObject({
+            source: ActionSource.System,
             metadata: { disc: 'voyage', space: 'track.voyage.2', drawnCount: 0 }
         })
         expect(action.revealsInfo).toBeFalsy()
@@ -345,17 +387,61 @@ describe('PlaceDisc: the epic voyage', () => {
     })
 
     it('R-3.7.5 the keep precedes the card’s other follow-ups', () => {
-        const { table, playerId } = tableWith(
-            [{ kind: 'voyage' }, { kind: 'military' }],
-            (state, id) => {
-                state.voyageTrack[id] = 'track.voyage.1'
-            }
-        )
-        table.send(playerId, { type: ActionType.PlaceDisc, place: true })
+        const { table } = tableWith([{ kind: 'voyage' }, { kind: 'military' }], (state, id) => {
+            state.voyageTrack[id] = 'track.voyage.1'
+        })
         expect(table.state.machineState).toBe(MachineState.KeepingWrits)
         expect(table.hydrated().flow.turn?.followUps).toEqual(
             expect.arrayContaining([{ kind: 'keep-writs' }, { kind: 'military' }])
         )
         expect(drawnWrits(canonicalOf(table.hydrated()))).toHaveLength(2)
+    })
+})
+
+/**
+ * R-3.7-H1 A game stopped at a step's ask before the step went unasked: the track holds the
+ * seat's disc and the seat is asked, with no System step scheduled.
+ */
+function askedToStep(space: number) {
+    const { table, playerId } = voyageAt(undefined)
+    const state = table.hydrated()
+    state.voyageTrack[playerId] = `track.voyage.${space}`
+    table.state = state.dehydrate()
+    expect(table.state.machineState).toBe(MachineState.PlacingDisc)
+    expect(placeDiscOffer(table.hydrated(), playerId)).toMatchObject({ advances: true })
+    return { table, playerId }
+}
+
+describe('PlaceDisc: a step a stopped game still asks', () => {
+    it('R-3.7-H1 a user advance is still offered and taken', () => {
+        const { table, playerId } = askedToStep(2)
+        expect(table.offered(playerId)).toEqual([ActionType.PlaceDisc])
+        const [action] = table.send(playerId, { type: ActionType.PlaceDisc, place: true })
+        expect(action).toMatchObject({
+            source: ActionSource.User,
+            metadata: { disc: 'voyage', space: 'track.voyage.3' }
+        })
+        expect(table.hydrated().voyageTrack[playerId]).toBe('track.voyage.3')
+        expect(table.asked).toBe(table.order[1])
+    })
+
+    it('R-3.7.5, R-X.2 a user advance that draws is still a barrier, and the keep follows', () => {
+        const { table, playerId } = askedToStep(1)
+        const [action] = table.send(playerId, { type: ActionType.PlaceDisc, place: true })
+        expect(action.revealsInfo).toBe(true)
+        expect(action).toMatchObject({ metadata: { space: 'track.voyage.2', drawnCount: 2 } })
+        expect(table.state.machineState).toBe(MachineState.KeepingWrits)
+        expect(table.asked).toBe(playerId)
+    })
+
+    it('R-3.7-H1, R-X.2 a user advance kept is still taken: no barrier, nothing drawn', () => {
+        const { table, playerId } = askedToStep(1)
+        const deck = writDeckCount(table.hydrated())
+        const [action] = table.send(playerId, { type: ActionType.PlaceDisc, place: false })
+        expect(action).toMatchObject({ source: ActionSource.User, place: false })
+        expect(action.revealsInfo).toBeFalsy()
+        expect(table.hydrated().voyageTrack[playerId]).toBe('track.voyage.1')
+        expect(writDeckCount(table.hydrated())).toBe(deck)
+        expect(table.asked).toBe(table.order[1])
     })
 })

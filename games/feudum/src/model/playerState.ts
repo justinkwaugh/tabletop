@@ -65,9 +65,7 @@ export const FeudumPlayerState = Type.Object({
     /** R-6 Uncapped; the printed track's wrap is presentation. */
     score: Type.Integer(),
     shillings: ComponentCount,
-    /** R-5.3 */
     goods: GoodCounts,
-    /** R-4.10.2 */
     barrel: Type.Integer({ minimum: 0, maximum: WineBarrelCapacity }),
     influenceSupply: ComponentCount,
     vessels: VesselCounts,
@@ -104,9 +102,7 @@ export const FeudumPlayerState = Type.Object({
     ),
     /** R-3.1-H1, R-3.3 Set when the pouch goods are revealed; the good has left `goods`. */
     pouch: Type.Optional(Type.Union([Type.Literal('saltpeter'), Type.Literal('sulfur')])),
-    /** R-3.3 */
     sequentialUsed: Type.Boolean(),
-    /** R-3.15.1 */
     repeatUsed: Type.Boolean(),
     /** R-3.16.2 This round, feasts included. */
     guildsUsed: Type.Array(GuildIdSchema),

@@ -1,0 +1,2068 @@
+{
+    "seed": "00000000000000000000000000000001",
+    "numPlayers": 5,
+    "inputs": [
+        {
+            "id": "w0",
+            "type": "ChooseStartingGoods",
+            "playerId": "p1",
+            "goods": ["wood", "iron", "saltpeter"]
+        },
+        {
+            "id": "w1",
+            "type": "ChooseStartingGoods",
+            "playerId": "p5",
+            "goods": ["wood", "iron", "sulfur"],
+            "sulfurToBarrel": true
+        },
+        {
+            "id": "w2",
+            "type": "ChooseStartingGoods",
+            "playerId": "p2",
+            "goods": ["wood", "iron", "sulfur"],
+            "sulfurToBarrel": true
+        },
+        {
+            "id": "w3",
+            "type": "ChooseStartingGoods",
+            "playerId": "p3",
+            "goods": ["wood", "iron", "sulfur"],
+            "sulfurToBarrel": true
+        },
+        {
+            "id": "w4",
+            "type": "ChooseStartingGoods",
+            "playerId": "p4",
+            "goods": ["wood", "iron", "sulfur"],
+            "sulfurToBarrel": true
+        },
+        {
+            "id": "w5",
+            "type": "PlaceStartingPawn",
+            "playerId": "p1",
+            "character": "noble",
+            "spaceId": "space.desert.3"
+        },
+        {
+            "id": "w6",
+            "type": "PlaceStartingPawn",
+            "playerId": "p5",
+            "character": "farmer",
+            "spaceId": "space.desert.3"
+        },
+        {
+            "id": "w7",
+            "type": "PlaceStartingPawn",
+            "playerId": "p2",
+            "character": "farmer",
+            "spaceId": "space.desert.3"
+        },
+        {
+            "id": "w8",
+            "type": "PlaceStartingPawn",
+            "playerId": "p3",
+            "character": "monk",
+            "spaceId": "space.desert.3"
+        },
+        {
+            "id": "w9",
+            "type": "PlaceStartingPawn",
+            "playerId": "p4",
+            "character": "knight",
+            "spaceId": "space.desert.3"
+        },
+        {
+            "id": "w10",
+            "type": "FinaliseHand",
+            "playerId": "p1",
+            "revealsInfo": true,
+            "cards": ["defend", "conquer", "influence", "migrate"]
+        },
+        {
+            "id": "w11",
+            "type": "FinaliseHand",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "cards": ["defend", "influence", "migrate", "move"]
+        },
+        {
+            "id": "w12",
+            "type": "FinaliseHand",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "cards": ["defend", "influence", "migrate", "move"]
+        },
+        {
+            "id": "w13",
+            "type": "FinaliseHand",
+            "playerId": "p3",
+            "revealsInfo": true,
+            "cards": ["defend", "influence", "migrate", "move"]
+        },
+        {
+            "id": "w14",
+            "type": "FinaliseHand",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "cards": ["defend", "influence", "migrate", "move"]
+        },
+        { "id": "w15", "type": "Influence", "playerId": "p1" },
+        { "id": "w16", "type": "Influence", "playerId": "p5" },
+        {
+            "id": "w17",
+            "type": "Migrate",
+            "playerId": "p2",
+            "pawn": 2,
+            "onto": { "character": "merchant", "spaceId": "space.desert.3" }
+        },
+        {
+            "id": "w18",
+            "type": "Migrate",
+            "playerId": "p3",
+            "pawn": 2,
+            "onto": { "character": "merchant", "spaceId": "space.desert.3" }
+        },
+        {
+            "id": "w19",
+            "type": "Migrate",
+            "playerId": "p4",
+            "pawn": 2,
+            "onto": { "character": "merchant", "spaceId": "space.desert.3" }
+        },
+        {
+            "id": "w20",
+            "type": "StarveThePeople",
+            "playerId": "p1",
+            "spaceId": "space.desert.3",
+            "targetPlayerId": "p5",
+            "role": "serf"
+        },
+        {
+            "id": "w21",
+            "type": "AnswerStarve",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "royalImmunity": true
+        },
+        {
+            "id": "w22",
+            "type": "Migrate",
+            "playerId": "p5",
+            "pawn": 2,
+            "onto": { "character": "merchant", "spaceId": "space.desert.3" }
+        },
+        {
+            "id": "w23",
+            "type": "Move",
+            "playerId": "p2",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 2 },
+                    "to": "space.desert.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.desert.4",
+                    "medium": "road"
+                }
+            ],
+            "pilfer": {
+                "piece": { "kind": "pawn", "playerId": "p2", "n": 2 },
+                "from": "space",
+                "resource": "sulfur"
+            }
+        },
+        {
+            "id": "w24",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                    "to": "space.desert.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 2 },
+                    "to": "space.desert.4",
+                    "medium": "road"
+                }
+            ]
+        },
+        {
+            "id": "w25",
+            "type": "Move",
+            "playerId": "p4",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 2 },
+                    "to": "space.desert.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.desert.4",
+                    "medium": "road"
+                }
+            ]
+        },
+        {
+            "id": "w26",
+            "type": "Migrate",
+            "playerId": "p1",
+            "pawn": 2,
+            "onto": { "character": "merchant", "spaceId": "space.desert.3" }
+        },
+        {
+            "id": "w27",
+            "type": "Move",
+            "playerId": "p5",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 2 },
+                    "to": "space.desert.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 1 },
+                    "to": "space.desert.1",
+                    "medium": "road"
+                }
+            ]
+        },
+        { "id": "w28", "type": "Influence", "playerId": "p2" },
+        { "id": "w29", "type": "Influence", "playerId": "p3" },
+        { "id": "w30", "type": "PlayDefend", "playerId": "p4" },
+        { "id": "w31", "type": "PlayDefend", "playerId": "p1" },
+        { "id": "w32", "type": "PlayDefend", "playerId": "p2" },
+        { "id": "w33", "type": "PlayDefend", "playerId": "p3" },
+        { "id": "w34", "type": "ForfeitCard", "playerId": "p4", "kind": "influence" },
+        {
+            "id": "w35",
+            "type": "Nourish",
+            "playerId": "p4",
+            "wineFed": [],
+            "unfed": [],
+            "simultaneousGroupId": "nourish-1"
+        },
+        {
+            "id": "w36",
+            "type": "Nourish",
+            "playerId": "p3",
+            "wineFed": [],
+            "unfed": [],
+            "simultaneousGroupId": "nourish-1"
+        },
+        {
+            "id": "w37",
+            "type": "Nourish",
+            "playerId": "p2",
+            "wineFed": [],
+            "unfed": [],
+            "simultaneousGroupId": "nourish-1"
+        },
+        {
+            "id": "w38",
+            "type": "Nourish",
+            "playerId": "p5",
+            "wineFed": [],
+            "unfed": [],
+            "simultaneousGroupId": "nourish-1"
+        },
+        {
+            "id": "w39",
+            "type": "FinaliseHand",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "cards": ["migrate", "move", "repeat", "defend"]
+        },
+        {
+            "id": "w40",
+            "type": "FinaliseHand",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "cards": ["influence", "explore", "move", "repeat"]
+        },
+        {
+            "id": "w41",
+            "type": "FinaliseHand",
+            "playerId": "p3",
+            "revealsInfo": true,
+            "cards": ["influence", "migrate", "move", "repeat"]
+        },
+        {
+            "id": "w42",
+            "type": "FinaliseHand",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "cards": ["migrate", "move", "repeat", "defend"]
+        },
+        {
+            "id": "w43",
+            "type": "FinaliseHand",
+            "playerId": "p1",
+            "revealsInfo": true,
+            "cards": ["influence", "migrate", "move", "repeat"]
+        },
+        {
+            "id": "w44",
+            "type": "Migrate",
+            "playerId": "p5",
+            "pawn": 3,
+            "onto": { "character": "knight", "spaceId": "space.desert.3" }
+        },
+        { "id": "w45", "type": "Influence", "playerId": "p2" },
+        {
+            "id": "w46",
+            "type": "Migrate",
+            "playerId": "p3",
+            "pawn": 3,
+            "onto": { "character": "knight", "spaceId": "space.desert.1" }
+        },
+        {
+            "id": "w47",
+            "type": "Migrate",
+            "playerId": "p4",
+            "pawn": 3,
+            "onto": { "character": "knight", "spaceId": "space.desert.1" }
+        },
+        { "id": "w48", "type": "Influence", "playerId": "p1" },
+        {
+            "id": "w49",
+            "type": "Move",
+            "playerId": "p5",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.desert.4",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                }
+            ]
+        },
+        { "id": "w50", "type": "Explore", "playerId": "p2", "revealsInfo": true },
+        {
+            "id": "w51",
+            "type": "KeepWrits",
+            "playerId": "p2",
+            "keep": ["writ.mandate.4"],
+            "shovelsAndSwords": true
+        },
+        {
+            "id": "w52",
+            "type": "KeepWrits",
+            "playerId": "p2",
+            "keep": ["writ.charter.northern-kingdom"]
+        },
+        {
+            "id": "w53",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 2 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 2 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 2 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                }
+            ]
+        },
+        {
+            "id": "w54",
+            "type": "Move",
+            "playerId": "p4",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                }
+            ]
+        },
+        {
+            "id": "w55",
+            "type": "Migrate",
+            "playerId": "p1",
+            "pawn": 3,
+            "onto": { "character": "knight", "spaceId": "space.desert.3" }
+        },
+        {
+            "id": "w56",
+            "type": "Move",
+            "playerId": "p5",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.forest.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                }
+            ],
+            "pilfer": {
+                "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                "from": "farm",
+                "resource": "sulfur"
+            },
+            "asRepeat": "repeat"
+        },
+        { "id": "w57", "type": "PlaceDisc", "playerId": "p5", "place": true },
+        {
+            "id": "w58",
+            "type": "Move",
+            "playerId": "p2",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                }
+            ]
+        },
+        { "id": "w59", "type": "Influence", "playerId": "p3" },
+        {
+            "id": "w60",
+            "type": "Move",
+            "playerId": "p4",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.4",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        { "id": "w61", "type": "PlaceDisc", "playerId": "p4", "place": true },
+        {
+            "id": "w62",
+            "type": "Move",
+            "playerId": "p1",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p1", "n": 3 },
+                    "to": "space.desert.4",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p1", "n": 3 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p1", "n": 3 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                }
+            ]
+        },
+        { "id": "w63", "type": "PlayDefend", "playerId": "p5" },
+        {
+            "id": "w64",
+            "type": "Move",
+            "playerId": "p2",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        { "id": "w65", "type": "PlaceDisc", "playerId": "p2", "place": true },
+        {
+            "id": "w66",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 2 },
+                    "to": "space.badlands.4",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 2 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 2 },
+                    "to": "space.badlands.4",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        { "id": "w67", "type": "PlaceDisc", "playerId": "p3", "place": true },
+        { "id": "w68", "type": "PlayDefend", "playerId": "p4" },
+        {
+            "id": "w69",
+            "type": "Move",
+            "playerId": "p1",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p1", "n": 3 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p1", "n": 3 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p1", "n": 3 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        { "id": "w70", "type": "PlaceDisc", "playerId": "p1", "place": true },
+        {
+            "id": "w71",
+            "type": "Nourish",
+            "playerId": "p4",
+            "wineFed": [],
+            "unfed": [],
+            "simultaneousGroupId": "nourish-2"
+        },
+        {
+            "id": "w72",
+            "type": "Nourish",
+            "playerId": "p3",
+            "wineFed": [],
+            "unfed": [],
+            "simultaneousGroupId": "nourish-2"
+        },
+        {
+            "id": "w73",
+            "type": "Nourish",
+            "playerId": "p2",
+            "wineFed": [],
+            "unfed": [],
+            "simultaneousGroupId": "nourish-2"
+        },
+        {
+            "id": "w74",
+            "type": "Nourish",
+            "playerId": "p5",
+            "wineFed": [3],
+            "unfed": [],
+            "simultaneousGroupId": "nourish-2"
+        },
+        {
+            "id": "w75",
+            "type": "FinaliseHand",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "cards": ["influence", "explore", "move", "repeat"]
+        },
+        {
+            "id": "w76",
+            "type": "FinaliseHand",
+            "playerId": "p3",
+            "revealsInfo": true,
+            "cards": ["influence", "move", "repeat", "tax"]
+        },
+        {
+            "id": "w77",
+            "type": "FinaliseHand",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "cards": ["influence", "move", "repeat", "defend"]
+        },
+        {
+            "id": "w78",
+            "type": "FinaliseHand",
+            "playerId": "p1",
+            "revealsInfo": true,
+            "cards": ["influence", "conquer", "move", "repeat"]
+        },
+        {
+            "id": "w79",
+            "type": "FinaliseHand",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "cards": ["influence", "move", "repeat", "defend"]
+        },
+        { "id": "w80", "type": "Influence", "playerId": "p2" },
+        { "id": "w81", "type": "Influence", "playerId": "p3" },
+        { "id": "w82", "type": "Influence", "playerId": "p4" },
+        { "id": "w83", "type": "Influence", "playerId": "p1" },
+        { "id": "w84", "type": "Influence", "playerId": "p5" },
+        { "id": "w85", "type": "Explore", "playerId": "p2", "revealsInfo": true },
+        {
+            "id": "w86",
+            "type": "KeepWrits",
+            "playerId": "p2",
+            "keep": ["writ.charter.sulfur-barrel"]
+        },
+        {
+            "id": "w87",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 2 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 2 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 2 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                }
+            ]
+        },
+        {
+            "id": "w88",
+            "type": "Move",
+            "playerId": "p4",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                }
+            ]
+        },
+        {
+            "id": "w89",
+            "type": "Conquer",
+            "playerId": "p1",
+            "spaceId": "space.forest.2",
+            "target": { "kind": "pawn", "playerId": "p2", "n": 1 }
+        },
+        {
+            "id": "w90",
+            "type": "AnswerAttack",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "flipDefend": false
+        },
+        { "id": "w91", "type": "CommitAttack", "playerId": "p1", "saltpeter": 1, "weapons": [] },
+        {
+            "id": "w92",
+            "type": "Move",
+            "playerId": "p5",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                }
+            ]
+        },
+        {
+            "id": "w93",
+            "type": "Move",
+            "playerId": "p2",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                }
+            ]
+        },
+        {
+            "id": "w94",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 2 },
+                    "to": "space.badlands.4",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 2 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 2 },
+                    "to": "space.badlands.4",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        { "id": "w95", "type": "KeepWrits", "playerId": "p3", "keep": ["writ.mandate.2"] },
+        {
+            "id": "w96",
+            "type": "Move",
+            "playerId": "p4",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.4",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.4",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        {
+            "id": "w97",
+            "type": "KeepWrits",
+            "playerId": "p4",
+            "keep": ["writ.charter.eastern-kingdom"]
+        },
+        {
+            "id": "w98",
+            "type": "Move",
+            "playerId": "p1",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p1", "n": 3 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p1", "n": 3 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p1", "n": 3 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                }
+            ]
+        },
+        {
+            "id": "w99",
+            "type": "Move",
+            "playerId": "p5",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        {
+            "id": "w100",
+            "type": "KeepWrits",
+            "playerId": "p5",
+            "keep": ["writ.charter.monster-defeat"]
+        },
+        {
+            "id": "w101",
+            "type": "Move",
+            "playerId": "p2",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        { "id": "w102", "type": "KeepWrits", "playerId": "p2", "keep": ["writ.mandate.1"] },
+        {
+            "id": "w103",
+            "type": "DiscardWrit",
+            "playerId": "p2",
+            "outOfTurn": true,
+            "sequenced": true,
+            "writId": "writ.mandate.4"
+        },
+        { "id": "w104", "type": "Tax", "playerId": "p3", "collect": true },
+        { "id": "w105", "type": "PlayDefend", "playerId": "p4" },
+        {
+            "id": "w106",
+            "type": "Move",
+            "playerId": "p1",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p1", "n": 3 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p1", "n": 3 },
+                    "to": "space.forest.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p1", "n": 3 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        { "id": "w107", "type": "KeepWrits", "playerId": "p1", "keep": ["writ.mandate.5"] },
+        { "id": "w108", "type": "PlayDefend", "playerId": "p5" },
+        {
+            "id": "w109",
+            "type": "Nourish",
+            "playerId": "p5",
+            "wineFed": [],
+            "unfed": [1, 2],
+            "simultaneousGroupId": "nourish-3"
+        },
+        {
+            "id": "w110",
+            "type": "Nourish",
+            "playerId": "p1",
+            "wineFed": [],
+            "unfed": [1, 2, 3],
+            "simultaneousGroupId": "nourish-3"
+        },
+        {
+            "id": "w111",
+            "type": "Nourish",
+            "playerId": "p4",
+            "wineFed": [1],
+            "unfed": [2, 3],
+            "simultaneousGroupId": "nourish-3"
+        },
+        {
+            "id": "w112",
+            "type": "Nourish",
+            "playerId": "p3",
+            "wineFed": [1],
+            "unfed": [2, 3],
+            "simultaneousGroupId": "nourish-3"
+        },
+        {
+            "id": "w113",
+            "type": "Nourish",
+            "playerId": "p2",
+            "wineFed": [],
+            "unfed": [],
+            "simultaneousGroupId": "nourish-3"
+        },
+        {
+            "id": "w114",
+            "type": "FinaliseHand",
+            "playerId": "p3",
+            "revealsInfo": true,
+            "cards": ["explore", "move", "repeat", "tax"]
+        },
+        {
+            "id": "w115",
+            "type": "FinaliseHand",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "cards": ["influence", "move", "repeat", "defend"]
+        },
+        {
+            "id": "w116",
+            "type": "FinaliseHand",
+            "playerId": "p1",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w117",
+            "type": "FinaliseHand",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "cards": ["influence", "harvest", "move", "repeat"]
+        },
+        {
+            "id": "w118",
+            "type": "FinaliseHand",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "cards": ["explore", "improve", "move", "repeat"]
+        },
+        { "id": "w119", "type": "Explore", "playerId": "p3", "revealsInfo": true },
+        {
+            "id": "w120",
+            "type": "KeepWrits",
+            "playerId": "p3",
+            "keep": ["writ.mandate.8"],
+            "shovelsAndSwords": true
+        },
+        { "id": "w121", "type": "KeepWrits", "playerId": "p3", "keep": ["writ.mandate.3"] },
+        { "id": "w122", "type": "Influence", "playerId": "p4" },
+        { "id": "w123", "type": "Tax", "playerId": "p1" },
+        { "id": "w124", "type": "Influence", "playerId": "p5" },
+        { "id": "w125", "type": "Explore", "playerId": "p2", "revealsInfo": true },
+        {
+            "id": "w126",
+            "type": "KeepWrits",
+            "playerId": "p2",
+            "keep": ["writ.charter.isolated-kingdom"]
+        },
+        {
+            "id": "w127",
+            "type": "DiscardWrit",
+            "playerId": "p2",
+            "outOfTurn": true,
+            "sequenced": true,
+            "writId": "writ.charter.northern-kingdom"
+        },
+        {
+            "id": "w128",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                    "to": "space.desert.3",
+                    "medium": "road"
+                }
+            ]
+        },
+        {
+            "id": "w129",
+            "type": "Move",
+            "playerId": "p4",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                }
+            ]
+        },
+        { "id": "w130", "type": "PlayDefend", "playerId": "p1" },
+        {
+            "id": "w131",
+            "type": "Harvest",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "spaceId": "space.badlands.1",
+            "mode": "plain"
+        },
+        {
+            "id": "w132",
+            "type": "Improve",
+            "playerId": "p2",
+            "spaceId": "space.desert.1",
+            "discId": "disc.double.1"
+        },
+        {
+            "id": "w133",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                    "to": "space.desert.4",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        {
+            "id": "w134",
+            "type": "Move",
+            "playerId": "p4",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                }
+            ],
+            "pilfer": {
+                "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                "from": "farm",
+                "resource": "food"
+            },
+            "asRepeat": "repeat"
+        },
+        { "id": "w135", "type": "ForfeitCard", "playerId": "p1", "kind": "repeat" },
+        {
+            "id": "w136",
+            "type": "Move",
+            "playerId": "p5",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                }
+            ]
+        },
+        {
+            "id": "w137",
+            "type": "Move",
+            "playerId": "p2",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                }
+            ]
+        },
+        { "id": "w138", "type": "Tax", "playerId": "p3" },
+        { "id": "w139", "type": "PlayDefend", "playerId": "p4" },
+        { "id": "w140", "type": "ForfeitCard", "playerId": "p1", "kind": "move" },
+        {
+            "id": "w141",
+            "type": "Move",
+            "playerId": "p5",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p5", "n": 3 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        {
+            "id": "w142",
+            "type": "Move",
+            "playerId": "p2",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        {
+            "id": "w143",
+            "type": "Nourish",
+            "playerId": "p2",
+            "wineFed": [1],
+            "unfed": [2],
+            "simultaneousGroupId": "nourish-4"
+        },
+        {
+            "id": "w144",
+            "type": "Nourish",
+            "playerId": "p5",
+            "wineFed": [],
+            "unfed": [3],
+            "simultaneousGroupId": "nourish-4"
+        },
+        {
+            "id": "w145",
+            "type": "FinaliseHand",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "cards": ["influence", "explore", "move", "repeat"]
+        },
+        {
+            "id": "w146",
+            "type": "FinaliseHand",
+            "playerId": "p1",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w147",
+            "type": "FinaliseHand",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "cards": ["improve", "harvest", "move", "repeat"]
+        },
+        {
+            "id": "w148",
+            "type": "FinaliseHand",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "cards": ["influence", "harvest", "move", "repeat"]
+        },
+        {
+            "id": "w149",
+            "type": "FinaliseHand",
+            "playerId": "p3",
+            "revealsInfo": true,
+            "cards": ["move", "tax", "repeat", "defend"]
+        },
+        { "id": "w150", "type": "Influence", "playerId": "p4" },
+        { "id": "w151", "type": "Tax", "playerId": "p1" },
+        {
+            "id": "w152",
+            "type": "Improve",
+            "playerId": "p5",
+            "spaceId": "space.badlands.1",
+            "discId": "disc.double.2"
+        },
+        { "id": "w153", "type": "Influence", "playerId": "p2" },
+        {
+            "id": "w154",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                }
+            ],
+            "pilfer": {
+                "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                "from": "space",
+                "resource": "food"
+            }
+        },
+        { "id": "w155", "type": "Explore", "playerId": "p4", "revealsInfo": true },
+        {
+            "id": "w156",
+            "type": "KeepWrits",
+            "playerId": "p4",
+            "keep": ["writ.charter.central-kingdom"],
+            "shovelsAndSwords": true
+        },
+        {
+            "id": "w157",
+            "type": "KeepWrits",
+            "playerId": "p4",
+            "keep": ["writ.charter.southern-kingdom"]
+        },
+        { "id": "w158", "type": "PlayDefend", "playerId": "p1" },
+        { "id": "w159", "type": "ForfeitCard", "playerId": "p5", "kind": "repeat" },
+        {
+            "id": "w160",
+            "type": "Harvest",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "spaceId": "space.forest.2",
+            "mode": "inspect"
+        },
+        {
+            "id": "w161",
+            "type": "ChooseFavours",
+            "playerId": "p2",
+            "favours": { "saltpeter": 0, "sulfur": 0, "iron": 0, "wood": 0, "food": 1 }
+        },
+        {
+            "id": "w162",
+            "type": "PlayMandate",
+            "playerId": "p3",
+            "writId": "writ.mandate.2",
+            "alternative": "writ.mandate.2.alt.1"
+        },
+        {
+            "id": "w163",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                }
+            ],
+            "pilfer": {
+                "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                "from": "farm",
+                "resource": "food"
+            },
+            "asRepeat": "repeat"
+        },
+        { "id": "w164", "type": "KeepWrits", "playerId": "p3", "keep": ["writ.mandate.6"] },
+        {
+            "id": "w165",
+            "type": "Move",
+            "playerId": "p4",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                }
+            ]
+        },
+        { "id": "w166", "type": "ForfeitCard", "playerId": "p1", "kind": "repeat" },
+        { "id": "w167", "type": "ForfeitCard", "playerId": "p5", "kind": "move" },
+        {
+            "id": "w168",
+            "type": "Move",
+            "playerId": "p2",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                }
+            ]
+        },
+        { "id": "w169", "type": "Tax", "playerId": "p3" },
+        {
+            "id": "w170",
+            "type": "Move",
+            "playerId": "p4",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.4",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        {
+            "id": "w171",
+            "type": "KeepWrits",
+            "playerId": "p4",
+            "keep": ["writ.charter.northern-kingdom"]
+        },
+        {
+            "id": "w172",
+            "type": "DiscardWrit",
+            "playerId": "p4",
+            "outOfTurn": true,
+            "sequenced": true,
+            "writId": "writ.charter.eastern-kingdom"
+        },
+        { "id": "w173", "type": "ForfeitCard", "playerId": "p1", "kind": "move" },
+        { "id": "w174", "type": "ForfeitCard", "playerId": "p5", "kind": "harvest" },
+        {
+            "id": "w175",
+            "type": "Move",
+            "playerId": "p2",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.desert.4",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        {
+            "id": "w176",
+            "type": "KeepWrits",
+            "playerId": "p2",
+            "keep": ["writ.charter.western-kingdom"]
+        },
+        {
+            "id": "w177",
+            "type": "DiscardWrit",
+            "playerId": "p2",
+            "outOfTurn": true,
+            "sequenced": true,
+            "writId": "writ.charter.sulfur-barrel"
+        },
+        { "id": "w178", "type": "PlayDefend", "playerId": "p3" },
+        {
+            "id": "w179",
+            "type": "Nourish",
+            "playerId": "p3",
+            "wineFed": [],
+            "unfed": [],
+            "simultaneousGroupId": "nourish-5"
+        },
+        {
+            "id": "w180",
+            "type": "Nourish",
+            "playerId": "p4",
+            "wineFed": [],
+            "unfed": [],
+            "simultaneousGroupId": "nourish-5"
+        },
+        {
+            "id": "w181",
+            "type": "FinaliseHand",
+            "playerId": "p1",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w182",
+            "type": "FinaliseHand",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "cards": ["improve", "tax", "move", "repeat"]
+        },
+        {
+            "id": "w183",
+            "type": "FinaliseHand",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "cards": ["harvest", "migrate", "move", "repeat"]
+        },
+        {
+            "id": "w184",
+            "type": "FinaliseHand",
+            "playerId": "p3",
+            "revealsInfo": true,
+            "cards": ["move", "tax", "repeat", "defend"]
+        },
+        {
+            "id": "w185",
+            "type": "FinaliseHand",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "cards": ["explore", "improve", "move", "repeat"]
+        },
+        { "id": "w186", "type": "Tax", "playerId": "p1" },
+        {
+            "id": "w187",
+            "type": "TendLandscape",
+            "playerId": "p5",
+            "tileId": "tile.badlands.ii",
+            "spaceId": "space.desert.3",
+            "collect": false
+        },
+        {
+            "id": "w188",
+            "type": "Harvest",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "spaceId": "space.forest.2",
+            "mode": "inspect"
+        },
+        {
+            "id": "w189",
+            "type": "ChooseFavours",
+            "playerId": "p2",
+            "favours": { "saltpeter": 1, "sulfur": 0, "iron": 0, "wood": 0, "food": 0 }
+        },
+        {
+            "id": "w190",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                }
+            ]
+        },
+        { "id": "w191", "type": "Explore", "playerId": "p4", "revealsInfo": true },
+        { "id": "w192", "type": "KeepWrits", "playerId": "p4", "keep": ["writ.mandate.7"] },
+        {
+            "id": "w193",
+            "type": "DiscardWrit",
+            "playerId": "p4",
+            "outOfTurn": true,
+            "sequenced": true,
+            "writId": "writ.charter.central-kingdom"
+        },
+        { "id": "w194", "type": "PlayDefend", "playerId": "p1" },
+        { "id": "w195", "type": "Tax", "playerId": "p5" },
+        {
+            "id": "w196",
+            "type": "Migrate",
+            "playerId": "p2",
+            "pawn": 2,
+            "onto": { "character": "merchant", "spaceId": "space.forest.2" }
+        },
+        {
+            "id": "w197",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                }
+            ],
+            "pilfer": {
+                "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                "from": "farm",
+                "resource": "food"
+            },
+            "asRepeat": "repeat"
+        },
+        {
+            "id": "w198",
+            "type": "Improve",
+            "playerId": "p4",
+            "spaceId": "space.badlands.4",
+            "discId": "disc.start.1",
+            "fallbackRegion": "island"
+        },
+        { "id": "w199", "type": "ForfeitCard", "playerId": "p1", "kind": "repeat" },
+        { "id": "w200", "type": "ForfeitCard", "playerId": "p5", "kind": "repeat" },
+        {
+            "id": "w201",
+            "type": "Move",
+            "playerId": "p2",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 1 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 2 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                }
+            ]
+        },
+        { "id": "w202", "type": "Tax", "playerId": "p3" },
+        {
+            "id": "w203",
+            "type": "Move",
+            "playerId": "p4",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                }
+            ]
+        },
+        { "id": "w204", "type": "ForfeitCard", "playerId": "p1", "kind": "move" },
+        { "id": "w205", "type": "ForfeitCard", "playerId": "p5", "kind": "move" },
+        {
+            "id": "w206",
+            "type": "Move",
+            "playerId": "p2",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 2 },
+                    "to": "space.badlands.1",
+                    "medium": "road"
+                },
+                {
+                    "piece": { "kind": "pawn", "playerId": "p2", "n": 2 },
+                    "to": "space.badlands.2",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        { "id": "w207", "type": "PlayDefend", "playerId": "p3" },
+        {
+            "id": "w208",
+            "type": "Move",
+            "playerId": "p4",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p4", "n": 1 },
+                    "to": "space.badlands.4",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        {
+            "id": "w209",
+            "type": "Nourish",
+            "playerId": "p4",
+            "wineFed": [],
+            "unfed": [1],
+            "simultaneousGroupId": "nourish-6"
+        },
+        {
+            "id": "w210",
+            "type": "Nourish",
+            "playerId": "p3",
+            "wineFed": [],
+            "unfed": [],
+            "simultaneousGroupId": "nourish-6"
+        },
+        {
+            "id": "w211",
+            "type": "Nourish",
+            "playerId": "p2",
+            "wineFed": [],
+            "unfed": [1, 2],
+            "simultaneousGroupId": "nourish-6"
+        },
+        {
+            "id": "w212",
+            "type": "CollectLandscapes",
+            "playerId": "p5",
+            "spaceIds": ["space.desert.3"]
+        },
+        {
+            "id": "w213",
+            "type": "FinaliseHand",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w214",
+            "type": "FinaliseHand",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "cards": ["harvest", "tax", "move", "repeat"]
+        },
+        {
+            "id": "w215",
+            "type": "FinaliseHand",
+            "playerId": "p3",
+            "revealsInfo": true,
+            "cards": ["move", "tax", "repeat", "defend"]
+        },
+        {
+            "id": "w216",
+            "type": "FinaliseHand",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "cards": ["harvest", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w217",
+            "type": "FinaliseHand",
+            "playerId": "p1",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        { "id": "w218", "type": "Tax", "playerId": "p5" },
+        {
+            "id": "w219",
+            "type": "Harvest",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "spaceId": "space.forest.2",
+            "mode": "plain"
+        },
+        {
+            "id": "w220",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                    "to": "space.forest.1",
+                    "medium": "road"
+                }
+            ],
+            "pilfer": {
+                "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                "from": "space",
+                "resource": "sulfur"
+            }
+        },
+        {
+            "id": "w221",
+            "type": "Harvest",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "spaceId": "space.badlands.4",
+            "mode": "plain"
+        },
+        { "id": "w222", "type": "Tax", "playerId": "p1" },
+        { "id": "w223", "type": "PlayDefend", "playerId": "p5" },
+        { "id": "w224", "type": "Tax", "playerId": "p2" },
+        {
+            "id": "w225",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                    "to": "space.forest.2",
+                    "medium": "road"
+                }
+            ],
+            "pilfer": {
+                "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                "from": "farm",
+                "resource": "food"
+            },
+            "asRepeat": "repeat"
+        },
+        {
+            "id": "w226",
+            "type": "KeepWrits",
+            "playerId": "p3",
+            "keep": ["writ.charter.eastern-kingdom"]
+        },
+        {
+            "id": "w227",
+            "type": "DiscardWrit",
+            "playerId": "p3",
+            "outOfTurn": true,
+            "sequenced": true,
+            "writId": "writ.mandate.8"
+        },
+        { "id": "w228", "type": "PlayDefend", "playerId": "p4" },
+        { "id": "w229", "type": "PlayDefend", "playerId": "p1" },
+        { "id": "w230", "type": "ForfeitCard", "playerId": "p5", "kind": "repeat" },
+        { "id": "w231", "type": "ForfeitCard", "playerId": "p2", "kind": "repeat" },
+        { "id": "w232", "type": "Tax", "playerId": "p3" },
+        { "id": "w233", "type": "ForfeitCard", "playerId": "p4", "kind": "repeat" },
+        { "id": "w234", "type": "ForfeitCard", "playerId": "p1", "kind": "repeat" },
+        { "id": "w235", "type": "ForfeitCard", "playerId": "p5", "kind": "move" },
+        { "id": "w236", "type": "ForfeitCard", "playerId": "p2", "kind": "move" },
+        { "id": "w237", "type": "PlayDefend", "playerId": "p3" },
+        { "id": "w238", "type": "ForfeitCard", "playerId": "p4", "kind": "move" },
+        { "id": "w239", "type": "ForfeitCard", "playerId": "p1", "kind": "move" },
+        {
+            "id": "w240",
+            "type": "Nourish",
+            "playerId": "p3",
+            "wineFed": [],
+            "unfed": [],
+            "simultaneousGroupId": "nourish-7"
+        },
+        {
+            "id": "w241",
+            "type": "FinaliseHand",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "cards": ["harvest", "tax", "move", "repeat"]
+        },
+        {
+            "id": "w242",
+            "type": "FinaliseHand",
+            "playerId": "p3",
+            "revealsInfo": true,
+            "cards": ["move", "tax", "repeat", "defend"]
+        },
+        {
+            "id": "w243",
+            "type": "FinaliseHand",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "cards": ["harvest", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w244",
+            "type": "FinaliseHand",
+            "playerId": "p1",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w245",
+            "type": "FinaliseHand",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w246",
+            "type": "Harvest",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "spaceId": "space.desert.1",
+            "mode": "plain"
+        },
+        {
+            "id": "w247",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                    "to": "space.forest.3",
+                    "medium": "road"
+                }
+            ],
+            "pilfer": {
+                "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                "from": "space",
+                "resource": "sulfur"
+            }
+        },
+        {
+            "id": "w248",
+            "type": "Harvest",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "spaceId": "space.badlands.4",
+            "mode": "plain"
+        },
+        { "id": "w249", "type": "Tax", "playerId": "p1" },
+        { "id": "w250", "type": "Tax", "playerId": "p5" },
+        { "id": "w251", "type": "Tax", "playerId": "p2" },
+        {
+            "id": "w252",
+            "type": "Move",
+            "playerId": "p3",
+            "steps": [
+                {
+                    "piece": { "kind": "pawn", "playerId": "p3", "n": 1 },
+                    "to": "space.desert.4",
+                    "medium": "road"
+                }
+            ],
+            "asRepeat": "repeat"
+        },
+        { "id": "w253", "type": "PlayDefend", "playerId": "p4" },
+        { "id": "w254", "type": "PlayDefend", "playerId": "p1" },
+        { "id": "w255", "type": "PlayDefend", "playerId": "p5" },
+        { "id": "w256", "type": "ForfeitCard", "playerId": "p2", "kind": "repeat" },
+        { "id": "w257", "type": "Tax", "playerId": "p3" },
+        { "id": "w258", "type": "ForfeitCard", "playerId": "p4", "kind": "repeat" },
+        { "id": "w259", "type": "ForfeitCard", "playerId": "p1", "kind": "repeat" },
+        { "id": "w260", "type": "ForfeitCard", "playerId": "p5", "kind": "repeat" },
+        { "id": "w261", "type": "ForfeitCard", "playerId": "p2", "kind": "move" },
+        { "id": "w262", "type": "PlayDefend", "playerId": "p3" },
+        { "id": "w263", "type": "ForfeitCard", "playerId": "p4", "kind": "move" },
+        { "id": "w264", "type": "ForfeitCard", "playerId": "p1", "kind": "move" },
+        { "id": "w265", "type": "ForfeitCard", "playerId": "p5", "kind": "move" },
+        {
+            "id": "w266",
+            "type": "Nourish",
+            "playerId": "p3",
+            "wineFed": [],
+            "unfed": [1],
+            "simultaneousGroupId": "nourish-8"
+        },
+        {
+            "id": "w267",
+            "type": "FinaliseHand",
+            "playerId": "p3",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w268",
+            "type": "FinaliseHand",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "cards": ["defend", "move", "repeat", "influence"]
+        },
+        {
+            "id": "w269",
+            "type": "FinaliseHand",
+            "playerId": "p1",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w270",
+            "type": "FinaliseHand",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w271",
+            "type": "FinaliseHand",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "cards": ["harvest", "tax", "move", "repeat"]
+        },
+        { "id": "w272", "type": "Tax", "playerId": "p3" },
+        { "id": "w273", "type": "PlayDefend", "playerId": "p4" },
+        { "id": "w274", "type": "Tax", "playerId": "p1" },
+        { "id": "w275", "type": "Tax", "playerId": "p5" },
+        {
+            "id": "w276",
+            "type": "Harvest",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "spaceId": "space.desert.1",
+            "mode": "plain"
+        },
+        { "id": "w277", "type": "PlayDefend", "playerId": "p3" },
+        { "id": "w278", "type": "ForfeitCard", "playerId": "p4", "kind": "influence" },
+        { "id": "w279", "type": "PlayDefend", "playerId": "p1" },
+        { "id": "w280", "type": "PlayDefend", "playerId": "p5" },
+        { "id": "w281", "type": "Tax", "playerId": "p2" },
+        { "id": "w282", "type": "ForfeitCard", "playerId": "p3", "kind": "repeat" },
+        { "id": "w283", "type": "ForfeitCard", "playerId": "p4", "kind": "repeat" },
+        { "id": "w284", "type": "ForfeitCard", "playerId": "p1", "kind": "repeat" },
+        { "id": "w285", "type": "ForfeitCard", "playerId": "p5", "kind": "repeat" },
+        { "id": "w286", "type": "ForfeitCard", "playerId": "p2", "kind": "repeat" },
+        { "id": "w287", "type": "ForfeitCard", "playerId": "p3", "kind": "move" },
+        { "id": "w288", "type": "ForfeitCard", "playerId": "p4", "kind": "move" },
+        { "id": "w289", "type": "ForfeitCard", "playerId": "p1", "kind": "move" },
+        { "id": "w290", "type": "ForfeitCard", "playerId": "p5", "kind": "move" },
+        { "id": "w291", "type": "ForfeitCard", "playerId": "p2", "kind": "move" },
+        {
+            "id": "w292",
+            "type": "CollectLandscapes",
+            "playerId": "p5",
+            "spaceIds": ["space.desert.3"]
+        },
+        {
+            "id": "w293",
+            "type": "FinaliseHand",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "cards": ["defend", "move", "repeat", "influence"]
+        },
+        {
+            "id": "w294",
+            "type": "FinaliseHand",
+            "playerId": "p1",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w295",
+            "type": "FinaliseHand",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w296",
+            "type": "FinaliseHand",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w297",
+            "type": "FinaliseHand",
+            "playerId": "p3",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        { "id": "w298", "type": "PlayDefend", "playerId": "p4" },
+        { "id": "w299", "type": "Tax", "playerId": "p1" },
+        { "id": "w300", "type": "Tax", "playerId": "p5" },
+        { "id": "w301", "type": "Tax", "playerId": "p2" },
+        { "id": "w302", "type": "Tax", "playerId": "p3" },
+        { "id": "w303", "type": "ForfeitCard", "playerId": "p4", "kind": "influence" },
+        { "id": "w304", "type": "PlayDefend", "playerId": "p1" },
+        { "id": "w305", "type": "PlayDefend", "playerId": "p5" },
+        { "id": "w306", "type": "PlayDefend", "playerId": "p2" },
+        { "id": "w307", "type": "PlayDefend", "playerId": "p3" },
+        { "id": "w308", "type": "ForfeitCard", "playerId": "p4", "kind": "repeat" },
+        { "id": "w309", "type": "ForfeitCard", "playerId": "p1", "kind": "repeat" },
+        { "id": "w310", "type": "ForfeitCard", "playerId": "p5", "kind": "repeat" },
+        { "id": "w311", "type": "ForfeitCard", "playerId": "p2", "kind": "repeat" },
+        { "id": "w312", "type": "ForfeitCard", "playerId": "p3", "kind": "repeat" },
+        { "id": "w313", "type": "ForfeitCard", "playerId": "p4", "kind": "move" },
+        { "id": "w314", "type": "ForfeitCard", "playerId": "p1", "kind": "move" },
+        { "id": "w315", "type": "ForfeitCard", "playerId": "p5", "kind": "move" },
+        { "id": "w316", "type": "ForfeitCard", "playerId": "p2", "kind": "move" },
+        { "id": "w317", "type": "ForfeitCard", "playerId": "p3", "kind": "move" },
+        {
+            "id": "w318",
+            "type": "FinaliseHand",
+            "playerId": "p1",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w319",
+            "type": "FinaliseHand",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w320",
+            "type": "FinaliseHand",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w321",
+            "type": "FinaliseHand",
+            "playerId": "p3",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w322",
+            "type": "FinaliseHand",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "cards": ["defend", "move", "repeat", "influence"]
+        },
+        { "id": "w323", "type": "Tax", "playerId": "p1" },
+        { "id": "w324", "type": "Tax", "playerId": "p5" },
+        { "id": "w325", "type": "Tax", "playerId": "p2" },
+        { "id": "w326", "type": "Tax", "playerId": "p3" },
+        { "id": "w327", "type": "PlayDefend", "playerId": "p4" },
+        { "id": "w328", "type": "PlayDefend", "playerId": "p1" },
+        { "id": "w329", "type": "PlayDefend", "playerId": "p5" },
+        { "id": "w330", "type": "PlayDefend", "playerId": "p2" },
+        { "id": "w331", "type": "PlayDefend", "playerId": "p3" },
+        { "id": "w332", "type": "ForfeitCard", "playerId": "p4", "kind": "influence" },
+        { "id": "w333", "type": "ForfeitCard", "playerId": "p1", "kind": "repeat" },
+        { "id": "w334", "type": "ForfeitCard", "playerId": "p5", "kind": "repeat" },
+        { "id": "w335", "type": "ForfeitCard", "playerId": "p2", "kind": "repeat" },
+        { "id": "w336", "type": "ForfeitCard", "playerId": "p3", "kind": "repeat" },
+        { "id": "w337", "type": "ForfeitCard", "playerId": "p4", "kind": "repeat" },
+        { "id": "w338", "type": "ForfeitCard", "playerId": "p1", "kind": "move" },
+        { "id": "w339", "type": "ForfeitCard", "playerId": "p5", "kind": "move" },
+        { "id": "w340", "type": "ForfeitCard", "playerId": "p2", "kind": "move" },
+        { "id": "w341", "type": "ForfeitCard", "playerId": "p3", "kind": "move" },
+        { "id": "w342", "type": "ForfeitCard", "playerId": "p4", "kind": "move" },
+        {
+            "id": "w343",
+            "type": "FinaliseHand",
+            "playerId": "p5",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w344",
+            "type": "FinaliseHand",
+            "playerId": "p2",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w345",
+            "type": "FinaliseHand",
+            "playerId": "p3",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        {
+            "id": "w346",
+            "type": "FinaliseHand",
+            "playerId": "p4",
+            "revealsInfo": true,
+            "cards": ["defend", "move", "repeat", "influence"]
+        },
+        {
+            "id": "w347",
+            "type": "FinaliseHand",
+            "playerId": "p1",
+            "revealsInfo": true,
+            "cards": ["tax", "defend", "move", "repeat"]
+        },
+        { "id": "w348", "type": "Tax", "playerId": "p5" },
+        { "id": "w349", "type": "Tax", "playerId": "p2" },
+        { "id": "w350", "type": "Tax", "playerId": "p3" },
+        { "id": "w351", "type": "PlayDefend", "playerId": "p4" },
+        { "id": "w352", "type": "Tax", "playerId": "p1" },
+        { "id": "w353", "type": "PlayDefend", "playerId": "p5" },
+        { "id": "w354", "type": "PlayDefend", "playerId": "p2" },
+        { "id": "w355", "type": "PlayDefend", "playerId": "p3" },
+        { "id": "w356", "type": "ForfeitCard", "playerId": "p4", "kind": "influence" },
+        { "id": "w357", "type": "PlayDefend", "playerId": "p1" },
+        { "id": "w358", "type": "ForfeitCard", "playerId": "p5", "kind": "repeat" },
+        { "id": "w359", "type": "ForfeitCard", "playerId": "p2", "kind": "repeat" },
+        { "id": "w360", "type": "ForfeitCard", "playerId": "p3", "kind": "repeat" },
+        { "id": "w361", "type": "ForfeitCard", "playerId": "p4", "kind": "repeat" },
+        { "id": "w362", "type": "ForfeitCard", "playerId": "p1", "kind": "repeat" },
+        { "id": "w363", "type": "ForfeitCard", "playerId": "p5", "kind": "move" },
+        { "id": "w364", "type": "ForfeitCard", "playerId": "p2", "kind": "move" },
+        { "id": "w365", "type": "ForfeitCard", "playerId": "p3", "kind": "move" },
+        { "id": "w366", "type": "ForfeitCard", "playerId": "p4", "kind": "move" },
+        { "id": "w367", "type": "ForfeitCard", "playerId": "p1", "kind": "move" },
+        {
+            "id": "w368",
+            "type": "CollectLandscapes",
+            "playerId": "p5",
+            "spaceIds": ["space.desert.3"]
+        }
+    ],
+    "final": "93fce19d36c0f203dd5d88c11956914bea639c9ccbac88092aaa8e71e80341de",
+    "scores": [27, 48, 48, 48, 37]
+}

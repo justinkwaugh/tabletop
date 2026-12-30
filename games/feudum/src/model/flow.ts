@@ -117,8 +117,13 @@ export const FlowState = Type.Object({
     ),
     /** R-4.10, R-4.10-H4 In no order: the turn manager orders the seats asked. */
     nourish: Type.Optional(Type.Object({ pending: Type.Array(Type.String()) })),
-    /** R-4.3.4, R-4.12.3 In no order: the turn manager asks them in turn order. */
-    landscapes: Type.Optional(Type.Object({ pending: Type.Array(Type.String()) })),
+    /**
+     * R-4.3.4, R-4.12.3, R-4.12-H1 In no order: every serf pending is asked at once. `askedAt`
+     * starts the next Collect's turn; absent in a game stored while one serf at a time was asked.
+     */
+    landscapes: Type.Optional(
+        Type.Object({ pending: Type.Array(Type.String()), askedAt: Type.Optional(Type.Integer()) })
+    ),
     /** R-4.11-H1 Set at step 4 of the round. */
     epochTriggered: Type.Optional(TriggeredEpoch)
 })

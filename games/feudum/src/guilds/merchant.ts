@@ -92,7 +92,6 @@ function reasonPicksCannotHappen(
 }
 
 const MerchantTrade: GuildFunctionRow = {
-    /** R-4.6.3, R-4.6.2 */
     reasonClosed(state, { playerId }) {
         const prices = cheapestSpaces(state).map((space) => space.price)
         if (prices.length === 0) {
@@ -104,7 +103,6 @@ const MerchantTrade: GuildFunctionRow = {
             : `The cheapest good costs ${shillings(cheapest)}.`
     },
 
-    /** R-4.6.3, R-4.6.2, R-4.10.2 */
     reasonRefused(state, { playerId }, { goods = [], sulfurToBarrel }) {
         const cannot = reasonPicksCannotHappen(state, goods)
         if (cannot) {
@@ -229,7 +227,6 @@ const MerchantPull: GuildFunctionRow = {
         return { completions, rows: details.rows, columns: details.columns, details }
     },
 
-    /** R-4.6.4 */
     bestCompletions(state) {
         return reachesThreshold(
             bestMarketCompletions(state, state.guilds.farmer.barn, MerchantPullGoods)
