@@ -37,6 +37,11 @@ async function photographBoard() {
     await page.getByRole('button', { name: 'Scenarios' }).click()
     await page.getByText('Town underway', { exact: true }).click()
     await page.locator('svg.board [data-look^="disc-"]').first().waitFor()
+    // Three cubes one on another rather than in a pyramid, for a taller skyline.
+    await page.getByRole('button', { name: 'View options' }).click()
+    await page.getByRole('menuitemcheckbox', { name: 'Cubes in pyramids' }).click()
+    await page.keyboard.press('Escape')
+    await page.locator('svg.board [data-look^="stack-"]').first().waitFor()
     // Only the board, on nothing, without the marks of the last turn.
     await page.addStyleTag({
         content: `
