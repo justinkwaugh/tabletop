@@ -200,7 +200,7 @@
         touch-action: manipulation;
     }
 
-    .rb-table :global(:is(.head, .foot, .side)) {
+    .rb-table :global(:is(.head, .band, .foot, .side)) {
         background: var(--rb-cardboard);
     }
 

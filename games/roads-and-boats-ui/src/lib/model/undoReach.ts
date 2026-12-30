@@ -23,6 +23,8 @@ export type UndoTable = {
     readonly game: Game
     readonly state: RoadsAndBoatsProjectedState
     readonly perspective?: Visibility.Perspective
+    // Not played yet, so nothing of it was there the first time.
+    readonly isPlanned?: (action: GameAction) => boolean
 }
 
 // What others did after an Action is done again once it is taken back. Where that is not possible
@@ -68,7 +70,7 @@ function targetsOf(actions: readonly GameAction[], playerId: string): number[] {
 }
 
 function canTakeBack(
-    { runtime, game, state: present, perspective }: UndoTable,
+    { runtime, game, state: present, perspective, isPlanned }: UndoTable,
     undone: readonly GameAction[],
     playerId: string
 ): boolean {
@@ -90,7 +92,9 @@ function canTakeBack(
         const { state, redo } = new ExplorationHistory(engine).undoThrough(present, undone)
         const heldUp = heldUpIn(state, redo)
         if (heldUp.length === 0) return true
-        const first = undone.filter(({ source }) => source === ActionSource.User)
+        const first = undone.filter(
+            (action) => action.source === ActionSource.User && !isPlanned?.(action)
+        )
         const heldUpAtFirst = heldUpIn(state, first)
         return heldUp.every((id) => heldUpAtFirst.includes(id))
     } catch {

@@ -91,6 +91,7 @@ import {
     HydratedChooseSlot,
     isChooseSlot
 } from '../actions/phases.js'
+import { HydratedEndPlan, HydratedPlanAhead, isEndPlan, isPlanAhead } from '../actions/planning.js'
 import {
     HydratedBuyBrick,
     isBuyBrick,
@@ -215,6 +216,10 @@ export class RoadsAndBoatsHydrator implements GameHydrator<
                 return new HydratedLetOrderStand(data)
             case isWait(data):
                 return new HydratedWait(data)
+            case isPlanAhead(data):
+                return new HydratedPlanAhead(data)
+            case isEndPlan(data):
+                return new HydratedEndPlan(data)
             case isAnswerPrayer(data):
                 return new HydratedAnswerPrayer(data)
             case isChooseSlot(data):

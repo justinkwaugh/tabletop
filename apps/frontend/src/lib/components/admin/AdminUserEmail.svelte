@@ -6,7 +6,7 @@
         type User
     } from '@tabletop/common'
     import { getAppContext } from '$lib/stores/appContext.svelte'
-    import { isUsersNonHotseatTurn } from '$lib/utils/dashboardGames'
+    import { isTurnAwaitedByOthers } from '$lib/utils/dashboardGames'
     import { AdminSubmission } from './adminSubmission.svelte'
 
     let { user, games }: { user: User; games: Game[] } = $props()
@@ -15,7 +15,7 @@
     const submission = new AdminSubmission('Could not send the email')
 
     let inPlay = $derived(games.filter((game) => game.status === GameStatus.Started))
-    let gameId = $derived(inPlay.find((game) => isUsersNonHotseatTurn(game, user.id))?.id ?? '')
+    let gameId = $derived(inPlay.find((game) => isTurnAwaitedByOthers(game, user.id))?.id ?? '')
     let message = $state('')
     let sentTo = $state('')
 
@@ -57,7 +57,7 @@
                 <option value="">No game</option>
                 {#each inPlay as game (game.id)}
                     <option value={game.id}
-                        >{game.name}{isUsersNonHotseatTurn(game, user.id)
+                        >{game.name}{isTurnAwaitedByOthers(game, user.id)
                             ? ' (their turn)'
                             : ''}</option
                     >

@@ -1,5 +1,45 @@
 import { describe, expect, it } from 'vitest'
-import { normalizePlayerCounts, playerCountsText } from './playerCounts.js'
+import { GameStatus } from './game.js'
+import { PlayerStatus } from './player.js'
+import {
+    isReadyToStart,
+    normalizePlayerCounts,
+    ownerMayStartEarly,
+    playerCountsText
+} from './playerCounts.js'
+
+function waiting(joined: number, open: number, playerCounts?: number[]) {
+    const seats = [
+        ...Array<PlayerStatus>(joined).fill(PlayerStatus.Joined),
+        ...Array<PlayerStatus>(open).fill(PlayerStatus.Open)
+    ]
+    return {
+        status: GameStatus.WaitingForPlayers,
+        players: seats.map((status, index) => ({
+            id: `p${index}`,
+            isHuman: true,
+            name: '',
+            status
+        })),
+        ...(playerCounts ? { playerCounts } : {})
+    }
+}
+
+describe('starting', () => {
+    it('is possible once every seat is joined, even before the game is marked Ready', () => {
+        expect(isReadyToStart(waiting(1, 0))).toBe(true)
+        expect(isReadyToStart(waiting(2, 1))).toBe(false)
+        expect(isReadyToStart({ ...waiting(2, 0), status: GameStatus.WaitingToStart })).toBe(true)
+        expect(isReadyToStart({ ...waiting(2, 0), status: GameStatus.Started })).toBe(false)
+    })
+
+    it('alone is only for a game listed for one player', () => {
+        expect(ownerMayStartEarly(waiting(1, 2, [1, 3]), 1)).toBe(true)
+        expect(ownerMayStartEarly(waiting(1, 3, [3, 4]), 1)).toBe(false)
+        expect(ownerMayStartEarly(waiting(2, 2, [3, 4]), 1)).toBe(true)
+        expect(ownerMayStartEarly(waiting(2, 2, [3, 4]), 3)).toBe(false)
+    })
+})
 
 describe('normalizePlayerCounts', () => {
     it('sorts and removes repeats', () => {

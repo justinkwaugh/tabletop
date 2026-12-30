@@ -4,6 +4,7 @@ import {
     BaseConfigurator,
     ConfigOptionType,
     type BooleanConfigOption,
+    type Game,
     type GameConfig,
     type GameConfigOptions
 } from '@tabletop/common'
@@ -60,17 +61,21 @@ class Configurator extends BaseConfigurator {
 const PICTURE =
     'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="40" height="30"/%3E'
 
-const savedConfigs: GameConfig[] = []
+const savedGames: Partial<Game>[] = []
 
 export function savedConfig(): GameConfig | undefined {
-    return savedConfigs.at(-1)
+    return savedGames.at(-1)?.config
 }
 
-export function mountGameEditForm() {
+export function savedGame(): Partial<Game> | undefined {
+    return savedGames.at(-1)
+}
+
+export function mountGameEditForm(minPlayers = 2) {
     const app = createHarnessAppContext({
         info: {
             ...info,
-            metadata: { ...info.metadata, minPlayers: 2, maxPlayers: 5, defaultPlayerCount: 3 },
+            metadata: { ...info.metadata, minPlayers, maxPlayers: 5, defaultPlayerCount: 3 },
             thumbnailUrl: '',
             choicePictures: {
                 map: { random: { url: PICTURE, examplePlayers: 4 }, egypt: { url: PICTURE } }
@@ -80,7 +85,7 @@ export function mountGameEditForm() {
         runtime: async () => uiRuntime
     })
     app.gameService.createGame = async (game) => {
-        savedConfigs.push(game.config ?? {})
+        savedGames.push(game)
         throw Error('The test keeps no games')
     }
     mount(Fixture, { target: document.body, props: { app, onsave: () => {} } })

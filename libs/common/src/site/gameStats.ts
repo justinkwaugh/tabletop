@@ -2,6 +2,7 @@ import * as Type from 'typebox'
 import { assertExists } from '../util/assertions.js'
 import { findPlayerForUserId, GameCategory, type Game } from '../game/model/game.js'
 import { GameResult } from '../game/model/gameResult.js'
+import { isSoloGame } from '../game/model/playerCounts.js'
 import { MILLISECONDS_PER_DAY } from './siteStats.js'
 
 export enum GameOutcome {
@@ -143,7 +144,7 @@ export function isCountedGame(game: Pick<Game, 'hotseat' | 'parentId' | 'categor
 }
 
 function countedGameFacts(game: GameStatsSource, userId: string): CountedGameFacts | undefined {
-    if (!isCountedGame(game)) return undefined
+    if (!isCountedGame(game) || isSoloGame(game)) return undefined
     const player = findPlayerForUserId(game, userId)
     if (!player) return undefined
     assertExists(game.result, 'Finished games require a result')

@@ -797,7 +797,7 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
             await settle(session)
             expect(submit.mock.calls[1][2]).toEqual({ kind: 'redo', undoneActionId: 's1' })
             expect(session.redoableAction).toBeUndefined()
-            expect(host.replayOf('p1')).toBeUndefined()
+            expect(host.lists.replayOf('p1')).toBeUndefined()
         } finally {
             dispose()
         }
@@ -874,10 +874,9 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
             session.dismissReplayAction('t1')
             expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['t2', 's1'])
             await vi.waitFor(() =>
-                expect(host.replayOf('p1')?.replay?.remaining.map((e) => e.recorded.id)).toEqual([
-                    't2',
-                    's1'
-                ])
+                expect(
+                    host.lists.replayOf('p1')?.replay?.remaining.map((e) => e.recorded.id)
+                ).toEqual(['t2', 's1'])
             )
 
             const submit = vi.spyOn(remote, 'applyAction')
@@ -889,7 +888,7 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
             ])
             expect(types(host.actions)).toEqual(['note', 'tally', 'step'])
             expect(session.replayPlan).toBeUndefined()
-            expect(host.replayOf('p1')).toBeUndefined()
+            expect(host.lists.replayOf('p1')).toBeUndefined()
         } finally {
             dispose()
         }
@@ -928,7 +927,7 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
             await session.applyAction(note('n1', gameId, 'p1', 'adjusted'))
             await settle(session)
 
-            host.edit('p1', host.revisionOf('p1'), { kind: 'dismiss', actionId: 't2' })
+            host.lists.edit('p1', host.lists.revisionOf('p1'), { kind: 'dismiss', actionId: 't2' })
             session.dismissReplayAction('t1')
             expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['t2'])
             await vi.waitFor(() =>
@@ -954,7 +953,7 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
             await settle(session)
             const edit = vi.spyOn(remote, 'editReplay')
 
-            host.edit('p1', host.revisionOf('p1'), { kind: 'dismiss', actionId: 't2' })
+            host.lists.edit('p1', host.lists.revisionOf('p1'), { kind: 'dismiss', actionId: 't2' })
             session.dismissReplayAction('t1')
             session.clearReplay()
             expect(session.replayPlan).toBeUndefined()
@@ -963,7 +962,7 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
             )
 
             expect(edit.mock.calls.map((call) => call[2].kind)).toEqual(['dismiss'])
-            expect(host.replayOf('p1')?.replay?.remaining.map((e) => e.recorded.id)).toEqual([
+            expect(host.lists.replayOf('p1')?.replay?.remaining.map((e) => e.recorded.id)).toEqual([
                 't1',
                 's1'
             ])
@@ -986,15 +985,15 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
             await session.applyAction(note('n1', gameId, 'p1', 'adjusted'))
             await settle(session)
             const edit = vi.spyOn(remote, 'editReplay')
-            const shown = host.revisionOf('p1')
+            const shown = host.lists.revisionOf('p1')
 
             session.dismissReplayAction('t1')
             session.dismissReplayAction('t2')
             expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['s1'])
             await vi.waitFor(() =>
-                expect(host.replayOf('p1')?.replay?.remaining.map((e) => e.recorded.id)).toEqual([
-                    's1'
-                ])
+                expect(
+                    host.lists.replayOf('p1')?.replay?.remaining.map((e) => e.recorded.id)
+                ).toEqual(['s1'])
             )
 
             expect(edit.mock.calls.map((call) => call[1])).toEqual([shown, shown + 1])
@@ -1018,7 +1017,7 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
 
             session.clearReplay()
             expect(session.replayPlan).toBeUndefined()
-            await vi.waitFor(() => expect(host.replayOf('p1')).toBeUndefined())
+            await vi.waitFor(() => expect(host.lists.replayOf('p1')).toBeUndefined())
             expect(session.replayPlan).toBeUndefined()
         } finally {
             dispose()
@@ -1042,12 +1041,11 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
             session.dismissReplayAction('t1')
             expect(session.redoableAction).toBeUndefined()
             expect(session.replayPlan?.steps.map((item) => item.id)).toEqual(['t2', 's1'])
-            await vi.waitFor(() => expect(host.replayOf('p1')?.redo).toBeUndefined())
+            await vi.waitFor(() => expect(host.lists.replayOf('p1')?.redo).toBeUndefined())
             expect(edit.mock.calls[0][2]).toEqual({ kind: 'dismiss', actionId: 't1' })
-            expect(host.replayOf('p1')?.replay?.remaining.map((item) => item.recorded.id)).toEqual([
-                't2',
-                's1'
-            ])
+            expect(
+                host.lists.replayOf('p1')?.replay?.remaining.map((item) => item.recorded.id)
+            ).toEqual(['t2', 's1'])
 
             const submit = vi.spyOn(remote, 'applyAction')
             await session.replayThrough(1)
@@ -1057,7 +1055,7 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
                 { kind: 'replayStep', undoneActionId: 's1' }
             ])
             expect(types(host.actions)).toEqual(['tally', 'step'])
-            expect(host.replayOf('p1')).toBeUndefined()
+            expect(host.lists.replayOf('p1')).toBeUndefined()
         } finally {
             dispose()
         }
@@ -1083,10 +1081,10 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
                 { kind: 'redo', undoneActionId: 't2' }
             ])
             expect(types(host.actions)).toEqual(['tally', 'tally'])
-            expect(host.replayOf('p1')?.replay).toBeUndefined()
-            expect(host.replayOf('p1')?.redo?.remaining.map((item) => item.recorded.id)).toEqual([
-                's1'
-            ])
+            expect(host.lists.replayOf('p1')?.replay).toBeUndefined()
+            expect(
+                host.lists.replayOf('p1')?.redo?.remaining.map((item) => item.recorded.id)
+            ).toEqual(['s1'])
         } finally {
             dispose()
         }
@@ -1111,7 +1109,7 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
                 })
 
             host.revert('t1')
-            const undone = JSON.parse(JSON.stringify(host.replayUpdate('p1')))
+            const undone = JSON.parse(JSON.stringify(host.lists.update('p1')))
             await pushed(undone, 'another-game')
             expect(session.redoableAction).toBeUndefined()
 
@@ -1119,10 +1117,18 @@ describe('A Player whose Redo and Replay lists the host keeps', () => {
             expect(session.redoableAction?.type).toBe('tally')
             expect(session.redoableAction?.createdAt).toBeInstanceOf(Date)
 
-            await pushed({ kind: 'cleared', playerId: 'p1', revision: host.revisionOf('p1') - 1 })
+            await pushed({
+                kind: 'cleared',
+                playerId: 'p1',
+                revision: host.lists.revisionOf('p1') - 1
+            })
             expect(session.redoableAction?.type).toBe('tally')
 
-            await pushed({ kind: 'cleared', playerId: 'p1', revision: host.revisionOf('p1') + 1 })
+            await pushed({
+                kind: 'cleared',
+                playerId: 'p1',
+                revision: host.lists.revisionOf('p1') + 1
+            })
             expect(session.redoableAction).toBeUndefined()
         } finally {
             dispose()

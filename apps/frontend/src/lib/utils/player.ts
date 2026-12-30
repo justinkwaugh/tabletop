@@ -1,6 +1,6 @@
 import { PlayerStatus, soleActivePlayer, type Game, type Player } from '@tabletop/common'
 import { m } from '$lib/paraglide/messages'
-import { isUsersNonHotseatTurn } from './dashboardGames'
+import { isUsersGameTurn } from './dashboardGames'
 
 export function playerSortValue(player: Player, ownerId: string) {
     if (player.userId === ownerId) {
@@ -52,7 +52,7 @@ export function playerStatusDisplay(player: Player, ownerId: string) {
 export function activePlayerText(game: Game, userId: string | undefined) {
     const player = soleActivePlayer(game)
     if (!player) return m.games_player_multiple()
-    return isUsersNonHotseatTurn(game, userId) ? m.games_player_you() : player.name
+    return !game.hotseat && isUsersGameTurn(game, userId) ? m.games_player_you() : player.name
 }
 
 export function ownerName(game: Pick<Game, 'players' | 'ownerId'>): string | undefined {

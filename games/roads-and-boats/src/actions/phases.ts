@@ -37,6 +37,8 @@ export const EndPhase = Type.Evaluate(
             type: Type.Literal(ActionType.EndPhase),
             phase: Type.Enum(Phase),
             skipWonder: Type.Optional(Type.Literal(true)),
+            // The order of play stands for the wonder too, so nobody waits for the player there.
+            letsOrderStand: Type.Optional(Type.Literal(true)),
             metadata: Type.Optional(EndPhaseDetails)
         })
     ])
@@ -53,6 +55,7 @@ export class HydratedEndPhase extends HydratableAction<typeof EndPhase> implemen
     declare playerId: string
     declare phase: Phase
     declare skipWonder?: true
+    declare letsOrderStand?: true
     declare metadata?: EndPhaseDetails
 
     constructor(data: EndPhase) {
@@ -68,14 +71,16 @@ export class HydratedEndPhase extends HydratableAction<typeof EndPhase> implemen
             'Your plane has to land first'
         )
         crash(state, aloft)
-        if (this.skipWonder) {
-            assert(this.phase === Phase.Building, 'The wonder comes after the building phase')
-            player.skipsWonder = true
-        }
+        assert(
+            this.phase === Phase.Building || !(this.skipWonder || this.letsOrderStand),
+            'The wonder comes after the building phase'
+        )
+        if (this.skipWonder) player.leaveWonder()
         this.metadata = {
             ...leavePhase(state, player),
             ...(aloft.length > 0 ? { crashed: aloft.length } : {})
         }
+        if (this.letsOrderStand) acceptOrder(state, player)
     }
 }
 

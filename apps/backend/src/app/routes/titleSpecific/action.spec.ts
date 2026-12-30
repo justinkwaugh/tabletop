@@ -144,6 +144,23 @@ describe('POST /action/:actionType', () => {
         })
     })
 
+    it('passes on the plan that starts with the Action', async () => {
+        const { applyActionToGame, server } = await createServer()
+        servers.add(server)
+        const step = {
+            id: 'step-1',
+            gameId: 'game-1',
+            source: ActionSource.User,
+            type: 'other-action',
+            field: 'a'
+        }
+
+        const response = await postAction(server, {}, { gameId: 'game-1', plan: [step] })
+
+        expect(response.statusCode).toBe(200)
+        expect(applyActionToGame).toHaveBeenCalledWith(expect.objectContaining({ plan: [step] }))
+    })
+
     it('passes a replay context on and refuses one it does not know', async () => {
         const { applyActionToGame, server } = await createServer()
         servers.add(server)

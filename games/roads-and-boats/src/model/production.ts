@@ -279,10 +279,18 @@ function wasteResearch(state: State, place: PlaceId, land: Land): Unattended {
     return { made: [], wasted: times > 0 ? [{ place, goods }] : [] }
 }
 
-export function drawOre(ore: Ore, solo: boolean, random: Prng): Good.Gold | Good.Iron | undefined {
+export function leavesOreToChance({ solo, buildings }: State): boolean {
+    return !solo && buildings.some(({ ore }) => ore !== undefined && ore.gold > 0 && ore.iron > 0)
+}
+
+export function drawOre(
+    ore: Ore,
+    solo: boolean,
+    random: () => Prng
+): Good.Gold | Good.Iron | undefined {
     const total = ore.gold + ore.iron
     if (total === 0) return undefined
-    const gold = solo ? ore.gold >= ore.iron : random.randInt(total) < ore.gold
+    const gold = solo ? ore.gold >= ore.iron : random().randInt(total) < ore.gold
     if (gold) ore.gold -= 1
     else ore.iron -= 1
     return gold ? Good.Gold : Good.Iron
@@ -299,7 +307,7 @@ export function primaryOutput(
         const { ore } = building
         assert(ore !== undefined, 'A mine holds ore')
         const drawn = Array.from({ length: times }, () => {
-            const good = drawOre(ore, state.solo, random())
+            const good = drawOre(ore, state.solo, random)
             return good === undefined ? [] : [{ good, count: 1 }]
         }).flat()
         return drawn.length === 2 && drawn[0].good === drawn[1].good

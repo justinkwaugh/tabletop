@@ -15,7 +15,7 @@ import {
 } from '@tabletop/common'
 import { m } from '$lib/paraglide/messages'
 import { hasPendingGameInvitation } from './gameInvitation'
-import { awaitedFromUserNonHotseat, type UserAwaited } from './dashboardGames'
+import { awaitedByOthers, type UserAwaited } from './dashboardGames'
 import type { DisplayedGameOption } from './gameOptions'
 import type { LibrarySeries, SeriesGroup } from './libraryTitles'
 import {
@@ -258,7 +258,7 @@ export function lobbyEntry(game: Game, userId: string | undefined): LobbyEntry {
     )
     if (game.status === GameStatus.Finished) return 'revisit'
     if (game.status === GameStatus.Started) {
-        const awaited = awaitedFromUserNonHotseat(game, userId)
+        const awaited = awaitedByOthers(game, userId)
         if (awaited) return AWAITED_ENTRIES[awaited]
         return isMine ? 'enter' : 'watch'
     }

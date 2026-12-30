@@ -1,6 +1,6 @@
 import * as Value from 'typebox/value'
 import type { Static, TSchema } from 'typebox'
-import { PlayerReplayState, PlayerReplayUpdate } from '@tabletop/common'
+import { PlayerPlan, PlayerReplayState, PlayerReplayUpdate } from '@tabletop/common'
 
 // Recorded Actions cross the wire with their dates as strings.
 function fromWire<S extends TSchema>(schema: S, value: unknown): Static<S> {
@@ -11,6 +11,10 @@ function fromWire<S extends TSchema>(schema: S, value: unknown): Static<S> {
 
 export function playerReplayUpdateFromWire(update: unknown): PlayerReplayUpdate {
     return fromWire(PlayerReplayUpdate, update)
+}
+
+export function playerPlanFromWire(plan: unknown): PlayerPlan {
+    return fromWire(PlayerPlan, plan)
 }
 
 export function playerReplayStateFromWire(state: unknown): PlayerReplayState {

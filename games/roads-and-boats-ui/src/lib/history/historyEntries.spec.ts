@@ -45,6 +45,14 @@ describe('the history of a game', () => {
         expect(keys.size).toBeGreaterThan(8)
     })
 
+    it('takes up in the phase the players are in when it begins in between', () => {
+        const built = recordedAction(ActionType.BuildRoad, 'ann')
+        const inBuilding = new Map([['ann', Phase.Building]])
+        expect(historyEntries([built], inBuilding)).toMatchObject([
+            { kind: 'work', phase: Phase.Building }
+        ])
+    })
+
     it('counts every step of every transporter', () => {
         const steps = actions.filter(isMove).reduce((sum, { path }) => sum + path.length, 0)
         const told = entries

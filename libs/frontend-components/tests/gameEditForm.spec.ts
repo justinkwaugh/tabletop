@@ -2,13 +2,18 @@ import { expect, test, type Page } from '@playwright/test'
 
 const FIXTURE = '/src/lib/components/tests/gameEditForm.fixture.ts'
 
-test.beforeEach(async ({ page }) => {
+async function mountForm(page: Page, minPlayers?: number) {
     await page.goto('/session-test.html')
-    await page.evaluate(async (path) => {
-        const fixture = await import(new URL(path, location.href).href)
-        fixture.mountGameEditForm()
-    }, FIXTURE)
-})
+    await page.evaluate(
+        async ([path, minPlayers]) => {
+            const fixture = await import(new URL(path, location.href).href)
+            fixture.mountGameEditForm(minPlayers)
+        },
+        [FIXTURE, minPlayers] as const
+    )
+}
+
+test.beforeEach(async ({ page }) => mountForm(page))
 
 const map = (page: Page) => page.locator('select#map')
 const choices = (page: Page) => map(page).locator('option:not([disabled])').allTextContents()
@@ -18,15 +23,54 @@ async function toggleCounts(page: Page, ...counts: number[]) {
         await page.getByRole('button', { name: String(count), exact: true }).click()
 }
 
-async function createdConfig(page: Page) {
+async function create(page: Page) {
     await page.getByPlaceholder('choose a name for your game').fill('Friday')
     await page.getByRole('button', { name: 'Create Game' }).click()
     await expect(page.getByText('An unexpected error occurred')).toBeVisible()
+}
+
+async function createdConfig(page: Page) {
+    await create(page)
     return page.evaluate(async (path) => {
         const fixture = await import(new URL(path, location.href).href)
         return fixture.savedConfig()
     }, FIXTURE)
 }
+
+async function createdGame(page: Page) {
+    await create(page)
+    return page.evaluate(async (path) => {
+        const fixture = await import(new URL(path, location.href).href)
+        return fixture.savedGame()
+    }, FIXTURE)
+}
+
+test('asks for no pace or game type when you play alone', async ({ page }) => {
+    await mountForm(page, 1)
+    const pace = page.locator('select#pace')
+    const gameType = page.getByRole('radiogroup', { name: 'Game type' })
+    await expect(pace).toBeVisible()
+    await toggleCounts(page, 1)
+    await expect(page.getByText('you can start it sooner, even on your own.')).toBeVisible()
+    await expect(pace).toBeVisible()
+    await toggleCounts(page, 3)
+    await expect(page.getByText('Just you, so it starts as soon as you create it.')).toBeVisible()
+    await expect(pace).toHaveCount(0)
+    await expect(gameType).toHaveCount(0)
+    const game = await createdGame(page)
+    expect(game).toMatchObject({ isPublic: false, hotseat: false, players: [{}] })
+    expect(game).not.toHaveProperty('paceMinutes')
+    expect(game).not.toHaveProperty('unlisted')
+    await toggleCounts(page, 2)
+    await expect(pace).toBeVisible()
+    await expect(gameType).toBeVisible()
+})
+
+test('says how few can start a game listed for several counts', async ({ page }) => {
+    await mountForm(page, 1)
+    await toggleCounts(page, 4)
+    await expect(page.getByText('once at least 2 players have joined.')).toBeVisible()
+})
 
 test('offers the choices that suit every selected player count', async ({ page }) => {
     expect((await choices(page)).map((name) => name.trim())).toEqual(['Random', 'Egypt', 'Rivers'])

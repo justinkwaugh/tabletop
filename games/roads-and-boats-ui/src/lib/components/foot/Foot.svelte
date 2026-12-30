@@ -6,6 +6,7 @@
     import TileCell from './TileCell.svelte'
     import TransporterCell from './TransporterCell.svelte'
     import WaitingRow from './WaitingRow.svelte'
+    import WonderBand from './WonderBand.svelte'
     import WonderPrices from './WonderPrices.svelte'
 
     const session = getGameSession()
@@ -28,6 +29,10 @@
     )
 </script>
 
+{#snippet end(words: string, finish: () => void, isMain = false)}
+    <button type="button" class="rb-button" class:ink={isMain} onclick={finish}>{words}</button>
+{/snippet}
+
 {#snippet done(words: string, finish: () => void)}
     <button
         type="button"
@@ -41,11 +46,14 @@
     >
 {/snippet}
 
+<WonderBand />
 <div class="foot" class:bar={session.compact}>
-    {#if waits}<WaitingRow />
+    {#if waits}
+        <WaitingRow />
     {:else}
         <div class="row">
-            {#if working === Phase.Production}
+            {#if wonder.open}<WonderPrices />
+            {:else if working === Phase.Production}
                 {#each production.stations as station (station.key)}
                     <StationCell
                         {station}
@@ -106,10 +114,30 @@
                         >{session.getPlayerName(playerId)}</button
                     >
                 {/each}
-            {:else if wonder.open}<WonderPrices />{/if}
+            {/if}
         </div>
         <div class="ends">
-            {#if order.isAskedFirst}
+            {#if wonder.open}
+                {#if wonder.isAsked}
+                    {@const count = wonder.planned.length}
+                    {@render end('No bricks', () => void wonder.layNone())}
+                    {@render end(
+                        session.compact || count === 1 ? `Lay ${count}` : `Lay ${count} bricks`,
+                        () => wonder.layPlanned(),
+                        true
+                    )}
+                {:else if wonder.isOwnTurn}
+                    {@const more = session.compact ? 'No more' : 'No more bricks'}
+                    {@render end(wonder.hasLaid ? more : 'No bricks', () => wonder.layNone())}
+                {:else if wonder.planned.length > 0}
+                    {@render end('Done', () => void wonder.finish(), true)}
+                {:else}
+                    <OrderCall />
+                    {#if wonder.mayDecideLater}
+                        {@render end('Ask me later', () => void wonder.decideLater())}
+                    {:else}{@render end('No bricks', () => void wonder.finish())}{/if}
+                {/if}
+            {:else if order.isAskedFirst}
                 <button type="button" class="rb-button" onclick={() => order.call()}
                     >New order</button
                 >
@@ -134,10 +162,6 @@
             {:else if drought.open}{@render done(drought.answer, () => void drought.finish())}
             {:else if flood.open}{@render done('Done', () => void flood.finish())}
             {:else if trade.open}{@render done('Done', () => void trade.finish())}
-            {:else if wonder.open}
-                <button type="button" class="rb-button" onclick={() => wonder.pass()}
-                    >{session.compact ? 'No more' : 'No more bricks'}</button
-                >
             {/if}
         </div>
     {/if}

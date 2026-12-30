@@ -3,7 +3,7 @@ import {
     ElectricTrainId,
     ExtraTrainIds1822,
     LocalTrainId,
-    MinorTrainLimits1822,
+    TrainLimits1822,
     Phases1822,
     PrivateTrains1822,
     PullmanTrainId,
@@ -99,15 +99,15 @@ describe('the rolling stock (§5.5, Table 7)', () => {
 describe('the phases (§2.2, Table 2)', () => {
     it('add tiles, rounds and train limits as printed', () => {
         expect(
-            Phases1822.phases.map(({ id, tileColors, operatingRounds, trainLimit }) => [
+            Phases1822.phases.map(({ id, tileColors, operatingRounds }) => [
                 id,
                 tileColors.at(-1),
                 operatingRounds,
-                trainLimit,
-                MinorTrainLimits1822[id]
+                TrainLimits1822[id]?.major,
+                TrainLimits1822[id]?.minor
             ])
         ).toEqual([
-            ['1', 'yellow', 1, 4, 2],
+            ['1', 'yellow', 1, undefined, 2],
             ['2', 'yellow', 2, 4, 2],
             ['3', 'green', 2, 4, 2],
             ['4', 'green', 2, 3, 1],

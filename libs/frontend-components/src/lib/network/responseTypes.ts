@@ -14,6 +14,7 @@ import {
     GameChat,
     GameChatMessage,
     GameSyncStatus,
+    PlayerPlan,
     PlayerReplayState,
     PlayerReplayUpdate,
     PendingEmailChange,
@@ -148,7 +149,8 @@ export const GameWithActionsResponse = Type.Evaluate(
                 perspective: Type.Optional(Visibility.Perspective),
                 hostReplaySupported: Type.Optional(Type.Literal(true)),
                 replayState: Type.Optional(PlayerReplayState),
-                replayRevision: Type.Optional(Type.Integer())
+                replayRevision: Type.Optional(Type.Integer()),
+                plan: Type.Optional(PlayerPlan)
             })
         })
     ])
@@ -207,7 +209,8 @@ export const ApplyActionResponse = Type.Evaluate(
                 game: Game,
                 missingActions: Type.Optional(Type.Array(GameAction)),
                 perspective: Type.Optional(Visibility.Perspective),
-                replayUpdate: Type.Optional(PlayerReplayUpdate)
+                replayUpdate: Type.Optional(PlayerReplayUpdate),
+                plan: Type.Optional(PlayerPlan)
             })
         })
     ])
@@ -292,7 +295,8 @@ export const CheckSyncResponse = Type.Evaluate(
                 status: Type.Enum(GameSyncStatus),
                 actions: Type.Array(GameAction),
                 checksum: Type.Number(),
-                replayUpdate: Type.Optional(PlayerReplayUpdate)
+                replayUpdate: Type.Optional(PlayerReplayUpdate),
+                plan: Type.Optional(PlayerPlan)
             })
         })
     ])
@@ -312,9 +316,18 @@ export const UndoActionResponse = Type.Evaluate(
                 canonicalReplay: CanonicalActionReplay,
                 checksum: Type.Number(),
                 perspective: Type.Optional(Visibility.Perspective),
-                replayUpdate: Type.Optional(PlayerReplayUpdate)
+                replayUpdate: Type.Optional(PlayerReplayUpdate),
+                plan: Type.Optional(PlayerPlan)
             })
         })
+    ])
+)
+
+export type PlanEditResponse = Static<typeof PlanEditResponse>
+export const PlanEditResponse = Type.Evaluate(
+    Type.Intersect([
+        Type.Omit(ApiResponse, ['payload']),
+        Type.Object({ payload: Type.Object({ plan: PlayerPlan, conflict: Type.Boolean() }) })
     ])
 )
 

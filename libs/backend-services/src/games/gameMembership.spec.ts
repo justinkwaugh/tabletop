@@ -535,6 +535,102 @@ describe('game auto-start', () => {
     })
 })
 
+describe('a game its owner plays alone', () => {
+    const owner = users[0]
+    const ownerSeat = {
+        id: 'p0',
+        isHuman: true,
+        name: 'a',
+        userId: 'a',
+        status: PlayerStatus.Joined
+    }
+
+    function soloFixture() {
+        const solo = fixture({ minPlayers: 1 })
+        vi.mocked(UserService.prototype.getUser).mockResolvedValue({
+            ...owner,
+            email: 'a@example.test'
+        })
+        vi.spyOn(solo.store, 'createGame').mockImplementation(async (game) => {
+            for (const key of Object.keys(solo.read())) Reflect.deleteProperty(solo.read(), key)
+            Object.assign(solo.read(), structuredClone(game), { updatedAt: new Date() })
+            return structuredClone(solo.read())
+        })
+        return solo
+    }
+
+    it('starts as it is created, off the public lists, with no pace', async () => {
+        const { service, definition, read } = soloFixture()
+        const created = await service.createGame({
+            definition,
+            game: {
+                id: 'lobby',
+                typeId: 'synthetic',
+                name: 'Alone',
+                isPublic: true,
+                unlisted: true,
+                paceMinutes: 60,
+                players: [ownerSeat]
+            },
+            owner
+        })
+        expect(created).toMatchObject({ status: GameStatus.Started, isPublic: false })
+        expect(created.unlisted).toBeUndefined()
+        expect(created.paceMinutes).toBeUndefined()
+        expect(read().status).toBe(GameStatus.Started)
+    })
+
+    it('never gives its state to whoever created it', async () => {
+        const { service, definition, store } = soloFixture()
+        const write = vi.spyOn(store, 'updateGame')
+        const created = await service.createGame({
+            definition,
+            game: { id: 'lobby', typeId: 'synthetic', name: 'Alone', players: [ownerSeat] },
+            owner
+        })
+        expect(write.mock.calls[0][0].fields.state).toBeDefined()
+        expect(created).not.toHaveProperty('state')
+    })
+
+    it('starts when an edit leaves the owner alone, with no email or reminder', async () => {
+        const { service, definition, read, initial, tasks, notifications } = soloFixture()
+        const saved = await service.updateGame({
+            gameId: 'lobby',
+            fields: { players: [initial.players[0]] },
+            user: owner
+        })
+        expect(definition.info.metadata.minPlayers).toBe(1)
+        expect(saved).toMatchObject({ status: GameStatus.Started })
+        expect(saved).not.toHaveProperty('state')
+        expect(read().players).toHaveLength(1)
+        expect(read().autoStartAt).toBeUndefined()
+        expect(vi.mocked(tasks.createPushTask).mock.calls.map(([{ queue }]) => queue)).toEqual([
+            'game-auto-start'
+        ])
+        expect(
+            vi
+                .mocked(notifications.sendNotification)
+                .mock.calls.map(([{ notification }]) => notification.type)
+        ).not.toContain('user')
+    })
+
+    it('waits when its one seat is for somebody else', async () => {
+        const { service, definition } = soloFixture()
+        const created = await service.createGame({
+            definition,
+            game: {
+                id: 'lobby',
+                typeId: 'synthetic',
+                name: 'For you',
+                isPublic: true,
+                players: [{ id: 'p0', isHuman: true, name: '', status: PlayerStatus.Open }]
+            },
+            owner: { ...owner, roles: [Role.User, Role.Developer] }
+        })
+        expect(created).toMatchObject({ status: GameStatus.WaitingForPlayers, isPublic: true })
+    })
+})
+
 describe('listed player counts', () => {
     const sentActions = (notifications: DefaultNotificationService) =>
         vi

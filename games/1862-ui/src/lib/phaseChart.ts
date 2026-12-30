@@ -35,7 +35,7 @@ export const PhaseChart1862: PhaseChartData = {
         const limit = trainLimit(phase.id)
         return {
             ...phase,
-            trainLimit: limit.count,
+            trainLimit: String(limit.count),
             notes: [limit.note, PhaseNotes[phase.id]].filter(Boolean).join(' ')
         }
     })

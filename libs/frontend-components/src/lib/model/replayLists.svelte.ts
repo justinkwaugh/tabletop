@@ -37,6 +37,7 @@ type SessionKeptLists = { replay: PlayerReplay; settled: SettledHistory }
 export type ReplayListsSession<T extends GameState, U extends HydratedGameState<T> & T> = {
     api: Pick<RemoteApiService, 'editReplay' | 'supportsHostReplay'>
     hostedContext(): GameContext<T, U>
+    playsHosted(): boolean
     playsEverySeat(): boolean
     isDisposed(): boolean
 }
@@ -83,7 +84,7 @@ export class ReplayLists<T extends GameState, U extends HydratedGameState<T> & T
 
     acceptLoad({ revision, state }: HostReplayLoad) {
         const hosted = this.session.hostedContext()
-        if (this.session.api.supportsHostReplay !== true || hosted.game.hotseat) return
+        if (this.session.api.supportsHostReplay !== true || !this.session.playsHosted()) return
         const held = this.hostKept
         if (held && revision <= held.revision) return
         if (!held) this.keep(hosted, undefined)

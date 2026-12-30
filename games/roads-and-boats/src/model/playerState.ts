@@ -1,9 +1,9 @@
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
-import { Color, Hydratable, PlayerState } from '@tabletop/common'
+import { Color, Hydratable, PlanStanding, PlayerState } from '@tabletop/common'
 import { Subject } from '../components/research.js'
 import { PlaceId } from './land.js'
-import { Phase } from './phases.js'
+import { Phase, canPlanIn } from './phases.js'
 import { TileId } from './tiles.js'
 
 export type RoadsAndBoatsPlayerState = Type.Static<typeof RoadsAndBoatsPlayerState>
@@ -22,6 +22,8 @@ export const RoadsAndBoatsPlayerState = Type.Evaluate(
             begun: Type.Boolean(),
             waitingFor: Type.Array(Type.String()),
             waitingOn: Type.Array(TileId),
+            // Lets the order of play stand up to the wonder, and there too for whoever waits.
+            plansAhead: Type.Optional(Type.Enum(PlanStanding)),
             skipsWonder: Type.Boolean(),
             bricksBought: Type.Integer(),
             debt: Type.Integer()
@@ -47,6 +49,7 @@ export class HydratedRoadsAndBoatsPlayerState
     declare begun: boolean
     declare waitingFor: string[]
     declare waitingOn: TileId[]
+    declare plansAhead?: PlanStanding
     declare skipsWonder: boolean
     declare bricksBought: number
     declare debt: number
@@ -60,22 +63,34 @@ export class HydratedRoadsAndBoatsPlayerState
     }
 
     startTurn(phase: Phase) {
+        this.skipsWonder = false
         this.startPhase(phase)
         this.freshResearch = []
-        this.skipsWonder = false
         this.bricksBought = 0
     }
 
     startPhase(phase: Phase) {
         this.phase = phase
-        this.acceptsOrder = false
+        if (!canPlanIn(phase) || this.skipsWonder) delete this.plansAhead
+        const isAsked = phase === Phase.Wonder
+        if (isAsked && this.plansAhead) this.plansAhead = PlanStanding.CalledBack
+        this.acceptsOrder = !isAsked && this.plansAhead !== undefined
         this.begun = false
         this.stopWaiting()
+    }
+
+    leaveWonder() {
+        this.skipsWonder = true
+        delete this.plansAhead
     }
 
     waitFor(playerIds: readonly string[], tiles: readonly TileId[]) {
         this.waitingFor = [...playerIds]
         this.waitingOn = [...tiles]
+    }
+
+    get isWaiting(): boolean {
+        return this.plansAhead === PlanStanding.Waits || this.waitingFor.length > 0
     }
 
     stopWaiting() {

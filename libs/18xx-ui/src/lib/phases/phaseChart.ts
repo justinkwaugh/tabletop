@@ -1,5 +1,7 @@
+import { assertExists } from '@tabletop/common'
 import {
     trainCertificateName,
+    type MinorAndMajorTrainLimits,
     type PhaseTable,
     type TrainDepot,
     type TrainInventory
@@ -24,7 +26,8 @@ export type PhaseChartData = {
         event?: string
         tileColors: readonly string[]
         operatingRounds: number
-        trainLimit: number
+        /** As shown: "4/2" where a major may hold four trains and a minor two. */
+        trainLimit: string
         notes?: string
     }[]
     trains: {
@@ -167,9 +170,28 @@ export function trainRosterRows(trains: PhaseChartData['trains']): TrainRosterRo
     })
 }
 
+/** The limits of the kinds of company a phase has, majors first, as "4/2". */
+function trainLimitText({ major, minor }: MinorAndMajorTrainLimits[string]): string {
+    return [major, minor].filter((limit) => limit !== undefined).join('/')
+}
+
+/** Says which limit is whose, as "Train limit: majors 4, minors 2." */
+function trainLimitNote(
+    { major, minor }: MinorAndMajorTrainLimits[string],
+    majorsName: string
+): string {
+    const limits = [
+        ...(major !== undefined ? [`${majorsName} ${major}`] : []),
+        ...(minor !== undefined ? [`minors ${minor}`] : [])
+    ]
+    return `Train limit: ${limits.join(', ')}.`
+}
+
 export function createPhaseChart({
     phases,
     depot,
+    trainLimits,
+    majorsName = 'majors',
     rustNotes = {},
     rustPhases = {},
     rustTrainIds = {},
@@ -185,6 +207,13 @@ export function createPhaseChart({
 }: {
     phases: PhaseTable
     depot: TrainDepot
+    /**
+     * Every phase's limits, for a title whose minors and majors have their own. The chart shows
+     * both and opens each phase's notes with whose they are.
+     */
+    trainLimits?: MinorAndMajorTrainLimits
+    /** What the title calls its majors in those notes. */
+    majorsName?: string
     rustNotes?: Readonly<Record<string, string>>
     rustPhases?: Readonly<Record<string, string>>
     /**
@@ -210,15 +239,23 @@ export function createPhaseChart({
     return {
         phases: phases.phases
             .filter(({ id }) => !omittedPhaseIds.includes(id))
-            .map(({ id, tileColors, operatingRounds, trainLimit }) => ({
-                id,
-                ...(phaseNames?.[id] ? { name: phaseNames[id] } : {}),
-                ...(phaseEvents?.[id] ? { event: phaseEvents[id] } : {}),
-                tileColors,
-                operatingRounds,
-                trainLimit,
-                notes: phaseNotes[id]
-            })),
+            .map(({ id, tileColors, operatingRounds, trainLimit }) => {
+                const limits = trainLimits?.[id]
+                if (trainLimits) assertExists(limits, `Phase ${id} has train limits`)
+                return {
+                    id,
+                    ...(phaseNames?.[id] ? { name: phaseNames[id] } : {}),
+                    ...(phaseEvents?.[id] ? { event: phaseEvents[id] } : {}),
+                    tileColors,
+                    operatingRounds,
+                    trainLimit: limits ? trainLimitText(limits) : String(trainLimit),
+                    notes: limits
+                        ? [trainLimitNote(limits, majorsName), phaseNotes[id]]
+                              .filter(Boolean)
+                              .join(' ')
+                        : phaseNotes[id]
+                }
+            }),
         trains: depot.definition.supply.flatMap(({ definitionId }) =>
             omittedTrainIds.includes(definitionId)
                 ? []

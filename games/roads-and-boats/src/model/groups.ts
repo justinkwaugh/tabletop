@@ -1,7 +1,9 @@
 import { MachineState } from '../definition/states.js'
-import type { HydratedRoadsAndBoatsGameState } from './gameState.js'
+import type { RoadsAndBoatsProjectedState } from './gameState.js'
 
-export function simultaneousGroupId(state: HydratedRoadsAndBoatsGameState): string | undefined {
+export function simultaneousGroupId(
+    state: Pick<RoadsAndBoatsProjectedState, 'machineState' | 'oneAtATime' | 'turn'>
+): string | undefined {
     if (state.oneAtATime) return undefined
     switch (state.machineState) {
         case MachineState.FiringPlants:

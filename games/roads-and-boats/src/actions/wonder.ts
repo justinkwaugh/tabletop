@@ -1,8 +1,11 @@
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
-import { HydratableAction, type GameAction } from '@tabletop/common'
+import { HydratableAction, assert, type GameAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
-import type { HydratedRoadsAndBoatsGameState } from '../model/gameState.js'
+import type {
+    HydratedRoadsAndBoatsGameState,
+    RoadsAndBoatsProjectedState
+} from '../model/gameState.js'
 
 import { MachineState } from '../definition/states.js'
 import { Payment, pay } from '../model/payment.js'
@@ -19,6 +22,9 @@ export const BuyBrick = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.BuyBrick),
             payment: Payment,
+            // For a planned brick: how many the wonder is to have before it. With more by then
+            // somebody else has laid one first, and the player is asked.
+            bricksBelow: Type.Optional(Type.Integer()),
             metadata: Type.Optional(BrickDetails)
         })
     ])
@@ -30,10 +36,25 @@ export function isBuyBrick(action?: GameAction): action is BuyBrick {
     return action?.type === ActionType.BuyBrick
 }
 
+// Whoever plans a brick sees it on top of what others lay before it, and is asked in the game itself.
+export function isLaidBefore(
+    { wonder, planner }: Pick<RoadsAndBoatsProjectedState, 'planner' | 'wonder'>,
+    { bricksBelow }: Pick<BuyBrick, 'bricksBelow'>
+): boolean {
+    return planner === undefined && bricksBelow !== undefined && bricksBelow < wonder.length
+}
+
+export function laidAnyway(step: GameAction): GameAction {
+    if (!isBuyBrick(step)) return step
+    const { bricksBelow: _bricksBelow, ...brick } = step
+    return brick
+}
+
 export class HydratedBuyBrick extends HydratableAction<typeof BuyBrick> implements BuyBrick {
     declare type: ActionType.BuyBrick
     declare playerId: string
     declare payment: Payment
+    declare bricksBelow?: number
     declare metadata?: BrickDetails
 
     constructor(data: BuyBrick) {
@@ -42,6 +63,9 @@ export class HydratedBuyBrick extends HydratableAction<typeof BuyBrick> implemen
 
     apply(state: HydratedRoadsAndBoatsGameState) {
         const player = actingPlayer(state, this.playerId, MachineState.BuildingWonder)
+        assert(!isLaidBefore(state, this), 'Somebody else has laid a brick first')
+        // The others are not told that the brick was planned.
+        delete this.bricksBelow
         assertNoProblem(brickProblem(state, player, this.payment))
         const cost = brickCost(state, player)
         pay(state, this.payment)
@@ -70,7 +94,6 @@ export class HydratedPassWonder extends HydratableAction<typeof PassWonder> impl
     }
 
     apply(state: HydratedRoadsAndBoatsGameState) {
-        const player = actingPlayer(state, this.playerId, MachineState.BuildingWonder)
-        player.skipsWonder = true
+        actingPlayer(state, this.playerId, MachineState.BuildingWonder).leaveWonder()
     }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MILLISECONDS_PER_DAY } from '../../site/siteStats.js'
 import { GameCategory, GameStatus, GameStorage } from './game.js'
+import { PlayerStatus } from './player.js'
 import {
     daysUntilStalledGameEnds,
     gameStallLevel,
@@ -12,10 +13,18 @@ const now = new Date('2026-10-26T12:00:00Z')
 const daysAgo = (days: number) => new Date(now.getTime() - days * MILLISECONDS_PER_DAY)
 const tournament = { tournamentId: 't', stageId: 's', tableId: 'x', scheduleId: 'd' }
 
+const players = ['a', 'b'].map((id) => ({
+    id,
+    isHuman: true,
+    name: id,
+    status: PlayerStatus.Joined
+}))
+
 function game(overrides: Partial<Parameters<typeof gameStallLevel>[0]> = {}) {
     return {
         status: GameStatus.Started,
         hotseat: false,
+        players,
         createdAt: daysAgo(60),
         startedAt: daysAgo(50),
         lastActionAt: daysAgo(1),
@@ -42,10 +51,11 @@ describe('gameStallLevel', () => {
         expect(daysUntilStalledGameEnds(game({ lastActionAt: daysAgo(29.5) }), now)).toBe(1)
     })
 
-    it('never stalls hotseat, tournament, local, exploration or unstarted games', () => {
+    it('never stalls hotseat, solo, tournament, local, exploration or unstarted games', () => {
         const old = { lastActionAt: daysAgo(90) }
         for (const exempt of [
             game({ ...old, hotseat: true }),
+            game({ ...old, players: players.slice(1) }),
             game({ ...old, tournament }),
             game({ ...old, storage: GameStorage.Local }),
             game({ ...old, category: GameCategory.Exploration }),

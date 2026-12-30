@@ -288,14 +288,14 @@ it('keeps faces with different upgrades on their own rows', () => {
 it('names a phase that shares its name by the event that starts it', () => {
     const chart = {
         phases: [
-            { id: 'green', name: 'Green', tileColors: [], operatingRounds: 2, trainLimit: 2 },
+            { id: 'green', name: 'Green', tileColors: [], operatingRounds: 2, trainLimit: '2' },
             {
                 id: 'treaty',
                 name: 'Green',
                 event: 'Treaty of Boston',
                 tileColors: [],
                 operatingRounds: 2,
-                trainLimit: 2
+                trainLimit: '2'
             }
         ]
     }
@@ -303,4 +303,39 @@ it('names a phase that shares its name by the event that starts it', () => {
     expect(phaseLabel(chart, ['treaty'])).toBe('Green phase — Treaty of Boston')
     expect(phaseLabel(chart, ['green', 'treaty'])).toBe('Green phase — Treaty of Boston')
     expect(phaseLabel({ phases: [] }, ['3', '4'])).toBe('Phase 3 → 4')
+})
+
+it('gives both train limits, majors first, in the phases where minors have their own', () => {
+    const depot = new TrainDepot({
+        id: 'minors',
+        trains: [{ id: '2', name: '2', price: 100, distance: distance(2) }],
+        supply: [{ definitionId: '2', count: 1 }]
+    })
+    const phase = { startedBy: [], tileColors: ['yellow'], operatingRounds: 2 }
+    const phases = new PhaseTable(
+        [
+            { ...phase, id: 'I', trainLimit: 2 },
+            { ...phase, id: 'II', trainLimit: 4 },
+            { ...phase, id: 'III', trainLimit: 3 }
+        ],
+        depot
+    )
+    const shown = (chart: ReturnType<typeof createPhaseChart>) =>
+        chart.phases.map(({ trainLimit, notes }) => [trainLimit, notes])
+    const phaseNotes = { II: 'Majors may start.' }
+    const trainLimits = { I: { minor: 2 }, II: { minor: 2, major: 4 }, III: { major: 3 } }
+
+    expect(shown(createPhaseChart({ phases, depot, phaseNotes, trainLimits }))).toEqual([
+        ['2', 'Train limit: minors 2.'],
+        ['4/2', 'Train limit: majors 4, minors 2. Majors may start.'],
+        ['3', 'Train limit: majors 3.']
+    ])
+    expect(shown(createPhaseChart({ phases, depot, phaseNotes }))).toEqual([
+        ['2', undefined],
+        ['4', 'Majors may start.'],
+        ['3', undefined]
+    ])
+    expect(() => createPhaseChart({ phases, depot, trainLimits: { I: { minor: 2 } } })).toThrow(
+        'Phase II has train limits'
+    )
 })

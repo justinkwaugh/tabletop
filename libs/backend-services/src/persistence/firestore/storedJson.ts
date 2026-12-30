@@ -1,6 +1,7 @@
 import { zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 import type { DocumentData } from '@google-cloud/firestore'
 import { assert, type GameAction, type GameState } from '@tabletop/common'
+import type { StoredPlan } from '../model/storedPlan.js'
 import type { StoredPlayerReplay } from '../model/storedReplay.js'
 import { countTiming, measureSync } from '../../diagnostics/requestTimings.js'
 
@@ -52,3 +53,4 @@ export const storedReplay = new StoredJson<StoredPlayerReplay>(
     'replayZstd',
     'store.replay'
 )
+export const storedPlan = new StoredJson<StoredPlan>('planData', 'planZstd', 'store.plan')

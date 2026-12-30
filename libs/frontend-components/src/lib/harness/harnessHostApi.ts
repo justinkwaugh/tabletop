@@ -1,5 +1,14 @@
+import { nanoid } from 'nanoid'
 import {
     ActionSource,
+    GameNotificationAction,
+    nextPlanMove,
+    NotificationCategory,
+    PlanningRole,
+    playPlans,
+    ReplayNotificationAction,
+    startedPlans,
+    withoutHostPlanning,
     isOtherPlayersGroupAction,
     isSameSimultaneousGroup,
     isUndoTargetAt,
@@ -10,21 +19,43 @@ import {
     GameSyncStatus,
     omitGameState,
     Visibility,
+    type ActionCascadeResult,
+    type ActionReplayContext,
     type Game,
     type GameAction,
     type GameRuntime,
-    type GameState
+    type GameState,
+    type Notification,
+    type PlanEdit,
+    type PlayerPlan,
+    type ReplayEdit
 } from '@tabletop/common'
 import type { GetGameOptions } from '$lib/network/tabletopApi.svelte.js'
 import type { GameService } from '$lib/services/gameService.js'
+import { NotificationChannel, NotificationEventType } from '$lib/services/notificationService.js'
+import type { DummyNotificationService } from './dummyNotificationService.js'
 import { DummyRemoteApiService } from './dummyRemoteApiService.js'
+import type { HarnessPlans } from './harnessPlans.js'
+import type { HarnessReplayLists } from './harnessReplayLists.js'
+
+type StoredGame = { game: Game; state: GameState; actions: GameAction[] }
+
+export type HarnessHost = {
+    readonly gameService: Pick<GameService, 'loadGame' | 'saveGameLocally'>
+    readonly notificationService: Pick<DummyNotificationService, 'emit'>
+    readonly lists: HarnessReplayLists
+    readonly plans: HarnessPlans
+}
 
 export class HarnessHostApi extends DummyRemoteApiService {
+    override readonly supportsHostReplay: boolean = true
+    override readonly supportsPlanning: boolean = true
     private readonly engine: GameEngine
     private hostView = false
+    private lastWork: Promise<unknown> = Promise.resolve()
 
     constructor(
-        private readonly gameService: Pick<GameService, 'loadGame' | 'saveGameLocally'>,
+        private readonly host: HarnessHost,
         private readonly runtime: GameRuntime,
         private readonly perspective: Visibility.Perspective
     ) {
@@ -38,11 +69,59 @@ export class HarnessHostApi extends DummyRemoteApiService {
         this.hostView = options?.hostView === true
         if (this.hostView) return { game: { ...game, state }, actions }
         const history = this.projectHistory(game, state, actions)
-        return { game: { ...game, state: history.currentState }, actions: [...history.actions] }
+        const { seat } = this
+        return {
+            game: { ...game, state: history.currentState },
+            actions: [...history.actions],
+            ...(seat === undefined ? {} : { hostReplay: this.host.lists.load(seat) }),
+            ...this.ownPlan(state)
+        }
     }
 
-    async applyAction(clientGame: Game, action: GameAction) {
-        const { game, state, actions } = await this.load(clientGame.id)
+    async applyAction(
+        clientGame: Game,
+        action: GameAction,
+        replayContext?: ActionReplayContext,
+        plan?: readonly GameAction[]
+    ) {
+        return this.inTurn(async () => {
+            const { seat } = this
+            const { lists } = this.host
+            const revision = seat === undefined ? 0 : lists.revisionOf(seat)
+            const stored = await this.load(clientGame.id)
+            const applied = await this.applySubmitted(stored, action, replayContext)
+            const started = this.startPlans({ actions: [action], plan })
+            await this.settlePlans(clientGame.id)
+            return {
+                ...applied,
+                ...started,
+                ...(seat === undefined ? {} : lists.updateSince(seat, revision))
+            }
+        })
+    }
+
+    private startPlans(changes: Parameters<typeof startedPlans>[1]): { plan?: PlayerPlan } {
+        const { planning } = this.runtime
+        if (!planning) return {}
+        const written = [...startedPlans(planning, changes)].map(([playerId, steps]) =>
+            this.host.plans.write(playerId, steps)
+        )
+        const own = written.find(({ playerId }) => playerId === this.seat)
+        return own ? { plan: own } : {}
+    }
+
+    private ownPlan(state: GameState): { plan?: PlayerPlan } {
+        const { seat } = this
+        if (seat === undefined || !this.runtime.planning?.standing(state, seat)) return {}
+        return { plan: this.host.plans.of(seat) }
+    }
+
+    private async applySubmitted(
+        stored: StoredGame,
+        action: GameAction,
+        replayContext: ActionReplayContext | undefined
+    ) {
+        const { game, state, actions } = stored
         assert(action.gameId === game.id, 'Action belongs to another game')
         assert(action.source === ActionSource.User, 'Only player actions may be submitted')
         assert(action.index === state.actionCount, 'Action does not match the current position')
@@ -53,9 +132,21 @@ export class HarnessHostApi extends DummyRemoteApiService {
             'Action belongs to another player'
         )
         const result = this.engine.executeCanonicalAction({ game, state, action })
+        return this.record({ game, state, actions }, result, replayContext)
+    }
+
+    private async record(
+        { game, actions }: StoredGame,
+        result: ActionCascadeResult,
+        replayContext?: ActionReplayContext
+    ) {
         const now = new Date()
         for (const processed of result.processedActions) processed.createdAt = now
-        const updatedGame = this.updatedGame(game, result.updatedState, action)
+        const updatedGame = this.updatedGame(
+            game,
+            result.updatedState,
+            result.processedActions.at(-1)
+        )
         const projected = this.hostView
             ? result
             : Visibility.projectActionResult({
@@ -65,7 +156,12 @@ export class HarnessHostApi extends DummyRemoteApiService {
                   perspective: this.perspective,
                   replay: { game: updatedGame, runtime: this.runtime }
               })
-        await this.gameService.saveGameLocally({
+        this.host.lists.afterAction(
+            withoutHostPlanning(this.runtime.planning, result.processedActions),
+            result.updatedState,
+            replayContext
+        )
+        await this.host.gameService.saveGameLocally({
             game: updatedGame,
             state: result.updatedState,
             actions: [...actions, ...result.processedActions]
@@ -77,7 +173,90 @@ export class HarnessHostApi extends DummyRemoteApiService {
         }
     }
 
+    async editReplay(_gameId: string, expectedRevision: number, edit: ReplayEdit) {
+        const { seat } = this
+        assertExists(seat, 'Only a Player has lists to edit')
+        return this.host.lists.edit(seat, expectedRevision, edit)
+    }
+
+    async editPlan({ id }: Pick<Game, 'id'>, edit: PlanEdit) {
+        const { seat } = this
+        assertExists(seat, 'Only a Player has a plan')
+        return this.inTurn(async () => {
+            const result = this.host.plans.edit(seat, edit)
+            await this.settlePlans(id)
+            return result
+        })
+    }
+
+    async playPlan({ id }: Pick<Game, 'id'>): Promise<void> {
+        const { seat } = this
+        assertExists(seat, 'Only a Player has a plan')
+        await this.inTurn(async () => {
+            await this.playPlansOf([seat], id)
+            await this.settlePlans(id)
+        })
+    }
+
+    /**
+     * The site has plans played within a minute. Here that happens at once, except for what the
+     * open game asks for itself.
+     */
+    private async settlePlans(gameId: string): Promise<void> {
+        const { game, state } = await this.load(gameId)
+        const others = game.players.map(({ id }) => id).filter((id) => id !== this.seat)
+        await this.playPlansOf(others, gameId)
+        const { seat: playerId } = this
+        if (playerId === undefined) return
+        const { steps } = this.host.plans.of(playerId)
+        const move = nextPlanMove({ engine: this.engine, game, state, playerId }, steps)
+        if (move && this.runtime.planning?.planningRole(move.action) === PlanningRole.Fails) {
+            await this.playPlansOf([playerId], gameId)
+        }
+    }
+
+    private async playPlansOf(playerIds: readonly string[], gameId: string): Promise<void> {
+        const { plans } = this.host
+        const stored = await this.load(gameId)
+        const { game, state } = stored
+        const played = playPlans(
+            { engine: this.engine, game, state },
+            { playerIds, failing: playerIds },
+            (playerId) => plans.of(playerId).steps
+        )
+        if (!played) return
+        const data = await this.record(stored, played.result)
+        for (const [playerId, steps] of played.left) plans.write(playerId, steps)
+        this.notify({
+            type: NotificationCategory.Game,
+            action: GameNotificationAction.AddProjectedActions,
+            data
+        })
+        const { seat } = this
+        if (seat === undefined || !played.left.has(seat)) return
+        this.notify({
+            type: NotificationCategory.Replay,
+            action: ReplayNotificationAction.Plan,
+            data: { gameId, plan: plans.of(seat) }
+        })
+    }
+
+    private notify(notification: Omit<Notification, 'id'>) {
+        void this.host.notificationService.emit({
+            eventType: NotificationEventType.Data,
+            channel: NotificationChannel.User,
+            notification: { id: nanoid(), ...notification }
+        })
+    }
+
     async undoAction(clientGame: Game, actionId: string) {
+        return this.inTurn(() => this.undoSubmitted(clientGame, actionId))
+    }
+
+    private async undoSubmitted(clientGame: Game, actionId: string) {
+        const { seat } = this
+        const { lists } = this.host
+        const revision = seat === undefined ? 0 : lists.revisionOf(seat)
         const { game, state, actions } = await this.load(clientGame.id)
         const targetIndex = actions.findIndex((action) => action.id === actionId)
         const target = actions[targetIndex]
@@ -101,8 +280,10 @@ export class HarnessHostApi extends DummyRemoteApiService {
             )
         }
         let restored = state
+        const machineStates = new Map<string, string>()
         for (const action of suffix.toReversed()) {
             restored = this.engine.undoProcessedAction({ state: restored, action })
+            machineStates.set(action.id, restored.machineState)
         }
         this.engine.validateCanonicalState(restored)
         const retained = actions.slice(0, targetIndex)
@@ -135,11 +316,23 @@ export class HarnessHostApi extends DummyRemoteApiService {
             ? { actions: retained }
             : this.projectHistory(updatedGame, restored, retained)
         const actionReplay = { startIndex: 0, actions: [...history.actions] }
-        await this.gameService.saveGameLocally({
+        const reappliedIds = new Set(retained.map(({ id }) => id))
+        lists.afterUndo({
+            undone: suffix.filter((action) => !this.runtime.planning?.planningRole(action)),
+            reappliedIds,
+            machineStates,
+            firstRemovedIndex: target.index ?? targetIndex,
+            postUndoIndex: restored.actionCount
+        })
+        await this.host.gameService.saveGameLocally({
             game: updatedGame,
             state: restored,
             actions: retained
         })
+        const ended = this.startPlans({
+            undone: suffix.filter(({ id }) => !reappliedIds.has(id))
+        })
+        await this.settlePlans(game.id)
         return {
             game: updatedGame,
             actionReplay,
@@ -154,13 +347,20 @@ export class HarnessHostApi extends DummyRemoteApiService {
                     })
             },
             checksum: restored.actionChecksum,
-            perspective: this.perspective
+            perspective: this.perspective,
+            ...ended,
+            ...(seat === undefined ? {} : lists.updateSince(seat, revision))
         }
     }
 
-    async checkSync(gameId: string, checksum: number, index: number) {
+    async checkSync(gameId: string, checksum: number, index: number, replayRevision?: number) {
         const { state } = await this.load(gameId)
+        const { seat } = this
         return {
+            ...this.ownPlan(state),
+            ...(seat === undefined || replayRevision === undefined
+                ? {}
+                : this.host.lists.updateSince(seat, replayRevision)),
             status:
                 checksum === state.actionChecksum && index === state.actionCount - 1
                     ? GameSyncStatus.InSync
@@ -170,14 +370,26 @@ export class HarnessHostApi extends DummyRemoteApiService {
         }
     }
 
+    private get seat(): string | undefined {
+        return !this.hostView && this.perspective.kind === 'player'
+            ? this.perspective.playerId
+            : undefined
+    }
+
+    private inTurn<Result>(work: () => Promise<Result>): Promise<Result> {
+        const result = this.lastWork.then(work)
+        this.lastWork = result.catch(() => {})
+        return result
+    }
+
     private get visibility() {
         const visibility = this.runtime.visibility
         assertExists(visibility, 'Protected mode requires a visibility definition')
         return visibility
     }
 
-    private async load(gameId: string) {
-        const { game, actions } = await this.gameService.loadGame(gameId)
+    private async load(gameId: string): Promise<StoredGame> {
+        const { game, actions } = await this.host.gameService.loadGame(gameId)
         assertExists(game, 'Local game is unavailable')
         assertExists(
             Visibility.getGameVisibility(game, this.runtime),

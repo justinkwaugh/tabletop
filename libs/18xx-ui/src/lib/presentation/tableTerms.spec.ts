@@ -32,7 +32,7 @@ describe('phase names', () => {
         ...(name ? { name } : {}),
         tileColors: [],
         operatingRounds: 1,
-        trainLimit: 4
+        trainLimit: '4'
     })
     const numbered = { phases: [phase('2'), phase('3')] }
     const named = { phases: [phase('2', 'Yellow'), phase('3', 'Green')] }

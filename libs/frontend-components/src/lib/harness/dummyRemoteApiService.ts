@@ -50,6 +50,8 @@ import type {
     TimeDifferenceNoticeQueueing,
     TimeDifferenceNoticeStatus,
     ReplayEdit,
+    PlanEdit,
+    PlanEditResult,
     ReplayEditResult
 } from '@tabletop/common'
 import type {
@@ -79,6 +81,7 @@ export class DummyRemoteApiService implements RemoteApiService {
 
     readonly supportsHostView?: boolean = true
     readonly supportsHostReplay?: boolean = false
+    readonly supportsPlanning?: boolean = false
     private fail(method: string): never {
         throw new Error(`DummyRemoteApiService.${method} is not implemented`)
     }
@@ -507,6 +510,14 @@ export class DummyRemoteApiService implements RemoteApiService {
         _edit: ReplayEdit
     ): Promise<ReplayEditResult> {
         return this.fail('editReplay')
+    }
+
+    async editPlan(_game: Pick<Game, 'id'>, _edit: PlanEdit): Promise<PlanEditResult> {
+        return this.fail('editPlan')
+    }
+
+    async playPlan(_game: Pick<Game, 'id'>): Promise<void> {
+        return this.fail('playPlan')
     }
 
     async getGameChat(_gameId: string): Promise<GameChat> {

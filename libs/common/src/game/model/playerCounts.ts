@@ -10,6 +10,14 @@ export function listedPlayerCounts(game: Pick<Game, 'players' | 'playerCounts'>)
     return game.playerCounts ?? [game.players.length]
 }
 
+export function isSoloGame(game: Pick<Game, 'players'>): boolean {
+    return game.players.length === 1
+}
+
+export function playersWaitForEachOther(game: Pick<Game, 'hotseat' | 'players'>): boolean {
+    return !game.hotseat && !isSoloGame(game)
+}
+
 export function joinedPlayers(game: Pick<Game, 'players'>): Player[] {
     return game.players.filter((player) => player.status === PlayerStatus.Joined)
 }
@@ -18,8 +26,23 @@ export function joinedSeats(game: Pick<Game, 'players'>): number {
     return joinedPlayers(game).length
 }
 
+export function everySeatJoined(game: Pick<Game, 'players'>): boolean {
+    return joinedSeats(game) === game.players.length
+}
+
+export function isReadyToStart(game: Pick<Game, 'status' | 'players'>): boolean {
+    return (
+        game.status === GameStatus.WaitingToStart ||
+        (game.status === GameStatus.WaitingForPlayers && everySeatJoined(game))
+    )
+}
+
 export function reachedSmallestPlayerCount(game: Pick<Game, 'players' | 'playerCounts'>): boolean {
     return game.playerCounts !== undefined && joinedSeats(game) >= game.playerCounts[0]
+}
+
+export function fewestForEarlyStart(playerCounts: readonly number[], minPlayers: number): number {
+    return playerCounts.includes(1) ? 1 : Math.max(2, minPlayers)
 }
 
 export function ownerMayStartEarly(
@@ -29,7 +52,7 @@ export function ownerMayStartEarly(
     return (
         game.status === GameStatus.WaitingForPlayers &&
         game.playerCounts !== undefined &&
-        joinedSeats(game) >= minPlayers
+        joinedSeats(game) >= fewestForEarlyStart(game.playerCounts, minPlayers)
     )
 }
 

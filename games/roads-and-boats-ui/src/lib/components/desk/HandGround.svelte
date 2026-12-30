@@ -19,6 +19,7 @@
     } from '$lib/model/shores.js'
     import { transporterWords } from '$lib/words/landWords.js'
     import Bed from '../ui/Bed.svelte'
+    import Clock from '../ui/Clock.svelte'
     import Fleet from '../ui/Fleet.svelte'
     import Icon, { type IconName } from '../ui/Icon.svelte'
     import Bank from './Bank.svelte'
@@ -36,7 +37,7 @@
     let { hand }: { hand: Transporter } = $props()
 
     const session = getGameSession()
-    const { cargo, movement } = session
+    const { cargo, movement, planning } = session
 
     const FAR = { goods: 30, width: 34, slot: 11 }
 
@@ -180,7 +181,13 @@
             class="piece"
             aria-label="Deselect the {transporterWords(hand)}"
             onclick={() => cargo.putAway()}
-            ><PieceRing kind={hand.kind} {width} /><Fleet kind={hand.kind} {fill} {width} /></button
+            ><PieceRing kind={hand.kind} {width} /><Fleet
+                kind={hand.kind}
+                {fill}
+                {width}
+            />{#if planning.unplayed?.transporterIds.has(hand.id)}<span class="clock"
+                    ><Clock size={24} label="Waits for others" /></span
+                >{/if}</button
         >
         <div class="crate">
             <Bed
@@ -412,6 +419,13 @@
         margin-bottom: -4px;
         pointer-events: auto;
         touch-action: manipulation;
+    }
+
+    .clock {
+        position: absolute;
+        top: -9px;
+        right: -11px;
+        display: flex;
     }
 
     .piece:focus-visible {

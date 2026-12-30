@@ -67,7 +67,7 @@ import {
     ElectricTrainId,
     ExtraTrainIds1822,
     LocalTrainId,
-    MinorTrainLimits1822,
+    TrainLimits1822,
     PermanentTrainIds,
     Phases1822,
     TrainDepot1822
@@ -225,7 +225,7 @@ export const TrainRules1822: TrainRules = {
     trainLimit(state, companyId) {
         if (getCompany(state, companyId).kind !== 'minor')
             return Phases1822.phase(state.phaseId).trainLimit
-        const limit = MinorTrainLimits1822[state.phaseId]
+        const limit = TrainLimits1822[state.phaseId]?.minor
         assertExists(limit, 'Every phase gives minor companies a train limit')
         return limit
     },

@@ -9,7 +9,7 @@ import type { Job } from './productionDesk.svelte.js'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
 
 export type Scene =
-    | { readonly kind: 'auction' | 'end' | 'flood' | 'plants' | 'trade' | 'wonder' }
+    | { readonly kind: 'auction' | 'end' | 'flood' | 'plan' | 'plants' | 'trade' | 'wonder' }
     | {
           readonly kind: 'order'
           readonly slots: readonly (string | null)[]
@@ -59,7 +59,8 @@ function sceneOn(session: RoadsAndBoatsGameSession, tile: TileId): Scene {
 }
 
 function sceneOfPhase(session: RoadsAndBoatsGameSession): Scene | undefined {
-    const { wonder, flood, drought, trade } = session
+    const { wonder, flood, drought, trade, planning } = session
+    if (planning.isDone) return { kind: 'plan' }
     if (trade.open) return { kind: 'trade' }
     if (wonder.open) return { kind: 'wonder' }
     if (flood.open || drought.open) return { kind: 'flood' }

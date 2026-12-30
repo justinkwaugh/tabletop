@@ -97,7 +97,7 @@ export type Told =
     | { readonly kind: 'line'; readonly line: Line; readonly count: number }
     | { readonly kind: 'strengthened'; readonly building: BuildingType }
     | { readonly kind: 'bombed'; readonly destroyed: readonly BuildingType[] }
-    | { readonly kind: 'brick'; readonly goods: Goods }
+    | { readonly kind: 'brick'; readonly goods: Goods; readonly count: number }
 
 // What is told, and the actions that did it.
 export type Deed = Told & { readonly actionIds: readonly string[] }
@@ -126,7 +126,7 @@ function producing(action: GameAction): Told | undefined {
     }
     if (isUseManager(action)) return { kind: 'manager', works: true }
     if (isLeaveManager(action)) return { kind: 'manager', works: false }
-    if (isBuyBrick(action)) return { kind: 'brick', goods: paidGoods(action.payment) }
+    if (isBuyBrick(action)) return { kind: 'brick', goods: paidGoods(action.payment), count: 1 }
     return undefined
 }
 
@@ -306,6 +306,10 @@ function joins(deed: Deed, next: Deed): boolean {
 function joinedDeed(deed: Deed, next: Deed): Deed {
     if (isDeed(deed, 'line') && isDeed(next, 'line')) {
         return { ...deed, count: deed.count + next.count }
+    }
+    if (isDeed(deed, 'brick') && isDeed(next, 'brick')) {
+        const goods = mergeGoods(deed.goods, next.goods)
+        return { ...deed, goods, count: deed.count + next.count }
     }
     if (isDeed(deed, 'cargo') && isDeed(next, 'cargo')) {
         const loaded = mergeGoods(deed.loaded, next.loaded)

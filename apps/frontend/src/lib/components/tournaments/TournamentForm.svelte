@@ -22,6 +22,7 @@
         miniTournamentDefaults,
         tournamentCapacity,
         KNOCKOUT_MATCH_GAMES,
+        type GameMetadata,
         type Tournament,
         type TournamentDraft
     } from '@tabletop/common'
@@ -98,6 +99,8 @@
     )
     let table = $derived(game.options.at(tableSize))
     let deciderTable = $derived(deciderOptions.at(tableSize))
+    const tableSizes = ({ minPlayers, maxPlayers }: GameMetadata) =>
+        range(minPlayers, maxPlayers - minPlayers + 1).filter((count) => count > 1)
     const headToHead = (metadata: { minPlayers: number; maxPlayers: number }) =>
         metadata.minPlayers <= 2 && metadata.maxPlayers >= 2
     let titles = $derived(
@@ -280,7 +283,7 @@
             <div>
                 <Label class="mb-2">{m.tournaments_players_per_game()}</Label>
                 <ButtonGroup aria-label={m.tournaments_players_per_game()}>
-                    {#each range(entry.metadata.minPlayers, entry.metadata.maxPlayers - entry.metadata.minPlayers + 1) as count (count)}
+                    {#each tableSizes(entry.metadata) as count (count)}
                         <RadioButton
                             value={count}
                             bind:group={tableSize}

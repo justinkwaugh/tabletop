@@ -10,6 +10,7 @@ import {
     type GameRuntime,
     type GameState,
     type GameWithoutState,
+    type PlayerPlan,
     type PlayerReplayState,
     type PlayerReplayUpdate,
     GameSyncStatus,
@@ -30,6 +31,7 @@ export interface GameRepresentation {
     readonly hostReplaySupported?: true
     readonly replayState?: PlayerReplayState
     readonly replayRevision?: number
+    readonly plan?: PlayerPlan
 }
 
 export interface ActionResultsRepresentation {
@@ -38,6 +40,7 @@ export interface ActionResultsRepresentation {
     readonly missingActions: GameAction[] | undefined
     readonly perspective: Visibility.Perspective | undefined
     readonly replayUpdate?: PlayerReplayUpdate
+    readonly plan?: PlayerPlan
 }
 
 export interface GameSyncRepresentation {
@@ -45,6 +48,7 @@ export interface GameSyncRepresentation {
     readonly actions: GameAction[]
     readonly checksum: number
     readonly replayUpdate?: PlayerReplayUpdate
+    readonly plan?: PlayerPlan
 }
 
 export interface UndoResultsRepresentation {
@@ -56,6 +60,7 @@ export interface UndoResultsRepresentation {
     readonly redoneActions?: GameAction[]
     readonly perspective: Visibility.Perspective | undefined
     readonly replayUpdate?: PlayerReplayUpdate
+    readonly plan?: PlayerPlan
 }
 
 export function historyProjection({

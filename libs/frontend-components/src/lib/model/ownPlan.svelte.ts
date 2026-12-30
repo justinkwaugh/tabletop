@@ -1,0 +1,458 @@
+import { nanoid } from 'nanoid'
+import * as Value from 'typebox/value'
+import { toast } from 'svelte-sonner'
+import {
+    ActionSource,
+    MAX_PLANNED_STEPS,
+    MAX_PLAN_LENGTH,
+    PlanStanding,
+    PlanningRole,
+    actionTiming,
+    asPlanned,
+    assert,
+    calculateActionChecksum,
+    createPatch,
+    createPlanningAction,
+    foreseePlan,
+    isAskedFirst,
+    nextPlanMove,
+    unplayedSteps,
+    type ActionTiming,
+    type GameAction,
+    type GamePlanning,
+    type GameState,
+    type HydratedGameState,
+    type PlanContext,
+    type PlanForesight,
+    type PlayerPlan,
+    type Visibility
+} from '@tabletop/common'
+import type { RemoteApiService } from '../services/remoteApiService.js'
+import type { GameContext } from './gameContext.svelte.js'
+import { HostedPlan, type PlanChange, type ProposedPlanChange } from './hostedPlan.svelte.js'
+import type { TransitionKind, VisibleStep } from './transitionPresenter.js'
+
+export type PlannedStep<T extends GameState = GameState> = {
+    readonly action: GameAction
+    readonly position: T
+    /** `played` in the position on screen, `failed` there, or `behind` the one that failed. */
+    readonly status: 'played' | 'failed' | 'behind'
+}
+
+export type PlanView<T extends GameState> = {
+    readonly recorded: T
+    readonly history: readonly GameAction[]
+    readonly steps: readonly PlannedStep<T>[]
+}
+
+export type OwnPlanSession = {
+    api: Pick<RemoteApiService, 'editPlan' | 'playPlan'>
+    planner(): { playerId: string; perspective?: Visibility.Perspective } | undefined
+    /** Whether nothing else is under way that the host would have to wait for. */
+    isIdle(): boolean
+    isDisposed(): boolean
+    present(kind: TransitionKind, change?: () => void): void
+}
+
+export type PlanSubmission = {
+    readonly action: GameAction
+    readonly plan?: readonly GameAction[]
+}
+
+export type PlanRevision = Extract<TransitionKind, 'own-action' | 'other-action'>
+
+export type PlanUndo = { landed(): void; failed(): void }
+
+type Outlook<T extends GameState> = {
+    readonly recorded: T
+    readonly history: readonly GameAction[]
+    readonly playerId?: string
+    readonly steps: readonly GameAction[]
+    readonly foresight?: PlanForesight<T>
+}
+
+/**
+ * A Player's own turn as if all they planned had been played, over a game that others play on in.
+ * It is worked out anew whenever the game or the plan changes.
+ */
+export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
+    context?: GameContext<T, U> = $state.raw()
+    /** Planned Actions the Player took back, in the order they would come again. */
+    undone = $state.raw<readonly GameAction[]>([])
+    private readonly hosted: HostedPlan
+    private outlook: Outlook<T>
+    private askedFor?: Outlook<T>
+    private isAsking = false
+
+    constructor(
+        private readonly recorded: GameContext<T, U>,
+        private readonly planning: GamePlanning<T>,
+        private readonly session: OwnPlanSession,
+        plan: PlayerPlan | undefined
+    ) {
+        this.hosted = new HostedPlan(
+            {
+                edit: (edit) => this.session.api.editPlan(this.recorded.game, edit),
+                isDisposed: () => this.session.isDisposed(),
+                onAnswer: () => {
+                    this.session.present('other-action')
+                    this.playIfDue()
+                }
+            },
+            plan
+        )
+        this.outlook = this.lookOut()
+        this.show()
+    }
+
+    accept(plan: PlayerPlan | undefined) {
+        this.hosted.accept(plan)
+    }
+
+    timingOf(action: GameAction): ActionTiming | undefined {
+        const context = this.planContext()
+        if (context === undefined || context.playerId !== action.playerId) return undefined
+        const working = this.outlook.foresight?.outcomes.map(({ step }) => step) ?? []
+        return actionTiming(context, working, action)
+    }
+
+    /** Undefined when the Action has joined the plan that stands, or has to wait for it. */
+    submissionFor(action: GameAction): PlanSubmission | undefined {
+        const timing = this.timingOf(action)
+        if (timing === 'planned' && !this.hasRoomFor(action)) {
+            toast.info('Your plan is full. Choose Done, or undo something first.')
+            return undefined
+        }
+        this.undone = []
+        const stands = this.outlook.foresight !== undefined
+        if (timing === 'planned') {
+            const step = asPlanned($state.snapshot(action))
+            const context = this.planContext()
+            if (!stands && context) {
+                return { action: createPlanningAction(context, PlanningRole.Starts), plan: [step] }
+            }
+            this.addBeforeFailure(step)
+            return undefined
+        }
+        if (typeof timing === 'object' && stands) {
+            toast.info('That has to wait until your plan has been played')
+            return undefined
+        }
+        return { action }
+    }
+
+    /** Shows a plan at once that its first Action has yet to bring to the host. */
+    starting(steps: readonly GameAction[]): ProposedPlanChange {
+        return this.hosted.propose(() => steps)
+    }
+
+    /**
+     * Changes the plan as a whole: as a move of the Player's own, or where it stands, which leaves
+     * alone what they have chosen but not played.
+     */
+    revise(kind: PlanRevision, change: PlanChange) {
+        this.undone = []
+        this.change(kind, (steps) => change(steps).map(asPlanned))
+    }
+
+    drop(actionId: string) {
+        this.undone = []
+        this.change('undo', (steps) => steps.filter(({ id }) => id !== actionId))
+    }
+
+    /**
+     * What taking an Action back undoes of the recorded game, if anything. A plan that comes to
+     * nothing goes with the Action that started it, as long as `mayUndo` allows.
+     */
+    recordedTarget(
+        target: GameAction,
+        mayUndo: (start: GameAction) => boolean
+    ): GameAction | undefined {
+        const position = this.outlook.steps.findIndex(({ id }) => id === target.id)
+        const start = position > 0 ? undefined : this.startBefore(target)
+        if (start !== undefined && mayUndo(start)) return start
+        return position < 0 ? target : undefined
+    }
+
+    takeBack(target: GameAction): void {
+        const taken = this.stepsFrom(target)
+        this.undone = [...taken, ...this.undone]
+        this.change('undo', this.leavingOut(taken))
+    }
+
+    takingBack(target: GameAction): PlanUndo {
+        const taken = this.stepsFrom(target)
+        const without = this.leavingOut(taken)
+        const prior = this.undone
+        this.undone = [...taken, ...prior]
+        const proposed = taken.length > 0 ? this.hosted.propose(without) : undefined
+        return {
+            landed: () => {
+                const { keptSteps } = this.hosted
+                if (without(keptSteps).length < keptSteps.length) proposed?.confirm()
+                else proposed?.withdraw()
+            },
+            failed: () => {
+                proposed?.withdraw()
+                this.undone = prior
+            }
+        }
+    }
+
+    private stepsFrom(target: GameAction): readonly GameAction[] {
+        const { steps } = this.outlook
+        const position = steps.findIndex(({ id }) => id === target.id)
+        return position < 0 ? steps : steps.slice(position)
+    }
+
+    async redo(submit: (action: GameAction) => Promise<void>): Promise<void> {
+        const [step, ...rest] = this.undone
+        if (step === undefined) return
+        const action = { ...structuredClone(step), id: nanoid(), createdAt: new Date() }
+        if (this.outlook.foresight?.broken || this.isAskedFirst(action)) {
+            this.change('own-action', (steps) => [...steps, action])
+            this.undone = rest
+            return
+        }
+        if (typeof this.timingOf(action) === 'object') {
+            this.undone = []
+            toast.info('That is not possible any more')
+            return
+        }
+        await submit(action)
+        this.undone = rest
+    }
+
+    private isAskedFirst(action: GameAction): boolean {
+        const playerId = this.session.planner()?.playerId
+        if (playerId === undefined) return false
+        return isAskedFirst(this.planning, this.recorded.state, playerId, action)
+    }
+
+    /**
+     * Has the host play what it would otherwise play a while later. A failure keeps its time, for
+     * whoever caused it can still take that back.
+     */
+    playIfDue(): void {
+        const { outlook } = this
+        if (this.askedFor === outlook || this.isAsking || this.hosted.isChanging) return
+        if (!this.session.isIdle() || !this.canGoOn()) return
+        this.askedFor = outlook
+        this.isAsking = true
+        this.session.api
+            .playPlan(this.recorded.game)
+            .catch((error) => console.error('Unable to have the plan played:', error))
+            .finally(() => {
+                this.isAsking = false
+                this.playIfDue()
+            })
+    }
+
+    private canGoOn(): boolean {
+        const context = this.planContext()
+        const move = context && nextPlanMove(context, this.outlook.steps)
+        if (move === undefined) return false
+        return this.planning.planningRole(move.action) !== PlanningRole.Fails
+    }
+
+    private hasRoomFor(action: GameAction): boolean {
+        const most = this.planning.finishes(action) ? MAX_PLAN_LENGTH : MAX_PLANNED_STEPS
+        return this.outlook.steps.length < most
+    }
+
+    // What the Player does instead of a planned Action that failed takes its place in the plan.
+    private addBeforeFailure(step: GameAction) {
+        const broken = this.outlook.foresight?.broken
+        this.change('own-action', (steps) => {
+            const position = steps.findIndex(({ id }) => id === broken?.id)
+            return position < 0 ? [...steps, step] : steps.toSpliced(position, 0, step)
+        })
+    }
+
+    private change(kind: PlanRevision | 'undo', change: PlanChange) {
+        const playerId = this.session.planner()?.playerId
+        if (playerId === undefined) return
+        this.session.present(kind, () =>
+            this.hosted.propose((steps) => change(this.unplayed(steps, playerId))).confirm()
+        )
+    }
+
+    /** The Action that started the plan, if the Player has played nothing between it and `target`. */
+    private startBefore(target: GameAction): GameAction | undefined {
+        const { actions } = this.recorded
+        const own = actions.filter(
+            ({ source, playerId }) => source === ActionSource.User && playerId === target.playerId
+        )
+        const position = own.findIndex(({ id }) => id === target.id)
+        const previous = (position < 0 ? own : own.slice(0, position)).findLast((action) => {
+            const role = this.planning.planningRole(action)
+            return role === undefined || role === PlanningRole.Starts
+        })
+        return previous && this.planning.planningRole(previous) ? previous : undefined
+    }
+
+    private unplayed(steps: readonly GameAction[], playerId: string): readonly GameAction[] {
+        const left = steps.filter(({ id }) => !this.recorded.hasAction(id))
+        return unplayedSteps(this.planning, this.recorded.state, playerId, left)
+    }
+
+    /**
+     * Takes in what changed in the game and in the plan. Returns what there is to show of it, or
+     * nothing where the recorded game speaks for itself.
+     */
+    follow(): readonly VisibleStep<T>[] | undefined {
+        const before = this.outlook
+        const now = this.lookOut()
+        if (this.isSameOutlook(before, now)) return undefined
+        this.outlook = now
+        this.show()
+        if (!before.foresight && !now.foresight) return undefined
+        return this.stepsBetween(before, now)
+    }
+
+    private planContext(state = this.recorded.state): PlanContext<T, U> | undefined {
+        const planner = this.session.planner()
+        const { engine, game } = this.recorded
+        return planner && { engine, game, state, ...planner }
+    }
+
+    private lookOut(): Outlook<T> {
+        const { state: recorded, actions: history } = this.recorded
+        const context = this.planContext()
+        if (context === undefined) return { recorded, history, steps: [] }
+        const { playerId } = context
+        const standing = this.planning.standing(recorded, playerId)
+        const steps = standing === undefined ? [] : this.unplayed(this.hosted.steps, playerId)
+        return { recorded, history, playerId, steps, foresight: this.foresee(context, steps) }
+    }
+
+    /** Whoever has the turn back with nothing left of their plan plays on in the game as it is. */
+    private foresee(
+        context: PlanContext<T, U>,
+        steps: readonly GameAction[]
+    ): PlanForesight<T> | undefined {
+        const standing = this.planning.standing(context.state, context.playerId)
+        const stands =
+            standing === PlanStanding.Waits || (standing !== undefined && steps.length > 0)
+        return stands ? foreseePlan(context, steps) : undefined
+    }
+
+    private show() {
+        const { foresight } = this.outlook
+        if (foresight === undefined) {
+            this.context = undefined
+            return
+        }
+        const context = this.recorded.planned(
+            this.shownIn(foresight),
+            this.joinedActions(foresight),
+            this.planView(foresight)
+        )
+        if (this.context) this.context.restoreFrom(context)
+        else this.context = context
+    }
+
+    // The history of what is on screen, as one. The Player's position differs from the recorded
+    // one from the moment they plan, so the first Action after that has to tell the difference.
+    private joinedActions({ start, outcomes }: PlanForesight<T>): GameAction[] {
+        const { recorded, history } = this.outlook
+        const planned = outcomes.flatMap(({ processedActions }) => processedActions)
+        const [first, ...rest] = planned
+        if (first !== undefined) {
+            const after = this.recorded.engine.applyProcessedAction({
+                action: first,
+                state: start,
+                game: this.recorded.game
+            })
+            return [...history, this.actionBetween(recorded, after, first), ...rest]
+        }
+        const last = history.at(-1)
+        if (last === undefined) return []
+        const before = this.recorded.engine.undoProcessedAction({ action: last, state: recorded })
+        return [...history.slice(0, -1), this.actionBetween(before, start, last)]
+    }
+
+    private actionBetween(before: T, after: T, action: GameAction): GameAction {
+        return {
+            ...action,
+            undoPatch: createPatch(after, before),
+            forwardPatch: createPatch(before, after)
+        }
+    }
+
+    private planView(foresight: PlanForesight<T>): PlanView<T> {
+        const { start, outcomes, broken } = foresight
+        const { recorded, history, steps } = this.outlook
+        const played = outcomes.map(({ step: action }, index): PlannedStep<T> => {
+            const position = outcomes[index - 1]?.state ?? start
+            return { action, position, status: 'played' }
+        })
+        const isPlayed = new Set(played.map(({ action }) => action.id))
+        const unplayed = steps
+            .filter(({ id }) => !isPlayed.has(id))
+            .map((action): PlannedStep<T> => {
+                const status = action.id === broken?.id ? 'failed' : 'behind'
+                return { action, position: this.shownIn(foresight), status }
+            })
+        return { recorded, history, steps: [...played, ...unplayed] }
+    }
+
+    private stepsBetween(before: Outlook<T>, now: Outlook<T>): VisibleStep<T>[] {
+        const arrived = this.arrivedSince(before)
+        if (arrived === undefined) return []
+        const { engine, game } = this.recorded
+        const seen = new Set(
+            before.foresight?.outcomes.flatMap(({ processedActions }) =>
+                processedActions.map(({ id }) => id)
+            )
+        )
+        const shown: VisibleStep<T>[] = []
+        let recorded = before.recorded
+        let waiting = before.steps
+        for (const action of arrived) {
+            recorded = engine.applyProcessedAction({ action, state: recorded, game })
+            waiting = waiting.filter(({ id }) => id !== action.id)
+            if (seen.has(action.id) || this.planning.planningRole(action)) continue
+            const context = this.planContext(recorded)
+            const foresight = context && this.foresee(context, waiting)
+            shown.push({ action, state: foresight ? this.shownIn(foresight) : recorded })
+        }
+        let state = now.foresight?.start
+        for (const { processedActions } of now.foresight?.outcomes ?? []) {
+            for (const action of processedActions) {
+                assert(state !== undefined, 'A planned Action follows on from a position')
+                state = engine.applyProcessedAction({ action, state, game })
+                if (!seen.has(action.id)) shown.push({ action, state })
+            }
+        }
+        return shown
+    }
+
+    // Undefined when the game went back, as after an Undo.
+    private arrivedSince({ recorded }: Outlook<T>): GameAction[] | undefined {
+        const { actions, state } = this.recorded
+        const arrived = actions.filter(({ index = -1 }) => index >= recorded.actionCount)
+        return calculateActionChecksum(recorded.actionChecksum, arrived) === state.actionChecksum
+            ? arrived
+            : undefined
+    }
+
+    private leavingOut(taken: readonly GameAction[]): PlanChange {
+        const ids = new Set(taken.map(({ id }) => id))
+        return (steps) => steps.filter(({ id }) => !ids.has(id))
+    }
+
+    private shownIn({ start, outcomes }: PlanForesight<T>): T {
+        return outcomes.at(-1)?.state ?? start
+    }
+
+    private isSameOutlook(one: Outlook<T>, other: Outlook<T>): boolean {
+        return (
+            one.recorded === other.recorded &&
+            one.history === other.history &&
+            one.playerId === other.playerId &&
+            one.steps.length === other.steps.length &&
+            one.steps.every((step, index) => Value.Equal(step, other.steps[index]))
+        )
+    }
+}

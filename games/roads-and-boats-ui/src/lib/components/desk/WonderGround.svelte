@@ -11,6 +11,9 @@
     const { wonder } = session
 
     const tile = $derived(session.me?.home && tileOf(session.me.home))
+    const slots = $derived(
+        Math.max(1, Math.min(wonder.cost, wonder.stock.length, session.compact ? 3 : 4))
+    )
 </script>
 
 <Ground {tile} label="Goods for the wonder">
@@ -27,24 +30,28 @@
                     can={left > 0}
                     onpress={() => wonder.give(good)}
                 />
-            {:else}<Sign>There are no goods at your home</Sign>{/each}
+            {:else}<Sign
+                    >There are no {wonder.planned.length > 0 ? 'more ' : ''}goods at your home</Sign
+                >{/each}
         </div>
-        <div class="price">
-            <Crate
-                goods={wonder.offering}
-                slots={wonder.cost}
-                size={38}
-                verb="Take back"
-                onpress={(good) => wonder.takeBack(good)}
-            />
-            <button
-                type="button"
-                class="rb-button"
-                class:ink={wonder.missing === 0}
-                disabled={wonder.missing > 0}
-                onclick={() => wonder.lay()}>Lay a brick</button
-            >
-        </div>
+        {#if wonder.canLay}
+            <div class="price">
+                <Crate
+                    goods={wonder.offering}
+                    {slots}
+                    size={38}
+                    verb="Take back"
+                    onpress={(good) => wonder.takeBack(good)}
+                />
+                <button
+                    type="button"
+                    class="rb-button"
+                    class:ink={wonder.missing === 0 && wonder.planned.length === 0}
+                    disabled={wonder.missing > 0}
+                    onclick={() => wonder.lay()}>Lay a brick</button
+                >
+            </div>
+        {/if}
     </div>
 </Ground>
 
@@ -72,7 +79,6 @@
         flex: none;
         justify-items: stretch;
         gap: 9px;
-        max-width: 178px;
     }
 
     :global(.rb-plot) .offering {
@@ -87,6 +93,12 @@
     }
 
     :global(.rb-plot) .price {
-        max-width: none;
+        display: flex;
+        align-items: end;
+        gap: 14px;
+    }
+
+    :global(.rb-plot) .price button {
+        flex: 1;
     }
 </style>

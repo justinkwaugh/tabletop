@@ -135,6 +135,21 @@ const inTurn = {
             }),
             [YELLOW, ActionType.Wait]
         ),
+    // Red comes last, with goods for three bricks at home.
+    'online-plan-bricks': () =>
+        country({
+            online: true,
+            phase: Building,
+            order: [YELLOW, BLUE, RED],
+            towns: {
+                '-1,5': {
+                    home: RED,
+                    building: 'woodcutter',
+                    goods: { trunks: 3, boards: 3, stone: 3 },
+                    crew: [[RED, 'donkey', {}]]
+                }
+            }
+        }),
     'order-of-the-wonder': () => {
         const table = country({ phase: Building })
         for (const playerId of [RED, BLUE, YELLOW]) {

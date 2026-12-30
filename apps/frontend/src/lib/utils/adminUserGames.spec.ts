@@ -31,6 +31,8 @@ function game(overrides: Partial<Game> = {}): Game {
 describe('adminGameSeatNote', () => {
     it('marks a game where it is the user’s turn', () => {
         expect(adminGameSeatNote(game(), 'user')).toBe('their turn')
+        const alone = game({ players: [seat('p1', PlayerStatus.Joined, 'user')] })
+        expect(adminGameSeatNote(alone, 'user')).toBeUndefined()
         expect(adminGameSeatNote(game({ activePlayerIds: ['p2'] }), 'user')).toBeUndefined()
     })
 

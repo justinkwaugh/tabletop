@@ -45,14 +45,15 @@ describe('user game stats', () => {
         expect(summarize([])).toEqual({ titles: [], countedGames: [] })
     })
 
-    it('counts only Counted Games: no Forks, Explorations, Hotseat Play, abandoned games, or games without the User as a Player', () => {
+    it('counts only Counted Games: no Forks, Explorations, Hotseat Play, Solo Games, abandoned games, or games without the User as a Player', () => {
         const stats = summarize([
             finished(1, ['me']),
             finished(2, ['me'], { parentId: 'game-1' }),
             finished(3, ['me'], { category: GameCategory.Exploration }),
             finished(4, ['me'], { hotseat: true }),
             finished(5, [], { result: GameResult.Abandoned }),
-            finished(6, ['ann'], { users: ['ann', 'bo'] })
+            finished(6, ['ann'], { users: ['ann', 'bo'] }),
+            finished(7, ['me'], { users: ['me'] })
         ])
         expect(stats.total?.games).toBe(1)
     })

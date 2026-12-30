@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation'
-    import { GameStorage, type Game, type GameCatalogEntry } from '@tabletop/common'
+    import { GameStatus, type Game, type GameCatalogEntry } from '@tabletop/common'
     import { Modal } from 'flowbite-svelte'
     import CreateGameSteps from '$lib/components/CreateGameSteps.svelte'
     import type { TitleGameCounts } from '$lib/utils/seriesLobby'
@@ -21,7 +21,7 @@
 
     async function saved(game: Game) {
         open = false
-        if (game.storage === GameStorage.Local) await goto(`/game/${game.id}`)
+        if (game.status === GameStatus.Started) await goto(`/game/${game.id}`)
         else oncreated(game)
     }
 </script>

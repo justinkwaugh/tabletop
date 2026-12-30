@@ -1,4 +1,4 @@
-import { assert, assertExists } from '@tabletop/common'
+import { PlanStanding, assert, assertExists } from '@tabletop/common'
 import { Module } from '../components/modules.js'
 import { undecidedOn } from './conflicts.js'
 import { exchangeWaitsFor } from './exchange.js'
@@ -129,8 +129,8 @@ export function isPaused(state: State, playerId: string): boolean {
 }
 
 function hasWork(state: State, player: Player): boolean {
-    const { playerId, phase, waitingFor, acceptsOrder } = player
-    if ((state.playsTogether && waitingFor.length > 0) || isPaused(state, playerId)) return false
+    const { playerId, phase, isWaiting, acceptsOrder } = player
+    if ((state.playsTogether && isWaiting) || isPaused(state, playerId)) return false
     return phase !== Phase.Wonder || (!acceptsOrder && hasStakeInWonder(state, player))
 }
 
@@ -183,7 +183,7 @@ export function isAsked(state: State, { playerId }: Player): boolean {
     return state.exchanges.some(({ toId }) => toId === playerId)
 }
 
-function canAnswer(state: State, { playerId }: Player): boolean {
+export function canAnswer(state: State, { playerId }: Player): boolean {
     return (
         !isPaused(state, playerId) &&
         state.exchanges.some(
@@ -202,8 +202,19 @@ export function playersToAct(state: State): string[] {
     const players = state.inOrder()
     const asked = players.filter((player) => canAnswer(state, player))
     const working = players.filter((player) => isAtWork(state, player))
+    const able = [...asked, ...working]
     return actingNow(
         state,
-        [...asked, ...working].map(({ playerId }) => playerId)
+        (able.length > 0 ? able : playedByHost(state)).map(({ playerId }) => playerId)
+    )
+}
+
+// With everybody waiting it is the turn of those whose plans the host is about to play.
+function playedByHost(state: State): Player[] {
+    return state.players.filter(
+        ({ playerId, phase, plansAhead }) =>
+            plansAhead === PlanStanding.Waits &&
+            phase !== Phase.Wonder &&
+            !isPaused(state, playerId)
     )
 }

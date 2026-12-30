@@ -112,6 +112,19 @@ A title's UI Artifact carries the shared session it was published with, so a tit
 
 A title outside the 18xx family draws the list with `ReplayList` from `@tabletop/frontend-components` (it and `UndoList` are one panel, `HeaderStepList`): the header gives it the plan, the button it opens under, and a `step` snippet for each step's text, and may give its own heading and dismiss wording. `RestartTurnConfirm` from the same package is the question a Restart turn button asks before it undoes a whole turn; the title words the question and decides what a turn is. Both take their look from the `--header-popover-*` custom properties (border, surface, text, dim, accent, rule, hover, heading and button type, and the solid confirm button), set on the component or on anything around it, and fall back to a plain paper panel. The 18xx header keeps its own richer Redo and Replay list (`ReplayPopover`), wraps `RestartTurnConfirm` with its company wording, and sets the properties for both shared panels in `headerPopoverTheme.css`.
 
+### Planned Actions
+
+Where a title lets a held-up Player [play on](host-side-replay.md#9-planned-actions), what they plan counts as done in everything above. `actions` holds it behind the recorded history, and Undo, its list and Restart turn take it back like any other Action:
+
+- Undo takes back planned Actions first, the last one first, and then recorded ones. An Undo of a recorded Action takes the whole plan along, since the plan built on it. When nothing recorded lies between the start of a plan and its first Action, taking that Action back ends the plan.
+- An Action the plan can no longer play stays among `undoableTargets`, with those behind it.
+- Redo brings planned Actions back one by one after those the lists hold. They are kept in the session only, so a reload loses them; the lists of what was played outlast it as always. They never join the Replay queue.
+- The Player's next Action joins the plan when others hold it up, or when it builds on something planned; otherwise it is played at once. After a planned Action that failed it takes the failed one's place, and the rest of the plan is tried after it. A title may leave out more than the failed one, as Roads & Boats does at the wonder, where a new brick or Done takes the place of every brick that can no longer be paid for.
+- A Player who is asked before their plan is played has the turn with the plan still in it. Undo and Redo change the plan then, and nothing is played until they say so.
+- `dropPlannedStep` leaves one Action out and keeps those behind it. It is an answer to a failure, not a way to undo.
+
+The table shows what is only planned, and whom it waits for; `isPlanned(action)` and `plannedSteps` say which it is.
+
 ### Lifetime
 
 The session clears every registered selection when it publishes a new Game State, before `beforeNewState` runs. A title whose selections outlive some transitions overrides `keepsLocalSelections(transition)`, which returns `false` by default. A simultaneous-play title keeps a player's draft when another player's Action arrives or the state is reconciled:

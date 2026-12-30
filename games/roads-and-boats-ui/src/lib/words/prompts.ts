@@ -1,3 +1,4 @@
+import { PlanStanding } from '@tabletop/common'
 import {
     MachineState,
     Phase,
@@ -14,14 +15,19 @@ import { LineKind } from '$lib/model/constructionDesk.svelte.js'
 import { Travel } from '$lib/model/movementDesk.svelte.js'
 import { isJob } from '$lib/model/productionDesk.svelte.js'
 import type { RoadsAndBoatsGameSession } from '$lib/model/session.svelte.js'
-import { Doing, doingOf } from './doing.js'
+import { Doing, doingOf, stageOfOthers } from './doing.js'
 import { goodName, joined } from './goodWords.js'
 import { PHASE_VERBS, PHASE_WORDS, aBuilding, aTransporter, theBuilding } from './landWords.js'
 
 type Session = RoadsAndBoatsGameSession
 
 export function promptFor(session: Session): string {
+    return [askingFor(session), ...pausedPlanWords(session)].join(' ')
+}
+
+function askingFor(session: Session): string {
     const { auction, order, wonder, plant } = session
+    if (wonder.open) return paying(session)
     switch (session.machineState) {
         case MachineState.Auctioning:
             return auction.filling
@@ -45,8 +51,6 @@ export function promptFor(session: Session): string {
                 : answering(
                       session.trade.offers.filter(({ toId }) => toId === session.me?.playerId)
                   )
-        case MachineState.BuildingWonder:
-            return paying(wonder)
         case MachineState.GivingUpBoats:
             return `The sea has dried up. ${boatsToGiveUp(session)}`
         case MachineState.Fleeing:
@@ -62,10 +66,23 @@ function answering(offers: readonly unknown[]): string {
         : 'Choose whether to accept the offer.'
 }
 
-function paying({ missing, cost }: Session['wonder']): string {
-    if (missing <= 0) return 'Choose the goods to pay for a brick.'
-    const goods = `${missing < cost ? 'more ' : ''}${missing === 1 ? 'good' : 'goods'}`
-    return `Choose ${missing} ${goods} to pay for a brick.`
+function paying({ wonder }: Session): string {
+    const { canLay, missing, cost, planned } = wonder
+    if (canLay && missing > 0) {
+        const goods = `${missing < cost ? 'more ' : ''}${missing === 1 ? 'good' : 'goods'}`
+        return `Choose ${missing} ${goods} to pay for a brick.`
+    }
+    if (wonder.isAsked)
+        return `Choose whether to lay your ${planned.length > 1 ? 'bricks' : 'brick'}.`
+    if (planned.length === 0) {
+        return wonder.mayDecideLater
+            ? 'Choose the goods to pay for a brick, or decide later.'
+            : 'Choose the goods to pay for a brick.'
+    }
+    if (wonder.isComplete) return 'Your brick completes the wonder. Choose Done.'
+    return canLay
+        ? 'Choose the goods for another brick, or Done.'
+        : 'You have too few goods for another brick. Choose Done.'
 }
 
 function boatsToGiveUp({ drought }: Session): string {
@@ -298,25 +315,41 @@ export function waitingWords(session: Session): string[] {
         const names = playerIds.map((playerId) => session.getPlayerName(playerId))
         return `${joined(names)} ${playerIds.length > 1 ? 'are' : 'is'} ${work}.`
     })
-    return [...requestWords(session), ...waiting]
+    return [...requestWords(session), ...waiting, ...pausedPlanWords(session)]
+}
+
+// Where the game is about something else first, the table shows nothing of what the player has
+// planned.
+const BEFORE_PLANS: readonly MachineState[] = [
+    MachineState.SettingOrder,
+    MachineState.Trading,
+    MachineState.Fleeing,
+    MachineState.GivingUpBoats
+]
+
+function pausedPlanWords({ machineState, me }: Session): string[] {
+    return BEFORE_PLANS.includes(machineState) && me?.plansAhead === PlanStanding.Waits
+        ? ['Your plan goes on after that.']
+        : []
 }
 
 function waitingFor(session: Session): Waiting[] {
-    const { gameState, machineState } = session
-    const playerIds = gameState.activePlayerIds.filter((id) => id !== session.me?.playerId)
+    const { recordedGameState: state } = session
+    const stage = stageOfOthers(state)
+    const playerIds = state.activePlayerIds.filter((id) => id !== session.me?.playerId)
     if (playerIds.length === 0) return []
-    if (machineState === MachineState.SettingOrder) {
-        const phase = gameState.setting?.phase ?? Phase.Production
+    if (stage === MachineState.SettingOrder) {
+        const phase = state.setting?.phase ?? Phase.Production
         return [{ playerIds, work: `choosing the order of play for ${PHASE_WORDS[phase]}` }]
     }
-    if (machineState === MachineState.Auctioning && isFillingLots(gameState)) {
+    if (stage === MachineState.Auctioning && isFillingLots(state)) {
         return [{ playerIds, work: 'filling the lots' }]
     }
-    const decision = DECISIONS[machineState]
+    const decision = DECISIONS[stage]
     if (decision) return [{ playerIds, work: decision }]
     const byWork = new Map<string, string[]>()
     for (const playerId of playerIds) {
-        const work = workOf(gameState, playerId)
+        const work = workOf(state, playerId)
         byWork.set(work, [...(byWork.get(work) ?? []), playerId])
     }
     return [...byWork].map(([work, ids]) => ({ playerIds: ids, work }))
@@ -324,15 +357,18 @@ function waitingFor(session: Session): Waiting[] {
 
 // Each of the others the table waits for, and how far they are.
 export function waitingLines(session: Session): { playerId: string; words: string }[] {
-    const { gameState } = session
+    const { recordedGameState } = session
     return waitingFor(session).flatMap(({ playerIds, work }) =>
-        playerIds.map((playerId) => ({ playerId, words: howFar(gameState, playerId) ?? work }))
+        playerIds.map((playerId) => ({
+            playerId,
+            words: howFar(recordedGameState, playerId) ?? work
+        }))
     )
 }
 
 function howFar(state: HydratedRoadsAndBoatsGameState, playerId: string): string | undefined {
     const player = state.getPlayerState(playerId)
-    if (state.machineState !== MachineState.Working || !isAtWork(state, player)) return undefined
+    if (stageOfOthers(state) !== MachineState.Working || !isAtWork(state, player)) return undefined
     if (player.phase !== Phase.Movement) return undefined
     const land = state.land()
     const left = state
@@ -343,7 +379,9 @@ function howFar(state: HydratedRoadsAndBoatsGameState, playerId: string): string
 
 function workOf(state: HydratedRoadsAndBoatsGameState, playerId: string): string {
     const player = state.getPlayerState(playerId)
-    if (doingOf(state, player) !== Doing.Working) return 'answering an exchange offer'
+    const doing = doingOf(state, player)
+    if (doing === Doing.Waiting) return 'about to play on'
+    if (doing !== Doing.Working) return 'answering an exchange offer'
     return player.phase === Phase.Wonder
         ? 'deciding on the order of play'
         : PHASE_VERBS[player.phase]

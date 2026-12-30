@@ -82,6 +82,7 @@ const IN_PHASE: Record<Phase, readonly ActionType[]> = {
         ActionType.LandPlane,
         ActionType.TakeTrain,
         ActionType.Unload,
+        ActionType.PlanAhead,
         ...ANYWHERE
     ],
     [Phase.Building]: [
@@ -94,9 +95,10 @@ const IN_PHASE: Record<Phase, readonly ActionType[]> = {
         ActionType.BreakWall,
         ActionType.Strengthen,
         ActionType.BombBuilding,
+        ActionType.PlanAhead,
         ...ANYWHERE
     ],
-    [Phase.Wonder]: []
+    [Phase.Wonder]: [ActionType.PlanAhead]
 }
 
 const IN_MODULE: Partial<Record<ActionType, Module>> = {
@@ -114,7 +116,7 @@ const ABOUT_MANAGERS: readonly ActionType[] = [ActionType.UseManager, ActionType
 
 function isInGame(state: HydratedRoadsAndBoatsGameState, type: ActionType): boolean {
     if (type === ActionType.TakeTrain) return state.rails.length > 0
-    if (type === ActionType.Wait) return state.playsTogether
+    if (type === ActionType.Wait || type === ActionType.PlanAhead) return state.playsTogether
     if (type === ActionType.OfferExchange) return !state.solo
     const module = IN_MODULE[type]
     return module === undefined || state.plays(module)
@@ -127,6 +129,7 @@ export class WorkingStateHandler extends RoadsAndBoatsStateHandler {
             ...ABOUT_ORDER,
             ...ANSWERS,
             ActionType.WithdrawExchange,
+            ActionType.EndPlan,
             ActionType.SkipPhase
         ])
     ]
@@ -196,7 +199,21 @@ export class TradingStateHandler extends RoadsAndBoatsStateHandler {
 }
 
 export class BuildingWonderStateHandler extends RoadsAndBoatsStateHandler {
-    protected readonly accepts = [ActionType.BuyBrick, ActionType.MoveGoods, ActionType.PassWonder]
+    protected readonly accepts = [
+        ActionType.BuyBrick,
+        ActionType.MoveGoods,
+        ActionType.PassWonder,
+        ActionType.EndPlan
+    ]
+
+    // Among those who are still busy a planner can be asked for an exchange here.
+    protected override available(
+        player: HydratedRoadsAndBoatsPlayerState,
+        state: HydratedRoadsAndBoatsGameState
+    ): ActionType[] {
+        const own = this.accepts.filter((type) => type !== ActionType.EndPlan)
+        return isAsked(state, player) ? [...own, ...ANSWERS] : own
+    }
 
     onAction(_action: HydratedAction, context: RoadsAndBoatsContext): MachineState {
         return continueWonder(context)

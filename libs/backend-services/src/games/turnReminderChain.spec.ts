@@ -46,11 +46,13 @@ function fixture({
     activePlayerIds = ['p0'],
     local = false,
     recipient = {},
+    seats = players,
     status = GameStatus.Started
 }: {
     activePlayerIds?: string[]
     local?: boolean
     recipient?: Partial<User>
+    seats?: User[]
     status?: GameStatus
 } = {}) {
     const game: Game = {
@@ -66,7 +68,7 @@ function fixture({
         winningPlayerIds: [],
         status,
         activePlayerIds,
-        players: players.map((player, index) => ({
+        players: seats.map((player, index) => ({
             id: `p${index}`,
             userId: player.id,
             name: player.username ?? player.id,
@@ -165,6 +167,15 @@ describe('turn reminder chain', () => {
         const { service, startChain, sentReminders, queuedReminders } = fixture()
         await service.notifyIsYourTurn(startChain({ reminderIndex: LAST_REMINDER_INDEX }))
         expect(sentReminders()).toHaveLength(1)
+        expect(queuedReminders()).toEqual([])
+    })
+
+    it('ends the chain of a game that nobody else plays in', async () => {
+        const { service, startChain, sentReminders, queuedReminders } = fixture({
+            seats: players.slice(0, 1)
+        })
+        await service.notifyIsYourTurn(startChain({ reminderIndex: 0 }))
+        expect(sentReminders()).toEqual([])
         expect(queuedReminders()).toEqual([])
     })
 

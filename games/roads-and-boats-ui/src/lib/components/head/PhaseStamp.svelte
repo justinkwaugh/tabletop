@@ -6,16 +6,15 @@
     // The turn and its phase in a few letters, where there is no room for the names of them all.
     const session = getGameSession()
 
-    const turn = $derived(session.gameState.turn)
     const at = $derived(PHASES.indexOf(session.phase))
 </script>
 
 <div class="stamp">
     {#if session.isViewingHistory}<span class="looking">History</span>{/if}
     {#if session.inSetup}<b>Setup</b>
-    {:else if session.over}<span>Turn</span><b>{turn}</b>
+    {:else if session.over}<span>Turn</span><b>{session.turn}</b>
     {:else}
-        <span>Turn {turn}</span><b>{PHASE_NAMES[session.phase]}</b>
+        <span>Turn {session.turn}</span><b>{PHASE_NAMES[session.phase]}</b>
         <span class="stops" aria-hidden="true"
             >{#each PHASES as phase, index (phase)}<i
                     class:past={index < at}

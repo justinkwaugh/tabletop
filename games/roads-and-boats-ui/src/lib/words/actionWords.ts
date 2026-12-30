@@ -17,6 +17,7 @@ import {
     isOfferExchange,
     isOfferTrade,
     isPassWonder,
+    isPlanAhead,
     isWait,
     isWithdrawExchange,
     isWithdrawTrade,
@@ -35,6 +36,7 @@ export function actionWords(action: GameAction): string | undefined {
     }
     if (isCallForOrder(action)) return 'Asked for a new order of play'
     if (isLetOrderStand(action)) return 'Kept the order of play'
+    if (isPlanAhead(action) && action.metadata?.acceptedOrder) return 'Kept the order of play'
     if (isWait(action)) return 'Waited for the others'
     if (isAnswerPrayer(action)) return action.stays ? 'Kept praying' : 'Left the temple'
     if (isChooseSlot(action)) return `Chose to play ${ORDINALS[action.slot]}`

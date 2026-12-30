@@ -9,13 +9,15 @@
     } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { PHASE_VERBS } from '$lib/words/landWords.js'
+    import { lostWords } from '$lib/words/planWords.js'
+    import DeedLine from '../history/DeedLine.svelte'
     import Icon from '../ui/Icon.svelte'
     import Names from '../ui/Names.svelte'
     import Slip from '../ui/Slip.svelte'
     import Bargain from './Bargain.svelte'
 
     const session = getGameSession()
-    const { trade, exchange, order } = session
+    const { trade, exchange, order, planning } = session
 
     const me = $derived(session.me?.playerId)
     const forMe = ({ toId }: TradeOffer) => toId === me
@@ -58,6 +60,28 @@
 
 {#if !session.isViewingHistory && !session.over}
     <div class="slips">
+        {#if planning.trouble}
+            {@const { action, tile, spoiler, mayLeaveOut, holdsUpMore } = planning.trouble}
+            <Slip stacked>
+                {#if spoiler}<span class="reason"><DeedLine action={spoiler} named /></span>{/if}
+                <span class="reason">{lostWords(session.gameState, action)}</span>
+                {#if holdsUpMore}<small class="quiet">What you planned after it waits.</small>{/if}
+                {#snippet actions()}
+                    {#if tile !== undefined && session.focus !== tile}
+                        <button type="button" class="rb-button" onclick={() => session.lookAt(tile)}
+                            >Show</button
+                        >
+                    {/if}
+                    {#if mayLeaveOut}
+                        <button
+                            type="button"
+                            class="rb-button ink"
+                            onclick={() => planning.leaveOut()}>Leave it out</button
+                        >
+                    {/if}
+                {/snippet}
+            </Slip>
+        {/if}
         {#each trade.offers as offer (offer.id)}
             {#if forMe(offer) && trade.canAnswer}
                 <Slip>

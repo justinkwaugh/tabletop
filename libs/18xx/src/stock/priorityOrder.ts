@@ -1,4 +1,4 @@
-import { assertExists } from '@tabletop/common'
+import { assertExists, openTurn } from '@tabletop/common'
 import type { StockState } from './stockState.js'
 import type { StockRoundRules } from './stockRoundRules.js'
 
@@ -8,10 +8,14 @@ export function priorityOrder(state: StockState, rules: StockRoundRules): string
     const passed = state.stockRound.passedPlayerIds
     if (rules.passing === 'pass-order')
         return [...passed, ...order.filter((id) => !passed.includes(id))]
-    const active = state.activePlayerIds[0]
-    assertExists(active, 'An active stock round requires a player')
     const first = state.stockRound.turn.acted
-        ? (order.indexOf(active) + 1) % order.length
-        : order.indexOf(passed[0] ?? active)
+        ? (order.indexOf(turnPlayerId(state)) + 1) % order.length
+        : order.indexOf(passed[0] ?? turnPlayerId(state))
     return [...order.slice(first), ...order.slice(0, first)]
+}
+
+function turnPlayerId(state: StockState): string {
+    const turn = openTurn(state.turnManager)
+    assertExists(turn, 'Priority follows a turn in progress')
+    return turn.playerId
 }

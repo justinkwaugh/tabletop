@@ -14,7 +14,6 @@
         return winnerId === undefined ? [] : [winnerId]
     })
     const words = $derived.by(() => {
-        if (session.acting) return promptFor(session)
         if (session.over) {
             if (session.gameState.solo) {
                 return session.gameCall ? 'The game was ended.' : 'Your twenty turns are over.'
@@ -22,6 +21,11 @@
             const names = winners.map((playerId) => session.getPlayerName(playerId))
             return `${names.length > 0 ? joined(names) : 'Nobody'} won the game.`
         }
+        if (session.wonder.isPutOff)
+            return 'You decide on bricks when your turn comes. You can still change it with Undo.'
+        if (session.acting) return promptFor(session)
+        if (session.planning.isDone)
+            return 'The rest plays by itself. You can still change it with Undo.'
         return waitingWords(session).join(' ') || 'Waiting for the others.'
     })
 </script>

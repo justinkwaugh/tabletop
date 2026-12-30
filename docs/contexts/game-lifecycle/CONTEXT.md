@@ -31,6 +31,10 @@ The User responsible for managing a Game Instance. A Game Owner need not be a Pl
 **Game Configuration**:
 The pre-play choices that determine how a Game Instance is set up. Configuration is validated against its Game Title, may change while Recruiting or Ready, and is frozen once play begins.
 
+**Solo Game**:
+A Game Instance with one Player. Nobody else can join it or waits in it: one its Game Owner plays starts as soon as it is created, or as soon as an edit leaves the Game Owner alone, and is Invite-Only when created; it has no pace, sends no turn reminders or start and end emails, is never shown as waiting for the User, never stalls, and stays out of the stats of its Player.
+_Avoid_: One-player hotseat game
+
 ## Participation
 
 **Player**:
@@ -89,14 +93,14 @@ The pre-play state in which at least one configured Player is not Joined.
 The pre-play state in which every configured Player is Joined. Readiness is derived from Player participation.
 
 **Automatic Start**:
-A Game Instance starts one minute after it becomes Ready. The countdown is cancelled if the game first stops being Ready, and restarts in full if it becomes Ready again. The Game Owner may start it sooner. Changing Game Configuration does not affect the countdown.
+A Game Instance starts one minute after it becomes Ready. The countdown is cancelled if the game first stops being Ready, and restarts in full if it becomes Ready again. The Game Owner may start it sooner. Changing Game Configuration does not affect the countdown. A Solo Game its Game Owner plays starts without waiting for one.
 
 **Listed Player Counts**:
 The several player counts a Game Owner lists for a Hosted Game when creating or editing it, such as 3 or 5. They are for display: the Game has as many Players as the largest count, becomes Ready and starts automatically only when that many have Joined, and the Game Owner is notified once, the first time the smallest count has Joined while seats remain. A Game with one count lists none. Hotseat and Tournament Games list none. The Game can only be set to choices, such as a map, that suit every listed count.
 _Avoid_: Player range, min/max players
 
 **Early Start**:
-The Game Owner, or an Administrator, starting a Recruiting Game that has Listed Player Counts once at least the Game Title's minimum number of Players have Joined, at any count, listed or not. The Players who have not Joined are removed, and a User whose Game Invitation was still unanswered is told the Game started without them. A Game without Listed Player Counts cannot start early, nor can one set to a choice, such as a map, that is not for the number who have Joined.
+The Game Owner, or an Administrator, starting a Recruiting Game that has Listed Player Counts once at least the Game Title's minimum number of Players have Joined, at any count, listed or not, except that the Game Owner can start alone only when 1 is a listed count. The Players who have not Joined are removed, and a User whose Game Invitation was still unanswered is told the Game started without them. A Game without Listed Player Counts cannot start early, nor can one set to a choice, such as a map, that is not for the number who have Joined.
 
 **In Progress**:
 The lifecycle state of a Game Instance after it starts and before its Game State contains a result.
@@ -164,7 +168,7 @@ A Finished Game ended by a Call Request or a Concede rather than by its rules. I
 _Avoid_: Forfeited game, aborted game
 
 **Stalled Game**:
-An In Progress Hosted Game that nobody has moved in for a week, counted from its start when nobody has moved at all. The dashboard shows it as at risk after a week and with its end date after two. After thirty days the host ends it as an Abandoned Called Game. Hotseat and Tournament Games never stall.
+An In Progress Hosted Game that nobody has moved in for a week, counted from its start when nobody has moved at all. The dashboard shows it as at risk after a week and with its end date after two. After thirty days the host ends it as an Abandoned Called Game. Hotseat, Solo and Tournament Games never stall.
 _Avoid_: Inactive game, expired game, timed-out game
 
 **Fork**:
@@ -178,7 +182,7 @@ _Avoid_: Fork, resumed game, sequel
 ## Stats
 
 **Counted Game**:
-A Finished Hosted Game, other than a Fork or an Abandoned Game, that contributes to the stats of each User with a Player in it. Tournament Games are Counted Games.
+A Finished Hosted Game, other than a Fork or an Abandoned Game, that contributes to the stats of the site and, unless it is a Solo Game, to those of each User with a Player in it. Tournament Games are Counted Games.
 
 **Abandoned Game**:
 A Finished Game Instance whose result records that play was given up, with no winners.

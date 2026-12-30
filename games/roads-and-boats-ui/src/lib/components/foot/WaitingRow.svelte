@@ -11,7 +11,7 @@
     {#each waiting as { playerId, words } (playerId)}
         <span class="player">
             <Home {playerId} size={28} />
-            <span><b>{session.getPlayerName(playerId)}</b>{words}</span>
+            <span class="says"><b>{session.getPlayerName(playerId)}</b>{words}</span>
         </span>
     {/each}
 </div>
@@ -31,19 +31,30 @@
 
     .player {
         display: flex;
-        flex: none;
+        flex: 0 1 auto;
         align-items: center;
         gap: 8px;
+        min-width: 124px;
         font-size: 15px;
         line-height: 1.1;
     }
 
+    .says {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
     .player b {
         display: block;
+        overflow: hidden;
         font-weight: 800;
+        text-overflow: ellipsis;
     }
 
     :global(.rb-column) .waiting {
+        flex-basis: auto;
         flex-wrap: wrap;
         gap: 8px 16px;
         padding: 3px 5px;

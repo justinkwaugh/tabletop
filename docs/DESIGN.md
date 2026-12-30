@@ -40,7 +40,7 @@ Mechanisms that are genuinely shared across games belong in `@tabletop/common` o
 The logic package exports a `GameDefinition`:
 
 - `info` provides the stable game id, metadata, and an optional configurator.
-- `runtime` provides the initializer, hydrator, player-color mapping, canonical state validator, API action schemas, machine-state handlers, an optional state logger, and optional exploration state preparation.
+- `runtime` provides the initializer, hydrator, player-color mapping, canonical state validator, API action schemas, machine-state handlers, an optional state logger, optional exploration state preparation, and optional [planning](#planning-ahead).
 
 In `info.metadata`, `bggId` identifies the implemented title/edition on BoardGameGeek when it has one unambiguous entry. `hasScores` declares whether the game has numeric scores: set it to `false` for win/loss-only games even when `runtime.scoring` produces synthetic 1/0 values. Both fields are optional for compatibility with older Catalog Entries. Declare `tags` from `TitleTag`, one or more of the kinds of game the title is (`general` when none fits); Discord lobby channels list games by them ([runbook](runbooks/discord-lobby-posts.md)), and the backend reads them from the Logic Artifact, so a title adopts a changed tag with a Logic release. Updated metadata reaches the Site Frontend through each title's UI definition and catalog in its UI Artifact, so titles need UI-only Publication to adopt it.
 
@@ -51,6 +51,21 @@ A title may add `runtime.progression`, whose `progress(state)` returns its [Game
 The UI package exports a `GameUiDefinition`. Its info adds the thumbnail, and its lazy runtime provides the Game UI component, session class, colorizer, optional player-color palette, and the complete game runtime.
 
 Every action type that may cross the serialized boundary must be registered in the API action schema and hydrator. Every machine-state value must have a handler.
+
+### Planning ahead
+
+A title whose Players act at the same time but hold each other up may add `runtime.planning` ([`GamePlanning`](../libs/common/src/game/definition/gamePlanning.ts)), which lets a held-up Player play on. The host keeps what they plan and plays it once the position allows it; [planned Actions](host-side-replay.md#9-planned-actions) specifies the rules, the timing and the client. The title provides:
+
+- which Actions can be planned, and a position to plan in: the recorded one with its Player free to act. It must be worked out from the State alone, on the host as in the client, and is never stored.
+- which planned Actions the position has overtaken, so that they are passed over (`isOvertaken`), and which arrays in its State come to the same in any order (`unordered`), so that an Action played before a plan is known to come to the same as one played after it.
+- which Actions finish the turn or a part of it, for which a full plan still has room (`finishes`).
+- where it needs them, whether what is left of a plan is for later in the game (`isForLater`) and whether its Player wants to be asked before a step is played (`asksFirst`).
+- its own planning Actions, one for each `PlanningRole`, and whether a Player waits for their plan, which the State records. They are Player Actions, belong to the simultaneous group where the Player acts in one, and reveal nothing of the plan. The host makes and submits all but the one that starts a plan.
+- a refusal in its rules for every Action that is held up. An Action that others could still make invalid, but that the rules accept, is played at once.
+
+The shared session shows its Player the game with the plan played, so a table needs no code for planned pieces to stand where they will. What it says of them comes from `plannedSteps`, `isPlanned()` and `recordedGameState`.
+
+When the Game has changed and comes to rest, the session of a Player with a plan asks the host to play it. That is no gameplay committed by a reactive loop: the request names no Action, the session makes it where it settles a transition, and the host alone works out from the recorded State what is played.
 
 ## Configuration at runtime
 

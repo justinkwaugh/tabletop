@@ -11,6 +11,7 @@ import { RoadsAndBoatsColors } from './colors.js'
 import { RoadsAndBoatsGameExploration } from './exploration.js'
 import { RoadsAndBoatsHydrator } from './hydrator.js'
 import { RoadsAndBoatsGameInitializer } from './initializer.js'
+import { RoadsAndBoatsPlanning } from './planning.js'
 import { RoadsAndBoatsProgression } from './progression.js'
 import { RoadsAndBoatsScoring } from './scoring.js'
 import { RoadsAndBoatsStateHandlers } from './stateHandlers.js'
@@ -25,6 +26,7 @@ export const RoadsAndBoatsRuntime = {
     playerColors: RoadsAndBoatsColors,
     progression: new RoadsAndBoatsProgression(),
     exploration: new RoadsAndBoatsGameExploration(),
+    planning: new RoadsAndBoatsPlanning(),
     scoring: new RoadsAndBoatsScoring(),
     stateLogger: new DefaultStateLogger(),
     visibility: {

@@ -230,6 +230,8 @@ function createService(source: ReturnType<typeof createSource>) {
         if (!game) return undefined
         return read({
             game,
+            waitingPlans: {},
+            plans: async () => new Map(),
             playerReplay: async () => ({ revision: 0 }),
             actions: () => store.findActionsForGame(game),
             actionRange: (startIndex, endIndex) =>
@@ -397,6 +399,34 @@ describe('Hosted Fork service', () => {
             expect(notifications.sendNotification).toHaveBeenCalledOnce()
         }
     )
+
+    it('starts at once when nobody else has a seat in it', async () => {
+        const source = createSource()
+        source.game.players = source.game.players.slice(0, 1)
+        const { service, store, writes, notifications } = createService(source)
+        vi.spyOn(store, 'updateGame').mockImplementation(async ({ game, fields, validator }) => {
+            validator?.(game, fields)
+            return [{ ...game, ...fields }, Object.keys(fields), game]
+        })
+        const game = await service.forkGame({
+            definition: Definition,
+            gameId: source.game.id,
+            actionIndex: 0,
+            owner
+        })
+        expect(writes.mock.calls[0][0].status).toBe(GameStatus.WaitingForPlayers)
+        expect(game.status).toBe(GameStatus.Started)
+        expect(game.startedAt).toBeInstanceOf(Date)
+        expect(vi.mocked(notifications.sendNotification).mock.calls).toEqual([
+            [
+                expect.objectContaining({
+                    notification: expect.objectContaining({
+                        data: expect.objectContaining({ game })
+                    })
+                })
+            ]
+        ])
+    })
 
     it('does not write a public fork under an offensive name', async () => {
         const source = createSource()

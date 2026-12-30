@@ -1,4 +1,4 @@
-import { assertExists } from '@tabletop/common'
+import { PlanStanding, assertExists } from '@tabletop/common'
 import { SinkLand } from '../actions/flood.js'
 import { SkipPhase } from '../actions/phases.js'
 import { EndTurn, FinishGame, StartTurn } from '../actions/turns.js'
@@ -31,6 +31,8 @@ import {
 } from '../model/order.js'
 import { Phase, phaseRank } from '../model/phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from '../model/playerState.js'
+import { leavesOreToChance } from '../model/production.js'
+import { activeWhilePlanning, machineStateWhilePlanning } from '../model/planning.js'
 import { lapseOffers, traders } from '../model/trade.js'
 import { dropNeedlessPlants, plantsAskedNow, plantsToAskFor } from '../model/turn.js'
 import { canBuyBrick, isLastTurn, isWonderComplete } from '../model/wonder.js'
@@ -79,12 +81,13 @@ export function continueFiring(context: RoadsAndBoatsContext): MachineState {
         gameState.turnManager.turnOrder.filter((playerId) => asked.includes(playerId))
     )
     if (asked.length > 0) return MachineState.FiringPlants
-    context.addSystemAction(StartTurn, { revealsInfo: true })
+    context.addSystemAction(StartTurn, leavesOreToChance(gameState) ? { revealsInfo: true } : {})
     return MachineState.Resolving
 }
 
 export function continueWork(context: RoadsAndBoatsContext): MachineState {
     const { gameState } = context
+    if (gameState.planner !== undefined) return continuePlan(context, gameState.planner)
     keepBuildersWaiting(gameState)
     callBack(gameState)
     const idle = nextIdle(gameState)
@@ -111,13 +114,26 @@ export function continueWork(context: RoadsAndBoatsContext): MachineState {
         : MachineState.Working
 }
 
-// The next player whose phase ends by itself.
+// Nobody can tell what the others will do meanwhile, so only the planner goes on.
+function continuePlan(context: RoadsAndBoatsContext, plannerId: string): MachineState {
+    const { gameState } = context
+    const player = gameState.getPlayerState(plannerId)
+    const { playerId, phase } = player
+    gameState.activePlayerIds = activeWhilePlanning(gameState, player)
+    if (hasNothingToDo(gameState, player)) {
+        context.addSystemAction(SkipPhase, { playerId, phase })
+    }
+    return machineStateWhilePlanning(gameState, player)
+}
+
+// The next player whose phase ends by itself, which has to wait for a plan to be over.
 function nextIdle(state: State): Player | undefined {
     const first = firstToPlay(state)
     const candidates = state.oneAtATime ? (first ? [first] : []) : state.players
     return candidates.find(
         (player) =>
             hasNothingToDo(state, player) &&
+            player.plansAhead !== PlanStanding.Waits &&
             (player.phase !== Phase.Building || player.waitingFor.length === 0)
     )
 }
@@ -201,6 +217,7 @@ export function continueTrading(context: RoadsAndBoatsContext): MachineState {
 
 export function continueWonder(context: RoadsAndBoatsContext): MachineState {
     const { gameState } = context
+    if (gameState.planner !== undefined) return continuePlan(context, gameState.planner)
     if (gameState.sinking) return continueFlood(context)
     if (gameState.stranded) return continueDrought(context)
     if (isWonderComplete(gameState)) return finish(context)
@@ -218,7 +235,7 @@ function nextBuyer(state: State): Player | undefined {
     for (const player of state.inOrder()) {
         if (player.skipsWonder) continue
         if (canBuyBrick(state, player, land)) return player
-        player.skipsWonder = true
+        player.leaveWonder()
     }
     return undefined
 }

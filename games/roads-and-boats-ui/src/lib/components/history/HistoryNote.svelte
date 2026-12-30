@@ -11,8 +11,12 @@
     const session = getGameSession()
 
     const entries = $derived(historyEntries(session.latestStep))
-    const last = $derived(session.latestStep.findLast(({ source }) => source === ActionSource.User))
-    const words = $derived(last ? actionWords(last) : undefined)
+    const last = $derived(
+        session.latestStep.findLast(
+            (action) => action.source === ActionSource.User && actionWords(action) !== undefined
+        )
+    )
+    const words = $derived(last && actionWords(last))
 </script>
 
 <div class="note" class:small={session.compact}>

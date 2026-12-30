@@ -5,6 +5,7 @@
     import {
         GamePace,
         gamePaceOf,
+        playersWaitForEachOther,
         lastMoveAt,
         playerCountsText,
         takenSeats,
@@ -176,9 +177,10 @@
                                     >{:else}{winners}{/if}</span
                             >
                         {/if}
-                        {#if kind !== 'finished'}{@const paceName = paceTexts(
-                                pace.pace
-                            ).name()}<span class="pace" class:live={pace.pace === GamePace.Live}
+                        {#if kind !== 'finished' && playersWaitForEachOther(game)}{@const paceName =
+                                paceTexts(pace.pace).name()}<span
+                                class="pace"
+                                class:live={pace.pace === GamePace.Live}
                                 ><span class="wide-only">{paceName}</span><span class="phone-only"
                                     >{m.library_table_pace_value({ pace: paceName })}</span
                                 ></span

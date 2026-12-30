@@ -65,6 +65,8 @@ export * from './network/versionChecker.js'
 export * from './model/gameSession.svelte.js'
 export * from './model/viewedHistoryPosition.js'
 export * from './model/gameContext.svelte.js'
+export type { PlanChange } from './model/hostedPlan.svelte.js'
+export type { PlannedStep, PlanRevision } from './model/ownPlan.svelte.js'
 export * from './model/gameReconciliation.js'
 export type {
     PresentedTransition,

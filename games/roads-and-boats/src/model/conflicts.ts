@@ -1,4 +1,4 @@
-import { BuildingType } from '../components/buildings.js'
+import { BuildingType, type SchoolSite } from '../components/buildings.js'
 import { Good, countIn, mergeGoods, totalIn } from '../components/goods.js'
 import { LAND_FACTORIES, TRANSPORTER_RECIPES, WATER_FACTORIES } from '../components/recipes.js'
 import { TransporterKind, isBoat } from '../components/transporters.js'
@@ -17,7 +17,7 @@ import { tileOf, type Land, type PlaceId } from './land.js'
 import { managersToAnnounce } from './managers.js'
 import { launchSites, waysOf } from './movement.js'
 import { isPlaceHolder, suggestPayment, type Payment } from './payment.js'
-import { PHASES, Phase, phaseRank } from './phases.js'
+import { PHASES, Phase, canPlanIn, phaseRank } from './phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from './playerState.js'
 import { batchesLeft } from './production.js'
 import { trainStops } from './rails.js'
@@ -165,9 +165,17 @@ export function undecidedOn(state: State, phase: Phase): string[] {
     return state.players
         .filter((player) => {
             const at = phaseRank(player.phase)
-            return at < rank || (at === rank && !player.acceptsOrder)
+            // Whoever plans is still asked about the order of the wonder once they come to it.
+            const isDecided =
+                player.plansAhead !== undefined && canPlanIn(phase) && phase !== Phase.Wonder
+            return !isDecided && (at < rank || (at === rank && !player.acceptsOrder))
         })
         .map(({ playerId }) => playerId)
+}
+
+// At one screen everybody waits their turn, and a planner plays as if everybody else were done.
+function isUnopposed(state: State, playerId: string): boolean {
+    return !state.playsTogether || state.planner === playerId
 }
 
 export function claimsAgainst(state: State, playerId: string, land: Land = state.land()): Claims {
@@ -223,13 +231,25 @@ function waitingFor(claims: Claims, tiles: Iterable<TileId>): string[] {
     return [...ahead, ...undecided]
 }
 
+// What stops an Action only for as long as somebody else could still come first.
+export class HeldUpError extends Error {
+    override readonly name = 'HeldUpError'
+
+    constructor(
+        readonly playerIds: readonly string[],
+        message: string
+    ) {
+        super(message)
+    }
+}
+
 export function blockers(
     state: State,
     playerId: string,
     tiles: Iterable<TileId>,
     land: Land = state.land()
 ): string[] {
-    if (!state.playsTogether) return []
+    if (isUnopposed(state, playerId)) return []
     return waitingFor(claimsAgainst(state, playerId, land), tiles)
 }
 
@@ -259,23 +279,30 @@ export function groundOfWork(
     const { place, payment } = work
     return [
         ...tilesOfWork(work),
-        ...groundOfSchool(state, work, land),
+        ...groundOfSchools(state, land, schoolsChosen(state, work, land)),
         ...mooringsFor(state, playerId, place, payment, land)
     ]
 }
 
-// There is only one business school of each kind, so somebody ahead could build it elsewhere.
-function groundOfSchool(state: State, work: Work, land: Land): TileId[] {
+function schoolsToChoose(state: State, work: Work, land: Land): SchoolSite[] {
     if (work.kind !== WorkKind.Building || work.building !== BuildingType.BusinessSchool) return []
-    const open = openSchoolSites(state, land, tileOf(work.place))
-    const [school] = work.school ? [work.school] : open.length === 1 ? open : []
-    if (school === undefined) return []
+    return work.school ? [work.school] : openSchoolSites(state, land, tileOf(work.place))
+}
+
+function schoolsChosen(state: State, work: Work, land: Land): SchoolSite[] {
+    const schools = schoolsToChoose(state, work, land)
+    return schools.length === 1 ? schools : []
+}
+
+// There is only one business school of each kind, so somebody ahead could build it elsewhere.
+function groundOfSchools(state: State, land: Land, schools: readonly SchoolSite[]): TileId[] {
+    if (schools.length === 0) return []
     return land.tiles
         .map(({ id }) => id)
         .filter(
             (tile) =>
                 state.buildingsOn(tile).length < buildingRoom(land, tile) &&
-                openSchoolSites(state, land, tile).includes(school)
+                openSchoolSites(state, land, tile).some((site) => schools.includes(site))
         )
 }
 
@@ -306,6 +333,7 @@ export function groundOfTransfer(
 }
 
 export function producersOn(state: State, playerId: string, tiles: readonly TileId[]): string[] {
+    if (state.planner === playerId) return []
     return state.players
         .filter(
             (other) =>
@@ -326,7 +354,7 @@ function groundOfBuilding(state: State, land: Land, playerId: string): TileId[] 
         const sea = works.length > 0 && dock !== undefined ? [acrossSide(tileOf(place), dock)] : []
         const ground = works.flatMap((work) => [
             ...tilesOfWork(work),
-            ...groundOfSchool(state, work, land)
+            ...groundOfSchools(state, land, schoolsToChoose(state, work, land))
         ])
         return [...ground, ...sea]
     })
@@ -336,7 +364,7 @@ export type Holdup = { readonly playerIds: string[]; readonly tiles: TileId[] }
 
 // Whom a player is held up by anywhere this phase, and on which tiles.
 export function holdupOf(state: State, playerId: string, land: Land = state.land()): Holdup {
-    if (!state.playsTogether) return { playerIds: [], tiles: [] }
+    if (isUnopposed(state, playerId)) return { playerIds: [], tiles: [] }
     const player = state.getPlayerState(playerId)
     const ground = claimOf(state, land, player, player.phase)
     if (player.phase === Phase.Building) {

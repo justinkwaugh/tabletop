@@ -16,6 +16,7 @@ import { sinkingTiles } from './flood.js'
 import type { HydratedRoadsAndBoatsGameState } from './gameState.js'
 import { tileOf, type Land } from './land.js'
 import { paidGoods, paymentProblem, sourcesAt, type Payment, type Source } from './payment.js'
+import { Phase } from './phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from './playerState.js'
 
 type State = HydratedRoadsAndBoatsGameState
@@ -41,6 +42,15 @@ export function goodsForWonder(state: State, player: Player, land: Land = state.
 
 export function canBuyBrick(state: State, player: Player, land: Land = state.land()): boolean {
     return totalIn(goodsForWonder(state, player, land)) >= brickCost(state, player)
+}
+
+export function canLayOn(state: State, player: Player, land: Land = state.land()): boolean {
+    return (
+        player.phase === Phase.Wonder &&
+        !player.skipsWonder &&
+        !isWonderComplete(state) &&
+        canBuyBrick(state, player, land)
+    )
 }
 
 export function brickProblem(
@@ -101,6 +111,19 @@ export function isWonderComplete(state: State): boolean {
 
 export function isLastTurn(state: State): boolean {
     return state.solo ? state.turn >= SOLO_TURNS : state.neutralBricks >= state.lastNeutralBrick
+}
+
+// Those who play before a player and could still lay a brick, now or with what they bring home.
+export function rivalsAtWonder(
+    state: State,
+    playerId: string,
+    land: Land = state.land()
+): string[] {
+    return state
+        .inOrder()
+        .slice(0, state.position(playerId))
+        .filter((other) => other.phase !== Phase.Wonder || canLayOn(state, other, land))
+        .map((other) => other.playerId)
 }
 
 export type RowScore = Type.Static<typeof RowScore>

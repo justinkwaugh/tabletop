@@ -1,0 +1,167 @@
+import {
+    ActionSource,
+    PlanStanding,
+    PlanningRole,
+    actionTiming,
+    assert,
+    assertExists,
+    createPlanningAction,
+    foreseePlan,
+    nextPlanMove,
+    planProgress,
+    type GameAction,
+    type PlanContext,
+    type PlanProgress,
+    type Prng
+} from '@tabletop/common'
+import { isEndPlan } from '../actions/planning.js'
+import { isBuyBrick, laidAnyway } from '../actions/wonder.js'
+import { ActionType } from '../definition/actions.js'
+import { MachineState } from '../definition/states.js'
+import {
+    HydratedRoadsAndBoatsGameState,
+    type RoadsAndBoatsProjectedState
+} from '../model/gameState.js'
+import { simultaneousGroupId } from '../model/groups.js'
+import { botMove } from './bot.js'
+import { engine, type Move, type Table } from './table.js'
+
+// Players who plan whatever they are held up in, and a host that plays their plans for them.
+export class Planners {
+    played = 0
+    handedBack = 0
+    bricksPlayed = 0
+    askedAtWonder = 0
+    private readonly plans = new Map<string, readonly GameAction[]>()
+    private count = 0
+
+    constructor(
+        readonly table: Table,
+        private readonly random: Prng
+    ) {}
+
+    playUntil(turn: number, most = 6000): this {
+        for (let round = 0; round < most; round++) {
+            const { state } = this.table
+            if (state.turn >= turn || state.machineState === MachineState.EndOfGame) return this
+            const everybody = state.players.map(({ playerId }) => playerId)
+            const able = everybody.filter((playerId) => this.canPlay(playerId))
+            const playerId = able[this.random.randInt(able.length)]
+            if (playerId !== undefined) this.visit(playerId)
+            const isStuck = playerId === undefined
+            for (const each of everybody) {
+                if (this.standingOf(each) !== PlanStanding.Waits) continue
+                if (isStuck || this.random.randInt(2) === 0) this.goOn(each)
+            }
+            assert(
+                !isStuck || this.table.state.actionCount > state.actionCount,
+                `Nobody can go on in turn ${state.turn}`
+            )
+        }
+        throw Error(`The planners never got there: turn ${this.table.state.turn}`)
+    }
+
+    private planOf(playerId: string): readonly GameAction[] {
+        return this.standingOf(playerId) === undefined ? [] : (this.plans.get(playerId) ?? [])
+    }
+
+    private standingOf(playerId: string): PlanStanding | undefined {
+        return engine.runtime.planning?.standing(this.table.state, playerId)
+    }
+
+    private viewOf(playerId: string): RoadsAndBoatsProjectedState {
+        const foreseen = foreseePlan(this.contextOf(playerId), this.planOf(playerId))
+        return foreseen?.outcomes.at(-1)?.state ?? foreseen?.start ?? this.table.state
+    }
+
+    private canPlay(playerId: string): boolean {
+        const isAble =
+            this.table.state.activePlayerIds.includes(playerId) ||
+            this.standingOf(playerId) === PlanStanding.Waits
+        if (!isAble) return false
+        const isAsked = this.progressOf(playerId) === 'asks'
+        return isAsked || this.viewOf(playerId).activePlayerIds.includes(playerId)
+    }
+
+    private progressOf(playerId: string): PlanProgress['kind'] {
+        return planProgress(this.contextOf(playerId), this.planOf(playerId)).kind
+    }
+
+    // With their game open a player's plan is played at once, whether they are waiting or not.
+    private visit(playerId: string) {
+        for (let moves = 1 + this.random.randInt(8); moves > 0; moves--) {
+            this.goOn(playerId)
+            const progress = this.progressOf(playerId)
+            if (progress === 'broken') this.plans.delete(playerId)
+            if (progress === 'asks') this.layAnyway(playerId)
+            if (!this.canPlay(playerId)) return
+            this.take(playerId)
+        }
+    }
+
+    private layAnyway(playerId: string) {
+        this.askedAtWonder += 1
+        this.plans.set(playerId, this.planOf(playerId).map(laidAnyway))
+        this.goOn(playerId)
+    }
+
+    private take(playerId: string) {
+        const view = new HydratedRoadsAndBoatsGameState(structuredClone(this.viewOf(playerId)))
+        const move = botMove(view, playerId, this.random)
+        const asksFirst = move.type === ActionType.BuyBrick && this.random.randInt(2) === 0
+        const group = simultaneousGroupId(view)
+        const step = this.stepFor(playerId, {
+            ...(group ? { simultaneousGroupId: group } : {}),
+            ...(asksFirst ? { bricksBelow: view.wonder.length } : {}),
+            ...move
+        })
+        const timing = actionTiming(this.contextOf(playerId), this.planOf(playerId), step)
+        if (timing === 'now') {
+            this.table.act(playerId, moveOf(step))
+        } else if (timing === 'planned') {
+            if (this.standingOf(playerId) === undefined) {
+                const start = createPlanningAction(this.contextOf(playerId), PlanningRole.Starts)
+                this.table.act(playerId, moveOf(start))
+            }
+            this.plans.set(playerId, [...this.planOf(playerId), step])
+        } else if (step.type !== ActionType.Wait && engine.runtime.planning?.canPlan(step)) {
+            throw Error(`${step.type} in turn ${this.table.state.turn}: ${timing.invalid}`)
+        }
+    }
+
+    private goOn(playerId: string) {
+        for (let moves = 0; ; moves++) {
+            const move = nextPlanMove(this.contextOf(playerId), this.planOf(playerId))
+            if (move === undefined) return
+            assert(moves < 100, 'A plan comes to an end')
+            if (isEndPlan(move.action)) this.handedBack += 1
+            else this.played += 1
+            if (isBuyBrick(move.action)) this.bricksPlayed += 1
+            this.table.act(playerId, moveOf(move.action))
+            this.plans.set(playerId, move.rest)
+        }
+    }
+
+    private stepFor(playerId: string, move: Move): GameAction {
+        this.count += 1
+        return {
+            id: `step${this.count}`,
+            gameId: this.table.state.gameId,
+            source: ActionSource.User,
+            playerId,
+            ...move
+        }
+    }
+
+    private contextOf(
+        playerId: string
+    ): PlanContext<RoadsAndBoatsProjectedState, HydratedRoadsAndBoatsGameState> {
+        return { engine, game: this.table.game, state: this.table.state, playerId }
+    }
+}
+
+function moveOf({ type, ...rest }: GameAction): Move {
+    const known = Object.values(ActionType).find((candidate) => candidate === type)
+    assertExists(known, `Unknown action type ${type}`)
+    return { type: known, ...rest }
+}

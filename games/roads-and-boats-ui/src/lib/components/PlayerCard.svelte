@@ -17,7 +17,7 @@
     import { groundArt, researchArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { DOOR, HOUSE } from '$lib/pieces/house.js'
-    import { Doing, doingOf } from '$lib/words/doing.js'
+    import { Doing, doingOf, stageOfOthers } from '$lib/words/doing.js'
     import { PHASE_VERBS } from '$lib/words/landWords.js'
     import Fleet from './ui/Fleet.svelte'
     import GoodTile from './ui/GoodTile.svelte'
@@ -67,13 +67,17 @@
 
     const status = $derived.by((): { words: string; isBusy: boolean } | undefined => {
         if (session.over) return undefined
-        if (gameState.machineState !== MachineState.Working) {
-            const isChoosing = gameState.activePlayerIds.includes(playerId)
+        const isMe = session.me?.playerId === playerId
+        if (isMe && session.wonder.isPutOff) return { words: Doing.Done, isBusy: false }
+        const state = isMe ? gameState : session.recordedGameState
+        if ((isMe ? state.machineState : stageOfOthers(state)) !== MachineState.Working) {
+            const isChoosing = state.activePlayerIds.includes(playerId)
             return isChoosing ? { words: 'choosing', isBusy: true } : undefined
         }
-        const doing = doingOf(gameState, player)
+        const standing = state.getPlayerState(playerId)
+        const doing = doingOf(state, standing)
         if (doing !== Doing.Working) return { words: doing, isBusy: doing === Doing.Answering }
-        const words = player.phase === Phase.Wonder ? 'choosing' : PHASE_VERBS[player.phase]
+        const words = standing.phase === Phase.Wonder ? 'choosing' : PHASE_VERBS[standing.phase]
         return { words, isBusy: true }
     })
     const hasShows = $derived(player.home !== undefined && holdsShows(gameState))

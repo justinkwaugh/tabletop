@@ -14,7 +14,9 @@ import { recordedAction } from '../../testing/actions.js'
 import { deedOf } from '../history/deeds.js'
 import { actionWords } from './actionWords.js'
 
-type PlayerActionType = keyof typeof RoadsAndBoatsApiActions
+// Undo goes past these, along with what was planned.
+type PlanningType = ActionType.PlanAhead | ActionType.EndPlan
+type PlayerActionType = Exclude<keyof typeof RoadsAndBoatsApiActions, PlanningType>
 
 const kind = TransporterKind.Raft
 const trip = {
@@ -82,5 +84,19 @@ describe('what a player can take back', () => {
     it.each(Object.entries(DETAILS))('is told for %s', (type, details) => {
         const action = { ...recordedAction(ActionType.Wait, 'ann', { ...details }), type }
         expect(deedOf(action) ?? actionWords(action)).toBeTruthy()
+    })
+})
+
+describe('what others read of a plan', () => {
+    const began = (acceptedOrder: boolean) =>
+        recordedAction(ActionType.PlanAhead, 'ann', { metadata: { acceptedOrder } })
+
+    it('is that the order of play was kept, where the player had yet to say so', () => {
+        expect(actionWords(began(true))).toBe('Kept the order of play')
+    })
+
+    it('is nothing else', () => {
+        expect(actionWords(began(false))).toBeUndefined()
+        expect(actionWords(recordedAction(ActionType.EndPlan, 'ann'))).toBeUndefined()
     })
 })

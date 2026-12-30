@@ -146,8 +146,6 @@
                             : ` until brick ${IRRIGATION_BRICK} is laid`}</Sign
                     ></span
                 >
-            {:else if session.gameState.buildingsOn(tile).length > 0}
-                <span class="none"><Sign>There is no room for another building</Sign></span>
             {/if}
         {/if}
     </Bench>

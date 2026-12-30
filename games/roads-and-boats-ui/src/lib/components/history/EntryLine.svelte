@@ -12,6 +12,7 @@
         buildingName,
         irrigationWords
     } from '$lib/words/landWords.js'
+    import Clock from '../ui/Clock.svelte'
     import Fleet from '../ui/Fleet.svelte'
     import GoodsRow from '../ui/GoodsRow.svelte'
     import Name from '../ui/Name.svelte'
@@ -78,10 +79,17 @@
         {:else}<div class="alone">{@render heading()}</div>{/if}
         <ul>
             {#each deeds as deed, index (index)}
-                {#snippet told()}<DeedView
-                        {deed}
-                        fill={session.colorOf(entry.playerId)}
-                    />{/snippet}
+                {#snippet told()}
+                    {@const fill = session.colorOf(entry.playerId)}
+                    {#if session.planning.isPlanned(deed)}
+                        <span class="planned"
+                            ><Clock size={21} label="Waits for others" /><DeedView
+                                {deed}
+                                {fill}
+                            /></span
+                        >
+                    {:else}<DeedView {deed} {fill} />{/if}
+                {/snippet}
                 <li>
                     {#if brief}{@render told()}
                     {:else}<OnMap line={deedKey(deed)}>{@render told()}</OnMap>{/if}
@@ -133,7 +141,9 @@
         {/each}
     {:else if entry.kind === 'wonder'}
         {#each byLayer(entry.bricks) as { playerId, own, paid } (playerId ?? 'nobody')}
+            {@const planned = session.planning.isPlanned({ actionIds: own.map(({ id }) => id) })}
             <div class="line">
+                {#if planned}<Clock size={21} label="Waits for your turn" />{/if}
                 {#if playerId}<Name {playerId} />{/if}
                 <span class="unit"
                     >{playerId
@@ -235,6 +245,12 @@
         align-items: center;
         gap: 5px 7px;
         min-width: 0;
+    }
+
+    .planned {
+        display: flex;
+        gap: 7px;
+        align-items: flex-start;
     }
 
     .unit {

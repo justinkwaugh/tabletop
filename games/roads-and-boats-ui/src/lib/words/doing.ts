@@ -1,6 +1,8 @@
 import {
+    MachineState,
+    Phase,
+    canAnswer,
     firstToPlay,
-    isAsked,
     isAtWork,
     isPaused,
     type HydratedRoadsAndBoatsGameState,
@@ -14,17 +16,26 @@ export enum Doing {
     Done = 'done'
 }
 
+// Where a player plans, the others are still at the work that everybody does at the same time.
+export function stageOfOthers({
+    planner,
+    machineState
+}: Pick<HydratedRoadsAndBoatsGameState, 'machineState' | 'planner'>): MachineState {
+    return planner === undefined ? machineState : MachineState.Working
+}
+
 export function doingOf(
     state: HydratedRoadsAndBoatsGameState,
     player: HydratedRoadsAndBoatsPlayerState
 ): Doing {
-    const { playerId, phase, waitingFor } = player
+    const { playerId, phase, isWaiting } = player
     if (state.activePlayerIds.includes(playerId)) {
         if (isAtWork(state, player)) return Doing.Working
-        if (isAsked(state, player)) return Doing.Answering
+        if (canAnswer(state, player)) return Doing.Answering
     }
-    const isWaiting = state.oneAtATime
+    // At the wonder nobody can tell a player who has planned bricks from one who has not.
+    const waits = state.oneAtATime
         ? phase === firstToPlay(state)?.phase
-        : isPaused(state, playerId) || waitingFor.length > 0
-    return isWaiting ? Doing.Waiting : Doing.Done
+        : isPaused(state, playerId) || (isWaiting && phase !== Phase.Wonder)
+    return waits ? Doing.Waiting : Doing.Done
 }

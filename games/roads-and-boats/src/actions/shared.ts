@@ -1,6 +1,6 @@
 import { PlayerAction, assert } from '@tabletop/common'
 import { MachineState } from '../definition/states.js'
-import { blockers, producersOn } from '../model/conflicts.js'
+import { HeldUpError, blockers, producersOn } from '../model/conflicts.js'
 import type { HydratedRoadsAndBoatsGameState } from '../model/gameState.js'
 import { mustAnnounce } from '../model/managers.js'
 import { acceptOrder, isPaused } from '../model/order.js'
@@ -20,7 +20,7 @@ export function actingPlayer(
     ...during: readonly MachineState[]
 ): HydratedRoadsAndBoatsPlayerState {
     assert(during.includes(state.machineState), 'That is not possible now')
-    assert(state.activePlayerIds.includes(playerId), 'It is not your turn')
+    assert(state.isActivePlayer(playerId), 'It is not your turn')
     return state.getPlayerState(playerId)
 }
 
@@ -45,7 +45,8 @@ export function assertUncontested(
 ) {
     if (tiles.length === 0) return
     const ahead = blockers(state, playerId, tiles)
-    assert(ahead.length === 0, 'Somebody who could play before you can still get there')
+    if (ahead.length === 0) return
+    throw new HeldUpError(ahead, 'Somebody who could play before you can still get there')
 }
 
 export function assertMayProduce(
@@ -63,5 +64,6 @@ export function assertNobodyProduces(
     tiles: readonly TileId[]
 ) {
     const producers = producersOn(state, playerId, tiles)
-    assert(producers.length === 0, 'Somebody there is still producing')
+    if (producers.length === 0) return
+    throw new HeldUpError(producers, 'Somebody there is still producing')
 }
