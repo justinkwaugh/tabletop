@@ -88,7 +88,7 @@ export function describeStep(action: GameAction, nameOf: NameOf): Phrase | undef
     return undefined
 }
 
-// What an action outside any turn did, read from its input and metadata: the bids.
+// What an action outside any turn did, read from its input and metadata: the bids and starting cards.
 export function describeAction(action: GameAction, nameOf: NameOf): string | undefined {
     if (isRevealBids(action)) {
         return action.metadata && bidsShownWords(action.metadata, nameOf)
