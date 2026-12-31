@@ -1,0 +1,606 @@
+{
+ "game": {
+  "id": "scenario-gask-trumps-or-misar",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "vira",
+  "deleted": false,
+  "name": "Gask, trumps or misär",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "p0",
+    "name": "Cecilia",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p1",
+    "name": "Anna",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p2",
+    "name": "Björn",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "deals": "9",
+   "tringel": true
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 3367980177,
+  "activePlayerIds": [
+   "p1"
+  ],
+  "createdAt": "2026-12-30T04:43:17.859Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-30T04:43:17.859Z",
+  "protectedInformation": true,
+  "progress": {
+   "fraction": 0,
+   "label": "Deal 1 of 9"
+  }
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "OtNhBwJfueU5cTEaKBhOn",
+  "gameId": "scenario-gask-trumps-or-misar",
+  "seed": 3367980177,
+  "prng": {
+   "seed": 3367980177,
+   "invocations": 39
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+   "invocations": 102
+  },
+  "masterSeed": "0123456789abcdef0123456789abcdef",
+  "activePlayerIds": [
+   "p1"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 6,
+  "actionChecksum": -1576763807,
+  "players": [
+   {
+    "playerId": "p1",
+    "color": "blue",
+    "hand": [
+     "hearts-A",
+     "clubs-A",
+     "spades-2",
+     "diamonds-K",
+     "diamonds-Q",
+     "clubs-Q",
+     "diamonds-A",
+     "spades-10",
+     "hearts-9",
+     "clubs-4",
+     "diamonds-6",
+     "diamonds-8",
+     "diamonds-7",
+     "clubs-2"
+    ],
+    "handCount": 14,
+    "discards": [
+     "hearts-4",
+     "clubs-10",
+     "diamonds-2",
+     "spades-Q",
+     "diamonds-10",
+     "spades-3",
+     "clubs-9",
+     "hearts-6",
+     "spades-5",
+     "hearts-K",
+     "clubs-8",
+     "hearts-3"
+    ],
+    "discardCount": 12,
+    "balance": 0
+   },
+   {
+    "playerId": "p2",
+    "color": "green",
+    "hand": [
+     "diamonds-J",
+     "diamonds-3",
+     "spades-J",
+     "diamonds-4",
+     "spades-4",
+     "spades-K",
+     "hearts-10",
+     "spades-7",
+     "diamonds-5",
+     "clubs-7",
+     "hearts-J",
+     "spades-8",
+     "diamonds-9"
+    ],
+    "handCount": 13,
+    "discards": [],
+    "discardCount": 0,
+    "balance": 0
+   },
+   {
+    "playerId": "p0",
+    "color": "red",
+    "hand": [
+     "hearts-5",
+     "spades-6",
+     "spades-A",
+     "spades-9",
+     "clubs-K",
+     "clubs-3",
+     "hearts-2",
+     "hearts-8",
+     "hearts-7",
+     "clubs-J",
+     "clubs-5",
+     "clubs-6",
+     "hearts-Q"
+    ],
+    "handCount": 13,
+    "discards": [],
+    "discardCount": 0,
+    "balance": 0
+   }
+  ],
+  "machineState": "NamingTrump",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 0,
+     "end": 1
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 1,
+     "end": 2
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 2,
+     "end": 3
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 3,
+     "end": 4
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 4,
+     "end": 5
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 6
+    }
+   ],
+   "turnOrder": [
+    "p1",
+    "p2",
+    "p0"
+   ],
+   "turnCounts": {
+    "p0": 1,
+    "p1": 3,
+    "p2": 1
+   }
+  },
+  "roundManager": {
+   "series": [
+    {
+     "type": "round",
+     "start": 0,
+     "number": 1
+    }
+   ]
+  },
+  "totalDeals": 9,
+  "tringel": true,
+  "dealerId": "p0",
+  "preferenceCard": "hearts-2",
+  "stock": [],
+  "stockCount": 0,
+  "pool": 0,
+  "auction": {
+   "passedIds": [
+    "p2",
+    "p0"
+   ],
+   "gokPasses": [],
+   "high": {
+    "playerId": "p1",
+    "bid": {
+     "contract": "gask1",
+     "colour": "plain"
+    }
+   }
+  },
+  "gaskMisar": false,
+  "turned": [],
+  "declarerExchanges": 0,
+  "omkopPinnar": 0,
+  "exchangedIds": [],
+  "surrendered": false,
+  "tricks": [],
+  "declarerId": "p1",
+  "bid": {
+   "contract": "gask1",
+   "colour": "plain"
+  }
+ },
+ "actions": [
+  {
+   "id": "test-0",
+   "gameId": "scenario-gask-trumps-or-misar",
+   "playerId": "p1",
+   "source": "user",
+   "type": "Bid",
+   "bid": {
+    "contract": "gask1",
+    "colour": "plain"
+   },
+   "createdAt": "2026-12-30T04:43:17.860Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/high"
+    }
+   ]
+  },
+  {
+   "id": "test-1",
+   "gameId": "scenario-gask-trumps-or-misar",
+   "playerId": "p2",
+   "source": "user",
+   "type": "Pass",
+   "createdAt": "2026-12-30T04:43:17.860Z",
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2055591012
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/passedIds/0"
+    }
+   ]
+  },
+  {
+   "id": "test-2",
+   "gameId": "scenario-gask-trumps-or-misar",
+   "playerId": "p0",
+   "source": "user",
+   "type": "Pass",
+   "createdAt": "2026-12-30T04:43:17.860Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 264819397
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Bidding"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/passedIds/1"
+    },
+    {
+     "op": "remove",
+     "path": "/declarerId"
+    },
+    {
+     "op": "remove",
+     "path": "/bid"
+    }
+   ]
+  },
+  {
+   "id": "test-3",
+   "gameId": "scenario-gask-trumps-or-misar",
+   "playerId": "p1",
+   "source": "user",
+   "type": "Upgrade",
+   "bid": {
+    "contract": "gask1",
+    "colour": "plain"
+   },
+   "createdAt": "2026-12-30T04:43:17.860Z",
+   "metadata": {
+    "kept": true
+   },
+   "index": 3,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2143309473
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Upgrading"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "test-4",
+   "gameId": "scenario-gask-trumps-or-misar",
+   "playerId": "p1",
+   "source": "user",
+   "type": "Discard",
+   "cardIds": [
+    "hearts-4",
+    "clubs-10",
+    "diamonds-2",
+    "spades-Q",
+    "diamonds-10",
+    "spades-3",
+    "clubs-9",
+    "hearts-6",
+    "spades-5",
+    "hearts-K",
+    "clubs-8",
+    "hearts-3"
+   ],
+   "createdAt": "2026-12-30T04:43:17.860Z",
+   "metadata": {
+    "kept": 1
+   },
+   "index": 4,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 4
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 354870710
+    },
+    {
+     "op": "replace",
+     "path": "/players/0",
+     "value": {
+      "playerId": "p1",
+      "color": "blue",
+      "hand": [
+       "hearts-A",
+       "hearts-4",
+       "clubs-10",
+       "diamonds-2",
+       "spades-Q",
+       "diamonds-10",
+       "spades-3",
+       "clubs-9",
+       "hearts-6",
+       "spades-5",
+       "hearts-K",
+       "clubs-8",
+       "hearts-3"
+      ],
+      "handCount": 13,
+      "discards": [],
+      "discardCount": 0,
+      "balance": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Discarding"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4/end"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "1z7cets1nPj2H8lIrzdoF",
+   "gameId": "scenario-gask-trumps-or-misar",
+   "source": "system",
+   "type": "TakeStock",
+   "revealsInfo": true,
+   "createdAt": "2026-12-30T04:43:17.860Z",
+   "metadata": {
+    "declarerId": "p1",
+    "discardedHand": false
+   },
+   "index": 5,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1887741476
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/hand",
+     "value": [
+      "hearts-A"
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "TakingStock"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "replace",
+     "path": "/stock",
+     "value": [
+      "clubs-A",
+      "spades-2",
+      "diamonds-K",
+      "diamonds-Q",
+      "clubs-Q",
+      "diamonds-A",
+      "spades-10",
+      "hearts-9",
+      "clubs-4",
+      "diamonds-6",
+      "diamonds-8",
+      "diamonds-7",
+      "clubs-2"
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/stockCount",
+     "value": 13
+    }
+   ]
+  }
+ ]
+}

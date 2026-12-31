@@ -1,0 +1,545 @@
+{
+ "game": {
+  "id": "scenario-kopmisar",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "vira",
+  "deleted": false,
+  "name": "Köpmisär",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "p0",
+    "name": "Cecilia",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p1",
+    "name": "Anna",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p2",
+    "name": "Björn",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "deals": "9",
+   "tringel": true
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 3367980177,
+  "activePlayerIds": [
+   "p1"
+  ],
+  "createdAt": "2026-12-30T04:43:17.849Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-30T04:43:17.849Z",
+  "protectedInformation": true,
+  "progress": {
+   "fraction": 0,
+   "label": "Deal 1 of 9"
+  }
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "KcxOQwvcsleLZPylJGdHm",
+  "gameId": "scenario-kopmisar",
+  "seed": 3367980177,
+  "prng": {
+   "seed": 3367980177,
+   "invocations": 4
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+   "invocations": 102
+  },
+  "masterSeed": "0123456789abcdef0123456789abcdef",
+  "activePlayerIds": [
+   "p1"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 5,
+  "actionChecksum": -1887741476,
+  "players": [
+   {
+    "playerId": "p1",
+    "color": "blue",
+    "hand": [
+     "hearts-2",
+     "hearts-3",
+     "hearts-5",
+     "spades-2",
+     "spades-4",
+     "spades-6",
+     "diamonds-3",
+     "diamonds-4",
+     "clubs-2",
+     "clubs-3",
+     "clubs-5",
+     "hearts-Q",
+     "hearts-A"
+    ],
+    "handCount": 13,
+    "discards": [
+     "diamonds-K",
+     "clubs-A",
+     "clubs-Q"
+    ],
+    "discardCount": 3,
+    "balance": 0
+   },
+   {
+    "playerId": "p2",
+    "color": "green",
+    "hand": [
+     "clubs-6",
+     "hearts-9",
+     "diamonds-A",
+     "hearts-6",
+     "hearts-4",
+     "hearts-8",
+     "diamonds-2",
+     "spades-A",
+     "hearts-K",
+     "diamonds-Q",
+     "spades-10",
+     "spades-J",
+     "diamonds-7"
+    ],
+    "handCount": 13,
+    "discards": [],
+    "discardCount": 0,
+    "balance": 0
+   },
+   {
+    "playerId": "p0",
+    "color": "red",
+    "hand": [
+     "diamonds-6",
+     "spades-K",
+     "spades-9",
+     "clubs-7",
+     "spades-Q",
+     "hearts-10",
+     "diamonds-10",
+     "spades-7",
+     "spades-3",
+     "spades-5",
+     "clubs-4",
+     "diamonds-8",
+     "clubs-8"
+    ],
+    "handCount": 13,
+    "discards": [],
+    "discardCount": 0,
+    "balance": 0
+   }
+  ],
+  "machineState": "Deciding",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 0,
+     "end": 1
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 1,
+     "end": 2
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 2,
+     "end": 3
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 3,
+     "end": 4
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 4,
+     "end": 5
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 5
+    }
+   ],
+   "turnOrder": [
+    "p1",
+    "p2",
+    "p0"
+   ],
+   "turnCounts": {
+    "p0": 1,
+    "p1": 3,
+    "p2": 1
+   }
+  },
+  "roundManager": {
+   "series": [
+    {
+     "type": "round",
+     "start": 0,
+     "number": 1
+    }
+   ]
+  },
+  "totalDeals": 9,
+  "tringel": true,
+  "dealerId": "p0",
+  "preferenceCard": "hearts-2",
+  "stock": [
+   "hearts-7",
+   "diamonds-5",
+   "diamonds-J",
+   "clubs-9",
+   "clubs-K",
+   "spades-8",
+   "clubs-J",
+   "clubs-10",
+   "diamonds-9",
+   "hearts-J"
+  ],
+  "stockCount": 10,
+  "pool": 0,
+  "auction": {
+   "passedIds": [
+    "p2",
+    "p0"
+   ],
+   "gokPasses": [],
+   "high": {
+    "playerId": "p1",
+    "bid": {
+     "contract": "kopMisar3"
+    }
+   }
+  },
+  "gaskMisar": false,
+  "turned": [],
+  "declarerExchanges": 1,
+  "omkopPinnar": 0,
+  "exchangedIds": [],
+  "surrendered": false,
+  "tricks": [],
+  "declarerId": "p1",
+  "bid": {
+   "contract": "kopMisar3"
+  }
+ },
+ "actions": [
+  {
+   "id": "test-0",
+   "gameId": "scenario-kopmisar",
+   "playerId": "p1",
+   "source": "user",
+   "type": "Bid",
+   "bid": {
+    "contract": "kopMisar3"
+   },
+   "createdAt": "2026-12-30T04:43:17.850Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/high"
+    }
+   ]
+  },
+  {
+   "id": "test-1",
+   "gameId": "scenario-kopmisar",
+   "playerId": "p2",
+   "source": "user",
+   "type": "Pass",
+   "createdAt": "2026-12-30T04:43:17.850Z",
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2055591012
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/passedIds/0"
+    }
+   ]
+  },
+  {
+   "id": "test-2",
+   "gameId": "scenario-kopmisar",
+   "playerId": "p0",
+   "source": "user",
+   "type": "Pass",
+   "createdAt": "2026-12-30T04:43:17.851Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 264819397
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Bidding"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/passedIds/1"
+    },
+    {
+     "op": "remove",
+     "path": "/declarerId"
+    },
+    {
+     "op": "remove",
+     "path": "/bid"
+    }
+   ]
+  },
+  {
+   "id": "test-3",
+   "gameId": "scenario-kopmisar",
+   "playerId": "p1",
+   "source": "user",
+   "type": "Upgrade",
+   "bid": {
+    "contract": "kopMisar3"
+   },
+   "createdAt": "2026-12-30T04:43:17.851Z",
+   "metadata": {
+    "kept": true
+   },
+   "index": 3,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2143309473
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Upgrading"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "test-4",
+   "gameId": "scenario-kopmisar",
+   "playerId": "p1",
+   "source": "user",
+   "type": "Exchange",
+   "revealsInfo": true,
+   "cardIds": [
+    "diamonds-K",
+    "clubs-A",
+    "clubs-Q"
+   ],
+   "createdAt": "2026-12-30T04:43:17.851Z",
+   "metadata": {
+    "count": 3,
+    "drawn": [
+     "clubs-5",
+     "hearts-Q",
+     "hearts-A"
+    ]
+   },
+   "index": 4,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 354870710
+    },
+    {
+     "op": "replace",
+     "path": "/players/0",
+     "value": {
+      "playerId": "p1",
+      "color": "blue",
+      "hand": [
+       "hearts-2",
+       "hearts-3",
+       "hearts-5",
+       "spades-2",
+       "spades-4",
+       "spades-6",
+       "diamonds-3",
+       "diamonds-4",
+       "diamonds-K",
+       "clubs-2",
+       "clubs-3",
+       "clubs-A",
+       "clubs-Q"
+      ],
+      "handCount": 13,
+      "discards": [],
+      "discardCount": 0,
+      "balance": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Exchanging"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 2
+    },
+    {
+     "op": "add",
+     "path": "/stock/0",
+     "value": "clubs-5"
+    },
+    {
+     "op": "add",
+     "path": "/stock/1",
+     "value": "hearts-Q"
+    },
+    {
+     "op": "add",
+     "path": "/stock/2",
+     "value": "hearts-A"
+    },
+    {
+     "op": "replace",
+     "path": "/stockCount",
+     "value": 13
+    },
+    {
+     "op": "replace",
+     "path": "/declarerExchanges",
+     "value": 0
+    }
+   ]
+  }
+ ]
+}
