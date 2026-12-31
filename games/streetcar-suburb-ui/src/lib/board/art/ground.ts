@@ -18,7 +18,7 @@ import {
     type Rgb
 } from './noise.js'
 import { TOWN_LIGHT } from './townLight.js'
-import { LOT_CORNER, STREET_HALF } from '../townSizes.js'
+import { GRID_HALF, LOT_CORNER, STREET_HALF } from '../townSizes.js'
 
 // In space widths: half a street's width, and a lot tile's height and the width of its rounded
 // edge.
@@ -206,7 +206,7 @@ function printedAt(x: number, y: number, rim: number): Rgb {
     const at = TOWN.cells[cell].at
     const edge = hexagon(x - at.x, y - at.y, 0.5)
     // The grid runs along every edge, and round the outside of the board.
-    if (edge > -0.022) return scale(GRID, tooth)
+    if (edge > -GRID_HALF) return scale(GRID, tooth)
     const place = TOWN.cells[cell]
     const tone = LIMES[(place.row + place.column * 2) % 3]
     return scale(tone, tooth)

@@ -10,6 +10,8 @@ export const CASTER = { ...SUN, z: 2 }
 export const STREET_HALF = 0.06
 // The radius of a lot's rounded corners.
 export const LOT_CORNER = 0.07
+// Half a line of the printed board's grid.
+export const GRID_HALF = 0.022
 
 // Every piece is modelled for a lot reaching 0.415 from its middle, and drawn TOWN_SCALE times
 // that, so it fills the lot the streets leave.

@@ -58,9 +58,9 @@
             <p>
                 Lay two lines along streets that meet at a corner, anywhere on the board; they need
                 not join your earlier lines. Lay just one if nothing can follow it. Lines of the two
-                colors may never touch, not even at a corner, so the streets closed to you fade. You
-                must also take a house, before or after your lines. The first player only lays lines
-                on the opening turn.
+                colors may never touch, not even at a corner, so the streets closed to you turn dark
+                green. You must also take a house, before or after your lines. The first player only
+                lays lines on the opening turn.
             </p>
         </section>
         <section>

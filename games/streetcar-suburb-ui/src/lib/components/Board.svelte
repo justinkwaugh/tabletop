@@ -50,7 +50,7 @@
     import { decodeImage, isDecoded, redrawWhenDecoded } from '$lib/board/decodedImages.svelte.js'
     import { pyramidOutline, shareHidden, stackOutline, towerOutline } from '$lib/board/cover.js'
     import { pyramidAt, restingHeight } from '$lib/board/pyramid.js'
-    import { dashedOutline, edgeTarget, runs, streetShape } from '$lib/board/shapes.js'
+    import { closedPath, dashedOutline, edgeTarget, runs, streetsPath } from '$lib/board/shapes.js'
     import { PIECE_COLORS, SOLID, lineColors, shadeOf, transitOf } from '$lib/board/palette.js'
     import { headingsOf, type Ride } from '$lib/board/ride.js'
     import {
@@ -66,7 +66,7 @@
         type Puff
     } from '$lib/board/construction.js'
     import { recentTurn } from '$lib/history/lastTurn.js'
-    import { HOUSE, STREET_HALF } from '$lib/board/townSizes.js'
+    import { GRID_HALF, HOUSE, LOT_CORNER, STREET_HALF } from '$lib/board/townSizes.js'
     import {
         BoardAnimator,
         buildingKey,
@@ -336,17 +336,11 @@
         return span(cornerAt(lay.from), cornerAt(lay.from === a ? b : a), along)
     }
 
-    // On the printed board a street of the rim is the card's white border, not a thin grid line, so
-    // it is painted over as wide as a line laid there.
-    function closedShape(edges: readonly EdgeId[]): string {
-        const onRim = (edge: EdgeId) => TOWN.sides[edge].cells.length === 1
-        const stretches = town
-            ? streetShape(edges, 2 * STREET_HALF)
-            : [...streetShape(edges, GRID_LINE), ...streetShape(edges.filter(onRim), MARKER / CELL)]
-        return stretches
-            .map((points) => pathOf(points.map(({ x, y }) => view.plan(x, y))))
-            .join(' ')
-    }
+    // The streets as the ground is painted: in the town, with lots' corners rounded, and on the
+    // printed board the thin lines of its grid.
+    const streets = $derived(
+        town ? { half: STREET_HALF, rounded: LOT_CORNER } : { half: GRID_HALF, rounded: 0 }
+    )
 
     // Closed streets fade by their paint's opacity, which needs no layer of its own as an element's
     // opacity does.
@@ -361,8 +355,6 @@
     // Widths in board units. In the town the line is a lane that fills the street; on
     // the printed board, a marker line along the grid.
     const LANE = 0.115 * CELL
-    // The printed board's grid lines, in space widths, with a hair to spare.
-    const GRID_LINE = 0.05
     const MARKER = 0.11 * CELL
 
     function outlineOf(item: Building): Point[] {
@@ -405,6 +397,9 @@
     const secondLine = $derived(session.turnLines.length === 1)
     const removable = $derived(session.removableCells)
     const closed = $derived(session.closedEdges)
+    function isOpen(edge: EdgeId): boolean {
+        return session.gameState.lineOwner(edge) === undefined && !closed.includes(edge)
+    }
     const choosing = $derived(drawable.size > 0 || removable.size > 0)
     // While both can be done, edges keep to the streets and lots to their middles.
     const both = $derived(drawable.size > 0 && removable.size > 0)
@@ -907,9 +902,18 @@
 
         <!-- The board's plane: lines, and marks that lie on the ground. -->
         <g class="plane" transform={view.planTransform}>
-            <!-- The streets closed to the player laying lines sink into the ground. -->
+            <!-- The streets closed to the player laying lines, dark green from kerb to kerb. -->
             {#if closed.length > 0}
-                <path d={closedShape(closed)} class="closed" transition:paintIn></path>
+                {@const { half, rounded } = streets}
+                <clipPath id="{uid}-closed">
+                    <path d={closedPath(view, closed, isOpen, half, rounded)}></path>
+                </clipPath>
+                <path
+                    d={streetsPath(view, half, rounded)}
+                    clip-path="url(#{uid}-closed)"
+                    class="closed"
+                    transition:paintIn
+                ></path>
             {/if}
 
             <!-- The other player's last turn: its lines lit underneath. -->
@@ -949,8 +953,8 @@
             {/each}
 
             <!-- The second line must meet the first: the few streets it may take show as a dashed
-                 line in the player's colour. The first may go on every street that is not faded, so
-                 it shows nothing more until a street is pointed at. -->
+                 line in the player's colour. The first may go on every street that is not dark
+                 green, so it shows nothing more until a street is pointed at. -->
             {#key session.gameState}
                 {#if mover !== undefined && drawable.size > 0}
                     {@const colors = colorsOf(mover)}
@@ -1179,13 +1183,13 @@
     }
 
     .closed {
-        fill: #a9cb84;
-        fill-opacity: 0.75;
+        fill: #7a9f55;
+        fill-rule: evenodd;
         pointer-events: none;
     }
 
     .board.abstract .closed {
-        fill: #cbdb84;
+        fill: #93a64c;
     }
 
     .extension {

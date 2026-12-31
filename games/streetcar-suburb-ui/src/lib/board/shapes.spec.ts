@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TOWN } from '@tabletop/streetcar-suburb'
-import { dashedOutline, runs, streetShape } from './shapes.js'
+import { closedPath, dashedOutline, runs, streetsPath } from './shapes.js'
 import { boardView } from './view.js'
 
 const cell = (name: string) => TOWN.cellNamed(name)
@@ -52,33 +52,127 @@ describe('runs', () => {
     })
 })
 
-describe('streetShape', () => {
-    const WIDTH = 0.12
-    const area = (points: readonly { x: number; y: number }[]) =>
-        Math.abs(
-            points.reduce((sum, p, k) => {
-                const q = points[(k + 1) % points.length]
-                return sum + p.x * q.y - q.x * p.y
-            }, 0) / 2
-        )
-    const length = 1 / Math.sqrt(3)
+type XY = { x: number; y: number }
 
-    it('shares the corners between stretches that meet, covering the street once', () => {
-        // Six streets round a lot: a ring as wide as a street, the lot's own hexagon in its middle.
-        const ring = streetShape(sides('D4'), WIDTH)
-        const total = ring.reduce((sum, stretch) => sum + area(stretch), 0)
-        // Each stretch ends at its corners in a point, its share of the three streets there.
-        const wedge = (WIDTH * WIDTH) / (4 * Math.sqrt(3))
-        expect(total).toBeCloseTo(6 * (WIDTH * length - 2 * wedge), 6)
+// The outlines of a path of straight lines and of rounded corners, a corner by its own point.
+function outlinesOf(path: string): XY[][] {
+    return path.split('Z').flatMap((outline) => {
+        const numbers = outline.match(/-?[\d.]+/g)?.map(Number) ?? []
+        const points = numbers.flatMap((x, k) => (k % 2 === 0 ? [{ x, y: numbers[k + 1] }] : []))
+        return points.length === 0 ? [] : [points]
+    })
+}
+
+function contains(outline: readonly XY[], at: XY): boolean {
+    let inside = false
+    outline.forEach((a, k) => {
+        const b = outline[(k + 1) % outline.length]
+        if (a.y > at.y === b.y > at.y) return
+        if (at.x < ((b.x - a.x) * (at.y - a.y)) / (b.y - a.y) + a.x) inside = !inside
+    })
+    return inside
+}
+
+describe('the streets', () => {
+    const view = boardView(false)
+    const HALF = 0.06
+    const ROUNDED = 0.07
+    const planOf = (at: XY) => view.plan(at.x, at.y)
+    const inStreets = (at: XY) =>
+        outlinesOf(streetsPath(view, HALF, ROUNDED)).filter((outline) =>
+            contains(outline, planOf(at))
+        ).length %
+            2 ===
+        1
+    const middleOf = (edge: number) => {
+        const [a, b] = TOWN.edgeCorners(edge).map((corner) => TOWN.corners[corner].at)
+        return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+    }
+
+    it('cover every street and corner, and no lot', () => {
+        for (const edge of TOWN.sides.keys()) expect(inStreets(middleOf(edge))).toBe(true)
+        for (const corner of TOWN.corners) expect(inStreets(corner.at)).toBe(true)
+        for (const lot of TOWN.cells) expect(inStreets(lot.at)).toBe(false)
     })
 
-    it('stops short of the streets that go on past its ends', () => {
-        const edge = TOWN.edgesOf(cell('D4'))[0]
-        const [stretch] = streetShape([edge], WIDTH)
-        const [a, b] = TOWN.edgeCorners(edge).map((corner) => TOWN.corners[corner].at)
-        for (const end of [a, b]) {
-            const nearest = Math.min(...stretch.map((p) => Math.hypot(p.x - end.x, p.y - end.y)))
-            expect(nearest).toBeCloseTo(WIDTH / Math.sqrt(3), 6)
+    // Whether the closed streets take in the place, itself on a street.
+    const isClosed = (
+        closed: readonly number[],
+        at: XY,
+        isOpen: (edge: number) => boolean = () => true
+    ) =>
+        outlinesOf(closedPath(view, closed, isOpen, HALF, ROUNDED)).some((outline) =>
+            contains(outline, planOf(at))
+        )
+    // So far from the corner along the street, and to its left.
+    const beside = (corner: number, edge: number, ahead: number, aside: number) => {
+        const from = TOWN.corners[corner].at
+        const to = middleOf(edge)
+        const length = Math.hypot(to.x - from.x, to.y - from.y)
+        const along = { x: (to.x - from.x) / length, y: (to.y - from.y) / length }
+        return {
+            x: from.x + along.x * ahead - along.y * aside,
+            y: from.y + along.y * ahead + along.x * aside
+        }
+    }
+    const corner = TOWN.cornersOf(cell('D4'))[0]
+    const [first, second, third] = TOWN.corners[corner].edges
+
+    it('closed, stop at the kerb of two that go on through the corner', () => {
+        // Where the kerbs meet, less what rounding the bend takes off.
+        const kerb = (2 * HALF) / Math.sqrt(3) - ROUNDED * (2 / Math.sqrt(3) - 1)
+        expect(isClosed([first], beside(corner, first, kerb - 0.005, 0))).toBe(false)
+        expect(isClosed([first], beside(corner, first, kerb + 0.005, 0))).toBe(true)
+        for (const open of [second, third]) {
+            expect(isClosed([first], beside(corner, open, 0.05, HALF - 0.005))).toBe(false)
+            expect(isClosed([first], beside(corner, open, 0.05, 0.005 - HALF))).toBe(false)
+        }
+    })
+
+    it('closed, bend past an open one at a kerb as round', () => {
+        const closed = [first, second]
+        const kerb = (2 * HALF) / Math.sqrt(3) - ROUNDED * (2 / Math.sqrt(3) - 1)
+        expect(isClosed(closed, TOWN.corners[corner].at)).toBe(true)
+        expect(isClosed(closed, beside(corner, third, kerb - 0.005, 0))).toBe(true)
+        expect(isClosed(closed, beside(corner, third, kerb + 0.005, 0))).toBe(false)
+        // Beside the closed ones' own kerbs too, on the open one's side.
+        for (const edge of closed) {
+            const beyond = [HALF + 0.005, -HALF - 0.005].map((aside) =>
+                isClosed(closed, beside(corner, edge, 0.03, aside))
+            )
+            expect(beyond.toSorted()).toEqual([false, true])
+        }
+    })
+
+    it('close the whole corner under a line that goes on alone', () => {
+        const closed = [first, second]
+        for (const aside of [0.005 - HALF, 0.001, HALF - 0.005]) {
+            expect(isClosed(closed, beside(corner, third, 0.08, aside), () => false)).toBe(true)
+        }
+    })
+
+    it('close a corner of the rim to its outside', () => {
+        const rim = TOWN.corners.findIndex(({ edges }) => edges.length === 2)
+        const [one, other] = TOWN.corners[rim].edges
+        const { at } = TOWN.corners[rim]
+        const inside = {
+            x: middleOf(one).x + middleOf(other).x,
+            y: middleOf(one).y + middleOf(other).y
+        }
+        const outwards = { x: 2 * at.x - inside.x, y: 2 * at.y - inside.y }
+        const length = Math.hypot(outwards.x, outwards.y)
+        const out = {
+            x: at.x + (outwards.x / length) * (HALF - 0.005),
+            y: at.y + (outwards.y / length) * (HALF - 0.005)
+        }
+        expect(inStreets(out)).toBe(true)
+        expect(isClosed([one], out, () => false)).toBe(true)
+        // An open street and a closed one part evenly.
+        for (const edge of [one, other]) {
+            for (const aside of [-HALF + 0.01, 0, HALF - 0.01]) {
+                const place = beside(rim, edge, 0.05, aside)
+                expect(isClosed([one], place, (e) => e === other)).toBe(edge === one)
+            }
         }
     })
 })

@@ -26,7 +26,7 @@ export type Label = { key: string; text: string; at: Point }
 export type Face = { path: string; facing: number }
 
 // The board's outline round its outer edges, anticlockwise on the plan, as corner ids.
-function perimeterLoop(): CornerId[] {
+export function perimeterLoop(): CornerId[] {
     const outer = TOWN.sides.filter((side) => side.cells.length === 1)
     const next = new Map<CornerId, CornerId>()
     for (const side of outer) {
