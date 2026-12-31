@@ -7,6 +7,7 @@ import {
     setCardRules,
     type BackDesign
 } from '@tabletop/card-territory-ui'
+import { BLACK_LOOKS } from '@tabletop/card-territory-ui/black'
 import { LYING_LOOKS } from '@tabletop/card-territory-ui/lying'
 import { CARD_URLS, TAROT_ART } from '@tabletop/card-territory-ui/tarot'
 import { cardName, cardPower, Power } from '@tabletop/zarcana'
@@ -104,6 +105,7 @@ const LIGHTNING_BACK: BackDesign = {
 // Tells the shared drawing about Zarcana's cards: the tarot's art, their coins, the Portal and the
 // Doppelganger, and those laid face down; and gives it the pictures of its pyramids lying down.
 export function useZarcanaCards() {
+    addLooks(BLACK_LOOKS)
     addLooks(LYING_LOOKS)
     setCardRules({
         ...TAROT_ART,

@@ -22,15 +22,7 @@ import {
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { MachineState } from '../definition/states.js'
-import {
-    Board,
-    FactionId,
-    HiddenId,
-    HydratedZarcanaBoard,
-    isFaceDown,
-    type Layer,
-    STOCK
-} from './board.js'
+import { Board, HiddenId, HydratedZarcanaBoard, isFaceDown, type Layer, STOCK } from './board.js'
 import { CardId, DOPPELGANGER, HAND_LIMIT, printedValue } from './cards.js'
 import { Faction, HydratedFaction } from './faction.js'
 import { cardPower, Power, restrictionsOf, useCount } from './powers.js'
@@ -54,14 +46,14 @@ export const ZarcanaGameState = Type.Object({
     hiddenCards: Type.Array(HiddenCard),
     deck: DrawBag(CardId),
     discard: Type.Array(CardId),
-    // The colours bidding for first place this round, and whether they may hold back.
-    bidders: Type.Array(FactionId),
+    // The players bidding for first place this round, and whether they may hold back.
+    bidderIds: Type.Array(Type.String()),
     mandatoryBids: Type.Boolean(),
     turn: Type.Optional(Turn),
     // The draw pile has run out and been made again from the discards: the end may be called.
     reshuffled: Type.Boolean(),
-    // The colour that called the end: its next turn is the last of all.
-    endCallerId: Type.Optional(FactionId),
+    // The player who called the end: their next turn is the last of all.
+    endCallerId: Type.Optional(Type.String()),
     tribute: Type.Optional(Tribute)
 })
 
@@ -92,11 +84,11 @@ export class HydratedZarcanaGameState
     declare hiddenCards: ProjectedHiddenCard[]
     declare deck: HydratedDeck
     declare discard: number[]
-    declare bidders: number[]
+    declare bidderIds: string[]
     declare mandatoryBids: boolean
     declare turn?: Turn
     declare reshuffled: boolean
-    declare endCallerId?: number
+    declare endCallerId?: string
     declare tribute?: Tribute
 
     constructor(data: ZarcanaProjectedState) {
@@ -123,15 +115,14 @@ export class HydratedZarcanaGameState
         return this.turnManager.turnOrder.map((playerId) => this.factionOf(playerId).id)
     }
 
-    // The bids re-sort the colours, which no turn manager operation does, so this sets the order.
-    reseat(seats: readonly number[]) {
-        this.turnManager.turnOrder = seats.map((factionId) => this.faction(factionId).playerId)
+    // The bids re-sort the players, which no turn manager operation does, so this sets the order.
+    reseat(playerIds: readonly string[]) {
+        this.turnManager.turnOrder = [...playerIds]
     }
 
-    nextFaction(after: number): number {
-        const seats = this.seats
-        const index = seats.indexOf(after)
-        const next = seats[(index + 1) % seats.length]
+    nextPlayerId(after: string): string {
+        const { turnOrder } = this.turnManager
+        const next = turnOrder[(turnOrder.indexOf(after) + 1) % turnOrder.length]
         assertExists(next, 'A seat')
         return next
     }
@@ -156,12 +147,13 @@ export class HydratedZarcanaGameState
     // Once the end is called, the turns left to take: every colour's last while the turn that
     // called it goes on, and afterwards those from the turn under way to the caller's.
     lastTurnsLeft(): number {
-        const { endCallerId, turnFactionId } = this
-        if (endCallerId === undefined || turnFactionId === undefined) return 0
-        const seats = this.seats
-        if (this.currentTurn().callsEnd) return seats.length
-        const ahead = seats.indexOf(endCallerId) - seats.indexOf(turnFactionId)
-        return ((ahead + seats.length) % seats.length) + 1
+        const { endCallerId } = this
+        const turnPlayerId = this.turnManager.currentTurn()?.playerId
+        if (endCallerId === undefined || turnPlayerId === undefined) return 0
+        const { turnOrder } = this.turnManager
+        if (this.currentTurn().callsEnd) return turnOrder.length
+        const ahead = turnOrder.indexOf(endCallerId) - turnOrder.indexOf(turnPlayerId)
+        return ((ahead + turnOrder.length) % turnOrder.length) + 1
     }
 
     // Whether a card gave this turn its extra turn (the High Priestess), so its power cannot be
@@ -338,11 +330,14 @@ export class HydratedZarcanaGameState
         if (frame.used >= useCount(frame.power)) this.putAwayFrame()
     }
 
-    // The Fool's top card, turned over and discarded, its power to be used before the Fool goes on.
+    // The Fool's top card, turned over and discarded, its power to be used before the Fool goes on;
+    // a card barred this turn has none to use.
     turnOver(cardId: number) {
-        this.requireFrame().used += 1
+        const fool = this.requireFrame()
+        fool.used += 1
         this.discard.push(cardId)
-        this.pushCard(cardId, { forced: true })
+        if (!this.isBarred(cardId)) this.pushCard(cardId, { forced: true })
+        else if (fool.used >= useCount(Power.Fool)) this.putAwayFrame()
     }
 
     // Puts away the power in use, and under it each Fool whose last card this was.
@@ -388,10 +383,9 @@ export class HydratedZarcanaGameState
 
     // A copy to try a step on without touching this state, wherever it runs, a player's own
     // client included (@tabletop/card-territory's trial.ts): the public state, and the hand, bid
-    // and face-down cards of `actor`, the colour acting, whose player knows them. Reading another
-    // colour's hand in it throws (HydratedCardFaction.knownHand).
-    trialCopy(actor: number): HydratedZarcanaGameState {
-        const actorPlayer = this.faction(actor).playerId
+    // and face-down cards of the player acting, who knows them. Reading another player's hand in it
+    // throws (HydratedCardFaction.knownHand).
+    trialCopy(actorId: string): HydratedZarcanaGameState {
         const data = {
             ...picked<HydratedZarcanaGameState, TrialField>(this, TRIAL_FIELDS),
             turnManager: this.turnManager.dehydrate(),
@@ -399,14 +393,14 @@ export class HydratedZarcanaGameState
             deck: { items: [], remaining: this.deck.remaining },
             factions: this.factions.map((faction) => ({
                 ...picked(faction, PUBLIC_FACTION_FIELDS),
-                ...(faction.id === actor
+                ...(faction.playerId === actorId
                     ? { hand: copiedHand(faction), ...picked(faction, ['bid']) }
                     : {})
             })),
             hiddenCards: this.hiddenCards.map((hidden) => ({
                 id: hidden.id,
                 playerId: hidden.playerId,
-                ...(hidden.playerId === actorPlayer ? picked(hidden, ['cardId']) : {})
+                ...(hidden.playerId === actorId ? picked(hidden, ['cardId']) : {})
             }))
         }
         if (!ZarcanaProjectedStateValidator.Check(data)) {
@@ -432,7 +426,7 @@ const TRIAL_FIELDS = [
     'canContinue',
     'winningPlayerIds',
     'discard',
-    'bidders',
+    'bidderIds',
     'mandatoryBids',
     'turn',
     'reshuffled',

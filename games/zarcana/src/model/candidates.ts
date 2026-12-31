@@ -113,7 +113,7 @@ function* usesBy(
         case UseKind.Trade:
             for (const faction of state.factions) {
                 if (faction.id !== STOCK.factionOf(minionId)) {
-                    yield { kind, minionId, factionId: faction.id }
+                    yield { kind, minionId, withPlayerId: faction.playerId }
                 }
             }
             return

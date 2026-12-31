@@ -6,18 +6,19 @@ import { ActionType, UseKind } from '@tabletop/zarcana'
 import { describeAction, describeMove, describeStep } from './describe.js'
 
 const NAMES = ['Alice', 'Bob']
+const PLAYERS = ['p1', 'p2']
 const names: Describer = {
     factionName: (factionId) => NAMES[factionId] ?? '',
     possessive: (factionId) => `${NAMES[factionId]}'s`,
-    playerName: (playerId) => playerId,
+    playerName: (playerId) => NAMES[PLAYERS.indexOf(playerId)] ?? '',
     samePlayer: (a, b) => a === b,
     colorOf: (factionId) => (factionId === 0 ? 'red' : 'blue'),
+    factionOf: (playerId) => PLAYERS.indexOf(playerId),
     tableFacing: (facing) => facing
 }
 
 function taken(type: ActionType, more: object = {}): GameAction {
-    const own = { factionId: 0, ...more }
-    return { id: 'a', gameId: 'game', source: ActionSource.User, playerId: 'p1', type, ...own }
+    return { id: 'a', gameId: 'game', source: ActionSource.User, playerId: 'p1', type, ...more }
 }
 const used = (use: object, metadata?: object) => taken(ActionType.UsePower, { use, metadata })
 
@@ -45,6 +46,11 @@ const MOVES: [string, GameAction][] = [
         'turned over The Magician and played it',
         taken(ActionType.TurnOverCard, { metadata: { cardId: 1 } })
     ],
+    [
+        'turned over The High Priestess, already used this turn',
+        taken(ActionType.TurnOverCard, { metadata: { cardId: 2, barred: true } })
+    ],
+    ['traded hands with Bob', used({ kind: UseKind.Trade, minionId: 5, withPlayerId: 'p2' })],
     ['handed over The Fool', taken(ActionType.PayTribute, { cardIds: [0] })],
     ['moved their medium pyramid', used({ kind: UseKind.Move, minionId: 5 })],
     ["destroyed Bob's medium pyramid", used({ kind: UseKind.Attack, pieceId: 20 })],

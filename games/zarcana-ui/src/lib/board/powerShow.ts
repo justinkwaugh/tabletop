@@ -365,12 +365,11 @@ export function powerShowOf(action: GameAction, scene: Scene): PowerShow | undef
         case UseKind.Trade: {
             const minion = before.get(use.minionId)
             if (!minion) return { charges }
-            const colorOf = (factionId: number) =>
-                asPyramidColor(scene.from.faction(factionId).color)
+            const own = scene.from.faction(STOCK.factionOf(use.minionId))
             return {
                 effect: justice(tip(minion), minion.at, round(minion), [
-                    colorOf(STOCK.factionOf(use.minionId)),
-                    colorOf(use.factionId)
+                    asPyramidColor(own.color),
+                    asPyramidColor(scene.from.factionOf(use.withPlayerId).color)
                 ]),
                 charges
             }

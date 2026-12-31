@@ -185,7 +185,7 @@
             "remaining": 65
         },
         "discard": [15],
-        "bidders": [],
+        "bidderIds": [],
         "mandatoryBids": false,
         "reshuffled": false,
         "turn": {

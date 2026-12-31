@@ -3,14 +3,13 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedZarcanaGameState } from '../model/gameState.js'
-import { FactionId } from '../model/board.js'
 import { holdsAll } from '@tabletop/card-territory'
 import { Visibility } from '@tabletop/common'
 import { CardId } from '../model/cards.js'
 
 export type PayTributeMetadata = Type.Static<typeof PayTributeMetadata>
 export const PayTributeMetadata = Type.Object({
-    toId: FactionId,
+    toPlayerId: Type.String(),
     count: Type.Integer({ minimum: 1, maximum: 3 })
 })
 
@@ -23,7 +22,6 @@ export const PayTribute = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.PayTribute),
             playerId: Type.String(),
-            factionId: FactionId,
             cardIds: Visibility.protect(Type.Array(CardId, { minItems: 1, maxItems: 3 }), {
                 policy: Visibility.Policy.Actor
             }),
@@ -42,7 +40,6 @@ export function isPayTribute(action?: GameAction): action is PayTribute {
 export class HydratedPayTribute extends HydratableAction<typeof PayTribute> implements PayTribute {
     declare type: ActionType.PayTribute
     declare playerId: string
-    declare factionId: number
     declare cardIds: number[]
     declare revealsInfo: true
     declare metadata?: PayTributeMetadata
@@ -53,9 +50,8 @@ export class HydratedPayTribute extends HydratableAction<typeof PayTribute> impl
 
     isValid(state: HydratedZarcanaGameState): boolean {
         const tribute = state.tribute
-        if (tribute === undefined || tribute.fromId !== this.factionId) return false
-        const faction = state.faction(this.factionId)
-        if (faction.playerId !== this.playerId) return false
+        if (tribute === undefined || tribute.fromPlayerId !== this.playerId) return false
+        const faction = state.factionOf(this.playerId)
         const owed = Math.min(tribute.count, faction.handCount)
         return this.cardIds.length === owed && holdsAll(faction.knownHand(), this.cardIds)
     }
@@ -64,9 +60,9 @@ export class HydratedPayTribute extends HydratableAction<typeof PayTribute> impl
         if (!this.isValid(state)) throw Error('Invalid PayTribute action')
         const tribute = state.tribute
         if (tribute === undefined) throw Error('A tribute is owed')
-        state.faction(this.factionId).takeFromHand(this.cardIds)
-        state.faction(tribute.toId).addToHand(this.cardIds)
+        state.factionOf(this.playerId).takeFromHand(this.cardIds)
+        state.factionOf(tribute.toPlayerId).addToHand(this.cardIds)
         state.tribute = undefined
-        this.metadata = { toId: tribute.toId, count: this.cardIds.length }
+        this.metadata = { toPlayerId: tribute.toPlayerId, count: this.cardIds.length }
     }
 }

@@ -3,10 +3,9 @@ import { Compile } from 'typebox/compile'
 import { assertExists, GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedZarcanaGameState } from '../model/gameState.js'
-import { FactionId } from '../model/board.js'
 import { holdsAll } from '@tabletop/card-territory'
 import { CardId } from '../model/cards.js'
-import { isTurnFaction } from './acting.js'
+import { isTurnPlayer } from './acting.js'
 
 export const WILD_PAIR_SIZE = 2
 export const WildPair = Type.Array(CardId, {
@@ -22,7 +21,6 @@ export const DiscardForWild = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.DiscardForWild),
             playerId: Type.String(),
-            factionId: FactionId,
             cardIds: WildPair
         })
     ])
@@ -40,7 +38,6 @@ export class HydratedDiscardForWild
 {
     declare type: ActionType.DiscardForWild
     declare playerId: string
-    declare factionId: number
     declare cardIds: number[]
 
     constructor(data: DiscardForWild) {
@@ -48,31 +45,31 @@ export class HydratedDiscardForWild
     }
 
     isValid(state: HydratedZarcanaGameState): boolean {
-        return canDiscardForWild(state, this.playerId, this.factionId, this.cardIds)
+        return canDiscardForWild(state, this.playerId, this.cardIds)
     }
 
     apply(state: HydratedZarcanaGameState) {
         if (!this.isValid(state)) throw Error('Invalid DiscardForWild action')
-        discardForWild(state, this.factionId, this.cardIds)
+        discardForWild(state, this.playerId, this.cardIds)
     }
 }
 
 export function canDiscardForWild(
     state: HydratedZarcanaGameState,
     playerId: string,
-    factionId: number,
     cardIds: readonly number[]
 ): boolean {
-    if (!isTurnFaction(state, playerId, factionId)) return false
-    return state.hasPyramids(factionId) && holdsAll(state.faction(factionId).knownHand(), cardIds)
+    if (!isTurnPlayer(state, playerId)) return false
+    const faction = state.factionOf(playerId)
+    return state.hasPyramids(faction.id) && holdsAll(faction.knownHand(), cardIds)
 }
 
 export function discardForWild(
     state: HydratedZarcanaGameState,
-    factionId: number,
+    playerId: string,
     cardIds: readonly number[]
 ) {
-    state.faction(factionId).takeFromHand([...cardIds])
+    state.factionOf(playerId).takeFromHand([...cardIds])
     state.discard.push(...cardIds)
     const [first] = cardIds
     assertExists(first, 'Two cards were discarded')

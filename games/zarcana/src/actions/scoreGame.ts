@@ -3,7 +3,7 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction } from '@tabletop/common'
 import { Coordinate } from '@tabletop/card-territory'
 import { ActionType } from '../definition/actions.js'
-import { FactionId, isFaceDown } from '../model/board.js'
+import { isFaceDown } from '../model/board.js'
 import { CardId } from '../model/cards.js'
 import type { HydratedZarcanaGameState } from '../model/gameState.js'
 
@@ -14,7 +14,7 @@ export type ScoreGameMetadata = Type.Static<typeof ScoreGameMetadata>
 export const ScoreGameMetadata = Type.Object({
     // The face-down cards on top of their spaces, turned up to be scored.
     turnedUp: Type.Array(TurnedUp),
-    scores: Type.Array(Type.Object({ factionId: FactionId, score: Type.Integer() }))
+    scores: Type.Array(Type.Object({ playerId: Type.String(), score: Type.Integer() }))
 })
 
 // The game's end: face-down cards are turned up and every colour scores the territories it
@@ -56,7 +56,7 @@ export class HydratedScoreGame extends HydratableAction<typeof ScoreGame> implem
             turnedUp.push({ x: territory.x, y: territory.y, cardId })
         }
         const scores = state.factions.map((faction) => ({
-            factionId: faction.id,
+            playerId: faction.playerId,
             score: state.scoreOf(faction.id)
         }))
         state.finish()

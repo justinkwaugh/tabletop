@@ -9,8 +9,7 @@ export function turnHolder(state: HydratedZarcanaGameState): string {
     return state.turnFaction().playerId
 }
 
-export function beginTurn(state: HydratedZarcanaGameState, factionId: number): MachineState {
-    const playerId = state.faction(factionId).playerId
+export function beginTurn(state: HydratedZarcanaGameState, playerId: string): MachineState {
     state.turn = newTurn()
     state.turnManager.startTurn(playerId, state.actionCount)
     state.activePlayerIds = [playerId]
@@ -42,10 +41,10 @@ function endTurn(
     state: HydratedZarcanaGameState,
     context: MachineContext<HydratedZarcanaGameState>
 ): MachineState {
-    const factionId = state.turnFaction().id
-    const last = state.endCallerId === factionId && !state.currentTurn().callsEnd
+    const playerId = turnHolder(state)
+    const last = state.endCallerId === playerId && !state.currentTurn().callsEnd
     state.turnManager.endTurn(state.actionCount)
-    if (!last) return beginTurn(state, state.nextFaction(factionId))
+    if (!last) return beginTurn(state, state.nextPlayerId(playerId))
     state.turn = undefined
     state.activePlayerIds = []
     context.addSystemAction(ScoreGame, { revealsInfo: true })

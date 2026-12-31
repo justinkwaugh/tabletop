@@ -3,19 +3,20 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction, pickRandom } from '@tabletop/common'
 import { openBids, seatsByBid, strongestBidders } from '@tabletop/card-territory'
 import { ActionType } from '../definition/actions.js'
-import { FactionId } from '../model/board.js'
 import { CardId } from '../model/cards.js'
 import type { HydratedZarcanaGameState } from '../model/gameState.js'
 
 export type RevealBidsMetadata = Type.Static<typeof RevealBidsMetadata>
 export const RevealBidsMetadata = Type.Object({
-    bids: Type.Array(Type.Object({ factionId: FactionId, cardId: CardId, value: Type.Integer() })),
-    // The colours that held back.
-    heldBack: Type.Array(FactionId),
-    // The colours to bid again: those tied, or everyone when all held back.
-    again: Type.Optional(Type.Array(FactionId)),
-    // The colours in their new turn order, once the bidding is decided.
-    seats: Type.Optional(Type.Array(FactionId)),
+    bids: Type.Array(
+        Type.Object({ playerId: Type.String(), cardId: CardId, value: Type.Integer() })
+    ),
+    // The players who held back.
+    heldBack: Type.Array(Type.String()),
+    // The players to bid again: those tied, or everyone when all held back.
+    again: Type.Optional(Type.Array(Type.String())),
+    // The players in their new turn order, once the bidding is decided.
+    seats: Type.Optional(Type.Array(Type.String())),
     // The first decided at random among bidders tied with no cards left to bid.
     random: Type.Optional(Type.Literal(true))
 })
@@ -51,12 +52,15 @@ export class HydratedRevealBids extends HydratableAction<typeof RevealBids> impl
     }
 
     apply(state: HydratedZarcanaGameState) {
-        const bidders = state.seats.filter((factionId) => state.bidders.includes(factionId))
-        const opened = openBids(bidders.map((factionId) => state.faction(factionId)))
-        const { heldBack } = opened
-        const bids = opened.bids.map((bid) => ({ ...bid, value: state.cardValue(bid.cardId) }))
-        for (const { factionId, cardId, value } of bids) {
-            const faction = state.faction(factionId)
+        const { turnOrder } = state.turnManager
+        const bidderIds = turnOrder.filter((playerId) => state.bidderIds.includes(playerId))
+        const opened = openBids(bidderIds.map((playerId) => state.factionOf(playerId)))
+        const heldBack = opened.heldBack.map((bidder) => bidder.playerId)
+        const bids = opened.bids.map(({ bidder, cardId }) => {
+            return { playerId: bidder.playerId, cardId, value: state.cardValue(cardId) }
+        })
+        for (const { playerId, cardId, value } of bids) {
+            const faction = state.factionOf(playerId)
             faction.takeFromHand([cardId])
             faction.bidValues = [...(faction.bidValues ?? []), value]
         }
@@ -65,33 +69,33 @@ export class HydratedRevealBids extends HydratableAction<typeof RevealBids> impl
         this.metadata = metadata
         const contenders =
             bids.length > 0
-                ? strongestBidders(bids, (bid) => bid.value).map((bid) => bid.factionId)
-                : bidders
+                ? strongestBidders(bids, (bid) => bid.value).map((bid) => bid.playerId)
+                : bidderIds
         const [winner] = contenders
         if (winner !== undefined && contenders.length === 1 && bids.length > 0) {
             metadata.seats = this.settle(state, winner)
             return
         }
-        const canBid = contenders.filter((factionId) => state.faction(factionId).handCount > 0)
+        const canBid = contenders.filter((playerId) => state.factionOf(playerId).handCount > 0)
         if (canBid.length === 0) {
             const drawn = pickRandom(contenders, state.getPublicPrng().random)
             metadata.seats = this.settle(state, drawn)
             metadata.random = true
             return
         }
-        state.bidders = contenders
+        state.bidderIds = contenders
         state.mandatoryBids = true
         metadata.again = contenders
     }
 
-    private settle(state: HydratedZarcanaGameState, firstId: number): number[] {
+    private settle(state: HydratedZarcanaGameState, firstId: string): string[] {
         const seats = seatsByBid(
-            state.seats,
+            state.turnManager.turnOrder,
             firstId,
-            (factionId) => state.faction(factionId).bidValues ?? []
+            (playerId) => state.factionOf(playerId).bidValues ?? []
         )
         for (const faction of state.factions) faction.bidValues = undefined
-        state.bidders = []
+        state.bidderIds = []
         state.mandatoryBids = false
         state.reseat(seats)
         return seats

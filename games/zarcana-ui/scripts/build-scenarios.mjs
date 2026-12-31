@@ -79,7 +79,7 @@ function position({
     state.discard = [...discard]
     const deck = deckCards(config.extraCards === true).filter((id) => !used.has(id))
     state.deck = { items: deck, remaining: deck.length }
-    state.bidders = []
+    state.bidderIds = []
     state.mandatoryBids = false
     state.reshuffled = reshuffled
     const faction = state.factions[turn]

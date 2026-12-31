@@ -106,7 +106,7 @@ function take(
     factionId = hydrate(state).turnFaction().id
 ) {
     const { playerId } = hydrate(state).faction(factionId)
-    const action = userAction({ ...actionBase(game, playerId), factionId, ...fields })
+    const action = userAction({ ...actionBase(game, playerId), ...fields })
     const { processedActions, updatedState } = engine.executeCanonicalAction({
         game,
         state,
@@ -231,7 +231,7 @@ describe('what each Perspective sees', () => {
         for (const { actor, seen } of seenActions(game, paid.state, paid.taken)) {
             assert(isPayTribute(seen), 'Still a tribute')
             expect(seen.cardIds).toEqual(actor ? cards.slice(0, 1) : undefined)
-            expect(seen.metadata).toEqual({ toId: 0, count: 1 })
+            expect(seen.metadata).toEqual({ toPlayerId: game.players[0]?.id, count: 1 })
         }
     })
 
@@ -247,8 +247,9 @@ describe('what each Perspective sees', () => {
                 pyramids: [pyramid(minionId, 0, 0, Facing.East)],
                 hands: [[SPOT(Suit.Cups)], [SPOT(Suit.Rods), SPOT(Suit.Swords)]]
             })
+        const withPlayerId = setup(Major.Justice).state.factions[1]?.playerId ?? ''
         const uses: [number, PowerUse][] = [
-            [Major.Justice, { kind: UseKind.Trade, minionId, factionId: 1 }],
+            [Major.Justice, { kind: UseKind.Trade, minionId, withPlayerId }],
             [Major.WheelOfFortune, { kind: UseKind.Build, minionId }]
         ]
         for (const [cardId, use] of uses) {

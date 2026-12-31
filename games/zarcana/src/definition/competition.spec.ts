@@ -42,7 +42,6 @@ function bidAll(game: ZarcanaGame, state: ZarcanaProjectedState, high: readonly 
         const bid = userAction({
             ...actionBase(game, faction.playerId),
             type: ActionType.Bid,
-            factionId: faction.id,
             cardId: faction.hand?.[0]
         })
         return execute(game, after, bid)

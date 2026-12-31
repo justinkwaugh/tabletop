@@ -3,14 +3,17 @@ import { Compile } from 'typebox/compile'
 import { assertExists, GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedZarcanaGameState } from '../model/gameState.js'
-import { FactionId } from '../model/board.js'
 import { CardId } from '../model/cards.js'
 import { Power } from '../model/powers.js'
-import { isTurnFaction } from './acting.js'
+import { isTurnPlayer } from './acting.js'
 import { CarriedPlay, playCarried } from './carriedPlay.js'
 
 export type TurnOverCardMetadata = Type.Static<typeof TurnOverCardMetadata>
-export const TurnOverCardMetadata = Type.Object({ cardId: CardId })
+export const TurnOverCardMetadata = Type.Object({
+    cardId: CardId,
+    // It gave the turn under way and cannot be used again in it, so it is passed over.
+    barred: Type.Optional(Type.Literal(true))
+})
 
 // The Fool turns over the top card of the draw pile, which is then played as from the hand,
 // royalty keeping its own suit.
@@ -21,7 +24,6 @@ export const TurnOverCard = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.TurnOverCard),
             playerId: Type.String(),
-            factionId: FactionId,
             revealsInfo: Type.Literal(true),
             metadata: Type.Optional(TurnOverCardMetadata)
         }),
@@ -41,7 +43,6 @@ export class HydratedTurnOverCard
 {
     declare type: ActionType.TurnOverCard
     declare playerId: string
-    declare factionId: number
     declare revealsInfo: true
     declare metadata?: TurnOverCardMetadata
     declare play?: number
@@ -52,7 +53,7 @@ export class HydratedTurnOverCard
     }
 
     isValid(state: HydratedZarcanaGameState): boolean {
-        if (!isTurnFaction(state, this.playerId, this.factionId)) return false
+        if (!isTurnPlayer(state, this.playerId)) return false
         return state.currentFrame()?.power === Power.Fool && state.drawableCount() > 0
     }
 
@@ -62,6 +63,6 @@ export class HydratedTurnOverCard
         const [cardId] = state.drawCards(1)
         assertExists(cardId, 'A card to turn over')
         state.turnOver(cardId)
-        this.metadata = { cardId }
+        this.metadata = { cardId, ...(state.isBarred(cardId) ? { barred: true } : {}) }
     }
 }

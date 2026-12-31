@@ -3,10 +3,9 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedZarcanaGameState } from '../model/gameState.js'
-import { FactionId } from '../model/board.js'
 import { hasLegalUse } from '../model/candidates.js'
 import { Power } from '../model/powers.js'
-import { isTurnFaction } from './acting.js'
+import { isTurnPlayer } from './acting.js'
 import { CarriedPlay, playCarried } from './carriedPlay.js'
 
 // The power of the card being used left unused, or its second use. A card the Fool turned over
@@ -17,8 +16,7 @@ export const SkipPower = Type.Evaluate(
         Type.Omit(GameAction, ['playerId']),
         Type.Object({
             type: Type.Literal(ActionType.SkipPower),
-            playerId: Type.String(),
-            factionId: FactionId
+            playerId: Type.String()
         }),
         CarriedPlay
     ])
@@ -41,7 +39,6 @@ export function maySkip(state: HydratedZarcanaGameState): boolean {
 export class HydratedSkipPower extends HydratableAction<typeof SkipPower> implements SkipPower {
     declare type: ActionType.SkipPower
     declare playerId: string
-    declare factionId: number
     declare play?: number
     declare wildPair?: number[]
 
@@ -50,7 +47,7 @@ export class HydratedSkipPower extends HydratableAction<typeof SkipPower> implem
     }
 
     isValid(state: HydratedZarcanaGameState): boolean {
-        return isTurnFaction(state, this.playerId, this.factionId) && maySkip(state)
+        return isTurnPlayer(state, this.playerId) && maySkip(state)
     }
 
     apply(state: HydratedZarcanaGameState) {

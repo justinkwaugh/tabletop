@@ -1,6 +1,6 @@
 import * as Type from 'typebox'
 import { Coordinate } from '@tabletop/card-territory'
-import { FactionId, PieceId } from './board.js'
+import { PieceId } from './board.js'
 import { CardId } from './cards.js'
 import { Power } from './powers.js'
 
@@ -62,10 +62,10 @@ export function newTurn(): Turn {
     return { frames: [], extraTurns: 0, barred: [] }
 }
 
-// The Emperor's demand: the colour attacked chooses which cards to hand over.
+// The Emperor's demand: the player attacked chooses which cards to hand over.
 export type Tribute = Type.Static<typeof Tribute>
 export const Tribute = Type.Object({
-    fromId: FactionId,
-    toId: FactionId,
+    fromPlayerId: Type.String(),
+    toPlayerId: Type.String(),
     count: Type.Integer({ minimum: 1, maximum: 3 })
 })

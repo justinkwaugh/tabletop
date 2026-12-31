@@ -13,7 +13,7 @@ import {
     isUsePower,
     UseKind
 } from '@tabletop/zarcana'
-import { actionFaction, type HistoryRules } from '@tabletop/card-territory-ui'
+import type { HistoryRules } from '@tabletop/card-territory-ui'
 
 // A turn did something on the board to replay when it turned pyramids or used a power there.
 // Trading hands, drawing, taking back discards and copying a major change nothing on it.
@@ -27,7 +27,10 @@ const OFF_BOARD: ReadonlySet<UseKind> = new Set([
 // Zarcana's turns: the actions a colour takes on its turn. A turn ends where the next colour
 // acts; End turn only stops drawing short of the three cards it may. Bids, the first pyramids, tribute handed to the Emperor and the
 // final scores stand alone.
-export function zarcanaHistory(toPlay: number | undefined): HistoryRules {
+export function zarcanaHistory(
+    toPlay: number | undefined,
+    factionOf: HistoryRules['factionOf']
+): HistoryRules {
     return {
         isTurnAction: (action: GameAction) =>
             isPlayCard(action) ||
@@ -41,7 +44,7 @@ export function zarcanaHistory(toPlay: number | undefined): HistoryRules {
             isUsePower(action) ||
             isSkipPower(action) ||
             isTurnOverCard(action),
-        factionOf: actionFaction,
+        factionOf,
         ...(toPlay === undefined ? {} : { toPlay }),
         changesBoard: (action) =>
             isReorient(action) || (isUsePower(action) && !OFF_BOARD.has(action.use.kind))

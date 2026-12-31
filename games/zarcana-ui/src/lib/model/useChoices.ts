@@ -44,7 +44,7 @@ export function saysTheSame(state: HydratedZarcanaGameState, use: PowerUse): boo
 export function useChoice(
     state: HydratedZarcanaGameState,
     use: PowerUse,
-    nameOf: (factionId: number) => string
+    playerName: (playerId: string) => string
 ): UseChoice {
     const key = JSON.stringify(use)
     if (use.kind === UseKind.Copy) {
@@ -131,7 +131,7 @@ export function useChoice(
             }
         }
         case UseKind.Trade:
-            return { ...base, label: CHOOSE.tradeHands(nameOf(use.factionId)) }
+            return { ...base, label: CHOOSE.tradeHands(playerName(use.withPlayerId)) }
         // The Magician draws one card, and the High Priestess one at a time: the panel says how many.
         // With none to draw, or no room for one, her extra turn is left.
         case UseKind.Draw: {

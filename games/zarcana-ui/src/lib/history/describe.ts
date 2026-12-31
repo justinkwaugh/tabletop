@@ -40,41 +40,48 @@ import {
     type UseResult
 } from '@tabletop/zarcana'
 
-// The bids turned up, and the colours tied for first with them if any were.
-export function bidsShownBy(action: GameAction): BidsShown | undefined {
+// The bids turned up, and the players tied for first with them if any were, by their colours.
+export function bidsShownBy(
+    action: GameAction,
+    factionOf: (playerId: string) => number
+): BidsShown | undefined {
     if (!isRevealBids(action) || !action.metadata) return undefined
     const { bids, seats, again } = action.metadata
-    return { bids, seats, tied: again }
+    return {
+        bids: bids.map(({ playerId, cardId }) => ({ factionId: factionOf(playerId), cardId })),
+        seats: seats?.map(factionOf),
+        tied: again?.map(factionOf)
+    }
 }
 
 // What an action did, in a line starting from who did it, read from its input and its metadata
 // alone, in the family's words for the deeds its titles share: the history lists the bids, the
 // first pyramids, tribute and the final scores by it, and the panel the last thing that happened.
 export function describeAction(action: GameAction, names: Describer): string | undefined {
-    const who = (factionId: number) => names.factionName(factionId)
-    const shown = bidsShownBy(action)
+    const shown = bidsShownBy(action, names.factionOf)
     if (shown) {
         const random = isRevealBids(action) && action.metadata?.random
-        return `${bidsShownWords(shown, who)}${random ? ' (first drawn at random)' : ''}`
+        return `${bidsShownWords(shown, names.factionName)}${random ? ' (first drawn at random)' : ''}`
     }
     if (isScoreGame(action)) {
         const scores = action.metadata?.scores
-            .map((entry) => `${who(entry.factionId)} ${entry.score}`)
+            .map((entry) => `${names.playerName(entry.playerId)} ${entry.score}`)
             .join(', ')
         return scores ? `Final scores: ${scores}` : undefined
     }
-    if (!('factionId' in action) || typeof action.factionId !== 'number') return undefined
+    if (action.playerId === undefined) return undefined
+    const who = names.playerName(action.playerId)
     // Sealed until all are in, and told together then.
     if (isBid(action)) return undefined
-    if (isStart(action)) return `${who(action.factionId)} placed a small pyramid`
+    if (isStart(action)) return `${who} placed a small pyramid`
     if (isPayTribute(action)) {
         const count = action.metadata?.count ?? action.cardIds.length
-        const to = action.metadata?.toId
+        const to = action.metadata?.toPlayerId
         const cards = `${count} card${count === 1 ? '' : 's'}`
-        return `${who(action.factionId)} handed ${cards} to ${to === undefined ? 'the Emperor' : who(to)}`
+        return `${who} handed ${cards} to ${to === undefined ? 'the Emperor' : names.playerName(to)}`
     }
     const step = describeStep(action, names)
-    return step === undefined ? undefined : `${who(action.factionId)} ${wordsOf(step)}`
+    return step === undefined ? undefined : `${who} ${wordsOf(step)}`
 }
 
 // The cards an action drew from the deck: the option's one at a time, or a power's.
@@ -146,7 +153,7 @@ function describeOwnStep(action: GameAction, names: Describer): Phrase | undefin
         const [only, ...more] = action.facings
         if (only && more.length === 0) {
             return DID.turned(
-                mentionPiece(only.pieceId, action.factionId, names, STOCK),
+                mentionPiece(only.pieceId, names.factionOf(action.playerId), names, STOCK),
                 facingWords(only.facing, names)
             )
         }
@@ -158,11 +165,14 @@ function describeOwnStep(action: GameAction, names: Describer): Phrase | undefin
     if (isPass(action)) return DID.passed
     if (isCallEnd(action)) return 'called the end: one last turn each'
     if (isTurnOverCard(action)) {
-        const cardId = action.metadata?.cardId
+        const { cardId, barred } = action.metadata ?? {}
+        if (cardId !== undefined && barred) {
+            return `turned over ${cardName(cardId)}, already used this turn`
+        }
         return DID.turnedOver(cardId === undefined ? undefined : cardName(cardId))
     }
     if (isUsePower(action)) {
-        return describeUse(action.use, action.metadata, action.factionId, names)
+        return describeUse(action.use, action.metadata, names.factionOf(action.playerId), names)
     }
     return undefined
 }
@@ -233,7 +243,7 @@ function describeUse(
                 : `turned ${use.facings.length} pyramids`
         }
         case UseKind.Trade:
-            return DID.traded(names.factionName(result?.tradedWith ?? use.factionId))
+            return DID.traded(names.playerName(use.withPlayerId))
         case UseKind.Draw: {
             const drawn = result?.drawnCount ?? use.count
             return drawn === 0 ? 'took another turn' : DID.drew(drawn)

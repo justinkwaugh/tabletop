@@ -16,7 +16,6 @@ export const CarriedPlay = Type.Object({
 
 export type PlayCarrier = GameAction & {
     playerId: string
-    factionId: number
     play?: number
     wildPair?: number[]
 }
@@ -32,16 +31,16 @@ export function carriesFromHand(action: GameAction): boolean {
 }
 
 export function canPlayCarried(state: HydratedZarcanaGameState, action: PlayCarrier): boolean {
-    const { playerId, factionId, play, wildPair } = action
+    const { playerId, play, wildPair } = action
     if (play !== undefined && wildPair !== undefined) return false
-    if (wildPair !== undefined) return canDiscardForWild(state, playerId, factionId, wildPair)
-    return play !== undefined && canPlayFromHand(state, playerId, factionId, play)
+    if (wildPair !== undefined) return canDiscardForWild(state, playerId, wildPair)
+    return play !== undefined && canPlayFromHand(state, playerId, play)
 }
 
 // Takes the cards an action carries from the hand, before the action's own step.
 export function playCarried(state: HydratedZarcanaGameState, action: PlayCarrier) {
     if (!carriesFromHand(action)) return
     if (!canPlayCarried(state, action)) throw Error('Invalid carried play')
-    if (action.wildPair !== undefined) discardForWild(state, action.factionId, action.wildPair)
-    else if (action.play !== undefined) playFromHand(state, action.factionId, action.play)
+    if (action.wildPair !== undefined) discardForWild(state, action.playerId, action.wildPair)
+    else if (action.play !== undefined) playFromHand(state, action.playerId, action.play)
 }

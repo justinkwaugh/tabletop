@@ -49,7 +49,6 @@ function act(
     const playerId = hydrated.faction(id).playerId
     const action: GameAction = userAction({
         ...actionBase(game, playerId),
-        factionId: id,
         ...fields
     })
     return execute(game, state, action)
@@ -165,7 +164,7 @@ describe('bidding for first place', () => {
         state = act(game, state, { type: ActionType.Bid, cardId: b.hand[0] }, 1)
         state = act(game, state, { type: ActionType.Bid }, 2)
         expect(state.machineState).toBe(MachineState.Bidding)
-        expect(state.bidders).toEqual([0, 1])
+        expect(state.bidderIds).toEqual([a.playerId, b.playerId])
         expect(state.mandatoryBids).toBe(true)
         fails(() => act(game, state, { type: ActionType.Bid }, 0))
         state = act(game, state, { type: ActionType.Bid, cardId: minorCard(Suit.Cups, 3) }, 0)
@@ -694,6 +693,33 @@ describe('major arcana', () => {
         expect(act(game, later, again).machineState).toBe(MachineState.UsingPowers)
     })
 
+    it('passes over her where the Fool turns her up in the turn she grants', () => {
+        // Reshuffled as the deck runs out, she comes off the new draw pile.
+        const { game, state } = position({
+            territories: square([CUP]),
+            pyramids: [pyramid(small(0), 0, 0)],
+            hands: [[Major.Fool], []],
+            discard: [Major.HighPriestess],
+            deck: []
+        })
+        const { turn } = state
+        assert(turn, 'A turn is under way')
+        turn.barred = [Major.HighPriestess]
+        const turnOver = { type: ActionType.TurnOverCard, revealsInfo: true }
+        const played = act(game, state, { type: ActionType.PlayCard, cardId: Major.Fool })
+        const first = act(game, played, turnOver)
+        expect(first.discard).toContain(Major.HighPriestess)
+        expect(first.turn?.frames).toMatchObject([{ power: Power.Fool, used: 1 }])
+
+        // As his second card, she ends his play.
+        const fool = played.turn?.frames[0]
+        assert(fool, 'The Fool is in play')
+        fool.used = 1
+        const second = act(game, played, turnOver)
+        expect(second.discard).toContain(Major.HighPriestess)
+        expect(hydrate(second).turnFactionId).toBe(1)
+    })
+
     it('has the Fool play two cards from the draw pile, which must be used if they can', () => {
         const { game, state } = position({
             territories: square([CUP, ROD]),
@@ -914,6 +940,9 @@ describe('major arcana', () => {
             facings: [{ pieceId: small(1), facing: Facing.West }]
         })
         expect(turned.board.pyramids[1]?.facing).toBe(Facing.West)
+        const same = [{ pieceId: small(1), facing: Facing.Up }]
+        const nothing = { kind: UseKind.ReorientAround, minionId: small(0), facings: same } as const
+        fails(() => use(game, activated, nothing))
     })
 
     it('trades hands with Justice', () => {
@@ -926,7 +955,11 @@ describe('major arcana', () => {
         const traded = use(
             game,
             activated,
-            { kind: UseKind.Trade, minionId: small(0), factionId: 1 },
+            {
+                kind: UseKind.Trade,
+                minionId: small(0),
+                withPlayerId: state.factions[1]?.playerId ?? ''
+            },
             true
         )
         expect(traded.factions.map((faction) => faction.hand)).toEqual([[ROD, DISC], [CUP]])
@@ -1007,7 +1040,7 @@ describe('the end', () => {
         fails(() => act(game, state, { type: ActionType.CallEnd }))
         const ready = position({ territories: square([CUP]), reshuffled: true })
         const called = act(ready.game, ready.state, { type: ActionType.CallEnd })
-        expect(called.endCallerId).toBe(0)
+        expect(called.endCallerId).toBe(called.factions[0]?.playerId)
         expect(hydrate(called).lastTurnsLeft()).toBe(2)
     })
 

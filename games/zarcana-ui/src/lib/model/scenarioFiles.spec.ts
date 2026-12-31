@@ -57,7 +57,6 @@ describe('the scenarios for each power', () => {
             type: ActionType.ActivateTerritory,
             source: ActionSource.User,
             playerId: 'player-1',
-            factionId: 0,
             x: 0,
             y: 0
         }

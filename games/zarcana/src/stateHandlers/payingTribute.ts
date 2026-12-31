@@ -10,7 +10,7 @@ import { MachineState } from '../definition/states.js'
 import { HydratedZarcanaGameState } from '../model/gameState.js'
 import { afterOption } from './flow.js'
 
-// The colour the Emperor attacked chooses which of its cards to hand over.
+// The player the Emperor attacked chooses which of their cards to hand over.
 export class PayingTributeStateHandler implements MachineStateHandler<
     HydratedPayTribute,
     HydratedZarcanaGameState
@@ -33,7 +33,7 @@ export class PayingTributeStateHandler implements MachineStateHandler<
         const { gameState: state } = context
         const tribute = state.tribute
         assertExists(tribute, 'A tribute is owed')
-        state.activePlayerIds = [state.faction(tribute.fromId).playerId]
+        state.activePlayerIds = [tribute.fromPlayerId]
     }
 
     onAction(

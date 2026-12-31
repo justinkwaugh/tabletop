@@ -3,11 +3,10 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedZarcanaGameState } from '../model/gameState.js'
-import { FactionId } from '../model/board.js'
 import { Visibility } from '@tabletop/common'
 import { CardId } from '../model/cards.js'
 import { drawsAllowed } from '../model/turn.js'
-import { isTurnFaction } from './acting.js'
+import { isTurnPlayer } from './acting.js'
 
 export type DrawCardsMetadata = Type.Static<typeof DrawCardsMetadata>
 export const DrawCardsMetadata = Type.Object({
@@ -35,7 +34,6 @@ export const DrawCards = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.DrawCards),
             playerId: Type.String(),
-            factionId: FactionId,
             metadata: Type.Optional(DrawCardsMetadata)
         })
     ])
@@ -50,7 +48,6 @@ export function isDrawCards(action?: GameAction): action is DrawCards {
 export class HydratedDrawCards extends HydratableAction<typeof DrawCards> implements DrawCards {
     declare type: ActionType.DrawCards
     declare playerId: string
-    declare factionId: number
     declare metadata?: DrawCardsMetadata
 
     constructor(data: DrawCards) {
@@ -58,15 +55,15 @@ export class HydratedDrawCards extends HydratableAction<typeof DrawCards> implem
     }
 
     isValid(state: HydratedZarcanaGameState): boolean {
-        if (!isTurnFaction(state, this.playerId, this.factionId)) return false
+        if (!isTurnPlayer(state, this.playerId)) return false
         if (this.revealsInfo !== true) return false
-        return drawsLeft(state, this.factionId) > 0
+        return drawsLeft(state, state.factionOf(this.playerId).id) > 0
     }
 
     apply(state: HydratedZarcanaGameState) {
         if (!this.isValid(state)) throw Error('Invalid DrawCards action')
         const drawn = state.drawCards(1)
-        state.faction(this.factionId).addToHand(drawn)
+        state.factionOf(this.playerId).addToHand(drawn)
         const turn = state.currentTurn()
         if (turn.drawing) turn.drawing.drawn += 1
         else turn.drawing = { drawn: 1, priestess: false }

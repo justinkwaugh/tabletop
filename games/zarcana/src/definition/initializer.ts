@@ -85,7 +85,7 @@ export class ZarcanaGameInitializer
             hiddenCards: [],
             deck: { items: cards, remaining: cards.length },
             discard: [],
-            bidders: factions.map((faction) => faction.id),
+            bidderIds: factions.map((faction) => faction.playerId),
             mandatoryBids: false,
             reshuffled: false
         })

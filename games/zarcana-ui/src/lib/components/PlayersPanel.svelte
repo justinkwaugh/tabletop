@@ -1,6 +1,6 @@
 <script lang="ts">
     import { HAND_LIMIT } from '@tabletop/zarcana'
-    import { PlayersPanel, pyramidPlayerColorPalette } from '@tabletop/card-territory-ui'
+    import { PlayersPanel } from '@tabletop/card-territory-ui'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
     // One card per colour in turn order: what the territories it alone holds score now, its
@@ -21,11 +21,12 @@
     scoreOf={(factionId) => state.scoreOf(factionId)}
     stashCount={(factionId, size) => state.board.stash(factionId, size).length}
     labelOf={(factionId) => session.factionLabel(factionId)}
-    paletteOf={(color) => pyramidPlayerColorPalette[color]}
     isTurn={(factionId) => state.turnFactionId === factionId && !state.result}
 >
     {#snippet asides(factionId: number)}
-        {#if state.endCallerId === factionId}<span class="aside caps">Called the end</span>{/if}
+        {#if state.endCallerId === state.faction(factionId).playerId}<span class="aside caps"
+                >Called the end</span
+            >{/if}
     {/snippet}
 </PlayersPanel>
 {#if !onopen && !state.result}

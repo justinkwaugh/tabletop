@@ -34,12 +34,12 @@ export class BiddingStateHandler implements MachineStateHandler<
     ): ActionType[] {
         const { gameState: state } = context
         const faction = state.factionOf(playerId)
-        return state.bidders.includes(faction.id) && faction.hasBid !== true ? [ActionType.Bid] : []
+        return state.bidderIds.includes(playerId) && faction.hasBid !== true ? [ActionType.Bid] : []
     }
 
     enter(context: MachineContext<HydratedZarcanaGameState>) {
         const { gameState: state } = context
-        const bidders = state.bidders.map((factionId) => state.faction(factionId))
+        const bidders = state.bidderIds.map((playerId) => state.factionOf(playerId))
         for (const bidder of bidders) if (bidder.handCount === 0) bidder.sealBid()
         if (!awaitBids(state, bidders)) {
             context.addSystemAction(RevealBids, { revealsInfo: true })

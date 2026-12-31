@@ -17,7 +17,7 @@ import {
     spaceOf,
     targetSpaceOf
 } from '@tabletop/card-territory'
-import { FactionId, isFaceDown, PieceId, POPULATION_LIMIT, Pyramid, STOCK } from './board.js'
+import { isFaceDown, PieceId, POPULATION_LIMIT, Pyramid, STOCK } from './board.js'
 import { CardId, isCardId, isExtraCard } from './cards.js'
 import type { HydratedZarcanaGameState } from './gameState.js'
 import { Power, type Restrictions, restrictionsOf, type SuitPower } from './powers.js'
@@ -122,7 +122,7 @@ export const ReorientAroundUse = Type.Object({
 export const TradeUse = Type.Object({
     kind: Type.Literal(UseKind.Trade),
     minionId: PieceId,
-    factionId: FactionId
+    withPlayerId: Type.String()
 })
 
 export const DrawUse = Type.Object({
@@ -190,7 +190,6 @@ export const UseResult = Type.Object({
     laidFaceDown: Type.Optional(Type.Literal(true)),
     // Pyramids turned by the Devil, as they were before.
     reoriented: Type.Optional(Type.Array(NewFacing)),
-    tradedWith: Type.Optional(FactionId),
     drawn: Type.Optional(
         Visibility.protect(Type.Array(CardId), { policy: Visibility.Policy.Actor })
     ),
@@ -421,7 +420,7 @@ function checkBuild(state: HydratedZarcanaGameState, use: UseOf<UseKind.Build>):
     const building = usedPower(power(state), UseKind.Build)
     if (state.board.kindOf(space) === SpaceKind.Void) return 'Build beside a card'
     if (building !== Power.Temperance && state.board.hasOtherFaction(turnFactionId(state), space)) {
-        return 'Another colour stands there'
+        return 'Another color stands there'
     }
     if (use.cardId !== undefined) {
         if (building !== Power.Sun) return 'Only the Sun builds from the hand'
@@ -463,7 +462,7 @@ function checkAttack(state: HydratedZarcanaGameState, use: UseOf<UseKind.Attack>
     if (use.demand !== undefined) {
         if (attacking !== Power.Emperor) return 'Only the Emperor demands cards'
         const victimFaction = STOCK.factionOf(use.pieceId)
-        if (victimFaction === turnFactionId(state)) return 'Demand cards of another colour'
+        if (victimFaction === turnFactionId(state)) return 'Demand cards of another player'
         const most = Math.min(
             3,
             state.handRoom(turnFactionId(state)),
@@ -489,7 +488,7 @@ function checkAttackCard(state: HydratedZarcanaGameState, use: UseOf<UseKind.Att
 
 function checkConvert(state: HydratedZarcanaGameState, use: UseOf<UseKind.Convert>): Check {
     if (use.pieceId === use.minionId) return 'A pyramid cannot convert itself'
-    if (ownPiece(state, use.pieceId)) return 'Convert another colour'
+    if (ownPiece(state, use.pieceId)) return 'Convert an enemy pyramid'
     if (!inTarget(state, use.minionId, use.pieceId)) return 'That pyramid is not targeted'
     if (use.size > STOCK.sizeOf(use.pieceId)) return 'Replace it with one its size or smaller'
     if (state.board.freePiece(turnFactionId(state), use.size) === undefined) {
@@ -529,13 +528,16 @@ function checkReorientAround(
             return 'That pyramid is out of reach'
         }
         if (!FACINGS.includes(change.facing)) return 'That is not a facing'
+        if (piece.facing === change.facing) return 'That pyramid already points that way'
     }
     return undefined
 }
 
 function checkTrade(state: HydratedZarcanaGameState, use: UseOf<UseKind.Trade>): Check {
-    if (use.factionId === turnFactionId(state)) return 'Trade with another player'
-    if (!state.factions.some((faction) => faction.id === use.factionId)) return 'No such player'
+    if (use.withPlayerId === state.turnFaction().playerId) return 'Trade with another player'
+    if (!state.factions.some((faction) => faction.playerId === use.withPlayerId)) {
+        return 'No such player'
+    }
     return undefined
 }
 
@@ -728,11 +730,10 @@ function applyEffect(
         }
         case UseKind.Trade: {
             const own = state.faction(factionId)
-            const other = state.faction(use.factionId)
+            const other = state.factionOf(use.withPlayerId)
             const ownCards = own.emptyHand()
             own.addToHand(other.emptyHand())
             other.addToHand(ownCards)
-            result.tradedWith = use.factionId
             return result
         }
         case UseKind.Draw: {
@@ -793,8 +794,8 @@ function applyAttack(
     }
     if (use.demand !== undefined) {
         state.tribute = {
-            fromId: STOCK.factionOf(use.pieceId),
-            toId: turnFactionId(state),
+            fromPlayerId: state.faction(STOCK.factionOf(use.pieceId)).playerId,
+            toPlayerId: state.turnFaction().playerId,
             count: use.demand
         }
         result.demanded = use.demand

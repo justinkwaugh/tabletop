@@ -182,7 +182,7 @@ export class ZarcanaGameSession extends CardTableSession<
     }
 
     protected bidsShownBy(action: GameAction): BidsShown | undefined {
-        return bidsShownBy(action)
+        return bidsShownBy(action, this.describer.factionOf)
     }
 
     protected describeAction(action: GameAction): string | undefined {
@@ -190,7 +190,9 @@ export class ZarcanaGameSession extends CardTableSession<
     }
 
     get historyRules(): HistoryRules {
-        return zarcanaHistory(this.gameState.turnFactionId)
+        return zarcanaHistory(this.gameState.turnFactionId, (action) =>
+            this.actionFactionOf(action)
+        )
     }
 
     moveWords(action: GameAction): string {
@@ -322,7 +324,6 @@ export class ZarcanaGameSession extends CardTableSession<
         if (!faction || !this.canBid) return
         this.act(
             this.createPlayerAction(Bid, {
-                factionId: faction.id,
                 simultaneousGroupId: this.bidRoundId,
                 ...(cardId === undefined ? {} : { cardId })
             })
@@ -334,7 +335,6 @@ export class ZarcanaGameSession extends CardTableSession<
         if (!faction || this.picks.length !== this.pickCount || this.pickCount === 0) return
         this.act(
             this.createPlayerAction(PayTribute, {
-                factionId: faction.id,
                 cardIds: this.picks,
                 revealsInfo: true
             })
@@ -358,42 +358,38 @@ export class ZarcanaGameSession extends CardTableSession<
             if (this.liftedCards === 0) this.clearSelections()
             if (!this.liftedToDraw(1)) return
         }
-        this.act(this.createPlayerAction(DrawCards, { factionId: faction.id, revealsInfo: true }))
+        this.act(this.createPlayerAction(DrawCards, { revealsInfo: true }))
     }
 
     // Draws no more.
     endTurn() {
         const faction = this.myFaction
-        if (faction && this.canEndTurn)
-            this.act(this.createPlayerAction(EndTurn, { factionId: faction.id }))
+        if (faction && this.canEndTurn) this.act(this.createPlayerAction(EndTurn, {}))
     }
 
     pass() {
         const faction = this.myFaction
-        if (faction && this.canPass)
-            this.act(this.createPlayerAction(Pass, { factionId: faction.id }))
+        if (faction && this.canPass) this.act(this.createPlayerAction(Pass, {}))
     }
 
     callEnd() {
         const faction = this.myFaction
         if (faction && this.canCallEnd) {
-            this.act(this.createPlayerAction(CallEnd, { factionId: faction.id }))
+            this.act(this.createPlayerAction(CallEnd, {}))
         }
     }
 
     skipPower() {
         const faction = this.myFaction
         if (faction && this.canSkip) {
-            this.act(this.createPlayerAction(SkipPower, { factionId: faction.id }))
+            this.act(this.createPlayerAction(SkipPower, {}))
         }
     }
 
     turnOver() {
         const faction = this.myFaction
         if (faction && this.canTurnOver) {
-            this.act(
-                this.createPlayerAction(TurnOverCard, { factionId: faction.id, revealsInfo: true })
-            )
+            this.act(this.createPlayerAction(TurnOverCard, { revealsInfo: true }))
         }
     }
 
@@ -487,9 +483,7 @@ export class ZarcanaGameSession extends CardTableSession<
         const faction = this.myFaction
         if (!faction || this.newFacings.length === 0) return
         this.keepFacings()
-        this.act(
-            this.createPlayerAction(Reorient, { factionId: faction.id, facings: this.newFacings })
-        )
+        this.act(this.createPlayerAction(Reorient, { facings: this.newFacings }))
     }
 
     // ---- Using a power ----
@@ -541,7 +535,9 @@ export class ZarcanaGameSession extends CardTableSession<
         const suit = this.chosenSuit
         return this.uses
             .filter((use) => suit === undefined || usedPower(Power.Wild, use.kind) === suit)
-            .map((use) => useChoice(this.turnState, use, (id) => this.factionLabel(id)))
+            .map((use) =>
+                useChoice(this.turnState, use, (playerId) => this.getPlayerName(playerId))
+            )
     })
 
     // Whether the power's targets are offered at once: with Auto-pick minions, every power but a
@@ -604,7 +600,6 @@ export class ZarcanaGameSession extends CardTableSession<
         this.keepFacings()
         this.act(
             this.createPlayerAction(UsePower, {
-                factionId: faction.id,
                 use: { kind: UseKind.ReorientAround, minionId, facings: this.newFacings }
             })
         )
@@ -752,7 +747,6 @@ export class ZarcanaGameSession extends CardTableSession<
         }
         this.act(
             this.createPlayerAction(UsePower, {
-                factionId: faction.id,
                 use: choice.use,
                 ...(this.reveals(choice) ? { revealsInfo: true } : {})
             })
@@ -874,13 +868,12 @@ export class ZarcanaGameSession extends CardTableSession<
             return
         }
         if (this.startable.has(key)) {
-            this.act(this.createPlayerAction(Start, { factionId: faction.id, ...spaceOf(space) }))
+            this.act(this.createPlayerAction(Start, { ...spaceOf(space) }))
             return
         }
         if (this.activatable.has(key)) {
             this.act(
                 this.createPlayerAction(ActivateTerritory, {
-                    factionId: faction.id,
                     ...spaceOf(space)
                 })
             )
@@ -913,14 +906,14 @@ export class ZarcanaGameSession extends CardTableSession<
 
     protected override readonly playType = ActionType.PlayCard
 
-    protected override playAction(factionId: number, cardId: number): GameAction {
-        return this.createPlayerAction(PlayCard, { factionId, cardId })
+    protected override playAction(_factionId: number, cardId: number): GameAction {
+        return this.createPlayerAction(PlayCard, { cardId })
     }
 
     // Two cards played together are discarded for a wild power.
     protected override playTogether(factionId: number, cardIds: readonly number[]): GameAction {
         return cardIds.length === 2
-            ? this.createPlayerAction(DiscardForWild, { factionId, cardIds: [...cardIds] })
+            ? this.createPlayerAction(DiscardForWild, { cardIds: [...cardIds] })
             : super.playTogether(factionId, cardIds)
     }
 
@@ -994,7 +987,8 @@ export class ZarcanaGameSession extends CardTableSession<
     // Justice trades hands.
     tradeIn(action: GameAction): { factionId: number; withId: number } | undefined {
         if (!isUsePower(action) || action.use.kind !== UseKind.Trade) return undefined
-        return { factionId: action.factionId, withId: action.use.factionId }
+        const { factionOf } = this.describer
+        return { factionId: factionOf(action.playerId), withId: factionOf(action.use.withPlayerId) }
     }
 
     poolOf(_state: HydratedZarcanaGameState): CardPool | undefined {

@@ -51,7 +51,7 @@ export function position(setup: PositionSetup = {}): {
     state.discard = [...(setup.discard ?? [])]
     const deck = setup.deck ?? deckCards(true).filter((cardId) => !used.has(cardId))
     state.deck = { items: [...deck], remaining: deck.length }
-    state.bidders = []
+    state.bidderIds = []
     state.mandatoryBids = false
     state.reshuffled = setup.reshuffled ?? false
     const factionId = setup.turn ?? 0

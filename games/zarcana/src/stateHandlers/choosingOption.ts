@@ -57,7 +57,7 @@ export class ChoosingOptionStateHandler implements MachineStateHandler<
             // Valid where the cards lead, as if they had left the hand just before
             const state = context.gameState
             if (!canPlayCarried(state, action)) return false
-            const trial = state.trialCopy(action.factionId)
+            const trial = state.trialCopy(action.playerId)
             playCarried(trial, action)
             const after = new MachineContext({ gameConfig: context.gameConfig, gameState: trial })
             if (afterOption(trial, after) !== MachineState.UsingPowers) return false

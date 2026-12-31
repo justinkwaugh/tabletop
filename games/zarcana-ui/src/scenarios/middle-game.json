@@ -208,7 +208,7 @@
             "remaining": 56
         },
         "discard": [37, 52, 28],
-        "bidders": [],
+        "bidderIds": [],
         "mandatoryBids": false,
         "reshuffled": false,
         "turn": {

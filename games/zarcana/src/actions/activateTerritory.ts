@@ -3,10 +3,9 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedZarcanaGameState } from '../model/gameState.js'
-import { FactionId } from '../model/board.js'
 import { Coordinate } from '@tabletop/card-territory'
 import { CardId } from '../model/cards.js'
-import { isTurnFaction } from './acting.js'
+import { isTurnPlayer } from './acting.js'
 
 export type ActivateTerritoryMetadata = Type.Static<typeof ActivateTerritoryMetadata>
 export const ActivateTerritoryMetadata = Type.Object({ cardId: CardId })
@@ -19,7 +18,6 @@ export const ActivateTerritory = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.ActivateTerritory),
             playerId: Type.String(),
-            factionId: FactionId,
             x: Coordinate,
             y: Coordinate,
             metadata: Type.Optional(ActivateTerritoryMetadata)
@@ -39,7 +37,6 @@ export class HydratedActivateTerritory
 {
     declare type: ActionType.ActivateTerritory
     declare playerId: string
-    declare factionId: number
     declare x: number
     declare y: number
     declare metadata?: ActivateTerritoryMetadata
@@ -61,8 +58,8 @@ export class HydratedActivateTerritory
     }
 
     isValid(state: HydratedZarcanaGameState): boolean {
-        if (!isTurnFaction(state, this.playerId, this.factionId)) return false
-        return HydratedActivateTerritory.canActivate(state, this.factionId, {
+        if (!isTurnPlayer(state, this.playerId)) return false
+        return HydratedActivateTerritory.canActivate(state, state.factionOf(this.playerId).id, {
             x: this.x,
             y: this.y
         })
