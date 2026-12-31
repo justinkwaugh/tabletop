@@ -761,6 +761,10 @@ export abstract class CardTableSession<
     spentCards(action: GameAction): readonly number[] {
         return this.carriedCards(action) ?? []
     }
+    // Whether an action takes cards back from the discard pile, which no shuffle then did.
+    takesDiscards(_action: GameAction): boolean {
+        return false
+    }
     // The action types that may carry the play of the card staged (@tabletop/card-territory's
     // carriedPlayFields): what may be done first with a card played from the hand.
     protected readonly carrierTypes: ReadonlySet<string> = new Set()

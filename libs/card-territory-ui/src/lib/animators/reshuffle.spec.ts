@@ -5,24 +5,33 @@ const piles = (remaining: number, discard: number[]) => ({ deck: { remaining }, 
 const spot = (x: number) => ({ x, y: 40, width: 60, height: 90, turn: 0, squash: 1 })
 
 describe('reshuffles', () => {
-    it('is any draw that leaves the deck larger', () => {
-        expect(reshuffles(piles(1, [1, 2, 3, 4, 5]), piles(3, []))).toBe(true)
-        // A card turned over is discarded again at once.
-        expect(reshuffles(piles(0, [1, 2, 3]), piles(2, [2]))).toBe(true)
-        // Cards spent for the draw are shuffled in with it, whatever lay there before.
-        expect(reshuffles(piles(0, []), piles(1, []))).toBe(true)
+    const drew = { spent: [], takesBack: false }
+
+    it('is any draw that takes up the discards, however many the deck is left with', () => {
+        expect(reshuffles(piles(1, [1, 2, 3, 4, 5]), piles(3, []), drew)).toBe(true)
+        expect(reshuffles(piles(1, [1, 2]), piles(1, []), drew)).toBe(true)
+        expect(reshuffles(piles(1, [1, 2]), piles(0, []), drew)).toBe(true)
+        expect(reshuffles(piles(0, [1, 2]), piles(0, []), drew)).toBe(true)
     })
 
-    it('is a draw that takes the last of both piles', () => {
-        expect(reshuffles(piles(1, [1, 2]), piles(0, []))).toBe(true)
+    it('leaves a card still in use, or discarded again at once, on the pile', () => {
+        expect(reshuffles(piles(0, [1, 2, 3]), piles(2, [2]), drew)).toBe(true)
         // The Fool stays on the discard pile while it is in use.
-        expect(reshuffles(piles(1, [0, 2]), piles(0, [0]))).toBe(true)
+        expect(reshuffles(piles(1, [0, 2]), piles(0, [0]), drew)).toBe(true)
+    })
+
+    it('takes in the cards spent for the draw, whatever lay there before', () => {
+        const spent = { spent: [8, 9], takesBack: false }
+        expect(reshuffles(piles(0, []), piles(1, []), spent)).toBe(true)
+        expect(reshuffles(piles(1, []), piles(1, []), spent)).toBe(true)
+        expect(reshuffles(piles(5, []), piles(4, [8, 9]), spent)).toBe(false)
     })
 
     it('is no plain draw, nor discards taken back', () => {
-        expect(reshuffles(piles(5, [1, 2]), piles(2, [1, 2]))).toBe(false)
-        expect(reshuffles(piles(5, []), piles(2, []))).toBe(false)
-        expect(reshuffles(piles(5, [1, 2]), piles(5, []))).toBe(false)
+        expect(reshuffles(piles(5, [1, 2]), piles(2, [1, 2]), drew)).toBe(false)
+        expect(reshuffles(piles(5, []), piles(2, []), drew)).toBe(false)
+        const back = { spent: [], takesBack: true }
+        expect(reshuffles(piles(5, [1, 2]), piles(5, []), back)).toBe(false)
     })
 })
 
