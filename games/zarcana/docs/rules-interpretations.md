@@ -67,7 +67,7 @@ The rulebook's icons, per card: upright only, lying only, on a card only, the li
 - **Moon** (on a card, stands up): the top card of the minion's space and every pyramid on it move to any empty territory (stacking on it) or empty wasteland beside another card; the pyramids stand up.
 - **Sun** (on a card): a coin whose card may come from the hand.
 - **Judgement** (hand limit): take up to three cards from the top of the discard pile, not counting the Judgement itself.
-- **World:** the power of any other major face up on top of a space; not the Doppelganger while the World is the last discard, which would only be the World again (our reading).
+- **World:** the power of any other major face up on top of a space, the Portal and the Doppelganger among them (the user's choice, 2026-12-31; the rulebook counts "two dozen" majors, as many as there are with those two). Not the Doppelganger while the World is the last discard, which would only be the World again (our reading). It may take on the High Priestess that gave this turn, being another card; it cannot then be used again itself this turn, so the turns end.
 - **Portal** (on a card, limit three, stands up): the minion teleports to any other territory, upright (the rulebook; Zarf's summary limits it to the same suit).
 - **Doppelganger:** the power and value of the last card discarded before it, royalty wild; none with an empty discard pile.
 

@@ -884,6 +884,59 @@ describe('major arcana', () => {
         expect(drawn.factions[0]?.handCount).toBe(4)
     })
 
+    it('lets the World take on the High Priestess, each giving one more turn, whichever is first', () => {
+        const worldAt = { x: 0, y: 0 }
+        const priestessAt = { x: 1, y: 0 }
+        for (const order of [
+            [worldAt, priestessAt],
+            [priestessAt, worldAt]
+        ]) {
+            const { game, state } = position({
+                territories: square([Major.World, Major.HighPriestess]),
+                pyramids: [pyramid(small(0), 0, 0), pyramid(small(0, 1), 1, 0)],
+                hands: [[], []]
+            })
+            let now = state
+            for (const space of order) {
+                now = act(game, now, { type: ActionType.ActivateTerritory, ...space })
+                if (space === worldAt) now = use(game, now, { kind: UseKind.Copy, ...priestessAt })
+                const minionId = space === worldAt ? small(0) : small(0, 1)
+                now = use(game, now, { kind: UseKind.Draw, minionId, count: 0 }, true)
+                now = act(game, now, { type: ActionType.EndTurn })
+                expect(now.machineState).toBe(MachineState.ChoosingOption)
+                expect(hydrate(now).turnFactionId).toBe(0)
+            }
+            for (const space of order) {
+                fails(() => act(game, now, { type: ActionType.ActivateTerritory, ...space }))
+            }
+        }
+    })
+
+    it('counts the Portal and the Doppelganger among the majors the World takes on', () => {
+        const { game, state } = position({
+            territories: square([Major.World, PORTAL, DOPPELGANGER, CUP]),
+            pyramids: [pyramid(small(0), 0, 0)],
+            hands: [[], []],
+            discard: [Major.Star],
+            config: { extraCards: true }
+        })
+        const [, portal, doppelganger, cup] = state.board.territories
+        assert(portal && doppelganger && cup, 'Four territories')
+        const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
+        const teleporting = use(game, activated, { kind: UseKind.Copy, x: portal.x, y: portal.y })
+        expect(hydrate(teleporting).currentFrame()?.power).toBe(Power.Portal)
+        const moved = use(game, teleporting, {
+            kind: UseKind.Move,
+            minionId: small(0),
+            x: cup.x,
+            y: cup.y
+        })
+        expect(moved.board.pyramids).toEqual([pyramid(small(0), cup.x, cup.y)])
+        const mimic = { kind: UseKind.Copy, x: doppelganger.x, y: doppelganger.y } as const
+        const drawing = use(game, activated, mimic)
+        expect(hydrate(drawing).currentFrame()?.power).toBe(Power.Star)
+    })
+
     it('gives the Doppelganger the last discard’s power and value', () => {
         const { game, state } = position({
             territories: square([CUP, ROD]),
