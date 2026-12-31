@@ -20,13 +20,7 @@
     import CardBack from './CardBack.svelte'
     import PowerCoin, { type CoinTable } from './PowerCoin.svelte'
     import { coinLook } from '../board/coinLook.svelte.js'
-    import {
-        type CornerNumbers,
-        INDEX_EDGE,
-        indexColours,
-        indexMark,
-        indexPlace
-    } from '../board/indexFigures.js'
+    import { type CornerNumbers, indexLook, indexMark, indexPlace } from '../board/indexFigures.js'
 
     // A card's face inside an SVG, centred on 0,0 and upright: the tarot art with the powers'
     // coins in its upper left corner, as the stickers go, or a minimal face (MinimalFace). A
@@ -337,7 +331,12 @@
             lettering.ink / 2
         )
     })
-    const indexCorners = $derived(drawnBanner ? [0] : [0, 180])
+    const indexCorners = $derived(
+        (drawnBanner ? (['top'] as const) : (['top', 'foot'] as const)).map((corner) => ({
+            turn: corner === 'top' ? 0 : 180,
+            ...indexLook(cardId, corner, shape > 0.5)
+        }))
+    )
     // SVGImageElement takes `decoding` as HTML images do, though Svelte's types leave it out.
     const ASYNC_DECODING: Record<string, string> = { decoding: 'async' }
 </script>
@@ -416,8 +415,7 @@
             {/each}
         {/if}
         {#if indexText && index}
-            {@const { ink, edge } = indexColours(cardId)}
-            {#each indexCorners as turn (turn)}
+            {#each indexCorners as { turn, ink, edge, width: edgeWidth } (turn)}
                 <g
                     class="index"
                     transform="rotate({turn}) translate({index.x} {index.y}) scale({textScale})"
@@ -432,9 +430,7 @@
                             fill={layer === 'edge' ? edge : ink}
                             stroke={layer === 'edge' ? edge : ink}
                             stroke-width={index.font *
-                                (layer === 'edge'
-                                    ? lettering.ink + INDEX_EDGE * 2
-                                    : lettering.ink) *
+                                (layer === 'edge' ? lettering.ink + edgeWidth * 2 : lettering.ink) *
                                 10}
                             stroke-linejoin="round">{indexText}</text
                         >
