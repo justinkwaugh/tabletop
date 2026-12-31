@@ -30,7 +30,7 @@ export enum UseKind {
     Clone = 'clone',
     // A rod, the Chariot, the Hermit or the Portal: the minion moves.
     Move = 'move',
-    // A disc, the Wheel of Fortune, Temperance or the Sun: a card laid where the minion targets.
+    // A coin, the Wheel of Fortune, Temperance or the Sun: a card laid where the minion targets.
     Build = 'build',
     // A sword, Death, the Emperor or the Tower: a pyramid where the minion targets is attacked.
     Attack = 'attack',
@@ -211,7 +211,7 @@ const USE_POWERS: Record<UseKind, readonly Power[]> = {
     [UseKind.Grow]: [Power.Cup, Power.Wild, Power.Empress, Power.Strength],
     [UseKind.Clone]: [Power.Cup, Power.Wild, Power.Empress, Power.Strength],
     [UseKind.Move]: [Power.Rod, Power.Wild, Power.Chariot, Power.Hermit, Power.Portal],
-    [UseKind.Build]: [Power.Disc, Power.Wild, Power.WheelOfFortune, Power.Temperance, Power.Sun],
+    [UseKind.Build]: [Power.Coin, Power.Wild, Power.WheelOfFortune, Power.Temperance, Power.Sun],
     [UseKind.Attack]: [Power.Sword, Power.Wild, Power.Death, Power.Emperor, Power.Tower],
     [UseKind.AttackCard]: [Power.Sword, Power.Wild, Power.Emperor, Power.Tower],
     [UseKind.Convert]: [Power.Hierophant],
@@ -229,7 +229,7 @@ const WILD_SUIT: Partial<Record<UseKind, SuitPower>> = {
     [UseKind.Grow]: Power.Cup,
     [UseKind.Clone]: Power.Cup,
     [UseKind.Move]: Power.Rod,
-    [UseKind.Build]: Power.Disc,
+    [UseKind.Build]: Power.Coin,
     [UseKind.Attack]: Power.Sword,
     [UseKind.AttackCard]: Power.Sword
 }

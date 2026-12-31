@@ -53,11 +53,11 @@ function tintOf(power: Power): string {
         case Power.Rod:
         case Power.Chariot:
             return POWER_TINTS.rod
-        case Power.Disc:
+        case Power.Coin:
         case Power.WheelOfFortune:
         case Power.Sun:
         case Power.Star:
-            return POWER_TINTS.disc
+            return POWER_TINTS.coin
         case Power.Sword:
         case Power.Death:
         case Power.Emperor:

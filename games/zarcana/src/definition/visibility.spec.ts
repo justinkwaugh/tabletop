@@ -206,7 +206,7 @@ describe('what each Perspective sees', () => {
             players: 3,
             territories: [
                 { x: 0, y: 0, cards: [Major.Emperor] },
-                { x: 1, y: 0, cards: [SPOT(Suit.Discs)] }
+                { x: 1, y: 0, cards: [SPOT(Suit.Coins)] }
             ],
             pyramids: [pyramid(attacker, 0, 0, Facing.East), pyramid(victim, 1, 0)],
             hands: [[], cards, []]
@@ -242,7 +242,7 @@ describe('what each Perspective sees', () => {
                 config: EXTRA_CARDS,
                 territories: [
                     { x: 0, y: 0, cards: [cardId] },
-                    { x: 1, y: 0, cards: [SPOT(Suit.Discs)] }
+                    { x: 1, y: 0, cards: [SPOT(Suit.Coins)] }
                 ],
                 pyramids: [pyramid(minionId, 0, 0, Facing.East)],
                 hands: [[SPOT(Suit.Cups)], [SPOT(Suit.Rods), SPOT(Suit.Swords)]]

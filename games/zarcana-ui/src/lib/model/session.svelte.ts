@@ -112,7 +112,7 @@ import {
 const SUIT_COINS: Record<SuitPower, Pick<SuitOption, 'face' | 'name'>> = {
     [Power.Cup]: { face: 'cup', name: 'Cup: grow or add a pyramid' },
     [Power.Rod]: { face: 'rod', name: 'Rod: move' },
-    [Power.Disc]: { face: 'disc', name: 'Disc: lay a card' },
+    [Power.Coin]: { face: 'coin', name: 'Coin: lay a card' },
     [Power.Sword]: { face: 'sword', name: 'Sword: attack' }
 }
 

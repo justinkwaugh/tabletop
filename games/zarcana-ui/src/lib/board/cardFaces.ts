@@ -45,7 +45,7 @@ const MAJOR_FACES: Partial<Record<Power, CoinFace>> = {
     [Power.Justice]: 'trade',
     [Power.HangedMan]: ZARCANA_COINS.destroySpace,
     [Power.Death]: ZARCANA_COINS.swordTwice,
-    [Power.Temperance]: ZARCANA_COINS.discUnlimited,
+    [Power.Temperance]: ZARCANA_COINS.coinUnlimited,
     [Power.Devil]: ZARCANA_COINS.reorientNeighbours,
     [Power.Tower]: ZARCANA_COINS.destroyTerritory,
     [Power.Star]: ZARCANA_COINS.drawFour,
@@ -69,7 +69,7 @@ export function zarcanaCoinFaces(cardId: number, place: CoinPlace): readonly Coi
 const SUIT_FACES: Partial<Record<Power, CoinFace>> = {
     [Power.Cup]: 'cup',
     [Power.Rod]: 'rod',
-    [Power.Disc]: 'disc',
+    [Power.Coin]: 'coin',
     [Power.Sword]: 'sword'
 }
 

@@ -256,8 +256,8 @@ test('a wild power is used as the suit chosen for it, and only that suit', async
     await expect(panel).toContainText('choose a minion')
     await undo.click()
     await expect(panel).toContainText('choose a suit')
-    await suit('Disc').click()
-    await expect(panel.getByRole('img', { name: 'Disc' })).toBeVisible()
+    await suit('Coin').click()
+    await expect(panel.getByRole('img', { name: 'Coin' })).toBeVisible()
     await pyramid(10).dispatchEvent('click')
     await expect(panel).toContainText("Lay the top card (can't be undone)")
     await undo.click()
@@ -330,7 +330,7 @@ test('a player with no pyramids may place one, or draw, pass or call the end', a
 test('a card may be laid from the deck itself, which stays level with the discards', async ({
     page
 }) => {
-    await openScenario(page, 'Suit discs')
+    await openScenario(page, 'Suit coins')
     const panel = page.locator('.panel')
     const pile = page.locator('.pile .back')
     const level = () =>
@@ -420,8 +420,8 @@ test.describe('with motion', () => {
     test('a card laid from an empty deck waits for the discards to be shuffled', async ({
         page
     }) => {
-        await openScenario(page, 'Suit discs')
-        const file = new URL('../src/scenarios/suit-discs.json', import.meta.url)
+        await openScenario(page, 'Suit coins')
+        const file = new URL('../src/scenarios/suit-coins.json', import.meta.url)
         const position = JSON.parse(readFileSync(file, 'utf8'))
         const { deck, discard } = position.state
         discard.push(...deck.items.splice(0))
@@ -527,12 +527,12 @@ test('the Moon asks which territory a minion stands on, then where to send it', 
     await space('1, 0').dispatchEvent('click')
     await expect(panel).toContainText('send the territory a minion stands on')
     await space('1, 0').dispatchEvent('click')
-    await expect(panel).toContainText('choose where to send the Nine of Discs')
+    await expect(panel).toContainText('choose where to send the Nine of Coins')
     await space('0, 2').dispatchEvent('click')
     await expect(panel).not.toContainText('choose where to send')
     await expect(page.locator('[aria-label="Pyramid 10"]')).toBeAttached()
     await page.getByText('History', { exact: true }).click()
-    await expect(page.locator('.history')).toContainText('sent Nine of Discs across the board')
+    await expect(page.locator('.history')).toContainText('sent Nine of Coins across the board')
 })
 
 test('a stack says how many cards it holds, and opens to look through', async ({ page }) => {
@@ -630,7 +630,7 @@ test("a wild power's suit may be tapped on its coin, one card's or two discarded
     await expect(chosen('Cup')).toBeVisible()
     await undo.click()
     await tapQuarter(0.5, 0.85)
-    await expect(chosen('Disc')).toBeVisible()
+    await expect(chosen('Coin')).toBeVisible()
     await undo.click()
     await undo.click()
     await expect(panel).toContainText('Play or activate a card')

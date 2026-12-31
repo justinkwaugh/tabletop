@@ -31,7 +31,7 @@ const MOVE: PowerPrompts = {
     how: GENERIC_PROMPTS.minion
 }
 
-// Discs: a card laid where a minion targets.
+// Coins: a card laid where a minion targets.
 const BUILD: PowerPrompts = {
     ...GENERIC_PROMPTS,
     target: 'lay a card where a minion targets',
@@ -51,7 +51,7 @@ const DRAW: PowerPrompts = { ...GENERIC_PROMPTS, target: '' }
 export const POWER_PROMPTS: Record<Power, PowerPrompts> = {
     [Power.Cup]: GROW_OR_CLONE,
     [Power.Rod]: MOVE,
-    [Power.Disc]: BUILD,
+    [Power.Coin]: BUILD,
     [Power.Sword]: ATTACK,
     // Used as a suit chosen first, in that suit's words.
     [Power.Wild]: GENERIC_PROMPTS,

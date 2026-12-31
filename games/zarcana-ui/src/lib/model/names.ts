@@ -29,9 +29,9 @@ export function spaceName(space: Space): string {
 const POWER_NAMES: Record<Power, string> = {
     [Power.Cup]: 'Cups: grow or clone',
     [Power.Rod]: 'Rods: move',
-    [Power.Disc]: 'Discs: build territory',
+    [Power.Coin]: 'Coins: build territory',
     [Power.Sword]: 'Swords: attack',
-    [Power.Wild]: 'Wild: cups, rods, discs or swords',
+    [Power.Wild]: 'Wild: cups, rods, coins or swords',
     [Power.Fool]: 'The Fool: play two cards from the deck',
     [Power.Magician]: 'The Magician: draw a card, then a wild power',
     [Power.HighPriestess]: 'The High Priestess: draw two and play again',

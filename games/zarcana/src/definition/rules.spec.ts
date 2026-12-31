@@ -34,7 +34,7 @@ const large = (faction: number, index = 0) =>
 
 const CUP = SPOT(Suit.Cups)
 const ROD = SPOT(Suit.Rods)
-const DISC = SPOT(Suit.Discs)
+const COIN = SPOT(Suit.Coins)
 const SWORD = SPOT(Suit.Swords)
 
 // Runs an action for the player whose turn it is (or the given colour's player).
@@ -114,7 +114,7 @@ describe('bidding for first place', () => {
         start.factions.forEach((faction, index) => {
             faction.hand = [
                 [minorCard(Suit.Cups, 9), SWORD, ROD],
-                [minorCard(Suit.Rods, 4), CUP, DISC]
+                [minorCard(Suit.Rods, 4), CUP, COIN]
             ][index]
         })
         const first = {
@@ -140,7 +140,7 @@ describe('bidding for first place', () => {
         const [a, b] = start.factions
         if (!a?.hand || !b?.hand) throw Error('Hands are dealt')
         a.hand = [minorCard(Suit.Cups, 9), SWORD, ROD]
-        b.hand = [minorCard(Suit.Rods, 4), CUP, DISC]
+        b.hand = [minorCard(Suit.Rods, 4), CUP, COIN]
         let state = act(game, start, { type: ActionType.Bid, cardId: a.hand[0] }, 0)
         expect(hydrate(state).faction(0).handCount).toBe(3)
         state = act(game, state, { type: ActionType.Bid, cardId: b.hand[0] }, 1)
@@ -156,7 +156,7 @@ describe('bidding for first place', () => {
         if (!a?.hand || !b?.hand || !c?.hand) throw Error('Hands are dealt')
         a.hand = [minorCard(Suit.Cups, 9), minorCard(Suit.Cups, 3)]
         b.hand = [minorCard(Suit.Rods, 9), minorCard(Suit.Rods, 5)]
-        c.hand = [minorCard(Suit.Discs, 2)]
+        c.hand = [minorCard(Suit.Coins, 2)]
         a.handCount = 2
         b.handCount = 2
         c.handCount = 1
@@ -181,7 +181,7 @@ describe('bidding for first place', () => {
             minorCard(Suit.Rods, 4),
             minorCard(Suit.Cups, 9),
             undefined,
-            minorCard(Suit.Discs, 7)
+            minorCard(Suit.Coins, 7)
         ]
         let state = start
         bids.forEach((cardId, index) => {
@@ -319,7 +319,7 @@ describe('the turn', () => {
 describe('suit powers', () => {
     it('grows or clones with an upright pyramid on a card, up to three in a space', () => {
         const { game, state } = position({
-            territories: square([CUP, DISC]),
+            territories: square([CUP, COIN]),
             pyramids: [pyramid(small(0), 0, 0), pyramid(medium(0), 0, 0), pyramid(small(1), 0, 0)]
         })
         const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
@@ -385,7 +385,7 @@ describe('suit powers', () => {
 
     it('builds from the draw pile, covering a card, not under another colour', () => {
         const { game, state } = position({
-            territories: square([DISC, CUP]),
+            territories: square([COIN, CUP]),
             pyramids: [pyramid(small(0), 0, 0, Facing.East)],
             deck: [Major.Star]
         })
@@ -393,7 +393,7 @@ describe('suit powers', () => {
         const built = use(game, activated, { kind: UseKind.Build, minionId: small(0) }, true)
         expect(built.board.territories.find((t) => t.x === 1)?.layers).toEqual([CUP, Major.Star])
         const blocked = position({
-            territories: square([DISC, CUP]),
+            territories: square([COIN, CUP]),
             pyramids: [pyramid(small(0), 0, 0, Facing.East), pyramid(small(1), 1, 0)]
         })
         const tried = act(blocked.game, blocked.state, {
@@ -599,7 +599,7 @@ describe('major arcana', () => {
         const { game, state } = position({
             territories: square([Major.Emperor, CUP]),
             pyramids: [pyramid(medium(0), 0, 0, Facing.East), pyramid(small(1), 1, 0)],
-            hands: [[1], [CUP + 1, ROD + 1, DISC + 1, SWORD + 1]]
+            hands: [[1], [CUP + 1, ROD + 1, COIN + 1, SWORD + 1]]
         })
         const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
         const attacked = use(game, activated, {
@@ -615,7 +615,7 @@ describe('major arcana', () => {
             attacked,
             {
                 type: ActionType.PayTribute,
-                cardIds: [CUP + 1, ROD + 1, DISC + 1],
+                cardIds: [CUP + 1, ROD + 1, COIN + 1],
                 revealsInfo: true
             },
             1
@@ -863,11 +863,11 @@ describe('major arcana', () => {
             territories: square([CUP]),
             pyramids: [pyramid(small(0), 0, 0)],
             hands: [[Major.Judgement], []],
-            discard: [ROD, DISC, SWORD]
+            discard: [ROD, COIN, SWORD]
         })
         const played = act(game, state, { type: ActionType.PlayCard, cardId: Major.Judgement })
         const recalled = use(game, played, { kind: UseKind.Recall, minionId: small(0), count: 2 })
-        expect(recalled.factions[0]?.hand).toEqual([SWORD, DISC])
+        expect(recalled.factions[0]?.hand).toEqual([SWORD, COIN])
         expect(recalled.discard).toEqual([ROD, Major.Judgement])
     })
 
@@ -949,7 +949,7 @@ describe('major arcana', () => {
         const { game, state } = position({
             territories: square([Major.Justice]),
             pyramids: [pyramid(small(0), 0, 0)],
-            hands: [[CUP], [ROD, DISC]]
+            hands: [[CUP], [ROD, COIN]]
         })
         const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
         const traded = use(
@@ -962,7 +962,7 @@ describe('major arcana', () => {
             },
             true
         )
-        expect(traded.factions.map((faction) => faction.hand)).toEqual([[ROD, DISC], [CUP]])
+        expect(traded.factions.map((faction) => faction.hand)).toEqual([[ROD, COIN], [CUP]])
     })
 
     it('destroys the whole space with the Hanged Man', () => {

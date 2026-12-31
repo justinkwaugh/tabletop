@@ -30,7 +30,7 @@ function start(game: ZarcanaGame, playerIds: string[]) {
 
 // Bids each colour's card: those named in `high` a ten, the rest a two of their own suit each.
 function bidAll(game: ZarcanaGame, state: ZarcanaProjectedState, high: readonly string[]) {
-    const suits = [Suit.Cups, Suit.Rods, Suit.Discs, Suit.Swords]
+    const suits = [Suit.Cups, Suit.Rods, Suit.Coins, Suit.Swords]
     state.factions.forEach((faction, index) => {
         const rank = high.includes(faction.playerId) ? 10 : 2 + Math.floor(index / suits.length)
         const suit = suits[index % suits.length]

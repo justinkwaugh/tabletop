@@ -7,10 +7,10 @@ export enum Power {
     // Move the minion where it points.
     Rod = 'rod',
     // Build a territory from the draw pile where the minion points.
-    Disc = 'disc',
+    Coin = 'coin',
     // Attack a pyramid where the minion points, or the card if nobody stands there.
     Sword = 'sword',
-    // A cup, rod, disc or sword, chosen as it is used.
+    // A cup, rod, coin or sword, chosen as it is used.
     Wild = 'wild',
     Fool = 'fool',
     // A card drawn, then a wild power.
@@ -39,9 +39,9 @@ export enum Power {
     Doppelganger = 'doppelganger'
 }
 
-export type SuitPower = Power.Cup | Power.Rod | Power.Disc | Power.Sword
+export type SuitPower = Power.Cup | Power.Rod | Power.Coin | Power.Sword
 
-export const SUIT_POWERS = [Power.Cup, Power.Rod, Power.Disc, Power.Sword] as const
+export const SUIT_POWERS = [Power.Cup, Power.Rod, Power.Coin, Power.Sword] as const
 
 // The rulebook's restriction icons: what the minion using a power must be, and the limits it
 // must keep to.
@@ -63,7 +63,7 @@ export type Restrictions = {
 const RESTRICTIONS: Record<Power, Restrictions> = {
     [Power.Cup]: { upright: true, onCard: true, population: true },
     [Power.Rod]: { lying: true, population: true, standUp: true },
-    [Power.Disc]: { onCard: true },
+    [Power.Coin]: { onCard: true },
     [Power.Sword]: {},
     [Power.Wild]: {},
     [Power.Fool]: {},
@@ -99,7 +99,7 @@ export function restrictionsOf(power: Power): Restrictions {
 const SUIT_POWER: Record<Suit, SuitPower> = {
     [Suit.Cups]: Power.Cup,
     [Suit.Rods]: Power.Rod,
-    [Suit.Discs]: Power.Disc,
+    [Suit.Coins]: Power.Coin,
     [Suit.Swords]: Power.Sword
 }
 
@@ -156,7 +156,7 @@ export function useCount(power: Power): number {
     return [Power.Chariot, Power.Strength, Power.Fool].includes(power) ? 2 : 1
 }
 
-// Which suit powers a power lets its minion use, for the cups, rods, discs and swords it acts
+// Which suit powers a power lets its minion use, for the cups, rods, coins and swords it acts
 // like: the wild powers any, the majors that act as one of them that one.
 export function suitPowersOf(power: Power): readonly SuitPower[] {
     if (power === Power.Wild) return SUIT_POWERS

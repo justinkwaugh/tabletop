@@ -21,8 +21,8 @@
             text: 'Move a pyramid to the targeted space and stand it up.'
         },
         {
-            power: Power.Disc,
-            name: 'Discs: build territory',
+            power: Power.Coin,
+            name: 'Coins: build territory',
             text: 'Draw a card and lay it in the targeted place, if no enemy stands there.'
         },
         {
@@ -40,7 +40,7 @@
         {
             power: Power.Magician,
             name: 'The Magician',
-            text: 'Draw a card, ignoring the hand limit, then choose cups, rods, discs or swords.'
+            text: 'Draw a card, ignoring the hand limit, then choose cups, rods, coins or swords.'
         },
         {
             power: Power.HighPriestess,
@@ -126,7 +126,7 @@
         {
             power: Power.Sun,
             name: 'The Sun',
-            text: 'Build as with discs, or with a card from your hand.'
+            text: 'Build as with coins, or with a card from your hand.'
         },
         {
             power: Power.Judgement,
@@ -181,7 +181,7 @@
     <h3>Suits</h3>
     {#each SUITS as entry (entry.power)}{@render row(entry)}{/each}
     <p class="note">
-        Royalty is wild, played from the hand or used on the board: choose cups, rods, discs or
+        Royalty is wild, played from the hand or used on the board: choose cups, rods, coins or
         swords. Discarding any two cards also gives a wild power.
     </p>
     <h3>Major arcana</h3>

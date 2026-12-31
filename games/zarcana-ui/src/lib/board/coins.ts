@@ -13,7 +13,7 @@ import {
 } from '@tabletop/card-territory-ui'
 import { TRACED_STICKERS } from './tracedStickers.js'
 
-const { cup: CUP, rod: ROD, disc: DISC, sword: SWORD } = SUIT_ICONS
+const { cup: CUP, rod: ROD, coin: COIN, sword: SWORD } = SUIT_ICONS
 
 // A sticker's drawing as traced from the rulebook (scripts/trace-stickers.py), filled in ink: the
 // stickers drawn in perspective, the table's cards lying back and the pyramids standing on them.
@@ -94,7 +94,7 @@ export const ZARCANA_COINS = {
             ...placed([traced('drawing')], 0.64, -0.55, -4.12),
             ...placed(ROD, 0.36, -7.84, 4.39, POWER_TINTS.rod),
             ...placed(CUP, 0.348, -3.38, 5.81, POWER_TINTS.cup),
-            ...placed(DISC, 0.324, 2.02, 6.8, POWER_TINTS.disc),
+            ...placed(COIN, 0.324, 2.02, 6.8, POWER_TINTS.coin),
             ...turned(placed(SWORD, 0.372, 7.1, 3.76, POWER_TINTS.sword), -27, 19.1, 15.76)
         ]
     },
@@ -124,7 +124,7 @@ export const ZARCANA_COINS = {
     swordTwice: { drawing: [...crossedSword(33), ...crossedSword(-33)], suit: 'sword' },
     // Temperance: built where the limits would bar it: three pyramids on a card, the pentacle
     // beside them, and the card laid under another's.
-    discUnlimited: { drawing: [traced('temperance'), ...placed(DISC, 0.4, 5, -5.4)], suit: 'disc' },
+    coinUnlimited: { drawing: [traced('temperance'), ...placed(COIN, 0.4, 5, -5.4)], suit: 'coin' },
     // The Wheel of Fortune: a territory laid hidden, a question on it.
     hiddenTerritory: { drawing: [traced('wheel')] },
     // The Devil: the pyramids of a space and the four beside it, each turned any way.

@@ -1,11 +1,11 @@
 {
     "game": {
-        "id": "scenario-suit-discs",
+        "id": "scenario-suit-coins",
         "isPublic": false,
         "status": "started",
         "typeId": "zarcana",
         "deleted": false,
-        "name": "suit-discs",
+        "name": "suit-coins",
         "ownerId": "owner",
         "players": [
             {
@@ -38,7 +38,7 @@
     "state": {
         "systemVersion": 3,
         "id": "8t7MEuR4FehlFo3yejklH",
-        "gameId": "scenario-suit-discs",
+        "gameId": "scenario-suit-coins",
         "seed": 1756679064,
         "prng": {
             "seed": 1756679064,
