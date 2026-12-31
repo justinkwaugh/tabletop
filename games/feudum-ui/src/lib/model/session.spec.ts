@@ -498,7 +498,7 @@ describe('the real session: S2 and S3, the starting pawn (R-1.4.9, R-4.5)', () =
         expect(table.sent.get(seat)?.[0]).toMatchObject({ character: 'farmer', spaceId: DESERT_3 })
     })
 
-    it('S2: a die whose send brings no new state lets go of the popup it held for the roll', async () => {
+    it('S2: a die whose send brings no new state lets go of the popup it held for the roll, and is asked again', async () => {
         const table = openTable()
         await atPawns(table)
         const session = await table.openSeat(table.setupSeat)
@@ -511,7 +511,11 @@ describe('the real session: S2 and S3, the starting pawn (R-1.4.9, R-4.5)', () =
         flushSync()
 
         expect(applyAction).toHaveBeenCalledOnce()
-        expect(session.boardPopup).toBeUndefined()
+        expect(session.boardPopup?.choices.map(({ picked }) => picked)).not.toContain(true)
+        const farmer = session.boardPopup?.choices.find(({ label }) => label === 'Farmer, master')
+        assertExists(farmer, 'The die is asked for again')
+        await session.pressPopupChoice(farmer)
+        expect(applyAction).toHaveBeenCalledTimes(2)
     })
 
     it("S2: on a shared screen, a die's roll still playing lets go of its own popup only, not the next seat's", async () => {

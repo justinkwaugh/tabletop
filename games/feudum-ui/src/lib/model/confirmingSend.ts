@@ -5,12 +5,12 @@ export interface SendPreview {
 
 export const CantBeUndone = "can't be undone"
 
-/** R-X.2 An auto selection never completes a send. */
+/** R-X.2 An auto selection never completes a send, and picks whose send failed wait for a press. */
 export function sendsOnPress(
-    draft: { readonly allManual: boolean },
+    draft: { readonly allManual: boolean; readonly sendFailed?: boolean },
     preview?: SendPreview
 ): boolean {
-    return draft.allManual && !preview?.revealsInfo
+    return draft.allManual && !draft.sendFailed && !preview?.revealsInfo
 }
 
 /** R-X.2 */

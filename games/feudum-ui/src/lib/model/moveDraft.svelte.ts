@@ -795,7 +795,7 @@ export class MoveDraft extends StagedDraft<MoveDraftValues> {
 
     /** R-X.2 */
     private pressSends: boolean = $derived.by(
-        () => this.contextOf()?.cardManual === true && this.hasManual
+        () => this.contextOf()?.cardManual === true && this.hasManual && !this.sendFailed
     )
 
     get sendsNow(): FlowPlay | undefined {

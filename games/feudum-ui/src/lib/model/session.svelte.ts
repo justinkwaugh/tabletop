@@ -225,8 +225,7 @@ import {
     KeepWritsDraft,
     type FanWrit,
     type OverWrit,
-    type WritFanView,
-    type WritPress
+    type WritFanView
 } from './keepWritsDraft.svelte.js'
 import { LandscapesDraft, type CollectStep } from './landscapesDraft.svelte.js'
 import { MoveDraft, type MoveContext, type MovePanel } from './moveDraft.svelte.js'
@@ -1944,7 +1943,7 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
 
     private async sendStartingPawnIfCompleted() {
         if (this.startingPawn.complete && sendsOnPress(this.startingPawn)) {
-            await this.sendStartingPawn()
+            await this.sendOrAskAgain(this.startingPawn, () => this.sendStartingPawn())
         }
     }
 
@@ -2360,7 +2359,7 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
         const staged = this.turnPanel?.flow?.fight
         if (staged) {
             staged.press(this.turn)
-            await this.sendTurnIfCompleted()
+            await this.sendOrAskAgain(this.turn, () => this.sendTurnIfCompleted())
             return
         }
         if (this.commitPanel?.enabled) {
@@ -2381,7 +2380,7 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
         const send = this.turnPanel?.flow?.starveSend
         if (send) {
             send.press(this.turn)
-            await this.sendTurnIfCompleted()
+            await this.sendOrAskAgain(this.turn, () => this.sendTurnIfCompleted())
         }
     }
 
@@ -2986,12 +2985,46 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
         }
     }
 
+    /** R-X.2 A press while a send is on its way sends nothing, so it says nothing of that send. */
+    private keepingPicks(): () => void {
+        const kept = this.busy
+            ? []
+            : [this.turn, this.move, this.atWill].map((draft) => draft.keepingPicks())
+        return () => {
+            for (const keep of kept) {
+                keep()
+            }
+        }
+    }
+
+    /** R-X.2 For a send with no button to come back to. */
+    private async sendOrAskAgain(
+        draft: { takingLastBack(): () => void },
+        send: () => Promise<void>
+    ) {
+        if (this.busy) {
+            await send()
+            return
+        }
+        const takeBack = draft.takingLastBack()
+        await send()
+        await this.waitForVisibleTransitionSettled()
+        takeBack()
+    }
+
+    private async sendAtWill(play: FlowPlay) {
+        await (this.atWill.ofAWrit
+            ? this.sendOrAskAgain(this.atWill, () => this.sendTurnPlay(play))
+            : this.sendTurnPlay(play))
+    }
+
     private async sendTurnPlay(play: FlowPlay | undefined) {
         if (!play) {
             return
         }
         const { decision } = this
         const action = play.build(this)
+        const keepPicks = this.keepingPicks()
         if (!this.busy) {
             this.playSentIn = decision
         }
@@ -2999,6 +3032,7 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
             await this.applyAction(action)
         } finally {
             void this.waitForVisibleTransitionSettled().then(() => {
+                keepPicks()
                 if (this.playSentIn === decision) {
                     this.playSentIn = undefined
                 }
@@ -3025,6 +3059,7 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
         this.stepRun.settle()
         const draft = isMove(action) ? this.walkedNow : undefined
         const from = this.gameState.actionChecksum
+        const keepPicks = this.keepingPicks()
         const letGo = this.busy ? undefined : this.harvestTable.sent(action, pressed)
         if (!this.busy) {
             this.sentIn = decision
@@ -3035,6 +3070,7 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
         }
         await this.applyAction(action)
         void this.waitForVisibleTransitionSettled().then(() => {
+            keepPicks()
             if (this.sentIn === decision) {
                 this.sentIn = undefined
             }
@@ -3047,17 +3083,17 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
         const { lastPress } = this
         this.lastPress = undefined
         if (sendsNow) {
-            await this.sendTurnPlay(sendsNow)
+            await this.sendAtWill(sendsNow)
+            return
+        }
+        const { sendsNow: favours } = this.favours
+        if (favours) {
+            await this.sendOrAskAgain(this.favours, () => this.sendCardPlay(favours, pressedIn))
             return
         }
         const { sendsNow: cardSends } = this.turn
         const { sendsNow: guildSends } = this.guild
-        const play =
-            this.favours.sendsNow ??
-            this.disc.sendsNow ??
-            guildSends ??
-            this.move.sendsNow ??
-            cardSends
+        const play = this.disc.sendsNow ?? guildSends ?? this.move.sendsNow ?? cardSends
         const pays = (cardSends ?? guildSends) && !this.tilesSent
         const paid = pays ? this.tilesPaid : new Map<TileId, TilePays>()
         await this.sendPaid(paid, () => this.sendCardPlay(play, pressedIn, counted, lastPress))
@@ -3667,7 +3703,7 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
                     atWill.unspend()
                 }
             } else if (atWill.sendsNow) {
-                await this.sendTurnPlay(atWill.sendsNow)
+                await this.sendAtWill(atWill.sendsNow)
             } else {
                 await this.sendCardPlay(this.disc.sendsNow)
             }
@@ -3707,24 +3743,23 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
     async pressWrit(writId: WritId) {
         const puts = writsAt(this.writFan, 'kept').some((writ) => writ.writId === writId)
         this.drawnWrits.setOff(puts ? 'back' : 'keep')
-        await this.sendKeep(this.keepWrits.pressWrit(writId), this.keepWrits.play)
+        if (this.keepWrits.pressWrit(writId) === 'send') {
+            const { play } = this.keepWrits
+            await this.sendOrAskAgain(this.keepWrits, () => this.sendCardPlay(play))
+        }
     }
 
     /** R-3.10.2 */
     async pressShovels() {
-        await this.sendKeep(this.keepWrits.pressShovels(), this.keepWrits.shovelsPlay)
+        if (this.keepWrits.pressShovels() === 'send') {
+            await this.sendCardPlay(this.keepWrits.shovelsPlay)
+        }
     }
 
     /** R-3.10.2 */
     async declineShovels() {
         if (this.writFan?.shovels) {
             await this.sendCardPlay(this.keepWrits.play)
-        }
-    }
-
-    private async sendKeep(press: WritPress, play: FlowPlay | undefined) {
-        if (press === 'send') {
-            await this.sendCardPlay(play)
         }
     }
 

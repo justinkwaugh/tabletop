@@ -218,7 +218,8 @@ export class AtWillDraft extends DeciderDraft<AtWillValues, AtWillContext> {
         this.clearFrom('discard')
     }
 
-    private get ofAWrit(): boolean {
+    /** Its send has no button: a writ's half, its place under the deck, or its last answer sends. */
+    get ofAWrit(): boolean {
         return this.value('writ') !== undefined || this.value('discard') !== undefined
     }
 

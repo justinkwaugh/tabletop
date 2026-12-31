@@ -18,6 +18,7 @@ type StageOf<TValues extends Record<string, unknown>> = Extract<keyof TValues, s
 export class StagedDraft<TValues extends Record<string, unknown>> {
     private stages: StagedSelectionState<TValues> = $state.raw({})
     private madeIn: string | undefined = $state.raw()
+    private unsent: StagedSelectionState<TValues> | undefined = $state.raw()
 
     readonly localSelection: LocalSelection
 
@@ -94,6 +95,29 @@ export class StagedDraft<TValues extends Record<string, unknown>> {
 
     clear(): void {
         this.localSelection.clear()
+    }
+
+    /** R-X.2 These same picks were sent, and still stand: their next send is its button's press. */
+    get sendFailed(): boolean {
+        return this.unsent === this.stages
+    }
+
+    /** Called as a send leaves; what it returns, once the send is over, for its button to stand. */
+    keepingPicks(): () => void {
+        const sent = this.stages
+        return () => {
+            this.unsent = sent
+        }
+    }
+
+    /** As `keepingPicks`, where no button would stand: the press that sent is asked again. */
+    takingLastBack(): () => void {
+        const sent = this.stages
+        return () => {
+            if (this.stages === sent && this.madeIn === this.decisionOf()) {
+                this.localSelection.undo()
+            }
+        }
     }
 
     get hasManual(): boolean {

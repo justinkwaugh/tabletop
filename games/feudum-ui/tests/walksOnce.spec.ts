@@ -568,6 +568,50 @@ scenario(
 )
 
 scenario(
+    'R-3.7.3 A last step whose send the host turns down leaves its button on the card, and one press sends',
+    'move-reach-three',
+    async (table) => {
+        const button = table.page.locator('[data-played-send]')
+        await table.playCard('Move')
+        await table.pressPick(Forest3)
+        await table.settled()
+        const step = await table.page.evaluate(() => {
+            window.feudumFixture.host.refuseNext()
+            return (
+                document
+                    .querySelector('[data-board-surface] [data-pick-role="lit"][data-reach="1"]')
+                    ?.getAttribute('data-pick') ?? ''
+            )
+        })
+        await expect(button).toHaveCount(0)
+        await table.pressPick(step)
+        await table.settled()
+        expect(await movesSent(table)).toBe(0)
+        await expect(button).toBeVisible()
+        await table.press(button)
+        await table.settled()
+        expect(await movesSent(table)).toBe(1)
+        await expect(button).toHaveCount(0)
+    },
+    [...Widths]
+)
+
+scenario(
+    'R-3.10 A card pressed from the hand whose send the host turns down leaves its button, and one press sends',
+    'cards-explore',
+    async (table) => {
+        await table.page.evaluate(() => window.feudumFixture.host.refuseNext())
+        await table.playCard('Explore')
+        const button = table.page.getByRole('button', { name: /^Explore: draw/ })
+        await expect(button).toBeVisible()
+        await table.press(button)
+        await table.settled()
+        await expect(table.page.locator('[data-writ-fan]')).toBeVisible()
+    },
+    [...Widths]
+)
+
+scenario(
     'R-3.7.1 Reduced motion places each step at once',
     'move-reach-three',
     async (table) => {
