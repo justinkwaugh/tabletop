@@ -12,7 +12,7 @@
 
     const chosen = $derived(suits.find((suit) => suit.chosen))
     // Where the wild coin draws each suit, clockwise from the top.
-    const QUARTERS: Record<SuitIcon, number> = { cup: 0, rod: 1, disc: 2, sword: 3 }
+    const QUARTERS: Record<SuitIcon, number> = { cup: 0, rod: 1, coin: 2, sword: 3 }
     const R = 24
     function turnOver(_node: Element) {
         return {

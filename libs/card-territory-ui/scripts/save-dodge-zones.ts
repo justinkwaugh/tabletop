@@ -7,7 +7,7 @@ import type { Plugin } from 'vite'
 import { isRecord } from './isRecord.js'
 
 const target = fileURLToPath(new URL('../src/lib/board/dodgeZones.ts', import.meta.url))
-const SUITS = ['cup', 'disc', 'sword', 'rod'] as const
+const SUITS = ['cup', 'coin', 'sword', 'rod'] as const
 const MAJOR_NAMES = [
     'Fool',
     'Magician',
@@ -32,7 +32,7 @@ const MAJOR_NAMES = [
     'Judgement',
     'World'
 ]
-const SUIT_NAMES = ['Cups', 'Discs', 'Swords', 'Rods']
+const SUIT_NAMES = ['Cups', 'Coins', 'Swords', 'Rods']
 const RANKS = [
     'ace',
     '2',
@@ -115,13 +115,13 @@ ${majors.map((circles, cardId) => `    // ${MAJOR_NAMES[cardId]}\n    ${set(circ
 ]
 // The minimal faces' pips', by suit, the ace to the ten alike.
 export const MINIMAL_PIP_DODGE: Readonly<
-    Record<'cup' | 'disc' | 'sword' | 'rod', readonly DodgeCircle[]>
+    Record<'cup' | 'coin' | 'sword' | 'rod', readonly DodgeCircle[]>
 > = {
 ${suitSets(pips)}
 }
 // The minimal faces' royalty's, by suit, the page to the king alike.
 export const MINIMAL_ROYAL_DODGE: Readonly<
-    Record<'cup' | 'disc' | 'sword' | 'rod', readonly DodgeCircle[]>
+    Record<'cup' | 'coin' | 'sword' | 'rod', readonly DodgeCircle[]>
 > = {
 ${suitSets(royals)}
 }

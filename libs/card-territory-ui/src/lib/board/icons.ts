@@ -1,12 +1,12 @@
 import { Suit } from '@tabletop/card-territory'
 
 // The four suit powers' drawings, by the tarot suit each belongs to.
-export type SuitIcon = 'cup' | 'rod' | 'disc' | 'sword'
+export type SuitIcon = 'cup' | 'rod' | 'coin' | 'sword'
 
 const SUIT_ICON: Record<Suit, SuitIcon> = {
     [Suit.Cups]: 'cup',
     [Suit.Rods]: 'rod',
-    [Suit.Discs]: 'disc',
+    [Suit.Coins]: 'coin',
     [Suit.Swords]: 'sword'
 }
 
@@ -18,13 +18,13 @@ export function suitIcon(suit: Suit): SuitIcon {
 export const POWER_TINTS: Record<SuitIcon, string> = {
     cup: '#2f6fd0',
     rod: '#2e9a4a',
-    disc: '#d6a514',
+    coin: '#d6a514',
     sword: '#cc3a2c'
 }
 
 // What a coin shows: a power, or a marked version of a suit power as the stickers draw them: a
 // cup or rod among pyramids (no limit of three), a cup with a question (from the deck), and
-// a sword or disc ringed by arrows (from the discards).
+// a sword or coin ringed by arrows (from the discards).
 type SharedCoin =
     | SuitIcon
     | 'any'
@@ -41,7 +41,7 @@ type SharedCoin =
     | 'rodUnlimited'
     | 'cupFortune'
     | 'swordFromDiscard'
-    | 'discFromDiscard'
+    | 'coinFromDiscard'
 
 // A coin a title draws itself, for a power no shared coin shows, and the suit whose colour it is
 // pencilled in, if any.
@@ -51,7 +51,7 @@ export type TitleCoin = { readonly drawing: IconDrawing; readonly suit?: SuitIco
 export type CoinFace = SharedCoin | TitleCoin
 
 function isSuitIcon(face: SharedCoin): face is SuitIcon {
-    return face === 'cup' || face === 'rod' || face === 'disc' || face === 'sword'
+    return face === 'cup' || face === 'rod' || face === 'coin' || face === 'sword'
 }
 
 // The colour a coin's drawing is pencilled in: its suit's, for a suit power however marked.
@@ -65,8 +65,8 @@ export function faceTint(face: CoinFace): string | undefined {
             return POWER_TINTS.rod
         case 'swordFromDiscard':
             return POWER_TINTS.sword
-        case 'discFromDiscard':
-            return POWER_TINTS.disc
+        case 'coinFromDiscard':
+            return POWER_TINTS.coin
         default:
             return isSuitIcon(face) ? POWER_TINTS[face] : undefined
     }
@@ -198,7 +198,7 @@ const CUP: IconDrawing = [
 ]
 
 // A pentacle: a star whose points reach nearly to the coin's ring, its lines crossing.
-const DISC: IconDrawing = [
+const COIN: IconDrawing = [
     { d: pentagram(12, 12.4, 9.9), fill: 'tint' },
     { d: pentagram(12, 12.4, 9.9), stroke: 'ink', width: LINE }
 ]
@@ -439,21 +439,21 @@ const WING =
 export const SUIT_ICONS: Record<SuitIcon, IconDrawing> = {
     cup: CUP,
     rod: ROD,
-    disc: DISC,
+    coin: COIN,
     sword: SWORD
 }
 
 const ICONS: Record<SharedCoin, IconDrawing> = {
     cup: CUP,
     rod: ROD_COIN,
-    disc: DISC,
+    coin: COIN,
     sword: SWORD,
     // Any suit: the four in the quarters of a cross.
     any: [
         { d: 'M4.6 4.6 L19.4 19.4 M19.4 4.6 L4.6 19.4', stroke: 'ink', width: LINE },
         ...placed(CUP, 0.36, 0, -6.4, POWER_TINTS.cup),
         ...placed(ROD, 0.36, 6.4, 0, POWER_TINTS.rod),
-        ...placed(DISC, 0.36, 0, 6.4, POWER_TINTS.disc),
+        ...placed(COIN, 0.36, 0, 6.4, POWER_TINTS.coin),
         ...placed(SWORD, 0.36, -6.4, 0, POWER_TINTS.sword)
     ],
     orientMinion: orient(false),
@@ -540,7 +540,7 @@ const ICONS: Record<SharedCoin, IconDrawing> = {
         ...questionOver(12, 8.6)
     ],
     swordFromDiscard: [...placed(SWORD_UPRIGHT, 0.64), ...DISCARD_RING],
-    discFromDiscard: [...placed(DISC, 0.6), ...DISCARD_RING]
+    coinFromDiscard: [...placed(COIN, 0.6), ...DISCARD_RING]
 }
 
 export function coinDrawing(face: CoinFace): IconDrawing {

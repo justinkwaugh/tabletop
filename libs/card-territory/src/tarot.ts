@@ -30,12 +30,12 @@ export enum Major {
 
 export enum Suit {
     Cups = 'cups',
-    Discs = 'discs',
+    Coins = 'coins',
     Swords = 'swords',
     Rods = 'rods'
 }
 
-export const SUITS = [Suit.Cups, Suit.Discs, Suit.Swords, Suit.Rods] as const
+export const SUITS = [Suit.Cups, Suit.Coins, Suit.Swords, Suit.Rods] as const
 
 export const RANKS_PER_SUIT = 14
 export const PAGE = 11
@@ -128,7 +128,7 @@ const RANK_NAMES = [
 
 const SUIT_NAMES: Record<Suit, string> = {
     [Suit.Cups]: 'Cups',
-    [Suit.Discs]: 'Discs',
+    [Suit.Coins]: 'Coins',
     [Suit.Swords]: 'Swords',
     [Suit.Rods]: 'Rods'
 }
