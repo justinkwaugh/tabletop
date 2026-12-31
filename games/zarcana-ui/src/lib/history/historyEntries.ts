@@ -9,6 +9,7 @@ import {
     isPlayCard,
     isReorient,
     isSkipPower,
+    isStart,
     isTurnOverCard,
     isUsePower,
     UseKind
@@ -47,6 +48,8 @@ export function zarcanaHistory(
         factionOf,
         ...(toPlay === undefined ? {} : { toPlay }),
         changesBoard: (action) =>
-            isReorient(action) || (isUsePower(action) && !OFF_BOARD.has(action.use.kind))
+            isStart(action) ||
+            isReorient(action) ||
+            (isUsePower(action) && !OFF_BOARD.has(action.use.kind))
     }
 }

@@ -417,6 +417,55 @@ test.describe('with motion', () => {
         await expect(page.locator('.fan .hit[aria-label="Judgement"]')).toBeVisible()
     })
 
+    test('discards taken back come without a shuffle', async ({ page }) => {
+        await openScenario(page, 'Middle game')
+        await page.locator('.fan .hit[aria-label="Judgement"]').click()
+        const cards = page.getByRole('group', { name: 'Cards to take back' })
+        const flights = page.evaluate(
+            () =>
+                new Promise<{ all: number; packed: number }>((resolve) => {
+                    const most = { all: 0, packed: 0 }
+                    const start = performance.now()
+                    const look = () => {
+                        const count = (which: string) => document.querySelectorAll(which).length
+                        most.all = Math.max(most.all, count('.flyer'))
+                        most.packed = Math.max(most.packed, count('.flyer.packed'))
+                        if (performance.now() - start > 2500) resolve(most)
+                        else requestAnimationFrame(look)
+                    }
+                    look()
+                })
+        )
+        await cards.getByRole('button', { name: 'Take 2 cards' }).click()
+        await expect(page.locator('.discard-pile .count')).toHaveText('2')
+        const { all, packed } = await flights
+        expect(all).toBeGreaterThan(0)
+        expect(packed).toBe(0)
+    })
+
+    test('a first pyramid placed replays from the history', async ({ page }) => {
+        await openScenario(page, 'Suit rods')
+        const file = new URL('../src/scenarios/suit-rods.json', import.meta.url)
+        const position = JSON.parse(readFileSync(file, 'utf8'))
+        const { board } = position.state
+        // The first player's, by their numbers.
+        board.pyramids = board.pyramids.filter(({ id }: { id: number }) => id >= 15)
+        await page.getByLabel('Scenario file').setInputFiles({
+            name: 'position.json',
+            mimeType: 'application/json',
+            buffer: Buffer.from(JSON.stringify(position))
+        })
+        await expect(page.locator('[aria-label^="Pyramid "]')).toHaveCount(board.pyramids.length)
+        await page.locator('[aria-label="Space 1, 1"]').dispatchEvent('click')
+        await page.getByText('History', { exact: true }).click()
+        const placed = page.locator('.history').getByRole('button', { name: /placed a small/ })
+        await expect(placed).toHaveCount(1)
+        await expect(page.locator('.panel')).toContainText('Play or activate a card')
+        await placed.click()
+        await expect(page.locator('.history .replaying')).toContainText('placed a small pyramid')
+        await expect(page.locator('.history .replaying')).toHaveCount(0)
+    })
+
     test('a card laid from an empty deck waits for the discards to be shuffled', async ({
         page
     }) => {

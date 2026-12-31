@@ -925,6 +925,11 @@ export class ZarcanaGameSession extends CardTableSession<
         return carriesWildPair(action) ? action.wildPair : super.carriedCards(action)
     }
 
+    // Judgement's.
+    override takesDiscards(action: GameAction): boolean {
+        return isUsePower(action) && action.use.kind === UseKind.Recall
+    }
+
     // Not a card that gave this turn its extra turn (the High Priestess).
     protected override mayPlay(cardId: number): boolean {
         return !this.gameState.isBarred(cardId)
