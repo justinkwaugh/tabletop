@@ -32,5 +32,5 @@ Streetcar Suburb is Drew Edwards's game (2022), published as a free print-and-pl
 
 - **The game ends after the turn that leaves no house to remove**, whether because no houses are left or because every one left is next to a building. A player who takes that house first still draws their lines.
 - **Each house a player took scores a point per cube of its colour their lines reach.** A building is reached when any of its six corners is on one of the player's lines; it counts once however many lines touch it.
-- **Each separate line costs the penalty**, where a line is a run of edges joined at corners. The penalty is −10, the printed rule, by default; the Penalty option offers the designer's −5 and −15 variants.
+- **Each separate line costs the penalty**, where a line is a run of edges joined at corners. The penalty is −10, the printed rule, by default; the designer's variants page says it may be raised or lowered, without giving values, and the Penalty option offers −5 and −15, as Abstract Play does.
 - **The winner** has the higher total; on a tie, the most points in a single colour (before the penalty). Past that the game is a draw. Final scores are each player's totals, which may be negative.

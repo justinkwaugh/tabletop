@@ -1,5 +1,5 @@
-// Points lost for each separate line a player has: the printed rule is 10, and the designer's
-// variants page suggests 5 for a more aggressive game or 15 for one about building.
+// Points lost for each separate line a player has: the printed rule is 10. The designer's variants
+// page says it may be raised or lowered; 5 and 15 are the values Abstract Play offers.
 export enum LinePenalty {
     Lower = 'lower',
     Standard = 'standard',

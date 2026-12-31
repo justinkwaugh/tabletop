@@ -15,7 +15,7 @@
         const [first, second] = state.players.map((player) => player.playerId)
         const totals = `${signed(state.score(first).total)} to ${signed(state.score(second).total)}`
         if (state.result === GameResult.Draw) {
-            return { headline: 'A draw', reason: `${totals}, and level on the best colour` }
+            return { headline: 'A draw', reason: `${totals}, and level on the best color` }
         }
         const [winner] = state.winningPlayerIds
         assertExists(winner, 'A won game of Streetcar Suburb names its winner')
@@ -24,7 +24,7 @@
         return {
             headline: name === 'You' ? 'You win' : `${name} wins`,
             reason: state.decidedByTiebreak()
-                ? `${totals}, on the best colour: ${state.score(winner).best} to ${state.score(loser).best}`
+                ? `${totals}, on the best color: ${state.score(winner).best} to ${state.score(loser).best}`
                 : `${signed(state.score(winner).total)} to ${signed(state.score(loser).total)}`
         }
     })

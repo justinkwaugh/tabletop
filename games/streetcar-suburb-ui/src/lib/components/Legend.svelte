@@ -49,8 +49,8 @@
             <h3>Goal</h3>
             <p>
                 Run your line, the red streetcar's or the purple bike path, to the buildings whose
-                colours match the houses you take. Each house you take scores a point for every cube
-                of its colour your lines reach.
+                colors match the houses you take. Each house you take scores a point for every cube
+                of its color your lines reach.
             </p>
         </section>
         <section>
@@ -58,7 +58,7 @@
             <p>
                 Lay two lines along streets that meet at a corner, anywhere on the board; they need
                 not join your earlier lines. Lay just one if nothing can follow it. Lines of the two
-                colours may never touch, not even at a corner. You must also take a house, before or
+                colors may never touch, not even at a corner. You must also take a house, before or
                 after your lines. The first player only lays lines on the opening turn.
             </p>
         </section>
@@ -67,19 +67,19 @@
             <p>
                 A house beside a building is settled and may not be taken. In the town a sign marks
                 a house you may take, and a settled one is built; among discs a settled house has no
-                house mark. Whenever an empty lot has exactly three houses round it, a building goes
-                up: three of a colour give three cubes of it, two of a colour two cubes of it, three
-                colours one cube of the colour missing.
+                house mark. Whenever an empty lot has exactly three houses around it, a building
+                goes up: three of a color give three cubes of it, two of a color two cubes of it,
+                three colors one cube of the color missing.
             </p>
         </section>
         <section>
             <h3>Scoring</h3>
             <p>
                 The game ends after the turn that leaves no house to take. A building counts for you
-                if any of its corners is on your line. Each colour scores the houses of it you took
+                if any of its corners is on your line. Each color scores the houses of it you took
                 times its cubes in the buildings that count for you: two yellow houses and three
                 yellow cubes score six. Every separate line you have costs {penalty} points. The most
-                points wins; on a tie, the most points in one colour.
+                points wins; on a tie, the most points in one color.
             </p>
         </section>
     </div>

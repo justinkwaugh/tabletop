@@ -25,7 +25,7 @@ const PENALTY_CHOICES = [
         name: '−5',
         value: LinePenalty.Lower,
         description:
-            "The designer's lower penalty: a new line into the other player's streets costs less, for a more aggressive game."
+            "Lower than the printed rule: a new line into the other player's streets costs less, for a more aggressive game."
     },
     {
         name: '−10',
@@ -36,7 +36,7 @@ const PENALTY_CHOICES = [
         name: '−15',
         value: LinePenalty.Higher,
         description:
-            "The designer's higher penalty: invading costs more, for a game that turns on building."
+            "Higher than the printed rule: a new line into the other player's streets costs more, for a game that turns on building."
     }
 ]
 
