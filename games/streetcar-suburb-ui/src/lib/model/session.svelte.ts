@@ -9,6 +9,7 @@ import {
     DrawLine,
     HydratedStreetcarBoard,
     RemoveHouse,
+    TOWN,
     StreetcarPreferenceDefinition,
     type BoardStyle,
     type Building,
@@ -92,6 +93,18 @@ export class StreetcarGameSession extends GameSession<
             ? new Set(this.gameState.drawableEdges(this.myPlayer.id))
             : new Set()
     )
+
+    // While the player lays lines, the free streets closed to them: those that meet the other
+    // player's lines.
+    closedEdges: readonly EdgeId[] = $derived.by(() => {
+        const player = this.canDraw ? this.myPlayer : undefined
+        if (player === undefined) return []
+        return [...TOWN.sides.keys()].filter(
+            (edge) =>
+                this.gameState.lineOwner(edge) === undefined &&
+                !this.gameState.mayDraw(player.id, edge)
+        )
+    })
 
     removableCells: ReadonlySet<Cell> = $derived(
         this.canRemove

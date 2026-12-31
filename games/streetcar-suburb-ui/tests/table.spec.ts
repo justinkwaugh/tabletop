@@ -96,6 +96,72 @@ test.describe('on a phone', () => {
         await expect(page.locator('.card').first()).toBeInViewport({ ratio: 1 })
     })
 
+    // Touch events as a browser sends them for one finger, pressed at the target's middle.
+    async function hold(page: Page, name: string, time: number) {
+        const box = await page.getByRole('button', { name, exact: true }).boundingBox()
+        assertExists(box, `${name} is on the board`)
+        const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+        const finger = (type: string) =>
+            page.evaluate(
+                ({ type, at }) => {
+                    const target = document.elementFromPoint(at.x, at.y)
+                    const init = { clientX: at.x, clientY: at.y, pointerType: 'touch' }
+                    const send = (event: string, bubbles = true) =>
+                        target?.dispatchEvent(
+                            new PointerEvent(event, {
+                                ...init,
+                                bubbles,
+                                cancelable: true,
+                                isPrimary: true
+                            })
+                        )
+                    if (type === 'down') {
+                        send('pointerenter', false)
+                        send('pointerdown')
+                    } else {
+                        send('pointerup')
+                        send('pointerleave', false)
+                        send('click')
+                    }
+                },
+                { type, at }
+            )
+        await finger('down')
+        await page.waitForTimeout(time)
+        return { lift: () => finger('up') }
+    }
+
+    test('a finger held on a house or a street shows what it would do, and chooses nothing', async ({
+        page
+    }) => {
+        await openScenario(page, 'Building boom')
+        const count = await actionCount(page)
+        const ghosts = page.locator('svg.board .ghost')
+        const line = page.locator('svg.board .line-preview')
+
+        const house = await hold(page, 'Take the house on F5', 500)
+        await expect(ghosts).toHaveCount(3)
+        await house.lift()
+        await expect(ghosts).toHaveCount(0)
+
+        const name = await page
+            .getByRole('button', { name: LINE })
+            .first()
+            .getAttribute('aria-label')
+        assertExists(name, 'A street is offered')
+        const street = await hold(page, name, 500)
+        await expect(line).toHaveCount(1)
+        await street.lift()
+        await expect(line).toHaveCount(0)
+        await settle(page)
+        expect(await actionCount(page)).toBe(count)
+
+        const tap = await hold(page, 'Take the house on F5', 50)
+        await expect(ghosts).toHaveCount(0)
+        await tap.lift()
+        await expect.poll(() => actionCount(page)).toBe(count + 1)
+    })
+
     test('a turn replayed from the history turns to the board', async ({ page }) => {
         await openScenario(page, 'Midgame')
         await page.getByRole('button', { name: 'Show the players' }).first().tap()

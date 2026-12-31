@@ -58,8 +58,9 @@
             <p>
                 Lay two lines along streets that meet at a corner, anywhere on the board; they need
                 not join your earlier lines. Lay just one if nothing can follow it. Lines of the two
-                colors may never touch, not even at a corner. You must also take a house, before or
-                after your lines. The first player only lays lines on the opening turn.
+                colors may never touch, not even at a corner, so the streets closed to you fade. You
+                must also take a house, before or after your lines. The first player only lays lines
+                on the opening turn.
             </p>
         </section>
         <section>
@@ -69,7 +70,8 @@
                 a house you may take, and a settled one is built; among discs a settled house has no
                 house mark. Whenever an empty lot has exactly three houses around it, a building
                 goes up: three of a color give three cubes of it, two of a color two cubes of it,
-                three colors one cube of the color missing.
+                three colors one cube of the color missing. To see what taking a house would build,
+                point at it, or hold a finger on it.
             </p>
         </section>
         <section>

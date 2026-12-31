@@ -133,6 +133,23 @@ function firstLine(session: StreetcarGameSession) {
 }
 
 describe('A turn', () => {
+    it('closes the free streets that meet the other player’s lines, while lines are laid', async () => {
+        const session = await aliceSession()
+        const theirs = session.gameState.cornersOf(BOB)
+        const met = [...TOWN.sides.keys()].filter(
+            (edge) =>
+                session.gameState.lineOwner(edge) === undefined &&
+                TOWN.edgeCorners(edge).some((corner) => theirs.has(corner))
+        )
+        expect(met.length).toBeGreaterThan(0)
+        expect(session.closedEdges).toEqual(met)
+        await settled(session.drawLine(firstLine(session)))
+        expect(session.closedEdges).toEqual(met)
+        await settled(session.drawLine(firstLine(session)))
+        expect(session.canDraw).toBe(false)
+        expect(session.closedEdges).toEqual([])
+    })
+
     it('offers any free street to start, then only those meeting the first line', async () => {
         const session = await aliceSession()
         expect(session.canDraw).toBe(true)

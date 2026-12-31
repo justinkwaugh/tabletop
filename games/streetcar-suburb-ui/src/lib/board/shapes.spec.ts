@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TOWN } from '@tabletop/streetcar-suburb'
-import { dashedOutline, runs } from './shapes.js'
+import { dashedOutline, runs, streetShape } from './shapes.js'
 import { boardView } from './view.js'
 
 const cell = (name: string) => TOWN.cellNamed(name)
@@ -49,6 +49,37 @@ describe('runs', () => {
     it('keeps separate lines apart', () => {
         const apart = [sides('A1')[0], sides('H8')[0]]
         expect(runs(apart)).toHaveLength(2)
+    })
+})
+
+describe('streetShape', () => {
+    const WIDTH = 0.12
+    const area = (points: readonly { x: number; y: number }[]) =>
+        Math.abs(
+            points.reduce((sum, p, k) => {
+                const q = points[(k + 1) % points.length]
+                return sum + p.x * q.y - q.x * p.y
+            }, 0) / 2
+        )
+    const length = 1 / Math.sqrt(3)
+
+    it('shares the corners between stretches that meet, covering the street once', () => {
+        // Six streets round a lot: a ring as wide as a street, the lot's own hexagon in its middle.
+        const ring = streetShape(sides('D4'), WIDTH)
+        const total = ring.reduce((sum, stretch) => sum + area(stretch), 0)
+        // Each stretch ends at its corners in a point, its share of the three streets there.
+        const wedge = (WIDTH * WIDTH) / (4 * Math.sqrt(3))
+        expect(total).toBeCloseTo(6 * (WIDTH * length - 2 * wedge), 6)
+    })
+
+    it('stops short of the streets that go on past its ends', () => {
+        const edge = TOWN.edgesOf(cell('D4'))[0]
+        const [stretch] = streetShape([edge], WIDTH)
+        const [a, b] = TOWN.edgeCorners(edge).map((corner) => TOWN.corners[corner].at)
+        for (const end of [a, b]) {
+            const nearest = Math.min(...stretch.map((p) => Math.hypot(p.x - end.x, p.y - end.y)))
+            expect(nearest).toBeCloseTo(WIDTH / Math.sqrt(3), 6)
+        }
     })
 })
 

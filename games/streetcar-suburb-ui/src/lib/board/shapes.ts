@@ -46,6 +46,44 @@ export function dashedOutline(points: readonly Point[], dash: number, gap: numbe
         .join(' ')
 }
 
+// The streets along `edges`, `width` wide in plan units, for painting over: stretches that meet
+// share the corner between them, and one that comes to a corner where two other streets go on
+// stops at their near kerb, leaving those streets whole.
+export function streetShape(edges: readonly EdgeId[], width: number): Point[][] {
+    const painted = new Set(edges)
+    // Three streets meet at 120 degrees: how far from the corner two streets' kerbs meet, measured
+    // along the third street, and how far from it that lies along either of the two.
+    const kerb = width / Math.sqrt(3)
+    const mitre = kerb / 2
+    return edges.map((edge) => {
+        const ends = TOWN.edgeCorners(edge)
+        return ends.flatMap((corner, k) => {
+            const from = TOWN.corners[corner].at
+            const to = TOWN.corners[ends[1 - k]].at
+            const length = Math.hypot(to.x - from.x, to.y - from.y)
+            const along = { x: (to.x - from.x) / length, y: (to.y - from.y) / length }
+            const at = (ahead: number, aside: number): Point => ({
+                x: from.x + along.x * ahead - along.y * aside,
+                y: from.y + along.y * ahead + along.x * aside
+            })
+            const others = TOWN.corners[corner].edges.filter((other) => other !== edge)
+            // On the board's rim one side has no street, and the corner's outside is this one's
+            // to share.
+            const side = (hand: 1 | -1) => {
+                const met = others.some((other) => {
+                    const [a, b] = TOWN.edgeCorners(other)
+                    const end = TOWN.corners[a === corner ? b : a].at
+                    const aside = along.x * (end.y - from.y) - along.y * (end.x - from.x)
+                    return aside * hand > 0
+                })
+                return at(met ? mitre : -mitre, (hand * width) / 2)
+            }
+            const goOn = others.length === 2 && others.every((other) => !painted.has(other))
+            return [side(1), at(goOn ? kerb : 0, 0), side(-1)]
+        })
+    })
+}
+
 // The edges as runs of corners, each run going on through a corner where it can, so joins are
 // drawn as joins: runs start at the ends of lines, then any loops left.
 export function runs(edges: readonly EdgeId[]): CornerId[][] {
