@@ -165,7 +165,7 @@ test.describe('with reduced motion', () => {
         const shown = await page.evaluate(async () => {
             const session = window.streetcarSession
             const cell = [...session.removableCells].find(
-                (candidate) => session.previewRemoval(candidate).length === 3
+                (candidate) => session.previewRemoval(candidate)?.built.length === 3
             )
             if (cell === undefined) throw Error('Building boom has its house')
             await session.removeHouse(cell)

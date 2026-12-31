@@ -71,7 +71,7 @@
                 house mark. Whenever an empty lot has exactly three houses around it, a building
                 goes up: three of a color give three cubes of it, two of a color two cubes of it,
                 three colors one cube of the color missing. To see what taking a house would build,
-                point at it, or hold a finger on it.
+                point at it. On a touch screen, tap it once to see and again to take it.
             </p>
         </section>
         <section>

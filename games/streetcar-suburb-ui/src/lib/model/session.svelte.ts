@@ -1,5 +1,8 @@
 import {
     GameSession,
+    getStagedSelectionValue,
+    setStagedSelectionValue,
+    undoableStagedSelection,
     type PresentedTransition,
     type TitlePreferences
 } from '@tabletop/frontend-components'
@@ -15,18 +18,32 @@ import {
     type Building,
     type Cell,
     type EdgeId,
+    type House,
     type HydratedStreetcarGameState,
     type Score,
     type StreetcarGameState,
     type StreetcarPreferences
 } from '@tabletop/streetcar-suburb'
 import { boardView, type BoardView } from '$lib/board/view.js'
+import {
+    StreetcarStageOrder,
+    type StreetcarSelection,
+    type StreetcarSelectionValues
+} from './stagedSelection.js'
 import { turnRestart, type TurnRestart } from './turnRestart.js'
 
 export type MoveInterrupter = {
     interrupt(): void
     abandon(): void
 }
+
+// What taking a house would do: the buildings that go up, and the houses beside them, which are
+// settled by it.
+export type RemovalPreview = { built: Building[]; settled: House[] }
+
+type SessionOptions = ConstructorParameters<
+    typeof GameSession<StreetcarGameState, HydratedStreetcarGameState>
+>[0]
 
 const LINE_NAMES: Partial<Record<Color, string>> = { [Color.Red]: 'Red', [Color.Purple]: 'Purple' }
 
@@ -39,6 +56,17 @@ export class StreetcarGameSession extends GameSession<
     readonly preferences: TitlePreferences<typeof StreetcarPreferences> = this.createPreferences(
         StreetcarPreferenceDefinition
     )
+
+    constructor(options: SessionOptions) {
+        super(options)
+        this.localSelections.register(
+            undoableStagedSelection<StreetcarSelectionValues>(
+                StreetcarStageOrder,
+                () => (this.pickedCell === undefined ? {} : this.selection),
+                (selection) => (this.selection = selection)
+            )
+        )
+    }
 
     showCoordinates: boolean = $derived(this.preferences.values.showCoordinates)
     topDownView: boolean = $derived(this.preferences.values.topDownView)
@@ -134,11 +162,38 @@ export class StreetcarGameSession extends GameSession<
         return this.gameState.score(playerId)
     }
 
-    // The buildings that would go up if the house on `cell` were taken now.
-    previewRemoval(cell: Cell): Building[] {
-        if (!this.removableCells.has(cell)) return []
+    previewRemoval(cell: Cell): RemovalPreview | undefined {
+        if (!this.removableCells.has(cell)) return undefined
         const board = new HydratedStreetcarBoard(structuredClone(this.gameState.board.dehydrate()))
-        return board.removeHouse(cell).built
+        const free = board.removableHouses()
+        const { house, built } = board.removeHouse(cell)
+        const stillFree = new Set(board.removableHouses().map(({ id }) => id))
+        const settled = free.filter(({ id }) => id !== house.id && !stillFree.has(id))
+        return { built, settled }
+    }
+
+    // The house a first tap has picked, whose taking the board shows until a second takes it.
+    private selection: StreetcarSelection = $state({})
+    pickedCell: Cell | undefined = $derived.by(() => {
+        const cell = getStagedSelectionValue<StreetcarSelectionValues, 'house'>(
+            this.selection,
+            'house'
+        )
+        return cell !== undefined && this.removableCells.has(cell) ? cell : undefined
+    })
+
+    pickHouse(cell: Cell | undefined) {
+        if (this.updatingVisibleState) return
+        this.selection =
+            cell === undefined || !this.removableCells.has(cell)
+                ? {}
+                : setStagedSelectionValue<StreetcarSelectionValues, 'house'>(
+                      this.selection,
+                      StreetcarStageOrder,
+                      'house',
+                      cell,
+                      'manual'
+                  )
     }
 
     turnRestart: TurnRestart | undefined = $derived.by(() => {

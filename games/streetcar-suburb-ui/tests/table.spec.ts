@@ -131,18 +131,53 @@ test.describe('on a phone', () => {
         return { lift: () => finger('up') }
     }
 
-    test('a finger held on a house or a street shows what it would do, and chooses nothing', async ({
+    test('a tap on a house shows what taking it would do, and a second takes it', async ({
+        page
+    }) => {
+        await openScenario(page, 'Building boom')
+        const count = await actionCount(page)
+        const { built, settled } = await page.evaluate(() => {
+            const session = window.streetcarSession
+            const previews = [...session.removableCells].map((cell) => session.previewRemoval(cell))
+            const most = previews.find((preview) => preview?.built.length === 3)
+            return { built: most?.built.length ?? 0, settled: most?.settled.length ?? 0 }
+        })
+        expect(settled).toBeGreaterThan(0)
+        const ghosts = page.locator('svg.board .ghost')
+        const prompt = page.getByText('Tap the house again to take it')
+        const tap = async (name: string) => {
+            await settle(page)
+            const finger = await hold(page, name, 50)
+            await finger.lift()
+        }
+
+        await tap('Take the house on F5')
+        await expect(ghosts).toHaveCount(built + settled)
+        await expect(prompt).toBeVisible()
+        await undoButton(page).tap()
+        await expect(ghosts).toHaveCount(0)
+        await expect(prompt).toBeHidden()
+
+        await tap('Take the house on F5')
+        await tap('Take the house on A8')
+        await expect(prompt).toBeVisible()
+        await expect(ghosts).not.toHaveCount(built + settled)
+        await page.locator('.plate-under').dispatchEvent('click')
+        await expect(prompt).toBeHidden()
+        expect(await actionCount(page)).toBe(count)
+
+        await tap('Take the house on F5')
+        await tap('Take the house on F5')
+        await expect.poll(() => actionCount(page)).toBe(count + 1)
+    })
+
+    test('a finger held on a street or a house shows what it would do, and chooses nothing', async ({
         page
     }) => {
         await openScenario(page, 'Building boom')
         const count = await actionCount(page)
         const ghosts = page.locator('svg.board .ghost')
         const line = page.locator('svg.board .line-preview')
-
-        const house = await hold(page, 'Take the house on F5', 500)
-        await expect(ghosts).toHaveCount(3)
-        await house.lift()
-        await expect(ghosts).toHaveCount(0)
 
         const name = await page
             .getByRole('button', { name: LINE })
@@ -153,13 +188,15 @@ test.describe('on a phone', () => {
         await expect(line).toHaveCount(1)
         await street.lift()
         await expect(line).toHaveCount(0)
+
+        // The house's preview stays once the finger is off the board, for a tap to take it.
+        const house = await hold(page, 'Take the house on F5', 500)
+        await expect(ghosts).not.toHaveCount(0)
+        await house.lift()
+        await expect(page.getByText('Tap the house again to take it')).toBeVisible()
+        await expect(ghosts).not.toHaveCount(0)
         await settle(page)
         expect(await actionCount(page)).toBe(count)
-
-        const tap = await hold(page, 'Take the house on F5', 50)
-        await expect(ghosts).toHaveCount(0)
-        await tap.lift()
-        await expect.poll(() => actionCount(page)).toBe(count + 1)
     })
 
     test('a turn replayed from the history turns to the board', async ({ page }) => {

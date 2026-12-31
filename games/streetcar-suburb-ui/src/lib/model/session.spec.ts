@@ -175,17 +175,43 @@ describe('A turn', () => {
         expect(session.gameState.board.buildings.length).toBeGreaterThanOrEqual(3)
     })
 
-    it('previews the buildings a house would raise without taking it', async () => {
+    it('previews what taking a house builds and settles, without taking it', async () => {
         const session = await aliceSession()
-        const before = session.gameState.board.buildings.length
+        const free = () => session.gameState.board.removableHouses().map(({ cell }) => cell)
+        const names = (cells: readonly number[] = []) =>
+            cells.map((cell) => TOWN.cellName(cell)).toSorted()
+        const built = () => session.gameState.board.buildings.map(({ cell }) => cell)
+        const before = { free: free(), built: built() }
         const preview = session.previewRemoval(F5)
-        expect(preview.map((building) => TOWN.cellName(building.cell)).toSorted()).toEqual([
-            'F4',
-            'F5',
-            'G5'
-        ])
-        expect(session.gameState.board.buildings.length).toBe(before)
-        expect(session.gameState.board.houseAt(F5)).toBeDefined()
+        expect(names(preview?.built.map(({ cell }) => cell))).toEqual(['F4', 'F5', 'G5'])
+        expect(free()).toEqual(before.free)
+        expect(built()).toEqual(before.built)
+
+        await settled(session.drawLine(firstLine(session)))
+        await settled(session.drawLine(firstLine(session)))
+        await settled(session.removeHouse(F5))
+        const stillFree = free()
+        const settledNow = before.free.filter((cell) => cell !== F5 && !stillFree.includes(cell))
+        expect(settledNow.length).toBeGreaterThan(0)
+        expect(names(preview?.settled.map(({ cell }) => cell))).toEqual(names(settledNow))
+    })
+
+    it('keeps a picked house until Undo, a line or another pick', async () => {
+        const session = await aliceSession()
+        session.pickHouse(F5)
+        expect(session.pickedCell).toBe(F5)
+        expect(session.hasLocalSelection).toBe(true)
+        await session.undo()
+        expect(session.pickedCell).toBeUndefined()
+        expect(session.gameState.actionCount).toBe(0)
+
+        const other = [...session.removableCells].find((cell) => cell !== F5)
+        session.pickHouse(F5)
+        session.pickHouse(other)
+        expect(session.pickedCell).toBe(other)
+        await settled(session.drawLine(firstLine(session)))
+        expect(session.pickedCell).toBeUndefined()
+        expect(session.hasLocalSelection).toBe(false)
     })
 
     it('ignores choices while a committed action still plays', async () => {

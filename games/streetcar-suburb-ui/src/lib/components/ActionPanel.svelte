@@ -34,6 +34,8 @@
                     : 'the first player'}</span
             >
         {/if}
+    {:else if session.pickedCell !== undefined}
+        <span>Tap the house again to take it</span>
     {:else if session.canDraw && session.canRemove}
         <span
             >{lines === 0

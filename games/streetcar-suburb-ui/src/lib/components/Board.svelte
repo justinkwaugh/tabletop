@@ -50,7 +50,14 @@
     import { decodeImage, isDecoded, redrawWhenDecoded } from '$lib/board/decodedImages.svelte.js'
     import { pyramidOutline, shareHidden, stackOutline, towerOutline } from '$lib/board/cover.js'
     import { pyramidAt, restingHeight } from '$lib/board/pyramid.js'
-    import { closedPath, dashedOutline, edgeTarget, runs, streetsPath } from '$lib/board/shapes.js'
+    import {
+        closedPath,
+        dashedOutline,
+        edgeTarget,
+        lotPath,
+        runs,
+        streetsPath
+    } from '$lib/board/shapes.js'
     import { PIECE_COLORS, SOLID, lineColors, shadeOf, transitOf } from '$lib/board/palette.js'
     import { headingsOf, type Ride } from '$lib/board/ride.js'
     import {
@@ -412,10 +419,36 @@
     const hoveredCell = $derived(
         hovered?.kind === 'house' && removable.has(hovered.cell) ? hovered.cell : undefined
     )
+    const consideredCell = $derived(hoveredCell ?? session.pickedCell)
     const preview = $derived(
-        hoveredCell === undefined || session.updatingVisibleState
-            ? []
-            : session.previewRemoval(hoveredCell)
+        consideredCell === undefined || session.updatingVisibleState
+            ? undefined
+            : session.previewRemoval(consideredCell)
+    )
+    // What the preview shows in place of the houses there now, the nearer drawn over the farther.
+    type Ghost =
+        { key: string; cell: Cell; house: House } | { key: string; cell: Cell; building: Building }
+    const ghosts: Ghost[] = $derived(
+        [
+            ...(preview?.settled ?? []).map((house) => ({
+                key: houseKey(house),
+                cell: house.cell,
+                house
+            })),
+            ...(preview?.built ?? []).map((building) => ({
+                key: buildingKey(building),
+                cell: building.cell,
+                building
+            }))
+        ].toSorted((a, b) => view.depthOf(a.cell) - view.depthOf(b.cell))
+    )
+    // The lots it changes.
+    const changing: ReadonlySet<Cell> = $derived(
+        new Set(
+            preview === undefined || consideredCell === undefined
+                ? []
+                : [consideredCell, ...ghosts.map(({ cell }) => cell)]
+        )
     )
     const mover = $derived(session.myPlayer?.id)
 
@@ -460,14 +493,17 @@
     }
 
     // On a phone, a finger held still does what a resting mouse does until it lifts: the building
-    // under it fades, and the street or house under it shows what choosing it would do. The tap it
-    // ends in chooses nothing. A press held where there is none of these is an ordinary tap.
+    // under it fades, and the street or house under it shows what choosing it would do; a house
+    // stays picked. The tap it ends in chooses nothing. A press held where there is none of these is
+    // an ordinary tap.
     const HOLD = { delay: 350, slop: 8 }
     let press: { x: number; y: number; timer: ReturnType<typeof setTimeout> } | undefined
     let held = false
+    let byTouch = false
     function pressDown(event: BoardPointerEvent) {
         letGo()
         held = false
+        byTouch = event.pointerType === 'touch'
         if (event.pointerType !== 'touch' || !event.isPrimary) return
         const svg = event.currentTarget
         const { clientX, clientY } = event
@@ -486,7 +522,9 @@
     function pressUp(event: PointerEvent) {
         if (event.pointerType !== 'touch') return
         letGo()
-        if (held) endHold()
+        if (!held) return
+        if (hoveredCell !== undefined) session.pickHouse(hoveredCell)
+        endHold()
     }
     function pressCancel() {
         letGo()
@@ -507,6 +545,12 @@
         event.preventDefault()
         event.stopPropagation()
         if (event.type === 'click') held = false
+    }
+    // A tap on nothing that can be chosen lets a picked house go.
+    function clicked(event: MouseEvent) {
+        swallow(event)
+        const onTarget = event.target instanceof Element && event.target.closest('.target')
+        if (!event.defaultPrevented && !onTarget) session.pickHouse(undefined)
     }
     const holding: Attachment = () => () => letGo()
     const seeThrough: ReadonlySet<number> = $derived.by(() => {
@@ -536,6 +580,12 @@
     function chooseHouse(cell: Cell) {
         hovered = undefined
         void session.removeHouse(cell)
+    }
+    // A finger covers what it points at, so its first tap on a house shows what taking it would do,
+    // and stays, and a second takes it.
+    function tapHouse(cell: Cell) {
+        if (byTouch && session.pickedCell !== cell) session.pickHouse(cell)
+        else chooseHouse(cell)
     }
     function onKey(event: KeyboardEvent, choose: () => void) {
         if (event.key !== 'Enter' && event.key !== ' ') return
@@ -845,7 +895,7 @@
         onpointerdown={pressDown}
         onpointerup={pressUp}
         onpointercancel={pressCancel}
-        onclickcapture={swallow}
+        onclickcapture={clicked}
         oncontextmenu={swallow}
         {@attach holding}
     >
@@ -916,6 +966,12 @@
                 ></path>
             {/if}
 
+            <!-- The lots that taking the house pointed at, or picked, would change. -->
+            {#each changing as cell (cell)}
+                <path d={lotPath(view, cell, streets.half, streets.rounded)} class="changing"
+                ></path>
+            {/each}
+
             <!-- The other player's last turn: its lines lit underneath. -->
             {#if recentLines.length > 0}
                 {#each ['edge', 'mark'] as part (part)}
@@ -985,8 +1041,10 @@
             <path d={dashedOutline(lot, 4.6, 2)} class="recent edge lot" stroke-width="3"></path>
             <path d={dashedOutline(lot, 3.6, 3)} class="recent mark lot" stroke-width="2"></path>
         {/if}
-        {#if hoveredCell !== undefined}
-            <path d={pathOf(view.hexagon(hoveredCell, 0.14))} class="lot-hover"></path>
+        {#if consideredCell !== undefined}
+            {@const lot = pathOf(view.hexagon(consideredCell, 0.12))}
+            <path d={lot} class="lot-hover edge"></path>
+            <path d={lot} class="lot-hover"></path>
         {/if}
 
         <!-- Pieces join the board only once its pictures are decoded: one drawn while its image is
@@ -1009,6 +1067,7 @@
                             class="piece"
                             class:see-through={item.kind === 'building' &&
                                 seeThrough.has(item.building.id)}
+                            class:giving-way={item.kind === 'house' && changing.has(item.cell)}
                         >
                             <!-- Among discs and cubes, each piece's shadow lies apart, to stay on the board
                          as the piece is lifted. -->
@@ -1048,11 +1107,20 @@
                 {/each}
             </g>
 
-            <!-- What taking the hovered house would build. -->
-            {#each preview as item (item.cell)}
-                {@const at = view.centre(item.cell)}
+            <!-- What taking the house pointed at, or picked, would build: buildings, and the houses
+                 beside them, no longer to be taken. -->
+            {#each ghosts as ghost (ghost.key)}
+                {@const at = view.centre(ghost.cell)}
                 <g transform="translate({round(at.x)} {round(at.y)})" class="ghost">
-                    {@render building(item)}
+                    {#if 'building' in ghost}
+                        {@render building(ghost.building)}
+                    {:else}
+                        {@const color = houseColor(ghost.house.id)}
+                        <LookImage
+                            {sheet}
+                            look={town ? houseLook(color, 'settled') : discLook(color, false)}
+                        />
+                    {/if}
                 </g>
             {/each}
         {/if}
@@ -1080,7 +1148,7 @@
                         role="button"
                         tabindex="0"
                         aria-label="Take the house on {TOWN.cellName(cell)}"
-                        onclick={() => chooseHouse(cell)}
+                        onclick={() => tapHouse(cell)}
                         onkeydown={(event) => onKey(event, () => chooseHouse(cell))}
                         onpointerenter={(event) => enter(event, { kind: 'house', cell })}
                         onpointerleave={leave}
@@ -1233,18 +1301,22 @@
         stroke-opacity: calc(var(--through) * 0.5);
     }
 
+    /* Cyan inside a thin black edge, to stand out from the lawn. */
     .lot-hover {
         fill: none;
+        stroke: var(--sc-mark);
+        stroke-width: 2.4;
+        stroke-linejoin: round;
         pointer-events: none;
     }
 
-    .lot-hover {
-        stroke: var(--sc-mark);
-        stroke-width: 1.6;
+    .lot-hover.edge {
+        stroke: #10151a;
+        stroke-width: 3.8;
     }
 
     .ghost {
-        opacity: 0.55;
+        opacity: 0.7;
         pointer-events: none;
     }
 
@@ -1254,6 +1326,17 @@
 
     .see-through {
         opacity: 0.4;
+    }
+
+    .changing {
+        fill: var(--sc-mark);
+        fill-opacity: 0.55;
+        pointer-events: none;
+    }
+
+    /* A house taken or settled in the preview, which shows what comes in its place. */
+    .giving-way {
+        opacity: 0;
     }
 
     .target {

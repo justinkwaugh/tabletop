@@ -1,4 +1,4 @@
-import { TOWN, type CornerId, type EdgeId } from '@tabletop/streetcar-suburb'
+import { TOWN, type Cell, type CornerId, type EdgeId } from '@tabletop/streetcar-suburb'
 import type { Point } from '@tabletop/common'
 import { pathOf, perimeterLoop, round, type BoardView } from './view.js'
 
@@ -81,20 +81,25 @@ function rimPoints(half: number): Point[] {
     })
 }
 
+// A lot on the board's plane, `half` a street in from its space's edges, its corners rounded by
+// `rounded`.
+export function lotPath(view: BoardView, cell: Cell, half: number, rounded: number): string {
+    const { at } = TOWN.cells[cell]
+    const reach = (1 - 2 * half) / Math.sqrt(3)
+    const corners = Array.from({ length: 6 }, (_, k) => {
+        const angle = Math.PI / 6 + (k * Math.PI) / 3
+        return view.plan(at.x + reach * Math.cos(angle), at.y + reach * Math.sin(angle))
+    })
+    if (rounded === 0) return pathOf(corners)
+    // A hexagon's corner of radius r starts r × tan 30° along its edge.
+    return roundedPathOf(corners, rounded / 2 / (0.5 - half))
+}
+
 // Every street of the board as one shape, `half` a width to either side of the spaces' edges, for
 // filling by the even-odd rule: what lies inside the rim, less the lots, their corners rounded by
 // `round`.
 export function streetsPath(view: BoardView, half: number, rounded: number): string {
-    // A hexagon's corner of radius r starts r × tan 30° along its edge.
-    const share = rounded / 2 / (0.5 - half)
-    const lots = TOWN.cells.map(({ at }) => {
-        const reach = (1 - 2 * half) / Math.sqrt(3)
-        const corners = Array.from({ length: 6 }, (_, k) => {
-            const angle = Math.PI / 6 + (k * Math.PI) / 3
-            return view.plan(at.x + reach * Math.cos(angle), at.y + reach * Math.sin(angle))
-        })
-        return rounded > 0 ? roundedPathOf(corners, share) : pathOf(corners)
-    })
+    const lots = [...TOWN.cells.keys()].map((cell) => lotPath(view, cell, half, rounded))
     return [pathOf(rimPoints(half).map(({ x, y }) => view.plan(x, y))), ...lots].join(' ')
 }
 
