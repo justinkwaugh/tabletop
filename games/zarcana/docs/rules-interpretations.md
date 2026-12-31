@@ -48,7 +48,7 @@ The rulebook's icons, per card: upright only, lying only, on a card only, the li
 
 - **Fool:** the top card of the draw pile is turned over and played as from the hand (royalty not wild), then discarded; twice. With no card left to turn over, the rest is skipped.
 - **Magician:** draw a card, then a wild power, the card seen before the suit is chosen. It has no hand limit icon, so the card is drawn even with six in the hand. With no card left to draw it is wild at once (our reading).
-- **High Priestess** (hand limit): draw up to two, then take another whole turn. The card that gave it cannot be used again in that turn (Zarf): not activated, nor played again should it be shuffled back in and drawn. It may still be one of a pair discarded for a wild power, which does not use it (the user's choice).
+- **High Priestess** (hand limit): draw up to two, then take another whole turn. The card that gave it cannot be used again in that turn (Zarf): not activated, nor played again should it be shuffled back in and drawn. Should the Fool turn it over in that turn, it is discarded unused, as one of his two cards (our reading). It may still be one of a pair discarded for a wild power, which does not use it (the user's choice).
 - **Empress** (upright): a cup ignoring the limit of three, usable from the wasteland.
 - **Emperor** (hand limit): a sword attack; when it attacks another colour's pyramid, the attacker may demand up to three cards, no more than their hand has room for. The player attacked chooses which (the user's choice), and hands over as many as they hold up to the demand.
 - **Hierophant** (stands up): targets as a sword does, and replaces the pyramid of another colour it targets with one of yours, upright. The target may be any size, larger than the minion or unable to shrink; the one replacing it is its size or smaller (Zarf). It cannot attack a card.
@@ -61,7 +61,7 @@ The rulebook's icons, per card: upright only, lying only, on a card only, the li
 - **Hanged Man:** every pyramid in the minion's own space, the minion too, is destroyed, and the top card there is discarded.
 - **Death:** one attack that destroys the targeted pyramid whatever its size, one that cannot shrink among them. It cannot attack a card, as its text names only a piece (our reading).
 - **Temperance:** a disc usable from the wasteland and under other colours' pyramids.
-- **Devil:** turn any pyramids, of any colour, in the minion's space or the four beside it.
+- **Devil:** turn any pyramids, of any colour, in the minion's space or the four beside it. Each must end up pointing another way, as with turning one's own (our reading).
 - **Tower:** a sword attack, or the targeted card discarded whoever stands on it.
 - **Star:** draw four, ignoring the hand limit.
 - **Moon** (on a card, stands up): the top card of the minion's space and every pyramid on it move to any empty territory (stacking on it) or empty wasteland beside another card; the pyramids stand up.
