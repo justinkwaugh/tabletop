@@ -214,6 +214,53 @@ test.describe('with motion', () => {
         await expect(page.locator('.panel')).toContainText('Draw a card to begin your turn')
     })
 
+    test('a shuffle that leaves the deck as large as it was is shown', async ({ page }) => {
+        await openScenario(page, 'Reshuffle')
+        const counts = page.locator('.piles .count')
+        await expect(counts).toHaveText(['1', '56'])
+        const file = new URL('../src/scenarios/reshuffle.json', import.meta.url)
+        const position = JSON.parse(readFileSync(file, 'utf8'))
+        position.state.discard.splice(3)
+        await page.getByLabel('Scenario file').setInputFiles({
+            name: 'position.json',
+            mimeType: 'application/json',
+            buffer: Buffer.from(JSON.stringify(position))
+        })
+        const pack = page.locator('.flyer.packed')
+        await expect(counts).toHaveText(['1', '3'])
+        const draw = page.locator('.panel').getByRole('button', { name: 'Draw 3' })
+        await draw.click()
+        await draw.click()
+        await expect(pack).toHaveCount(3)
+        await expect(counts).toHaveText(['1', '0'])
+        await expect(pack).toHaveCount(0)
+    })
+
+    test('a starting card laid replays from the history', async ({ page }) => {
+        await openScenario(page, 'Opening bids')
+        // Choosing the card is the bid, and the next player's hand follows. A press goes unheard
+        // while the last bid still plays.
+        for (const name of ['Two of Stars', 'Four of Spades', 'Ten of Stars']) {
+            const card = page.locator(`.fan button.hit[aria-label="${name}"]`)
+            await expect(card).toHaveCount(1)
+            await expect(async () => {
+                if ((await card.count()) > 0) await card.dispatchEvent('click')
+                await expect(card).toHaveCount(0, { timeout: 1000 })
+            }).toPass()
+        }
+        await expect(page.locator('.panel')).toContainText('lay your starting card')
+        const opening = page.locator('[aria-label^="Space "][aria-disabled="false"]')
+        await opening.first().dispatchEvent('click')
+        await page.getByText('History', { exact: true }).click()
+        const laid = page.locator('.history').getByRole('button', { name: /started on/ })
+        await expect(laid).toHaveCount(1)
+        await expect(page.locator('.flyer')).toHaveCount(0)
+        await laid.click()
+        await expect(page.locator('.history .replaying')).toContainText('started on')
+        await expect(page.locator('.history .replaying')).toHaveCount(0)
+        await expect(laid).toHaveCount(1)
+    })
+
     test('History takes a reshuffle back at once, and plays it again if asked', async ({
         page
     }) => {

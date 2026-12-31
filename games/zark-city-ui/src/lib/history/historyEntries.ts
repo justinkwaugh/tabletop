@@ -9,6 +9,7 @@ import {
     isGrow,
     isHatch,
     isMove,
+    isPlaceStarter,
     isSpawn
 } from '@tabletop/zark-city'
 import type { HistoryRules } from '@tabletop/card-territory-ui'
@@ -35,6 +36,7 @@ export function zarkCityHistory(
         factionOf,
         ...(toPlay === undefined ? {} : { toPlay }),
         changesBoard: (action) =>
+            isPlaceStarter(action) ||
             isGrow(action) ||
             isSpawn(action) ||
             isBuild(action) ||
