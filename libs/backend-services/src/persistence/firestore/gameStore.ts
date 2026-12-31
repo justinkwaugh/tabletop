@@ -2511,6 +2511,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
         if (undoScansPrefix(targetAction)) {
             let scanChunk = targetChunk
             let upperIndex = targetAction.index
+            let followingAction = targetAction
             let foundBoundary = false
 
             while (!foundBoundary) {
@@ -2522,6 +2523,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                 const scan = scanUndoActionPrefix({
                     targetAction,
                     precedingActions,
+                    followingAction,
                     startIndex
                 })
                 startIndex = scan.startIndex
@@ -2548,6 +2550,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                     throw new NotFoundError({ type: 'ActionChunk', id: precedingChunkId })
                 }
                 loadedChunks.set(precedingChunk.id, precedingChunk)
+                followingAction = precedingActions.at(-1) ?? followingAction
                 scanChunk = precedingChunk
                 upperIndex = precedingChunk.endIndex
             }

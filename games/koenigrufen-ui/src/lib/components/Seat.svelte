@@ -13,7 +13,7 @@
     const player = $derived(state.getPlayerState(playerId))
     const fill = $derived(gameSession.colors.getPlayerBgColorValue(playerId))
     const ink = $derived(gameSession.colors.getPlayerTextColorValue(playerId))
-    const active = $derived(state.activePlayerIds.includes(playerId))
+    const active = $derived(gameSession.shownActiveIds.includes(playerId))
     const declarer = $derived(state.contract?.declarerId === playerId)
     const partner = $derived(state.calledKingPlayedBy === playerId && !declarer)
     const passed = $derived(

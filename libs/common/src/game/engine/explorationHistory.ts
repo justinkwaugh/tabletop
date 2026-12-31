@@ -9,8 +9,8 @@ import type { Game } from '../model/game.js'
 import type { ExplorationState, GameState, HydratedGameState } from '../model/gameState.js'
 import { isRedactedAction } from '../visibility/actionProjector.js'
 import type { Perspective } from '../visibility/valueProjector.js'
-import { isCascadedSystemAction, isStandingDeclaration } from './actionHistory.js'
-import { isOtherPlayersGroupAction } from './playerUndo.js'
+import { isCascadedSystemAction } from './actionHistory.js'
+import { isOtherPlayersGroupAction, isPlayedAgain } from './playerUndo.js'
 
 // A replay draws new System Action ids from the Exploration's own public PRNG, so these never
 // match the recording and say nothing about whether the cascade was reconstructed.
@@ -153,8 +153,8 @@ export class ExplorationHistory<T extends GameState, U extends HydratedGameState
         exploration?: ExplorationState
     ): boolean {
         const action = undone[position]
+        if (!isPlayedAgain(undone, position)) return false
         if (isOtherPlayersGroupAction(action, target)) return true
-        if (!isStandingDeclaration(undone, position) || action.id === target.id) return false
         if (!this.recordedBeforeExploration(action, exploration)) return true
         return this.engine.runtime.exploration?.keepsSourceDeclaration?.(action) ?? true
     }

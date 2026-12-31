@@ -18,7 +18,7 @@
     import Board from '$lib/components/Board.svelte'
     import Header from '$lib/components/Header.svelte'
     import ActionPanel from '$lib/components/ActionPanel.svelte'
-    import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import ViewMenu from '$lib/components/ViewMenu.svelte'
     import PlayerStrip from '$lib/components/PlayerStrip.svelte'
     import SideRail from '$lib/components/SideRail.svelte'
     import { HomeworldsGameSession } from '$lib/model/session.svelte.js'
@@ -91,6 +91,15 @@
     // The stars' tiles by their bundled URLs: a path in the stylesheet would be read against the
     // site's page rather than the game's files.
     const starfield = `url('${starsNear}') 0 0 / 331px 331px, url('${starsFar}') 0 0 / 211px 211px`
+    // While a move plays on the board at its fitted size, the board's view is open at the top, so a
+    // piece flying above it, as one going to or from a tall Bank tower does, passes over the
+    // prompt rather than being cut off at the board's edge. At that size nothing else of the board
+    // reaches past its top, and zoomed in, or in full screen, the board is clipped as ever.
+    let board: Board | undefined = $state()
+    let wrapper: ScalingWrapper | undefined = $state()
+    const flightsUp = $derived(
+        (board?.isPlaying() ?? false) && !expanded && (wrapper?.isZoomedOut() ?? false)
+    )
     function watchBox(viewport: HTMLElement): Attachment<HTMLElement> {
         return () => {
             const observer = new ResizeObserver(() =>
@@ -163,11 +172,16 @@
             {#if uprightPhone.current}
                 <div class="shrink-0"><PlayerStrip onopen={showPlayers} /></div>
             {/if}
+            <!-- Straight onto the board, no gap: the prompt's two lines already stand it off. -->
             <div class="shrink-0">
                 {@render turnControls()}
             </div>
-            <div class="grow-0 overflow-hidden pt-2" style="flex:1; min-height: 40dvh;">
+            <div
+                class={['board-area grow-0 overflow-hidden', flightsUp && 'flights-up']}
+                style="flex:1; min-height: 40dvh;"
+            >
                 <ScalingWrapper
+                    bind:this={wrapper}
                     justify="center"
                     controls="bottom-right"
                     maxScale={3}
@@ -175,65 +189,9 @@
                     renderAtViewScale
                     expandable
                 >
-                    <Board {expanded} />
+                    <Board bind:this={board} {expanded} />
                     {#snippet overlay(viewport)}
-                        <!-- Right-aligned rows no wider than the zoom controls below, so they take
-                             no more of the board's width; the far side last, by the zoom. -->
-                        <div
-                            class="board-toggles pointer-events-none absolute right-0 bottom-11 z-10"
-                            {@attach watchBox(viewport)}
-                        >
-                            <OverlayToggle
-                                label="Top-down view"
-                                title={session.topDownView
-                                    ? 'Show tilted view'
-                                    : 'Show top-down view'}
-                                pressed={session.topDownView}
-                                onToggle={() => session.toggleTopDownView()}
-                            >
-                                <!-- A pyramid seen from straight above: a square crossed corner to corner. -->
-                                <svg
-                                    viewBox="0 0 16 16"
-                                    width="16"
-                                    height="16"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.4"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M2 2 H14 V14 H2 Z M2 2 L14 14 M14 2 L2 14"></path>
-                                </svg>
-                            </OverlayToggle>
-                            <!-- The map's line laid an eighth of a turn flatter, named by its angle as PÜNCT's 90°. -->
-                            <OverlayToggle
-                                label="Map turned 45°"
-                                pressed={session.wideMap}
-                                onToggle={() => session.toggleWideMap()}>45°</OverlayToggle
-                            >
-                            <!-- Half a turn round, to sit on the other player's side. -->
-                            <OverlayToggle
-                                label="Far side"
-                                pressed={session.turned}
-                                onToggle={() => session.toggleTurned()}
-                            >
-                                <svg
-                                    viewBox="-8 -8 16 16"
-                                    width="16"
-                                    height="16"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.4"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <path
-                                        d="M -5.5 -1 A 5.5 5.5 0 0 1 4.5 -3.2 M 2 -5 L 4.8 -3 L 2.2 -0.8 M 5.5 1 A 5.5 5.5 0 0 1 -4.5 3.2 M -2 5 L -4.8 3 L -2.2 0.8"
-                                    ></path>
-                                </svg>
-                            </OverlayToggle>
-                        </div>
+                        <div class="contents" {@attach watchBox(viewport)}><ViewMenu /></div>
                     {/snippet}
                     {#snippet toolbar()}
                         <!-- Full screen is a modal dialog, so the turn controls must come inside it. -->
@@ -277,22 +235,17 @@
         color: var(--hw-table-ink);
     }
 
-    /* Two to a row, filled from the bottom right: the top row holds only the top-down chip, so the
-       tilted map's far corner keeps the room above the other two. */
-    .board-toggles {
-        display: grid;
-        grid-template-columns: auto auto;
-        justify-items: end;
-        gap: 6px;
+    /* Open above and below while pieces fly (above); the sides stay clipped. By overflow alone, not
+       a clip-path: an iPhone still cut pieces off at the board's top under an inset reaching far
+       above it, and a clip-path is a board-sized mask besides. The wrapper's dialog
+       clips by an inline style, so these must outrank it. */
+    .board-area.flights-up {
+        overflow-x: clip !important;
+        overflow-y: visible !important;
     }
-
-    .board-toggles > :global(:first-child) {
-        grid-column: 2;
-    }
-
-    /* The grid's top-left cell is empty: only the chips take taps, the rest reaching the board. */
-    .board-toggles > :global(*) {
-        pointer-events: auto;
+    .board-area.flights-up :global(.scaling-surface),
+    .board-area.flights-up :global(dialog) {
+        overflow: visible !important;
     }
 
     .fullscreen-backdrop {

@@ -135,12 +135,14 @@ export { RecordedHistory, type RecordedTransition } from './game/engine/recorded
 
 export * from './game/engine/actionHistory.js'
 export * from './game/engine/playerUndo.js'
+export * from './game/engine/seenPosition.js'
 export * from './game/engine/playerReplayTransitions.js'
 export * from './game/engine/callGame.js'
 export * from './game/engine/supersede.js'
 export { runs, unprocessed } from './game/engine/actionReplay.js'
 export * from './game/engine/commutation.js'
 export * from './game/engine/plannedActions.js'
+export * from './game/engine/undoReversal.js'
 
 export * from './util/gameSeeds.js'
 export * from './game/components/auctions/bidCommitment.js'

@@ -15,6 +15,7 @@
     import Names from '../ui/Names.svelte'
     import Slip from '../ui/Slip.svelte'
     import Bargain from './Bargain.svelte'
+    import WaitingList from './WaitingList.svelte'
 
     const session = getGameSession()
     const { trade, exchange, order, planning } = session
@@ -61,11 +62,21 @@
 {#if !session.isViewingHistory && !session.over}
     <div class="slips">
         {#if planning.trouble}
-            {@const { action, tile, spoiler, mayLeaveOut, holdsUpMore } = planning.trouble}
+            {@const { action, tile, spoiler, mayLeaveOut, waiting } = planning.trouble}
             <Slip stacked>
+                <b class="reason stopped">Your plan stopped</b>
                 {#if spoiler}<span class="reason"><DeedLine action={spoiler} named /></span>{/if}
                 <span class="reason">{lostWords(session.gameState, action)}</span>
-                {#if holdsUpMore}<small class="quiet">What you planned after it waits.</small>{/if}
+                {#if waiting.count > 0}
+                    <details>
+                        <summary
+                            >{waiting.count === 1
+                                ? '1 planned step is waiting'
+                                : `${waiting.count} planned steps are waiting`}</summary
+                        >
+                        <WaitingList steps={waiting.steps} />
+                    </details>
+                {/if}
                 {#snippet actions()}
                     {#if tile !== undefined && session.focus !== tile}
                         <button type="button" class="rb-button" onclick={() => session.lookAt(tile)}
@@ -79,6 +90,21 @@
                             onclick={() => planning.leaveOut()}>Leave it out</button
                         >
                     {/if}
+                {/snippet}
+            </Slip>
+        {/if}
+        {#if planning.lastTakenOut}
+            <Slip>
+                <span class="reason">Undo took this out of your plan:</span>
+                <WaitingList steps={planning.lastTakenOut.steps} />
+                {#snippet actions()}
+                    <button
+                        type="button"
+                        class="rb-button"
+                        aria-label="Close"
+                        onclick={() => planning.dismissTakenOut()}
+                        ><Icon name="close" size={20} weight={3.4} /></button
+                    >
                 {/snippet}
             </Slip>
         {/if}
@@ -224,6 +250,28 @@
 
     .reason {
         width: 100%;
+    }
+
+    .stopped {
+        font: 900 19px/1.1 var(--rb-cut);
+    }
+
+    details {
+        width: 100%;
+    }
+
+    summary {
+        padding: 5px 0;
+        color: var(--rb-quiet);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+
+    summary:focus-visible {
+        outline: 3px solid var(--rb-quiet);
+        outline-offset: 1px;
     }
 
     :global(.rb-column) .slips:has(> :global(*)) {

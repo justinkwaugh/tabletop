@@ -1,3 +1,4 @@
+import type { CardShape } from '@tabletop/card-games-ui'
 import { card, Face, isRed, Skus, Suit, type Pip, type SuitCard } from '@tabletop/koenigrufen'
 
 // The packs a viewer may play with: the indexed Tarot Nouveau, the Industrie und Glück Tarock as
@@ -43,6 +44,10 @@ const DeckAspects: Readonly<Record<CardDeck, number>> = {
 // so a card's width is this share of it.
 export function cardWidthShare(style: CardStyle): number {
     return DeckAspects[style.deck] / (5 / 9)
+}
+
+export function cardShape(style: CardStyle): CardShape {
+    return { width: cardWidthShare(style), height: 9 / 5, corner: 0.07 }
 }
 
 export const SuitSymbols: Readonly<Record<Suit, string>> = {

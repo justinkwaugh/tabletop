@@ -9,7 +9,8 @@ import {
     settle,
     undoButton,
     watchEffects,
-    watchErrors
+    watchErrors,
+    view
 } from './harness.js'
 
 // Each action's colour effects play live and in a replay, never for Undo or a history step;
@@ -159,7 +160,7 @@ for (const toggle of ['Top-down view', 'Map turned 45°', 'Far side']) {
         await press(page, 'Ship Large green')
         await power(page, 'Build')
         await expect(page.locator('svg.hw-board g.build')).toHaveCount(1)
-        await page.getByRole('button', { name: toggle }).click()
+        await view(page, toggle)
         await expect(page.locator('svg.hw-board g.build')).toHaveCount(0, { timeout: 100 })
         await settle(page)
         await expect(updating(page)).toHaveCount(0)
@@ -208,7 +209,8 @@ test('pieces at rest are shown as their pre-rendered looks', async ({ page }) =>
     const pyramids = page.locator('svg.hw-board g.pyramid')
     const count = await pyramids.count()
     expect(count).toBeGreaterThan(0)
-    await expect(page.locator('svg.hw-board g.pyramid > image')).toHaveCount(count)
+    // A star nested on another shows two: all of it, and its front over the one below.
+    await expect(page.locator('svg.hw-board g.pyramid:has(> image)')).toHaveCount(count)
     await expect(page.locator('svg.hw-board g.pyramid > polygon')).toHaveCount(0)
 })
 

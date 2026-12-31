@@ -11,6 +11,8 @@ import { deedOf, withDeed, type Deed } from '$lib/history/deeds.js'
 import { traceOf } from '$lib/history/trace.js'
 import { historyEntries } from '$lib/history/historyEntries.js'
 import { unplayedIn, type Unplayed } from '$lib/map/unplayed.js'
+import { waitingSteps, type WaitingSteps } from '$lib/words/planWords.js'
+import { Kept } from './kept.svelte.js'
 import { isAbout, newTransporterOf } from './ofTransporter.js'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
 
@@ -23,11 +25,13 @@ export type StillToCome = {
     readonly asksFirst?: boolean
 }
 
+export type StepList = { readonly count: number; readonly steps: readonly WaitingSteps[] }
+
 export type Trouble = {
     readonly action: GameAction
     // There is nothing more to decide about bricks that can no longer be paid for.
     readonly mayLeaveOut: boolean
-    readonly holdsUpMore: boolean
+    readonly waiting: StepList
     readonly tile?: TileId
     readonly spoiler?: GameAction
 }
@@ -43,11 +47,50 @@ export class PlanDesk {
         if (action === undefined || isPassWonder(action) || session.wonder.open) return undefined
         const tile = this.placeOf(action, session.gameState)
         const mayLeaveOut = !isBuyBrick(action)
-        const holdsUpMore =
-            mayLeaveOut && session.plannedSteps.some(({ status }) => status === 'behind')
+        const behind = mayLeaveOut
+            ? session.plannedSteps.filter(({ status }) => status === 'behind')
+            : []
+        const waiting = this.listed(behind.map((step) => step.action))
         const spoiler = session.spoilerOf(action)
-        return { action, tile, mayLeaveOut, holdsUpMore, spoiler }
+        return { action, tile, mayLeaveOut, waiting, spoiler }
     })
+
+    // An Undo of something that was still waiting changes nothing on the map.
+    private readonly takenOut = new Kept<StepList & { readonly left: ReadonlySet<string> }>(
+        () => this.session.decision
+    )
+    lastTakenOut: StepList | undefined = $derived.by(() => {
+        const { value } = this.takenOut
+        const hasGoneOn = this.session.plannedSteps.some(
+            ({ action }) => !value?.left.has(action.id)
+        )
+        return hasGoneOn ? undefined : value
+    })
+
+    private get unplayedSteps(): GameAction[] {
+        return this.session.plannedSteps
+            .filter(({ status }) => status !== 'played')
+            .map(({ action }) => action)
+    }
+
+    async undoAndTellWhatWent(undo: () => Promise<void>) {
+        const before = this.unplayedSteps
+        this.takenOut.forget()
+        await undo()
+        const left = new Set(this.session.plannedSteps.map(({ action }) => action.id))
+        const gone = before.filter(({ id }) => !left.has(id))
+        if (gone.length > 0) this.takenOut.keep({ ...this.listed(gone), left })
+    }
+
+    dismissTakenOut() {
+        this.takenOut.forget()
+    }
+
+    private listed(actions: readonly GameAction[]): StepList {
+        const { gameState, land } = this.session
+        const steps = actions.map((action) => ({ action, tile: this.placeOf(action, gameState) }))
+        return { count: actions.length, steps: waitingSteps(gameState, land, steps) }
+    }
 
     isDone: boolean = $derived.by(
         () =>

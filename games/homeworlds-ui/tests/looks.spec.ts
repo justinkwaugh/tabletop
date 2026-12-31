@@ -60,6 +60,6 @@ test('no piece goes missing while its look is on its way', async ({ page }) => {
     await press(page, /^Bank /)
     await settle(page)
     expect(await page.evaluate(() => window.mostBlank)).toBe(0)
-    // Every look of both views, each once.
-    await expect.poll(() => new Set(fetched).size, { timeout: 30_000 }).toBe(192)
+    // Every look of both views, each once: a star's front as well as all of it.
+    await expect.poll(() => new Set(fetched).size, { timeout: 30_000 }).toBe(288)
 })

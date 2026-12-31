@@ -38,6 +38,7 @@ export interface ActionResultsRepresentation {
     readonly game: GameWithoutState
     readonly actions: GameAction[]
     readonly missingActions: GameAction[] | undefined
+    readonly checksum: number
     readonly perspective: Visibility.Perspective | undefined
     readonly replayUpdate?: PlayerReplayUpdate
     readonly plan?: PlayerPlan
@@ -422,6 +423,7 @@ export function createActionResultsRepresentation({
             game: omitGameState(game),
             actions: storedActions,
             missingActions: orderedMissingActions.length > 0 ? orderedMissingActions : undefined,
+            checksum: result.updatedState.actionChecksum,
             perspective: undefined
         }
     }
@@ -511,6 +513,7 @@ export function createActionResultsRepresentationForPerspective({
         game: omitGameState(game),
         actions: projectedResult.processedActions,
         missingActions: projectedMissingActions,
+        checksum: result.updatedState.actionChecksum,
         perspective
     }
 }

@@ -1,4 +1,9 @@
-import { ActionSource, isInstructedAction, type GameAction } from '@tabletop/common'
+import {
+    ActionSource,
+    isInstructedAction,
+    isStandingDeclaration,
+    type GameAction
+} from '@tabletop/common'
 
 export type UndoActionPrefixScan = {
     startIndex: number
@@ -20,21 +25,28 @@ export function undoScansPrefix(targetAction: GameAction): boolean {
 export function scanUndoActionPrefix({
     targetAction,
     precedingActions,
+    followingAction,
     startIndex
 }: {
     targetAction: GameAction
+    /** Newest first. */
     precedingActions: GameAction[]
+    /** The Action recorded right after the newest of them. */
+    followingAction: GameAction
     startIndex: number
 }): UndoActionPrefixScan {
     if (!undoScansPrefix(targetAction)) {
         return { startIndex, boundaryFound: true }
     }
+    const chronological = [...precedingActions.toReversed(), followingAction]
+    const onlyStands = (position: number) =>
+        isStandingDeclaration(chronological, precedingActions.length - 1 - position)
     if (isInstructedAction(targetAction))
-        return scanToAnotherPlayersAction(targetAction, precedingActions, startIndex)
+        return scanToAnotherPlayersAction(targetAction, precedingActions, onlyStands, startIndex)
 
     let nextStartIndex = startIndex
-    for (const action of precedingActions) {
-        if (action.source !== ActionSource.User) {
+    for (const [position, action] of precedingActions.entries()) {
+        if (action.source !== ActionSource.User || onlyStands(position)) {
             continue
         }
         if (action.simultaneousGroupId !== targetAction.simultaneousGroupId) {
@@ -53,15 +65,18 @@ export function scanUndoActionPrefix({
 function scanToAnotherPlayersAction(
     targetAction: GameAction,
     precedingActions: GameAction[],
+    onlyStands: (position: number) => boolean,
     startIndex: number
 ): UndoActionPrefixScan {
     let nextStartIndex = startIndex
-    for (const action of precedingActions) {
+    for (const [position, action] of precedingActions.entries()) {
         if (action.index === undefined) {
             throw new Error(`Undo action ${action.id} has no index`)
         }
         nextStartIndex = action.index
-        if (action.source === ActionSource.User && action.playerId !== targetAction.playerId) {
+        const isOthers =
+            action.source === ActionSource.User && action.playerId !== targetAction.playerId
+        if (isOthers && !onlyStands(position)) {
             return { startIndex: nextStartIndex, boundaryFound: true }
         }
     }

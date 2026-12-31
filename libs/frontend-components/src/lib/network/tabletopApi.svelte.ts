@@ -82,6 +82,7 @@ import {
     type PlanEdit,
     type PlanEditResult,
     type PlayerPlan,
+    type SeenPosition,
     type PlayerReplayState,
     type PlayerReplayUpdate,
     type ActionReplayContext,
@@ -159,6 +160,8 @@ export type UndoExtent = {
     readonly keptActionIds?: readonly string[]
     /** Planned Actions that leave the plan. */
     readonly undoneStepIds?: readonly string[]
+    /** Meant by somebody who acts as an administrator, not as a Player of the game. */
+    readonly asAdmin?: boolean
 }
 
 export class TabletopApi {
@@ -1079,11 +1082,13 @@ export class TabletopApi {
         game: Game,
         action: GameAction,
         replayContext?: ActionReplayContext,
-        plan?: readonly GameAction[]
+        plan?: readonly GameAction[],
+        seen?: SeenPosition
     ): Promise<{
         actions: GameAction[]
         game: Game
         missingActions?: GameAction[]
+        checksum?: number
         replayUpdate?: PlayerReplayUpdate
         plan?: PlayerPlan
     }> {
@@ -1093,7 +1098,8 @@ export class TabletopApi {
                     gameId: game.id,
                     action,
                     ...(replayContext ? { replayContext } : {}),
-                    ...(plan ? { plan } : {})
+                    ...(plan ? { plan } : {}),
+                    ...(seen ? { seen } : {})
                 },
                 `/game/${game.typeId}/action/${action.type}`
             )
@@ -1111,6 +1117,7 @@ export class TabletopApi {
             actions,
             game: responseGame,
             missingActions,
+            checksum: response.payload.checksum,
             ...this.replayUpdateIn(response.payload),
             ...this.planIn(response.payload)
         }
@@ -1119,7 +1126,7 @@ export class TabletopApi {
     async undoAction(
         game: Game,
         actionId: string,
-        { keptActionIds = [], undoneStepIds = [] }: UndoExtent = {}
+        { keptActionIds = [], undoneStepIds = [], asAdmin = false }: UndoExtent = {}
     ): Promise<{
         actionReplay?: ProcessedActionReplay
         canonicalReplay: CanonicalActionReplay
@@ -1137,7 +1144,8 @@ export class TabletopApi {
                     gameId: game.id,
                     actionId,
                     ...(undoneStepIds.length > 0 ? { undoneStepIds } : {}),
-                    ...(keptActionIds.length > 0 ? { keptActionIds } : {})
+                    ...(keptActionIds.length > 0 ? { keptActionIds } : {}),
+                    ...(asAdmin ? { asAdmin } : {})
                 },
                 `/game/${game.typeId}/undo${keptActionIds.length > 0 ? '/keeping' : ''}`
             )

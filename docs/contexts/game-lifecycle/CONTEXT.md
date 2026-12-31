@@ -135,6 +135,9 @@ A Primary Game Context whose Action history requires repair before it agrees wit
 A host replay that lets a late User Action be recorded after the Processed Actions it raced when a Sequenced Out-of-Turn Action is involved on either side. It requires every raced Action to belong to another Player and none to reveal information, and each Action's System Action cascade and the final Game State to match in either order, compared by content without regard to Action counts, the Action History Checksum, Action positions, or System Action Identities.
 _Avoid_: Rebase, Merge
 
+**Seen Position**:
+The place in the Canonical Action History a Player chose an Action on, which their client sends along with it. The host takes the Action only while that place is still part of the history, so an Action never lands on a position that took its place after an Undo its Player had not heard of. The place counts as the same while the Action still follows the same move: replacing a declaration only renumbers the history, and what the others do within an Action's own Simultaneous Action Group changes nothing for it. A declaration names none, for it stands either way.
+
 **Last Move**:
 The latest Action in a Game Instance's Canonical Action History that moved play on: any Action other than an out-of-turn declaration that still only stands, such as a waiting Player's Autopass or Autobuy. A declaration that acts at once is a move. The games list shows its time as "Last action", and a Stalled Game counts from it (`Game.lastActionAt`, `lastActionPlayerId`).
 
@@ -144,7 +147,7 @@ The latest Action in a Game Instance's Canonical Action History that moved play 
 A request to remove an eligible User Action and its resulting Action-history suffix from a Game Instance.
 
 **Authorized Undo**:
-An approved Undo that reverses the affected Processed Actions, reapplies the User Actions of the same Simultaneous Action Group made by Players other than the target Action's and those later Actions of the target Action's own Player that the Undo Request says to keep, and establishes a new Canonical Action History.
+An approved Undo that reverses the affected Processed Actions, reapplies the User Actions of the same Simultaneous Action Group made by Players other than the target Action's and those later Actions of the target Action's own Player that the Undo Request says to keep, and establishes a new Canonical Action History. Across an Action that revealed information nobody's Actions are reapplied but standing declarations. An Undo Vote or an administrator also takes back a reapplied Action that is no longer possible, with that Player's later ones; a Player's own Undo is refused instead.
 
 A Game Owner has no elevated Undo authority. An administrator may bypass Player ownership and information-revelation restrictions, but still targets a User Action.
 
@@ -152,7 +155,7 @@ A Game Owner has no elevated Undo authority. An administrator may bypass Player 
 A request by a Joined Player of a Hosted Game that the Players decide a lifecycle question together. It is recorded on the Game Instance, not in Game State. At most one is open at a time, and it stays open until it passes, fails, or the Player who asked withdraws it. Hotseat and Tournament Games have none, and neither does a Called Game.
 
 **Undo Vote**:
-A Player Vote for an Authorized Undo that the asking Player's own Undo cannot reach, because it would cross an Action that revealed information or another Player's Action. It passes when every Player with an account agrees and fails when any Player declines. Play continues while it is open; Actions taken meanwhile are undone with the rest. It lifts the same restrictions an administrator may bypass.
+A Player Vote for an Authorized Undo that the asking Player's own Undo cannot reach, because it would cross an Action that revealed information or another Player's Action, or cost another Player a move. It passes when every Player with an account agrees and fails when any Player declines. Play continues while it is open; Actions taken meanwhile are undone with the rest. It lifts the same restrictions an administrator may bypass.
 _Avoid_: Undo request vote, rollback vote
 
 **Call Request**:

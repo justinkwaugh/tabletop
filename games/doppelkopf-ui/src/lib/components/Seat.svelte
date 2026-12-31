@@ -1,9 +1,11 @@
 <script lang="ts">
     import { MachineState, Side } from '@tabletop/doppelkopf'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { pigsOf } from '$lib/utils/pigText.js'
     import { announcedBy, SaidNames, SideNames } from '$lib/utils/sideText.js'
     import CardBack from './CardBack.svelte'
     import FoxHead from './FoxHead.svelte'
+    import PigHead from './PigHead.svelte'
 
     let { playerId, showBacks = true }: { playerId: string; showBacks?: boolean } = $props()
 
@@ -21,6 +23,7 @@
     )
     const side = $derived(shownSide ?? secretSide)
     const said = $derived(announcedBy(state.announcements, playerId))
+    const pigs = $derived(pigsOf(state, playerId))
     // While everyone answers, your own answer and only whether the others have answered.
     const answer = $derived.by(() => {
         if (state.machineState !== MachineState.Reserving || !player.spoken) {
@@ -33,10 +36,11 @@
 </script>
 
 <div class="seat" class:active {@attach gameSession.cardPlaces.seat(playerId)}>
-    <div class="plate" style:background={fill} style:color={ink}>
+    <div class="plate" class:pigs={pigs.length > 0} style:background={fill} style:color={ink}>
         <span class="name">{gameSession.getPlayerName(playerId)}</span>
         {#if state.dealerId === playerId}<span class="chip" title="Dealer">D</span>{/if}
         {#if state.forehandId() === playerId}<span class="chip" title="Forehand">F</span>{/if}
+        {#each pigs as pig (pig)}<PigHead {pig} />{/each}
     </div>
     <div class="facts">
         {#if side !== undefined}
@@ -100,6 +104,12 @@
     .active .plate {
         outline: 3px solid #f2c94c;
         outline-offset: 2px;
+    }
+
+    /* Declared Schweine or Hyperschweine: a pink ring, inside the gold one on their turn. */
+    .plate.pigs {
+        box-shadow: 0 0 0 3px #f7a1ac;
+        outline-offset: 3px;
     }
 
     .chip {

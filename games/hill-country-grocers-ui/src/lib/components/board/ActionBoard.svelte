@@ -39,11 +39,9 @@
     <text x={ACTION_BOX_WIDTH / 2} y="23" class="title">{SPACE_NAMES[entry.space]}</text>
     {#each entry.pawns as player, index (player.playerId)}
         <PlayerToken
+            playerId={player.playerId}
             x={ACTION_BOX_WIDTH / 2 + (index - (entry.pawns.length - 1) / 2) * 38}
             y={57}
-            color={gameSession.colors.getPlayerUiColor(player.playerId)}
-            textColor={gameSession.colors.getPlayerTextColorValue(player.playerId)}
-            initial={gameSession.getPlayerName(player.playerId).charAt(0).toUpperCase()}
         />
     {/each}
 {/snippet}

@@ -1,9 +1,4 @@
-import {
-    isStandingDeclaration,
-    isUndoTargetAt,
-    playerUndoReach,
-    type GameAction
-} from '@tabletop/common'
+import { isStandingDeclaration, isUndoTargetAt, type GameAction } from '@tabletop/common'
 
 export type ViewedHistoryPosition = {
     actionIndex: number
@@ -24,14 +19,14 @@ export function viewedHistoryPosition({
     liveActionCount,
     viewedActions,
     liveActions,
-    playerId,
+    undoReach,
     replaying
 }: {
     actionIndex: number
     liveActionCount: number
     viewedActions: readonly GameAction[]
     liveActions: readonly GameAction[]
-    playerId: string
+    undoReach: number | undefined
     replaying: boolean
 }): ViewedHistoryPosition {
     const position = livePosition(viewedActions, liveActions, actionIndex)
@@ -41,7 +36,7 @@ export function viewedHistoryPosition({
         actionIndex: liveIndex,
         targetActionId: target?.id,
         liveActionCount,
-        beyondUndoReach: liveIndex < (playerUndoReach(liveActions, playerId) ?? liveActionCount),
+        beyondUndoReach: liveIndex < (undoReach ?? liveActionCount),
         startsWithUserAction: isUndoTargetAt(liveActions, position),
         replaying
     }

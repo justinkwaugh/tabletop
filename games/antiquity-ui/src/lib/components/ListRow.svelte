@@ -102,7 +102,7 @@
         flex-direction: column;
         align-items: flex-end;
         gap: 2px;
-        max-width: 92px;
+        max-width: var(--aq-list-end, 92px);
         font-size: 15px;
         font-weight: 700;
         line-height: 1.15;

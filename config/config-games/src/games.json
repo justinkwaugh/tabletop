@@ -296,6 +296,10 @@
         "packageId": "coiffeur-jass"
     },
     {
+        "gameId": "vira",
+        "packageId": "vira"
+    },
+    {
         "gameId": "ponte-del-diavolo",
         "packageId": "ponte-del-diavolo"
     },
@@ -326,6 +330,10 @@
     {
         "gameId": "cannes",
         "packageId": "cannes"
+    },
+    {
+        "gameId": "zarcana",
+        "packageId": "zarcana"
     },
     {
         "gameId": "zark-city",

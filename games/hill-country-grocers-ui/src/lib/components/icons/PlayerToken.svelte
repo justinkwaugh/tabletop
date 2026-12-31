@@ -1,22 +1,26 @@
 <script lang="ts">
+    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+
     let {
+        playerId,
         x,
         y,
-        color,
-        textColor,
-        initial,
         size = 30
     }: {
+        playerId: string
         x: number
         y: number
-        color: string
-        textColor: string
-        initial: string
         size?: number
     } = $props()
+
+    const gameSession = getGameSession()
+
+    const color = $derived(gameSession.colors.getPlayerUiColor(playerId))
+    const textColor = $derived(gameSession.colors.getPlayerTextColorValue(playerId))
+    const initial = $derived(gameSession.getPlayerName(playerId).charAt(0).toUpperCase())
 </script>
 
-<g transform="translate({x} {y})">
+<g transform="translate({x} {y})" class="player-token">
     <rect
         x={-size / 2}
         y={-size / 2}

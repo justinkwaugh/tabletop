@@ -1,0 +1,377 @@
+{
+ "game": {
+  "id": "scenario-holding-a-bid",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "vira",
+  "deleted": false,
+  "name": "Holding a bid",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "p0",
+    "name": "Cecilia",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p1",
+    "name": "Anna",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p2",
+    "name": "Björn",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "deals": "9",
+   "tringel": true
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 3367980177,
+  "activePlayerIds": [
+   "p1"
+  ],
+  "createdAt": "2026-12-30T04:43:17.235Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-30T04:43:17.236Z",
+  "protectedInformation": true,
+  "progress": {
+   "fraction": 0,
+   "label": "Deal 1 of 9"
+  }
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "B5rYuCz1l1I5HlMnJid6G",
+  "gameId": "scenario-holding-a-bid",
+  "seed": 3367980177,
+  "prng": {
+   "seed": 3367980177,
+   "invocations": 4
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+   "invocations": 102
+  },
+  "masterSeed": "0123456789abcdef0123456789abcdef",
+  "activePlayerIds": [
+   "p1"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 3,
+  "actionChecksum": -2143309473,
+  "players": [
+   {
+    "playerId": "p1",
+    "color": "blue",
+    "hand": [
+     "diamonds-3",
+     "spades-9",
+     "diamonds-4",
+     "clubs-4",
+     "spades-10",
+     "hearts-9",
+     "spades-3",
+     "spades-Q",
+     "clubs-8",
+     "hearts-J",
+     "hearts-5",
+     "diamonds-5",
+     "spades-K"
+    ],
+    "handCount": 13,
+    "discards": [],
+    "discardCount": 0,
+    "balance": 0
+   },
+   {
+    "playerId": "p2",
+    "color": "green",
+    "hand": [
+     "hearts-6",
+     "clubs-3",
+     "clubs-J",
+     "spades-4",
+     "hearts-7",
+     "clubs-6",
+     "diamonds-K",
+     "clubs-10",
+     "hearts-K",
+     "spades-8",
+     "hearts-2",
+     "hearts-10",
+     "clubs-7"
+    ],
+    "handCount": 13,
+    "discards": [],
+    "discardCount": 0,
+    "balance": 0
+   },
+   {
+    "playerId": "p0",
+    "color": "red",
+    "hand": [
+     "diamonds-6",
+     "diamonds-J",
+     "clubs-2",
+     "clubs-K",
+     "hearts-4",
+     "hearts-3",
+     "diamonds-2",
+     "spades-6",
+     "clubs-Q",
+     "diamonds-10",
+     "spades-A",
+     "clubs-5",
+     "diamonds-Q"
+    ],
+    "handCount": 13,
+    "discards": [],
+    "discardCount": 0,
+    "balance": 0
+   }
+  ],
+  "machineState": "Bidding",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 0,
+     "end": 1
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 1,
+     "end": 2
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 2,
+     "end": 3
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 3
+    }
+   ],
+   "turnOrder": [
+    "p1",
+    "p2",
+    "p0"
+   ],
+   "turnCounts": {
+    "p0": 1,
+    "p1": 1,
+    "p2": 1
+   }
+  },
+  "roundManager": {
+   "series": [
+    {
+     "type": "round",
+     "start": 0,
+     "number": 1
+    }
+   ]
+  },
+  "totalDeals": 9,
+  "tringel": true,
+  "dealerId": "p0",
+  "preferenceCard": "hearts-2",
+  "stock": [
+   "clubs-9",
+   "diamonds-7",
+   "diamonds-8",
+   "spades-J",
+   "diamonds-9",
+   "spades-2",
+   "hearts-Q",
+   "diamonds-A",
+   "spades-7",
+   "spades-5",
+   "hearts-A",
+   "clubs-A",
+   "hearts-8"
+  ],
+  "stockCount": 13,
+  "pool": 0,
+  "auction": {
+   "passedIds": [
+    "p0"
+   ],
+   "gokPasses": [],
+   "high": {
+    "playerId": "p2",
+    "bid": {
+     "contract": "sevenSpel",
+     "colour": "plain"
+    }
+   }
+  },
+  "gaskMisar": false,
+  "turned": [],
+  "declarerExchanges": 0,
+  "omkopPinnar": 0,
+  "exchangedIds": [],
+  "surrendered": false,
+  "tricks": []
+ },
+ "actions": [
+  {
+   "id": "test-0",
+   "gameId": "scenario-holding-a-bid",
+   "playerId": "p1",
+   "source": "user",
+   "type": "Bid",
+   "bid": {
+    "contract": "begar",
+    "colour": "plain"
+   },
+   "createdAt": "2026-12-30T04:43:17.246Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/high"
+    }
+   ]
+  },
+  {
+   "id": "test-1",
+   "gameId": "scenario-holding-a-bid",
+   "playerId": "p2",
+   "source": "user",
+   "type": "Bid",
+   "bid": {
+    "contract": "sevenSpel",
+    "colour": "plain"
+   },
+   "createdAt": "2026-12-30T04:43:17.247Z",
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2055591012
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/auction/high",
+     "value": {
+      "playerId": "p1",
+      "bid": {
+       "contract": "begar",
+       "colour": "plain"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "test-2",
+   "gameId": "scenario-holding-a-bid",
+   "playerId": "p0",
+   "source": "user",
+   "type": "Pass",
+   "createdAt": "2026-12-30T04:43:17.248Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 264819397
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/passedIds/0"
+    }
+   ]
+  }
+ ]
+}

@@ -68,6 +68,38 @@ a condition, such as `Visibility.Policy.stateEquals`.
 Common's `DrawBag` suits a bag of pieces, but it always hides its contents from everyone and
 stores its own shape, so Cards use Zones.
 
+## Dealing
+
+A deal schedule is a list of Packets, in the order they go round the table. `dealPackets`
+hands out shuffled Cards by it:
+
+```ts
+const round = packetForEach(seats, 3)
+const { packets, rest } = dealPackets<string | typeof Skat>(shuffled, [
+    ...round,
+    { to: Skat, size: 2 },
+    ...packetForEach(seats, 4),
+    ...round
+])
+```
+
+The title chooses what `to` is, such as a Player's ID or a Zone, shuffles with the protected
+PRNG, and puts each Packet where it belongs. `rest` is what the schedule leaves: a Stock, a
+turned Card, or the Cards for the second half of a deal that bidding interrupts.
+
+Seats need nothing from this library. Common's `turnOrderFrom` lists them from Forehand, and
+`nextPlayer` finds the next Dealer or, with a condition, the next Player still holding Cards.
+
+## Moves the game makes itself
+
+`SystemActionHandler` runs a Machine State in which the game makes one of the title's own
+moves without asking anyone, such as dealing or turning up a Talon, and then goes on to the
+state the title names. Naming the same state again repeats the move, as a redeal does.
+
+```ts
+[MachineState.Dealing]: new SystemActionHandler(DealHand, () => MachineState.Bidding)
+```
+
 ## Development
 
 This package has no browser or UI dependencies; serialized Game State and Actions remain

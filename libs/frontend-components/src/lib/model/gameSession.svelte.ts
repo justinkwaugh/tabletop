@@ -11,6 +11,7 @@ import {
     isOutOfTurnActionType,
     isStandingDeclaration,
     latestPlayerUndoTarget,
+    playerUndoReach,
     playerUndoRestriction,
     gameCallOf,
     isCallGameAction,
@@ -38,7 +39,9 @@ import {
     type GameChat,
     type GameChatMessage,
     Visibility,
-    startsInstructedTurn
+    startsInstructedTurn,
+    seenPosition,
+    type SeenPosition
 } from '@tabletop/common'
 import { watch } from 'runed'
 import { toast } from 'svelte-sonner'
@@ -115,7 +118,11 @@ export type ActionTarget<T extends GameState> = Omit<ActionInput<T>, 'action'>
 
 type PlayerStateOf<U extends HydratedGameState> = U['players'][number]
 
-type SentWithAction = { replayContext?: ActionReplayContext; plan?: readonly GameAction[] }
+type SentWithAction = {
+    replayContext?: ActionReplayContext
+    plan?: readonly GameAction[]
+    seen?: SeenPosition
+}
 
 export class GameSession<T extends GameState, U extends HydratedGameState<T> & T> {
     static readonly supportsDeferredHistory = true
@@ -329,6 +336,10 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         return { game, state, perspective: this.projectedExecutionPerspective(context) }
     }
 
+    private liveUndoReach: number | undefined = $derived.by(() =>
+        this.myPlayer ? this.ownUndoReach(this.ownContext.actions, this.myPlayer.id) : undefined
+    )
+
     viewedHistoryPosition: ViewedHistoryPosition | undefined = $derived.by(() => {
         const viewedActionCount = this.history.viewedActionCount
         if (viewedActionCount === undefined || !this.myPlayer) {
@@ -339,7 +350,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             liveActionCount: this.ownContext.state.actionCount,
             viewedActions: this.history.recordedActions,
             liveActions: this.ownContext.actions,
-            playerId: this.myPlayer.id,
+            undoReach: this.liveUndoReach,
             replaying: this.history.replaying
         })
     })
@@ -363,17 +374,21 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
 
     private playsEverySeat = $derived(this.superUserAccess || this.localHotseatAccess)
 
-    // What a plan shows first is taken back first: the Actions that wait behind a failed one.
     undoableTargets: readonly GameAction[] = $derived.by(() => {
-        const unplayed = this.history.inHistory
-            ? []
-            : this.plannedSteps.filter(({ status }) => status !== 'played')
         const { planning } = this.runtime
-        const played = this.playedUndoTargets.filter((action) => !planning?.planningRole(action))
-        return [...unplayed.map(({ action }) => action).toReversed(), ...played].slice(
-            0,
-            MAX_UNDO_TARGETS
+        const played = this.playedUndoTargets.filter(
+            (action) => !planning?.planningRole(action) && !this.isPlanned(action)
         )
+        return [...this.plannedUndoTargets, ...played].slice(0, MAX_UNDO_TARGETS)
+    })
+
+    // What the Player planned last goes first, wherever it stands in the plan.
+    private plannedUndoTargets: readonly GameAction[] = $derived.by(() => {
+        if (this.history.inHistory) return []
+        const shown = new Map(this.actions.map((action) => [action.id, action]))
+        return this.plannedSteps
+            .toSorted((one, other) => other.rank - one.rank)
+            .map(({ action }) => shown.get(action.id) ?? action)
     })
 
     private playedUndoTargets: readonly GameAction[] = $derived.by(() => {
@@ -445,7 +460,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         const context = this.currentModifiableContext
         if (!this.offersReplay(context)) return undefined
         const head = this.replayFor(context)?.redo?.remaining.at(0)
-        if (!head) return context === this.gameContext ? this.ownPlan?.undone.at(0) : undefined
+        if (!head) return context === this.gameContext ? this.ownPlan?.redoable : undefined
         const next = undoneAction(head).action
         return this.actsForActionPlayer(next.playerId) ? next : undefined
     })
@@ -507,6 +522,11 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
 
     private settleReplay() {
         this.replayLists.settle(this.currentModifiableContext)
+    }
+
+    /** The index of the earliest Action the Player can undo alone, wherever they are looking. */
+    protected ownUndoReach(liveActions: GameAction[], playerId: string): number | undefined {
+        return playerUndoReach(liveActions, playerId)
     }
 
     protected undoableActions({ stopAtReveal }: { stopAtReveal: boolean }): GameAction[] {
@@ -1386,7 +1406,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             game: context.game,
             state: context.state,
             window: context.actions.slice(context.actions.indexOf(standing)),
-            replacement: named
+            replacement: named,
+            perspective: this.projectedExecutionPerspective(context)
         })
         return outcome.kind === 'replace' ? named : action
     }
@@ -1409,7 +1430,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             game: context.game,
             state: context.state,
             window,
-            replacement: action
+            replacement: action,
+            perspective: this.projectedExecutionPerspective(context)
         })
         if (outcome.kind === 'invalid') throw new Error(outcome.reason)
         for (const _ of window) context.undoLastAction()
@@ -1481,7 +1503,12 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             replayContext
         )
         const planStart = plan && this.ownPlan?.starting(plan)
-        const sent = { replayContext: replaySubmission.hostContext, plan }
+        const { state, actions } = relevantContext
+        const sent: SentWithAction = {
+            replayContext: replaySubmission.hostContext,
+            plan,
+            seen: seenPosition(state, actions, action)
+        }
         const isRepresentationCurrent = this.representations.captureValidity()
         const requiresAuthoritativeApplication = this.requiresServerAuthoritativeProcessing(
             relevantContext,
@@ -1582,10 +1609,11 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
                     await this.representations.reload()
                     return
                 }
-                this.reconciliation.acceptSubmission(action.id, response, {
+                const isInSync = this.reconciliation.acceptSubmission(action.id, response, {
                     before: priorContext,
                     result: actionResults
                 })
+                if (!isInSync) await this.checkSync()
                 this.announceReconciledRace(action, response.missingActions)
             }
         } catch (e) {
@@ -1648,7 +1676,10 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             console.log(`Sending ${action.type} ${action.id} to server: `, action)
         }
 
-        const response = await this.sendAction(hostContext.game, action)
+        const { game, state, actions } = hostContext
+        const response = await this.sendAction(game, action, {
+            seen: seenPosition(state, actions, action)
+        })
         assertExists(
             response.actions.find((processedAction) => processedAction.id === action.id),
             `Processed action not found for ${action.id}`
@@ -1663,9 +1694,9 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
     private async sendAction(
         game: Game,
         action: GameAction,
-        { replayContext, plan }: SentWithAction = {}
+        { replayContext, plan, seen }: SentWithAction = {}
     ) {
-        const response = await this.api.applyAction(game, action, replayContext, plan)
+        const response = await this.api.applyAction(game, action, replayContext, plan, seen)
         this.replayLists.acceptUpdate(response.replayUpdate)
         this.ownPlan?.accept(response.plan)
         return response
@@ -1725,7 +1756,9 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         sent: SentWithAction
     ): Promise<void> {
         const response = await this.submitToHost(action, context, sent)
-        if (response) this.reconciliation.acceptSubmission(action.id, response)
+        if (response && !this.reconciliation.acceptSubmission(action.id, response)) {
+            await this.checkSync()
+        }
     }
 
     async undo() {
@@ -1831,17 +1864,18 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
     }
 
     /**
-     * Takes back `target` and what its Player did since, planned Actions included, save the later
-     * Actions of theirs in `kept`.
+     * Takes back `target` and what its Player did since, planned Actions included. With `kept`,
+     * even an empty one, that goes by where the Actions stand in place of when they were planned,
+     * and leaves those of them that it names.
      */
     async undoCommittedAction(
         target: GameAction | undefined = this.undoableAction,
-        kept: readonly GameAction[] = []
+        kept?: readonly GameAction[]
     ) {
         if (!this.isPlayable || this.isViewingHistory || !target || this.busy) {
             return
         }
-        assert(kept.length === 0 || this.canKeepOnUndo, 'The host cannot keep Actions on Undo')
+        assert(!kept?.length || this.canKeepOnUndo, 'The host cannot keep Actions on Undo')
 
         const context = this.currentModifiableContext
         const plan = context === this.gameContext ? this.ownPlan : undefined
@@ -1859,7 +1893,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             return
         }
         const planUndo = plan?.takingBack(target, kept)
-        const keptIds = kept.map(({ id }) => id)
+        const keptIds = kept?.map(({ id }) => id) ?? []
         const replayUndo = this.replayLists.undoing(context)
         const isRepresentationCurrent = this.representations.captureValidity()
         const targetAction = structuredClone($state.snapshot(recorded))
@@ -1886,7 +1920,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             if (hosted) {
                 const response = await this.api.undoAction(before.game, targetAction.id, {
                     keptActionIds: keptIds,
-                    undoneStepIds: planUndo?.stepIds
+                    undoneStepIds: planUndo?.stepIds,
+                    asAdmin: this.isActingAdmin
                 })
                 this.replayLists.acceptUpdate(response.replayUpdate)
                 this.ownPlan?.accept(response.plan)

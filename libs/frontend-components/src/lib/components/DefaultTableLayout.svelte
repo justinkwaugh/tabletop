@@ -85,6 +85,9 @@
     )
 
     function scrollToGame(node: HTMLDivElement) {
+        // Browsers drop the scroll position once the columns fit side by side, as on a phone turned
+        // sideways, so returning to phone width opens on the game again.
+        void tailwindSmAndUp.current
         const align = untrack(() => gameColumnRest)
         const frame = requestAnimationFrame(() => {
             const column = node.querySelector('.game-column')

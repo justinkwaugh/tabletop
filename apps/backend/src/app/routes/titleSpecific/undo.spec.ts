@@ -43,6 +43,12 @@ it('takes back an Action, and planned ones with it', async () => {
     })
 })
 
+it('says when an administrator acts as one', async () => {
+    const { undoAction, post } = await setup()
+    await post('/undo', { ...undone, asAdmin: true })
+    expect(undoAction).toHaveBeenCalledWith(expect.objectContaining({ asAdmin: true }))
+})
+
 it('keeps Actions on a path of its own, which a server from before it does not know', async () => {
     const { undoAction, post } = await setup()
     await post('/undo/keeping', { ...undone, keptActionIds: ['a2'] })

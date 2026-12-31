@@ -115,6 +115,9 @@ modules later; that is not part of this work.
   the rulebook's immediate flotation (§5.3).
 - **Major shareholding closure.** Closes during its company's first operating turn; it has
   already paid that round's income, as §7.1 pays privates before companies operate.
+- **Gray-area payout at a row's end.** Moves up one space. §10.1's "moved up one more time"
+  points to §10.2, which gives the extra space only to the rise at the end of a stock round;
+  the designer's short rules (§3.3) and his own implementation agree.
 - **Upgrade cost to purple.** §7.3.7.2 lets any train upgrade to purple for the purple price
   less half its own.
 - **Ferry reach.** A company "able to trace a route" to London reaches London's hex through

@@ -374,6 +374,11 @@ for (const { screen, use } of SCREENS) {
             await expect(aid.locator('.house', { hasText: '2 foods' }).first()).toContainText(
                 'all different'
             )
+            const settlement = (name: string) =>
+                aid.locator('.row', { has: page.getByText(name, { exact: true }) })
+            await expect(settlement('Inn')).toContainText('1 food')
+            await expect(settlement('City').getByRole('img', { name: 'Stone' })).toBeVisible()
+            await expect(settlement('City')).toContainText('2 different luxuries')
             await press(page, aid.getByRole('button', { name: 'Close' }))
             await expect(aid).toHaveCount(0)
         })
@@ -438,4 +443,44 @@ test.describe('the header of a phone', () => {
         expect((said?.x ?? 0) + (said?.width ?? 0)).toBeLessThanOrEqual(keys?.x ?? 0)
         expect((keys?.x ?? 0) + (keys?.width ?? 0)).toBeLessThanOrEqual(360)
     })
+})
+
+test('a harvest order can be changed by a player who sees only their own side', async ({
+    page
+}) => {
+    await openScenario(page, 'Exploring')
+    await page.getByRole('button', { name: 'Options' }).click()
+    await page.getByLabel('Protected mode', { exact: true }).check({ force: true })
+    await page.mouse.click(4, 90)
+    await page.getByLabel('Protected view', { exact: true }).selectOption('ann')
+    await expect.poll(() => page.evaluate(() => window.antiquitySession.me?.playerId)).toBe('ann')
+    await settle(page)
+
+    const order = () =>
+        page.evaluate(() => {
+            const { gameState } = window.antiquitySession
+            return gameState.countryside.producer('producer-1').order
+        })
+    const choose = async (place: number) => {
+        const hex = await page.evaluate((at) => {
+            const session = window.antiquitySession
+            const { land } = session
+            session.choose('tool', { kind: 'harvest', producerId: 'producer-1' })
+            session.push('hexes', [land.orderable[at]])
+            return land.orderable[at]
+        }, place)
+        await page.getByRole('button', { name: 'Keep this order' }).click()
+        await expect.poll(order).toEqual([hex])
+        await settle(page)
+    }
+    const last = () =>
+        page.evaluate(() => {
+            const { id, supersedesActionId } = window.antiquitySession.actions.at(-1) ?? {}
+            return { id, supersedesActionId }
+        })
+    await choose(0)
+    const first = await last()
+    await choose(1)
+    // The host refuses a second order that does not say which one it replaces.
+    expect((await last()).supersedesActionId).toBe(first.id)
 })

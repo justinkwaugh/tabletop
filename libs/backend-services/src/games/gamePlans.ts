@@ -109,6 +109,12 @@ export class PlanKeeper {
         return this.planning.planningRole(action) === PlanningRole.Fails
     }
 
+    /** Those whose turn came back to them, among these Actions, because their plan had failed. */
+    handedBack(actions: readonly GameAction[]): string[] {
+        const failures = actions.filter((action) => this.isFailure(action))
+        return [...new Set(failures.flatMap(({ playerId }) => playerId ?? []))]
+    }
+
     writesFor(changes: Parameters<typeof startedPlans>[1]): PlanWrites {
         const plans = startedPlans(this.planning, changes)
         return new Map([...plans].map(([playerId, steps]) => [playerId, { steps }]))

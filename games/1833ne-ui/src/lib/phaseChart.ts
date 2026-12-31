@@ -33,7 +33,7 @@ export const TakeoverPhaseChart1833NE = {
     ...PhaseChart1833NE,
     phases: PhaseChart1833NE.phases.map((phase) => ({
         ...phase,
-        trainLimit: phaseTrainLimit(phase.id, true)
+        trainLimit: String(phaseTrainLimit(phase.id, true))
     })),
     notes: [
         ...PhaseChart1833NE.notes,

@@ -20,6 +20,7 @@
     import History from '$lib/components/History.svelte'
     import { CoiffeurJassGameSession } from '$lib/model/session.svelte'
     import { setGameSession } from '$lib/model/sessionContext.svelte'
+    import { prefetchCardArt } from '$lib/utils/cardImages.js'
 
     let {
         gameSession
@@ -38,6 +39,11 @@
     const session = untrack(() => ensureCoiffeurJassGameSession(gameSession))
     setGameSession(session)
 
+    // Every picture of the card style in use, fetched up front; again when the style is switched.
+    function prefetchFaces() {
+        prefetchCardArt(session.cardStyle)
+    }
+
     // The room the table is fitted into; a phone table takes its shape.
     let roomWidth = $state(0)
     let roomHeight = $state(0)
@@ -47,7 +53,7 @@
     const MaxFitScale = 1.5
 </script>
 
-<div class="coiffeur-jass-table" aria-busy={gameSession.busy}>
+<div class="coiffeur-jass-table" aria-busy={gameSession.busy} {@attach prefetchFaces}>
     <DefaultTableLayout>
         {#snippet mobileControlsContent()}
             <HistoryControls />

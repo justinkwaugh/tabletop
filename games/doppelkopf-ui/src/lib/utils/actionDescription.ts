@@ -13,7 +13,6 @@ import {
     isPassArmut,
     isReturnArmut,
     isTakeArmut,
-    Pig,
     isEndHand,
     isPlayCard,
     isReserve,
@@ -28,6 +27,7 @@ import {
 } from '@tabletop/doppelkopf'
 import { cardLabel } from './cardText.js'
 import { articled, contractDescription } from './contractText.js'
+import { PigNames } from './pigText.js'
 import { resultTitle, signed } from './scoreText.js'
 import { announcedText } from './sideText.js'
 
@@ -71,11 +71,6 @@ function hochzeitOutcome(hochzeit: { partnerId?: string }, names: Names): string
     return hochzeit.partnerId === undefined
         ? 'the Hochzeit is played alone'
         : `${names.name(hochzeit.partnerId)} is the Hochzeit partner`
-}
-
-const PigNames: Readonly<Record<Pig, string>> = {
-    [Pig.Schweine]: 'Schweine',
-    [Pig.Hyperschweine]: 'Hyperschweine'
 }
 
 function describePlay({ cardId, metadata }: PlayCard, who: string, names: Names): Description {

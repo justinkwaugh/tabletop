@@ -4,6 +4,8 @@ A Game Title may declare an Action type as supersedable by requiring the literal
 
 Persisting a replacement reuses Action Reversal and the redo path that Undo already has, so history is rewritten once and other clients receive one reversal and one addition. The mechanism is independent of Out-of-Turn Actions; the stock-round standing instruction is both, but a turn-taking declaration could be supersedable alone.
 
+The client makes the same check before it names an Action. In a game with hidden information it does so on the Player's own view, and says whose view it is (`perspective`), since a projected State does not pass for a complete one.
+
 ## Amendment: scoped declarations
 
 A type may also require a `supersessionScope` literal naming one of its own fields, such as `supersessionScope: 'companyId'`. A replacement then supersedes only the same Player's earlier Action of that type with the same value in that field, and the unnamed-duplicate rule applies per value, so a Player keeps one standing declaration per scope instead of one per type. The 18xx Run Instruction declares one per company this way; without a scope, a president instructing two companies could not supersede either, and every toggle would grow the Canonical Action History.
