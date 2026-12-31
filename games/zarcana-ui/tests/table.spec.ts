@@ -530,20 +530,27 @@ test('a stack says how many cards it holds, and opens to look through', async ({
     await expect(view).toBeHidden()
 })
 
-test('a discard is drawn large under the mouse, beside the view of the pile', async ({ page }) => {
+test('a discard is drawn large by a press, not as the mouse passes over it', async ({ page }) => {
     await openScenario(page, 'Middle game')
     await page.getByRole('button', { name: /^Look through the discard pile/ }).click()
     const view = page.locator('.discard-view')
     const large = page.locator('.close-look')
-    await view
-        .locator('.view-card')
-        .first()
-        .hover({ position: { x: 8, y: 40 } })
+    const cards = view.locator('.view-card')
+    const position = { x: 8, y: 40 }
+    await cards.first().hover({ position })
+    await cards.nth(1).hover({ position })
+    // Longer than a press must be held.
+    await page.waitForTimeout(500)
+    await expect(large).toHaveCount(0)
+
+    await cards.first().click({ position })
     await expect(large).toBeVisible()
     const [close, pile] = [await large.boundingBox(), await view.boundingBox()]
     if (!close || !pile) throw Error('Both are drawn')
     expect(close.x + close.width).toBeLessThanOrEqual(pile.x)
     await page.mouse.move(5, 5)
+    await expect(large).toBeVisible()
+    await large.click()
     await expect(large).toHaveCount(0)
     await expect(view).toBeVisible()
 })
