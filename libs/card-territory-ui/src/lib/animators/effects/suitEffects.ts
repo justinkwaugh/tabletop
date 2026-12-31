@@ -33,7 +33,7 @@ import { noSword, sword, SWORD_INKS, SWORD_PARTS, swordShape } from './wares.js'
 // - a sword flies from each minion to what it attacks, and sinks into it in a burst of sparks;
 // - a rod sprouts: a vine grows along the way a piece or card goes, and sheds its leaves;
 // - a cup's new piece or card lands in a crown of water, and ripples spread over the table;
-// - a disc is tossed onto a territory it grows, the coin its cards show, for the new card to cover, and
+// - a coin is tossed onto a territory it grows, the coin its cards show, for the new card to cover, and
 //   a pentagram traced round a pyramid it grows.
 
 // How long a sword flies, which the move waits for before the blow lands.
@@ -755,11 +755,11 @@ const RAYS = 44
 const CLEARING = 0.14 * TEMPO
 const PAID_HOLD = 0.3 * TEMPO
 
-// A disc tossed for a card: where the minion tosses it from; whether pyramids stand where it goes,
+// A coin tossed for a card: where the minion tosses it from; whether pyramids stand where it goes,
 // which rise out of its way first; and whether the card there leaves, rather than being laid on.
 export type Toss = Landing & { from: Point; stood: boolean; replaces?: boolean }
 
-// A territory grown, as the cards draw their discs: a yellow coin in the woodcut's black ink, a line
+// A territory grown, as the cards draw their coins: a yellow coin in the woodcut's black ink, a line
 // within its rim and a pentagram in one stroke. The minion tosses it onto the card that lies there,
 // where it hops and rocks flat, and the new card comes over it, landing in the short rays that stand
 // round the Ace's.

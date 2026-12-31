@@ -4,27 +4,43 @@
 // no title's stylesheet scoping touches it; its file comes with the tarot's art (TAROT_ART), so
 // a title without the tarot ships none.
 export const BANNER_FONT = 'Tarot IM Fell English SC'
+// The banner's small "of": the art's own two letters, traced from the King of Wands' scan, and a
+// space. It comes with the tarot's art as the lettering does.
+export const BANNER_OF_FONT = 'Tarot Of'
 
 let loaded = false
 let arrived = false
 
-export function loadBannerFont(fontUrl: string | undefined) {
-    if (fontUrl === undefined || loaded) return
+export function loadBannerFonts(banner: { fontUrl: string; ofFontUrl: string } | undefined) {
+    if (banner === undefined || loaded) return
     if (typeof document === 'undefined' || typeof FontFace === 'undefined') return
     loaded = true
-    const face = new FontFace(BANNER_FONT, `url(${fontUrl}) format('woff2')`, { display: 'swap' })
-    document.fonts.add(face)
-    void face.load().then(() => (arrived = true))
+    const faces = [
+        [BANNER_FONT, banner.fontUrl],
+        [BANNER_OF_FONT, banner.ofFontUrl]
+    ].map(([name, url]) => new FontFace(name, `url(${url}) format('woff2')`, { display: 'swap' }))
+    for (const face of faces) document.fonts.add(face)
+    void Promise.all(faces.map((face) => face.load())).then(() => (arrived = true))
+}
+
+// How wide `text` is in `family`, as a share of its size: measured off the page, so a card not
+// shown yet measures as well as one that is, and none lays the page out afresh.
+let canvas: CanvasRenderingContext2D | null | undefined
+export function textWidth(text: string, family: string): number {
+    canvas ??= document.createElement('canvas').getContext('2d')
+    if (!canvas) return 0
+    canvas.font = `100px ${family}`
+    return canvas.measureText(text).width / 100
 }
 
 // A width of the banner's lettering, `font` pixels tall, kept as a share of its size once the font
-// has arrived: reading one lays the page out afresh, which held up every card drawn.
+// has arrived.
 const widths = new Map<string, number>()
 export function letteredWidth(key: string, font: number, measure: () => number): number {
     const known = widths.get(key)
     if (known !== undefined) return known * font
     const width = measure()
-    if (arrived && font > 0) widths.set(key, width / font)
+    if (arrived && width > 0 && font > 0) widths.set(key, width / font)
     return width
 }
 

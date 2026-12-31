@@ -11,7 +11,7 @@ export type PileGroup = {
 }
 
 // The suits in the order the power guide lists them.
-const SUIT_ORDER = [Suit.Cups, Suit.Rods, Suit.Discs, Suit.Swords] as const
+const SUIT_ORDER = [Suit.Cups, Suit.Rods, Suit.Coins, Suit.Swords] as const
 
 // Cards laid out to read: the major arcana by number, then each suit ace to king, leaving out
 // the groups with no cards. Card ids already run in that order within each group.

@@ -2,11 +2,11 @@ import { isMajor, isRoyalty, Suit, suitOf } from '@tabletop/card-territory'
 import { type CoinFace, setCardRules } from '$lib/index.js'
 import { TAROT_ART } from '$lib/tarot.js'
 
-export type SuitKey = 'cup' | 'disc' | 'sword' | 'rod'
+export type SuitKey = 'cup' | 'coin' | 'sword' | 'rod'
 
 export const SUIT_KEYS: Readonly<Record<Suit, SuitKey>> = {
     [Suit.Cups]: 'cup',
-    [Suit.Discs]: 'disc',
+    [Suit.Coins]: 'coin',
     [Suit.Swords]: 'sword',
     [Suit.Rods]: 'rod'
 }

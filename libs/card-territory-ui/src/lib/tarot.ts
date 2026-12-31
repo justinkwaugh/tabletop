@@ -1,3 +1,4 @@
+import bannerOfUrl from './fonts/banner-of.woff2'
 import fellUrl from './fonts/im-fell-english-sc.woff2'
 import backUrl from './images/card-back.webp'
 import bannerGroundUrl from './images/banner-ground.webp'
@@ -15,5 +16,5 @@ export { default as TarotFace } from './components/TarotFace.svelte'
 export const TAROT_ART = {
     artUrl: (cardId: number) => CARD_URLS[cardId],
     tarotBackUrl: backUrl,
-    banner: { groundUrl: bannerGroundUrl, fontUrl: fellUrl }
+    banner: { groundUrl: bannerGroundUrl, fontUrl: fellUrl, ofFontUrl: bannerOfUrl }
 } satisfies Partial<CardRules>

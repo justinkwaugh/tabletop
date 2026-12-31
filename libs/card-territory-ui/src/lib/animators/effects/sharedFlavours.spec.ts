@@ -41,7 +41,7 @@ const DRAWN: Record<string, DrawnEffect> = {
     'a pyramid splashed': splash({ at, outline: foot, height: 60, when: 0.2 }),
     'a card splashed': splash({ at, outline: card, height: 20, when: 0.5 }),
     'a pyramid sealed': seal({ at, outline: foot, height: 60, when: 0 }),
-    'a disc tossed on a card': pentacle({
+    'a coin tossed on a card': pentacle({
         at: to,
         from: at,
         outline: card,
@@ -49,7 +49,7 @@ const DRAWN: Record<string, DrawnEffect> = {
         stood: false,
         when: 0.5
     }),
-    'a disc tossed where a card leaves': pentacle({
+    'a coin tossed where a card leaves': pentacle({
         at: to,
         from: at,
         outline: card,
@@ -58,7 +58,7 @@ const DRAWN: Record<string, DrawnEffect> = {
         replaces: true,
         when: 0.8
     }),
-    'a disc tossed under pyramids': pentacle({
+    'a coin tossed under pyramids': pentacle({
         at: to,
         from: at,
         outline: card,
