@@ -4,6 +4,7 @@
     import { lookUrl } from '../board/lookImages.js'
     import { TILTED_VIEW } from '../board/view.js'
     import { poseOfFacing } from '../board/poses.js'
+    import { recentTone } from '../board/recentTone.js'
     import { snapOf } from '../board/snap.js'
     import { drawPyramid, type PyramidColor } from '../board/pyramid.js'
     import { brushStroke } from '../board/brush.js'
@@ -84,7 +85,7 @@
                     <polygon points={snap.tip}></polygon>
                 </clipPath>
             </defs>
-            <g class="broken" style:--outline="var(--ct-recent-{color})">
+            <g class="broken" style:--outline={recentTone(color).line}>
                 <g clip-path="url(#{uid}-base)">
                     <image {href} x={box.x} y={box.y} width={box.width} height={box.height}></image>
                     <polygon class="wash" points={outline}></polygon>
