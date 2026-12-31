@@ -1,4 +1,4 @@
-import { isMajor, minorCard, rankOf, Suit } from '@tabletop/card-territory'
+import { isMajor, minorCard, rankOf, Suit, SUITS } from '@tabletop/card-territory'
 
 // The corner numbers on the tarot art's pips: lettered as the banners are, in IM Fell English SC,
 // and placed by their ink, not their type, as the minimal faces' (MinimalFace) bold sans figures
@@ -21,16 +21,75 @@ export function indexMark(cardId: number, numbers: CornerNumbers = 'figures'): s
     return numbers === 'numerals' ? NUMERALS[rank] : String(rank)
 }
 
-// Black with a thin paper edge, white with a black edge on the cards whose corners are night.
+// The figures are black with a thin paper edge; white with a black edge in a corner whose art is
+// dark; and with a wider edge in one whose art would break up either. A square tile, cut from the
+// middle of the art, has other art in its corners than a tarot card. Chosen by how dark and how
+// broken the art round each figure and numeral is, as drawn, then by eye.
 export const INDEX_INKS = { dark: '#1c1512', light: '#fbf6ea' }
-const NIGHT_CORNERS = new Set([minorCard(Suit.Swords, 9), minorCard(Suit.Swords, 10)])
-export function indexColours(cardId: number): { ink: string; edge: string } {
-    return NIGHT_CORNERS.has(cardId)
-        ? { ink: INDEX_INKS.light, edge: INDEX_INKS.dark }
-        : { ink: INDEX_INKS.dark, edge: INDEX_INKS.light }
+export type IndexCorner = 'top' | 'foot'
+type Pips = Partial<Record<Suit, readonly number[]>>
+const cardsOf = (pips: Pips) =>
+    new Set(SUITS.flatMap((suit) => (pips[suit] ?? []).map((rank) => minorCard(suit, rank))))
+const NIGHT: Record<'tarot' | 'square', Record<IndexCorner, ReadonlySet<number>>> = {
+    tarot: {
+        top: cardsOf({ [Suit.Cups]: [4], [Suit.Coins]: [5], [Suit.Swords]: [9, 10] }),
+        foot: cardsOf({ [Suit.Cups]: [4, 7], [Suit.Coins]: [3, 10], [Suit.Swords]: [6, 8, 9, 10] })
+    },
+    square: {
+        top: cardsOf({
+            [Suit.Cups]: [2, 8],
+            [Suit.Coins]: [5, 9],
+            [Suit.Swords]: [6, 9, 10],
+            [Suit.Rods]: [5]
+        }),
+        foot: cardsOf({
+            [Suit.Cups]: [2, 4, 7, 8, 9],
+            [Suit.Coins]: [3, 5, 10],
+            [Suit.Swords]: [2, 4, 5, 6, 9, 10],
+            [Suit.Rods]: [2, 4, 5, 6]
+        })
+    }
 }
-// The edge's width each side of the figures, as a share of their size.
-export const INDEX_EDGE = 0.035
+const BUSY: typeof NIGHT = {
+    tarot: {
+        top: cardsOf({ [Suit.Cups]: [7], [Suit.Coins]: [8], [Suit.Rods]: [10] }),
+        foot: cardsOf({
+            [Suit.Cups]: [4, 5, 6, 7, 8],
+            [Suit.Coins]: [3, 7, 8, 9],
+            [Suit.Swords]: [4, 5],
+            [Suit.Rods]: [2, 3, 7, 8, 10]
+        })
+    },
+    square: {
+        top: cardsOf({
+            [Suit.Cups]: [2, 6, 7],
+            [Suit.Coins]: [3, 6, 8, 10],
+            [Suit.Swords]: [4, 6, 10],
+            [Suit.Rods]: [4, 6, 8, 10]
+        }),
+        foot: cardsOf({
+            [Suit.Cups]: [2, 5, 6, 7],
+            [Suit.Coins]: [7, 8, 9],
+            [Suit.Swords]: [6, 7, 8],
+            [Suit.Rods]: [8, 9]
+        })
+    }
+}
+
+// A corner's figure's ink, and its edge, `width` each side of it as a share of its size.
+export function indexLook(
+    cardId: number,
+    corner: IndexCorner,
+    square: boolean
+): { ink: string; edge: string; width: number } {
+    const shape = square ? 'square' : 'tarot'
+    const night = NIGHT[shape][corner].has(cardId)
+    return {
+        ink: night ? INDEX_INKS.light : INDEX_INKS.dark,
+        edge: night ? INDEX_INKS.dark : INDEX_INKS.light,
+        width: BUSY[shape][corner].has(cardId) ? 0.075 : 0.035
+    }
+}
 
 // The IM Fell figures are set this much larger than the sans, so the tall 6 and 8 stand as high.
 export const INDEX_FIGURE_SCALE = 1.17
