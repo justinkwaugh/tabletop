@@ -152,7 +152,9 @@ describe('finishedTurns without an action that ends turns', () => {
         ...(factionId === undefined ? {} : { factionId })
     })
     const colours = (actions: GameAction[], toPlay: number) =>
-        finishedTurns(actions, { factionOf: actionFaction, toPlay }).map((turn) => turn.factionId)
+        finishedTurns(actions, { factionOf: (action) => actionFaction(action, []), toPlay }).map(
+            (turn) => turn.factionId
+        )
 
     it('ends a turn where the next colour acts, and the last once another is to play', () => {
         expect(colours([act(0), act(0), act(1), act(), act(1)], 0)).toEqual([0, 1])

@@ -13,6 +13,8 @@ export type Describer = {
     // Whether two colours are one player's.
     samePlayer: (a: number, b: number) => boolean
     colorOf: (factionId: number) => string
+    // A player's colour, their first where they have two.
+    factionOf: (playerId: string) => number
     // Which way a facing points on the table as it is seen, for words like "right".
     tableFacing: (facing: Facing) => Facing
 }

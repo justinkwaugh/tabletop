@@ -24,7 +24,12 @@ export const PYRAMID_COLORS: readonly PyramidColor[] = [
     Color.Yellow,
     Color.Green,
     Color.Purple,
-    Color.Black
+    Color.Black,
+    'vermilion',
+    'lemon',
+    'teal',
+    'azure',
+    'rose'
 ]
 
 // Pixels per pyramid unit: about 2.5 times the largest the board draws one at its fitted scale

@@ -1,6 +1,5 @@
 <script lang="ts">
     import type { Snippet } from 'svelte'
-    import type { Color } from '@tabletop/common'
     import { PyramidSize } from '@tabletop/card-territory'
     import { getTableSession } from '../model/tableContext.svelte.js'
     import type { TableFaction } from '../model/tableSession.svelte.js'
@@ -17,7 +16,6 @@
         scoreOf,
         stashCount,
         labelOf,
-        paletteOf,
         isTurn,
         isOut,
         isAlert,
@@ -29,7 +27,6 @@
         scoreOf?: (factionId: number) => number
         stashCount: (factionId: number, size: PyramidSize) => number
         labelOf: (factionId: number) => string
-        paletteOf: (color: Color) => { fill: string } | undefined
         isTurn: (factionId: number) => boolean
         isOut?: (factionId: number) => boolean
         isAlert?: (factionId: number) => boolean
@@ -50,7 +47,7 @@
             class:turn={isTurn(faction.id) || session.awaitsBid(faction.id)}
             class:alert={isAlert?.(faction.id) ?? false}
             class:out={isOut?.(faction.id) ?? false}
-            style:--faction={paletteOf(faction.color)?.fill}
+            style:--faction={session.swatchOf(faction.color)}
             aria-label={[
                 `${labelOf(faction.id)}: `,
                 score === undefined ? '' : `${score} points, `,

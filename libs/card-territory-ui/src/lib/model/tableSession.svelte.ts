@@ -1,6 +1,7 @@
 import { tick } from 'svelte'
 import { SvelteMap } from 'svelte/reactivity'
 import {
+    assertExists,
     type Color,
     type GameAction,
     GameEngine,
@@ -62,7 +63,7 @@ import { ranksAbove } from './minionChoosing.svelte.js'
 import type { CornerNumbers } from '../board/indexFigures.js'
 import type { StillInk } from '../animators/effects/drawnEffect.js'
 import type { PowerScene, PowerShow } from '../animators/powerScene.js'
-import { pyramidPlayerColorPalette } from '../definitions/playerColors.js'
+import { pyramidPalette } from '../board/pyramidPalette.svelte.js'
 
 // A colour at the table, as the shared table reads it.
 export interface TableFaction {
@@ -244,7 +245,7 @@ export abstract class CardTableSession<
         ...this.viewPreferences().values
     })
     pipNames: boolean = $derived(this.tarotView.pipNames)
-    colourWash: boolean = $derived(this.tarotView.colourWash)
+    colorWash: boolean = $derived(this.tarotView.colorWash)
     cornerIndices: boolean = $derived(this.tarotView.cornerIndices)
     // The corner numbers shown, if any.
     cornerNumbers: CornerNumbers | undefined = $derived(
@@ -261,10 +262,12 @@ export abstract class CardTableSession<
         plain: this.plainFaces
     })
 
-    // The coins and the minimal faces follow the player's settings once the table is drawn.
+    // The coins, the minimal faces and the pyramids' colours follow the player's settings once the
+    // table is drawn.
     followViewSettings() {
         minimalLook.preferences = this
         coinLook.preferences = this
+        pyramidPalette.shown = this.colors
     }
 
     toggleFlatBoard() {
@@ -299,8 +302,8 @@ export abstract class CardTableSession<
         this.viewPreferences().set({ darkFaces: !this.darkFaces })
     }
 
-    toggleColourWash() {
-        this.viewPreferences().set({ colourWash: !this.colourWash })
+    toggleColorWash() {
+        this.viewPreferences().set({ colorWash: !this.colorWash })
     }
 
     togglePipNames() {
@@ -522,12 +525,21 @@ export abstract class CardTableSession<
             playerName: (playerId) => this.getPlayerName(playerId),
             samePlayer: (a, b) => faction(a).playerId === faction(b).playerId,
             colorOf: (factionId) => faction(factionId).color,
+            factionOf: (playerId) => {
+                const own = this.gameState.factions.find((each) => each.playerId === playerId)
+                assertExists(own, `Player ${playerId} has a colour`)
+                return own.id
+            },
             tableFacing: (facing) => tableFacing(layout, facing)
         }
     })
 
     swatchOf(color: Color): string {
-        return pyramidPlayerColorPalette[color]?.fill ?? color
+        return this.colors.getBgColorValue(color)
+    }
+    // What stands out written on a colour's swatch.
+    swatchInkOf(color: Color): string {
+        return this.colors.getTextColorValue(color)
     }
 
     // Whether the viewer may take an action of a type now, for the colour they act for, as the
@@ -920,10 +932,11 @@ export abstract class CardTableSession<
         this.restaging = undefined
         const cardIds = this.carriedCards(action)
         if (putDown || !cardIds || action.index === undefined || !action.playerId) return
-        if (!('factionId' in action) || typeof action.factionId !== 'number') return
+        const factionId = this.actionFactionOf(action)
+        if (factionId === undefined) return
         this.restaging = {
             playerId: action.playerId,
-            factionId: action.factionId,
+            factionId,
             cardIds,
             at: action.index
         }
@@ -1104,7 +1117,7 @@ export abstract class CardTableSession<
     endsTurn?(action: GameAction): boolean
     // The colour an action is taken for, if any.
     actionFactionOf(action: GameAction): number | undefined {
-        return actionFaction(action)
+        return actionFaction(action, this.gameState.factions)
     }
     // The flavour an action's power plays over the board, if it uses one.
     abstract powerShowOf(action: GameAction, scene: PowerScene<U>): PowerShow | undefined
