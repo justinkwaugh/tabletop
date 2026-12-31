@@ -330,5 +330,9 @@
     {
         "gameId": "cannes",
         "packageId": "cannes"
+    },
+    {
+        "gameId": "zarcana",
+        "packageId": "zarcana"
     }
 ]

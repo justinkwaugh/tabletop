@@ -1,0 +1,49 @@
+import * as Type from 'typebox'
+import {
+    isRoyalty,
+    majorOf,
+    rankOf,
+    TAROT_CARD_COUNT,
+    TAROT_CARDS,
+    tarotCardName
+} from '@tabletop/card-territory'
+
+export const HAND_LIMIT = 6
+export const ROYALTY_VALUE = 11
+
+// Two cards many tarot decks carry besides the 78, which the rules give powers: ids after the
+// tarot's.
+export const PORTAL = TAROT_CARD_COUNT
+export const DOPPELGANGER = TAROT_CARD_COUNT + 1
+export const CARD_COUNT = TAROT_CARD_COUNT + 2
+
+export const CardId = Type.Integer({ minimum: 0, maximum: CARD_COUNT - 1 })
+export type CardId = Type.Static<typeof CardId>
+
+export function isCardId(value: number): boolean {
+    return Number.isInteger(value) && value >= 0 && value < CARD_COUNT
+}
+
+export function isExtraCard(cardId: number): boolean {
+    return cardId === PORTAL || cardId === DOPPELGANGER
+}
+
+export function deckCards(extraCards: boolean): number[] {
+    return extraCards ? [...TAROT_CARDS, PORTAL, DOPPELGANGER] : [...TAROT_CARDS]
+}
+
+// What a card scores and bids: a spot card its number, royalty 11, a major its number, the
+// Portal 0. The Doppelganger's is that of the card it mimics, so the state works it out.
+export function printedValue(cardId: number): number {
+    if (cardId === PORTAL) return 0
+    if (cardId === DOPPELGANGER) throw Error("The Doppelganger's value is the last discard's")
+    const major = majorOf(cardId)
+    if (major !== undefined) return major
+    return isRoyalty(cardId) ? ROYALTY_VALUE : (rankOf(cardId) ?? 0)
+}
+
+export function cardName(cardId: number): string {
+    if (cardId === PORTAL) return 'The Portal'
+    if (cardId === DOPPELGANGER) return 'The Doppelganger'
+    return tarotCardName(cardId)
+}
