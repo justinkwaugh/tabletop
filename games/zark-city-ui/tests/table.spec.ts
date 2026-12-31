@@ -135,6 +135,36 @@ test('the cards turn dark and light from the view menu, and stay as left', async
     await expect(stock('#1d2029')).toHaveCount(0)
 })
 
+test('the last turn is marked in its player’s color, in the colorblind palette too', async ({
+    page
+}) => {
+    await openScenario(page, 'Attack every size')
+    await expect(page.locator('.panel')).toContainText('Choose a card')
+    await page.locator('.fan button.hit[aria-label="King of Stars"]').dispatchEvent('click')
+    await expect(page.locator('.panel')).toContainText('Attack a')
+    await page.locator('[aria-label="Pyramid 9"]').dispatchEvent('click')
+    await page.getByRole('button', { name: 'Demolish' }).click()
+    await expect(page.locator('.panel')).toContainText('1 card down to six')
+    const discard = page.locator('.panel').getByRole('button', { name: 'Discard' })
+    // A press goes unheard while the attack still plays.
+    await expect(async () => {
+        const queen = page.locator('.fan button.hit[aria-label="Queen of Hearts"]')
+        if (await discard.isDisabled()) await queen.dispatchEvent('click')
+        await expect(discard).toBeEnabled({ timeout: 1000 })
+    }).toPass()
+    await discard.click()
+    const marks = page.locator('.recent .recent-line')
+    await expect(marks.first()).toBeAttached()
+    const strokes = () =>
+        marks.evaluateAll((lines) => lines.map((line) => getComputedStyle(line).stroke))
+    const usual = await strokes()
+    expect(usual).not.toContain('none')
+    await page.locator('#harness-options').click()
+    await page.locator('label', { hasText: 'Colorblind palette' }).first().click()
+    await expect.poll(strokes).not.toEqual(usual)
+    expect(await strokes()).not.toContain('none')
+})
+
 test.describe('with motion', () => {
     test.use({ reducedMotion: 'no-preference' })
 
