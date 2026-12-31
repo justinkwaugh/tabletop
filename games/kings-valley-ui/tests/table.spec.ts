@@ -42,6 +42,32 @@ test('a move slides a soldier as far as it goes, and Undo takes it back a step a
     await expect(page.getByRole('button', { name: 'slide to B4' })).toHaveCount(0)
 })
 
+test('Redo beside Undo plays the undone move again, both keeping their places', async ({
+    page
+}) => {
+    await createGame(page)
+    const redo = page.getByRole('button', { name: 'Redo', exact: true })
+    await expect(redo).toHaveCount(0)
+    await press(page, 'soldier B1')
+    await expect(redo).toBeDisabled()
+    await press(page, 'slide to B4')
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await undoButton(page).click()
+    await expect.poll(() => actionCount(page)).toBe(0)
+    await undoButton(page).click()
+    await expect(page.getByRole('button', { name: 'slide to B4' })).toHaveCount(0)
+    await expect(undoButton(page)).toBeDisabled()
+    await expect(redo).toBeEnabled()
+    await settle(page)
+    await redo.click()
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await expect(redo).toBeDisabled()
+    // The same move: undone again, it chooses B1 again with B4 on offer.
+    await undoButton(page).click()
+    await expect.poll(() => actionCount(page)).toBe(0)
+    await expect(page.getByRole('button', { name: 'slide to B4' })).toHaveCount(1)
+})
+
 test('a tap off the choices lets go of the chosen piece', async ({ page }) => {
     await createGame(page)
     await press(page, 'soldier B1')

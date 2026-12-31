@@ -242,9 +242,11 @@
         margin: 0 0 3px;
     }
 
+    /* Narrow, so the text leans off-centre to keep clear of Undo and Redo rather than crowd in
+       between them and the stud. */
     .beside :global(.panel.panel) {
         min-height: 0;
-        padding: 9px 42px 5px;
+        padding: 9px 70px 5px 36px;
         font-size: 16px;
     }
 

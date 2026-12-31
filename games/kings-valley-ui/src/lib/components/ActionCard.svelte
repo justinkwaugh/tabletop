@@ -1,9 +1,12 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte'
     import { fade } from 'svelte/transition'
     import { Color } from '@tabletop/common'
-    import { PlayerName } from '@tabletop/frontend-components'
+    import { createReplayListTrigger, PlayerName, ReplayList } from '@tabletop/frontend-components'
+    import { historyEntries } from '$lib/history/historyEntries.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import ActionPanel from './ActionPanel.svelte'
+    import HistoryEntryLine from './HistoryEntryLine.svelte'
 
     const session = getGameSession()
     const playerId = $derived(
@@ -13,10 +16,34 @@
     )
     const dragon = $derived(playerId !== undefined && session.sideOf(playerId) === Color.Black)
     const canUndo = $derived(session.hasLocalSelection || session.undoableAction !== undefined)
+
+    // Redo, beside Undo, becomes Replay once another move has been made instead; holding it lists
+    // the moves it would play again. Both keep their place while either can be used, so a press too
+    // many never meets the other.
+    const replayPlan = $derived(session.replayPlan)
+    const usable = $derived(
+        canUndo || session.redoableAction !== undefined || replayPlan !== undefined
+    )
+    const plan = $derived(replayPlan ?? session.redoPlan)
+    const blocked = $derived(session.busy || session.isViewingHistory)
+    const listed = $derived(!blocked && plan !== undefined && plan.runnableCount > 0)
+    const id = $props.id()
+    const redoListId = `${id}-redo`
+    let redoButton: HTMLButtonElement | undefined = $state()
+    const redoList = createReplayListTrigger(
+        () => session,
+        () => blocked
+    )
+    onDestroy(() => redoList.destroy())
 </script>
 
+{#snippet arrow()}<svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 14 4 9l5-5"></path>
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path>
+    </svg>{/snippet}
+
 <!-- In neither board's colours, so it sits as well over either. Whose turn it is is set into its
-     top edge, and Undo takes the place of its right-hand stud. -->
+     top edge, and Undo with Redo beside it take the place of its right-hand stud. -->
 <div class="action-card" class:dragon>
     <span class="notice">
         <span class="notice-grid">
@@ -42,20 +69,47 @@
     <span class="end left"><span class="stud" aria-hidden="true"></span></span>
     <ActionPanel />
     <span class="end right">
-        {#if canUndo}
-            <button
-                type="button"
-                class="undo"
-                aria-label="Undo"
-                title="Undo"
-                onclick={() => session.undo()}
-                in:fade={{ duration: 150 }}
-            >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M9 14 4 9l5-5"></path>
-                    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path>
-                </svg>
-            </button>
+        {#if usable}
+            <span class="reversal" in:fade={{ duration: 150 }}>
+                <button
+                    type="button"
+                    aria-label="Undo"
+                    title="Undo"
+                    disabled={!canUndo}
+                    onclick={() => session.undo()}>{@render arrow()}</button
+                >
+                <button
+                    bind:this={redoButton}
+                    type="button"
+                    class="redo"
+                    aria-label={replayPlan === undefined ? 'Redo' : 'Replay'}
+                    title={replayPlan === undefined ? 'Redo' : 'Replay'}
+                    aria-haspopup={listed ? 'dialog' : undefined}
+                    aria-expanded={listed ? session.replayListShown : undefined}
+                    aria-controls={session.replayListShown ? redoListId : undefined}
+                    class:replay={replayPlan !== undefined}
+                    {...redoList.handlers}
+                    disabled={replayPlan === undefined
+                        ? blocked || session.redoableAction === undefined
+                        : !listed}>{@render arrow()}</button
+                >
+            </span>
+            {#if plan !== undefined && session.replayListShown}
+                <ReplayList
+                    {plan}
+                    list={replayPlan === undefined ? 'redo' : 'replay'}
+                    id={redoListId}
+                    anchor={redoButton}
+                    width={320}
+                    onclose={() => (session.replayListShown = false)}
+                >
+                    {#snippet step(replayStep)}
+                        {#each historyEntries([replayStep.describedAction], session.seating) as entry (entry.id)}
+                            <HistoryEntryLine {entry} />
+                        {/each}
+                    {/snippet}
+                </ReplayList>
+            {/if}
         {:else}
             <span class="stud" aria-hidden="true"></span>
         {/if}
@@ -79,6 +133,20 @@
             0 3px 0 #0b0a09,
             0 6px 14px rgb(0 0 0 / 0.55);
         font-family: var(--kv-serif);
+        --header-popover-border: 1px solid #0b0a09;
+        --header-popover-radius: 4px;
+        --header-popover-surface: var(--kv-stone);
+        --header-popover-shadow: var(--kv-panel-shadow);
+        --header-popover-text: var(--kv-ink);
+        --header-popover-dim: var(--kv-ink-quiet);
+        --header-popover-rule: var(--kv-panel-rule);
+        --header-popover-hover: var(--kv-panel-hover);
+        --header-popover-accent: var(--accent);
+        --header-popover-font: var(--kv-serif);
+        --header-popover-size: 15px;
+        --header-popover-heading-font: var(--kv-serif);
+        --header-popover-button-surface: var(--kv-panel-inset);
+        --header-popover-button-text: var(--kv-ink);
     }
 
     /* Crimson is dark on dark stone: the Dragon's is a brighter red, the names in it lifted on a
@@ -137,9 +205,9 @@
         text-overflow: ellipsis;
     }
 
-    /* Clear of the plate in the top edge. */
+    /* Clear of the plate in the top edge, and alike either side of Undo and Redo. */
     .action-card :global(.panel) {
-        padding: 9px 50px 5px;
+        padding: 9px 78px 5px;
         font-size: 19px;
         letter-spacing: 0.03em;
     }
@@ -187,7 +255,19 @@
             0 0 0 3px rgb(255 255 255 / 0.08);
     }
 
-    .undo {
+    /* Undo and Redo stand together where the right-hand stud would, the stud's place the middle of
+       the pair's right half. */
+    .end.right {
+        width: auto;
+        min-width: 30px;
+    }
+
+    .reversal {
+        display: flex;
+        gap: 4px;
+    }
+
+    .reversal button {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -196,9 +276,18 @@
         border-radius: 9999px;
         color: var(--accent);
         box-shadow: inset 0 0 0 1.5px currentColor;
+        -webkit-touch-callout: none;
+        user-select: none;
     }
 
-    .undo svg {
+    /* Dimmed only once it has been off for longer than an Undo is shown, so Redo does not blink
+       between presses. */
+    .reversal button:disabled {
+        opacity: 0.35;
+        transition: opacity 0.12s 0.25s;
+    }
+
+    .reversal svg {
         width: 16px;
         height: 16px;
         fill: none;
@@ -208,16 +297,30 @@
         stroke-linejoin: round;
     }
 
+    .redo svg {
+        scale: -1 1;
+    }
+
     @media (hover: hover) {
-        .undo:hover {
+        .reversal button:not(:disabled):hover {
             background: color-mix(in srgb, currentColor 14%, transparent);
         }
     }
 
-    @media (max-width: 639px) {
+    @media (max-width: 639px),
+        (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
         .action-card :global(.panel) {
-            padding: 9px 44px 5px;
+            padding: 9px 70px 5px;
             font-size: 16px;
+        }
+
+        .reversal {
+            gap: 3px;
+        }
+
+        .reversal button {
+            width: 26px;
+            height: 26px;
         }
 
         .end.left {
