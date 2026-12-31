@@ -55,6 +55,17 @@ describe('fetching the cards’ art', () => {
         expect(asked().at(-1)).toBe('4 low')
     })
 
+    it('asks for no more of the deck once stopped, until asked again', async () => {
+        const { fetchDeckArt } = await fresh()
+        const stop = fetchDeckArt([0, 1, 2, 3, 4])
+        stop()
+        AskedImage.asked[0]!.load()
+        AskedImage.asked[1]!.fail()
+        expect(asked()).toEqual(['0 low', '1 low', '2 low'])
+        fetchDeckArt([0, 1, 2, 3, 4])
+        expect(asked().slice(3)).toEqual(['1 low', '3 low'])
+    })
+
     it('fetches a card needed now at once, and not again in its turn', async () => {
         const { fetchDeckArt, readyArt } = await fresh()
         fetchDeckArt([0, 1, 2, 3, 4])

@@ -45,9 +45,11 @@ function fetchQueued() {
     }
 }
 
-export function fetchDeckArt(cardIds: readonly number[]) {
+// Returns what stops it: nothing more is asked for, though what is on its way still comes.
+export function fetchDeckArt(cardIds: readonly number[]): () => void {
     queue = artOf(cardIds).filter((href) => !held.has(href))
     fetchQueued()
+    return () => (queue = [])
 }
 
 function decode(href: string): Promise<void> {

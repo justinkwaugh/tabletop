@@ -66,8 +66,16 @@
         if (session.plainFaces) return
         const deck = session.deckInPlay
         const hands = readyArt(session.gameState.factions.flatMap((faction) => faction.hand ?? []))
-        if (hands) void hands.then(() => fetchDeckArt(deck))
-        else fetchDeckArt(deck)
+        if (!hands) return fetchDeckArt(deck)
+        let stop: (() => void) | undefined
+        let detached = false
+        void hands.then(() => {
+            if (!detached) stop = fetchDeckArt(deck)
+        })
+        return () => {
+            detached = true
+            stop?.()
+        }
     }
 
     // A tap anywhere on the board's area that is not on something to tap, on the board or the
