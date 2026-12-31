@@ -195,13 +195,12 @@ describe('bids', () => {
         }
         expect(awaitBids(state, bidders)).toBe(false)
         expect(state.activePlayerIds).toEqual([])
-        expect(openBids(bidders)).toEqual({
-            bids: [
-                { factionId: 0, cardId: 10 },
-                { factionId: 2, cardId: 12 }
-            ],
-            heldBack: [1]
-        })
+        const { bids, heldBack } = openBids(bidders)
+        expect(bids.map(({ bidder, cardId }) => [bidder.id, cardId])).toEqual([
+            [0, 10],
+            [2, 12]
+        ])
+        expect(heldBack.map(({ id }) => id)).toEqual([1])
         expect(awaitBids(state, bidders)).toBe(true)
     })
 

@@ -1,5 +1,4 @@
 <script lang="ts">
-    import backUrl from '../images/card-back.webp'
     import { cardRules } from '../board/cardRules.js'
     import { INK } from '../board/icons.js'
     import {
@@ -167,7 +166,7 @@
 {:else}
     <g clip-path="url(#back-{uid})">
         <image
-            href={backUrl}
+            href={cardRules.tarotBackUrl}
             x={-tarot.width / 2}
             y={-tarot.height / 2}
             width={tarot.width}

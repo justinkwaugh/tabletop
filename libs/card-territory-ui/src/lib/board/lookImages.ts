@@ -11,11 +11,12 @@ import type { BoardView } from './view.js'
 // vectors until its look has arrived, or always if the title does not ship it. The images are held
 // so the page keeps them whatever the server's cache headers say.
 
-// The file of each look the title ships, by name: those standing upright, and any it adds.
+// The file of each look the title ships, by name: those standing upright in the colours every title
+// has, and any it adds.
 const urls = new Map<string, string>(Object.entries(UPRIGHT_LOOKS))
 
-// Adds the looks of pyramids lying down (LYING_LOOKS of @tabletop/card-territory-ui/lying), once,
-// as a title whose pyramids do loads.
+// Adds the looks of black pyramids (BLACK_LOOKS of @tabletop/card-territory-ui/black) or of those
+// lying down (LYING_LOOKS of @tabletop/card-territory-ui/lying), once, as a title with them loads.
 export function addLooks(looks: Readonly<Record<string, string>>) {
     for (const [name, url] of Object.entries(looks)) urls.set(name, url)
 }

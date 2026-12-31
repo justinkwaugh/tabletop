@@ -2,6 +2,7 @@ import type { Color, Point } from '@tabletop/common'
 import { Facing, type PyramidSize, type Space } from '@tabletop/card-territory'
 import { cardFootprint, type CardLayout, liesAcross, planCentre, tableFacing } from './geometry.js'
 import { poseOfFacing } from './poses.js'
+import { pyramidPalette } from './pyramidPalette.svelte.js'
 import { PYRAMID_BASE, shipFootprint, type PyramidColor, type PyramidPose } from './pyramid.js'
 import { type Footprint, GROWN, hiddenMost, type KeepOff, slotOffsetsNear } from './slots.js'
 import { onTable, type BoardView } from './view.js'
@@ -34,18 +35,9 @@ export function cardBox(layout: CardLayout, space: Space) {
     return { width: short, height: long, turn: liesAcross(layout, space) ? -90 : 0 }
 }
 
+// The plastic a colour's pyramids are drawn in, by the palette the player has on.
 export function asPyramidColor(color: Color): PyramidColor {
-    switch (color) {
-        case 'red':
-        case 'yellow':
-        case 'green':
-        case 'blue':
-        case 'purple':
-        case 'black':
-            return color
-        default:
-            throw Error(`No pyramids come in ${color}`)
-    }
+    return pyramidPalette.plasticOf(color)
 }
 
 // The room a pyramid takes on the table, drawn `scale` times its size: the box round a standing

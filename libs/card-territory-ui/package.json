@@ -22,6 +22,11 @@
             "svelte": "./dist/lying.js",
             "import": "./dist/lying.js"
         },
+        "./black": {
+            "types": "./dist/black.d.ts",
+            "svelte": "./dist/black.js",
+            "import": "./dist/black.js"
+        },
         "./theme.css": "./dist/theme.css"
     },
     "files": [

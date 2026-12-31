@@ -52,6 +52,8 @@ export type CardRules = {
     coinFaces: (cardId: number, place: CoinPlace) => readonly (CoinFace | undefined)[]
     cardName: (cardId: number) => string
     artUrl: (cardId: number) => string | undefined
+    // The picture of the tarot's back (TAROT_ART).
+    tarotBackUrl?: string
     // The ground and lettering of the name banners drawn on the tarot art (TAROT_ART).
     banner?: { groundUrl: string; fontUrl: string }
     // A card of the title's own beside the tarot's.

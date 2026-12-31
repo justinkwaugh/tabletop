@@ -1,8 +1,8 @@
-import type { RevealedBid } from '@tabletop/card-territory'
 import { cardRules } from '../board/cardRules.js'
 import { andList } from './describer.js'
 
-// Sealed bids turned up together, as a title's action records them.
+// Sealed bids turned up together, by the colours that bid.
+export type RevealedBid = { factionId: number; cardId: number }
 export type BidsShown = {
     bids: readonly RevealedBid[]
     // The colours in their new turn order, once the bidding is decided; until then, all bid again.

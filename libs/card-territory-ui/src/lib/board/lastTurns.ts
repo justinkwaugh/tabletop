@@ -14,11 +14,14 @@ export type TurnRules = {
     toPlay?: number
 }
 
-// The colour an action was taken for, for actions that carry one.
-export function actionFaction(action: GameAction): number | undefined {
-    return 'factionId' in action && typeof action.factionId === 'number'
-        ? action.factionId
-        : undefined
+// The colour an action was taken for: the one it names, where a player may have several, or its
+// player's.
+export function actionFaction(
+    action: GameAction,
+    factions: readonly { readonly id: number; readonly playerId: string }[]
+): number | undefined {
+    if ('factionId' in action && typeof action.factionId === 'number') return action.factionId
+    return factions.find((faction) => faction.playerId === action.playerId)?.id
 }
 
 // A finished turn: the colour that took it, and the board before and after.

@@ -165,8 +165,8 @@
 
     // The board is fitted to its cards, to the wasteland its pyramids stand on, and to the
     // spaces and facing picker a choice in hand needs seen. Other wasteland only peeks in at the
-    // edges, PEEK past the margin, so it does not shrink the board; the svg draws past its
-    // bounds, so the rest shows where the view has room. The peek is about fifteen pixels on a
+    // edges, PEEK past the margin, so it does not shrink the board; the svg reaches past
+    // them (`drawn`), so the rest shows where the view has room. The peek is about fifteen pixels on a
     // phone; with a mouse it is wider, as a scrollbar beside the board may lie over a thin one
     // and take the pointer.
     const MARGIN = 10
@@ -316,6 +316,24 @@
             height: reach.bottom - reach.top + 2 * MARGIN
         }
     })
+    // What the svg draws, reaching past what the board is fitted to: every space's outline, and
+    // SPILL beyond for what a move throws about.
+    const SPILL = 80
+    const drawn = $derived.by((): FitBox => {
+        const fitted: Box = {
+            left: bounds.x,
+            right: bounds.x + bounds.width,
+            top: bounds.y,
+            bottom: bounds.y + bounds.height
+        }
+        const { left, right, top, bottom } = enclosing([fitted, ...spaces.map(boxOf)])
+        return {
+            x: left - SPILL,
+            y: top - SPILL,
+            width: right - left + 2 * SPILL,
+            height: bottom - top + 2 * SPILL
+        }
+    })
 
     // The board eases to a new fit rather than jumping to it: with a move, on the move's own
     // timeline (BoardAnimator), quickly as History steps or Undo takes it back; over a moment
@@ -341,10 +359,11 @@
     const fitTo =
         (
             box: FitBox,
+            drawn: FitBox,
             now: { state: object; layout: object; view: object; size: object | undefined }
         ): Attachment<SVGSVGElement> =>
         () => {
-            boardFit.show(box, motionFor(now))
+            boardFit.show(box, drawn, motionFor(now))
         }
 
     function enclosing(boxes: Box[]): Box {
@@ -605,7 +624,7 @@
         class="board"
         {@attach watchView}
         {@attach boardFit.attach}
-        {@attach fitTo(bounds, { state: shown, layout, view, size: viewSize })}
+        {@attach fitTo(bounds, drawn, { state: shown, layout, view, size: viewSize })}
         {@attach marking && session.facingFor ? measureUnit : undefined}
     >
         <!-- Wasteland: the empty spaces beside a territory, faintly marked on the cloth. -->
@@ -1175,7 +1194,7 @@
     }
 
     .board {
-        overflow: visible;
+        overflow: hidden;
     }
 
     .wasteland {
