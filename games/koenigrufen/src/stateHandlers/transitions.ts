@@ -1,3 +1,6 @@
+import type { MachineContext } from '@tabletop/common'
+import type { CompletedTrick } from '@tabletop/card-games'
+import { trischakenTalonByTrick } from '../definition/config.js'
 import { Partnership } from '../components/contracts.js'
 import { hasAnnouncementRound } from '../model/announcements.js'
 import { MachineState } from '../definition/states.js'
@@ -32,4 +35,14 @@ export function toAnnouncements(state: HydratedKoenigrufenGameState): MachineSta
 export function toPlay(state: HydratedKoenigrufenGameState): MachineState {
     state.startPlay()
     return MachineState.Playing
+}
+
+export function afterPlayedCard(
+    { gameState, gameConfig }: MachineContext<HydratedKoenigrufenGameState>,
+    won?: CompletedTrick
+): MachineState {
+    if (won !== undefined && gameState.givesTalonCard(trischakenTalonByTrick(gameConfig))) {
+        return MachineState.GivingTalonCard
+    }
+    return gameState.isHandOver() ? MachineState.EndingHand : MachineState.Playing
 }
