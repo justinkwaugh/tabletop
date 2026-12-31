@@ -300,11 +300,13 @@ export class BoardAnimator implements MoveInterrupter {
         }))
         // The town's houses and buildings join the board only once its pictures are decoded; a
         // change that comes before then is shown at rest, as the board first appears.
-        const standing = [...taken.map(houseKey), ...razed.map(buildingKey)]
-        if (standing.some((key) => !this.nodes.has(key))) return
-        if (taken.length + returned.length + raised.length + razed.length + laying.length === 0) {
-            return
-        }
+        const changes = taken.length + returned.length + raised.length + razed.length
+        const standing = [
+            ...from.board.houses.map(houseKey),
+            ...from.board.buildings.map(buildingKey)
+        ]
+        if (changes > 0 && standing.some((key) => !this.nodes.has(key))) return
+        if (changes + laying.length === 0) return
 
         // Every house and building of either board stands while the step plays.
         this.houses = [...to.board.houses, ...taken]

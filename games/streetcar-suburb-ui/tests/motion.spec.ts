@@ -136,6 +136,27 @@ for (const [scenario, rider] of [
     })
 }
 
+// Before the pieces' pictures are decoded none is drawn, so a step of the history has none to move.
+test('history steps back quietly while the pieces’ pictures are on their way', async ({ page }) => {
+    let release = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/images/looks/**', async (route) => {
+        // The dev server also serves each picture's address as a module.
+        if (route.request().resourceType() === 'image') await released
+        await route.continue()
+    })
+    await openScenario(page, 'Midgame')
+    const pieces = page.locator('svg.board .piece')
+    // Three turns back.
+    for (let step = 1; step <= 9; step++) {
+        await page.evaluate(() => window.streetcarSession.history.goToPreviousAction())
+        await settle(page)
+    }
+    await expect(pieces).toHaveCount(0)
+    release()
+    await expect(pieces).not.toHaveCount(0)
+})
+
 test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' })
 
