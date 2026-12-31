@@ -11,8 +11,8 @@
 <script lang="ts">
     import {
         type CoinFace,
+        coinDrawing,
         faceTint,
-        ICONS,
         INK,
         LINE,
         LINE_SCALE,
@@ -49,7 +49,7 @@
     const edge = $derived(coinEdgePath(r, depth))
     const MILLING = Array.from({ length: 11 }, (_, index) => Math.cos(((index + 1) * Math.PI) / 12))
 
-    const drawing = $derived(kind ? ICONS[kind] : undefined)
+    const drawing = $derived(kind ? coinDrawing(kind) : undefined)
     // A shade darker than the coin's face.
     const EDGE = '#ddd0b4'
     const tint = $derived((tinted && kind ? faceTint(kind) : undefined) ?? INK)

@@ -1,7 +1,7 @@
 <script lang="ts">
     import { prefersReducedMotion } from 'svelte/motion'
     import type { SuitOption } from '../model/tableSession.svelte.js'
-    import type { CoinFace } from '../board/icons.js'
+    import type { SuitIcon } from '../board/icons.js'
     import PowerCoin from './PowerCoin.svelte'
 
     // The wild power's coin beside its card's name, as large as the panel's two lines, a button to
@@ -12,7 +12,7 @@
 
     const chosen = $derived(suits.find((suit) => suit.chosen))
     // Where the wild coin draws each suit, clockwise from the top.
-    const QUARTERS: Partial<Record<CoinFace, number>> = { cup: 0, rod: 1, disc: 2, sword: 3 }
+    const QUARTERS: Record<SuitIcon, number> = { cup: 0, rod: 1, disc: 2, sword: 3 }
     const R = 24
     function turnOver(_node: Element) {
         return {
@@ -27,7 +27,7 @@
         <svg viewBox="-27 -27 54 54" aria-hidden="true">
             <PowerCoin kind="any" r={R} />
             {#each suits as { face, usable } (face)}
-                <g transform="rotate({(QUARTERS[face] ?? 0) * 90})">
+                <g transform="rotate({QUARTERS[face] * 90})">
                     {#if usable}
                         <path
                             class="rim"
@@ -50,7 +50,7 @@
                 aria-label={name}
                 title={name}
                 disabled={!usable}
-                style:rotate="{(QUARTERS[face] ?? 0) * 90}deg"
+                style:rotate="{QUARTERS[face] * 90}deg"
                 onclick={choose}
             ></button>
         {/each}
