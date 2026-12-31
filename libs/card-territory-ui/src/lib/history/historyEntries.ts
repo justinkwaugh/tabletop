@@ -22,7 +22,8 @@ export type HistoryEntry = TurnEntry | NoteEntry | RoundEntry
 
 // What a title tells its history: which actions make up a turn and for which colour, whether
 // an action ends its turn (without it, a turn ends where the next colour acts, the last one once
-// another colour is to play), and whether an action changed the board, so its turn replays.
+// another colour is to play), and whether an action changed the board, so its turn, or its own
+// line outside any turn, replays.
 export type HistoryRules = {
     isTurnAction(action: GameAction): boolean
     factionOf(action: GameAction): number | undefined

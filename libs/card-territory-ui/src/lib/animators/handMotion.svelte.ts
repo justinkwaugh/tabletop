@@ -31,6 +31,7 @@ export interface HandMotionHost<U extends TableState> {
     boardCardIds(state: U): readonly number[]
     tradeIn(action: GameAction): { factionId: number; withId: number } | undefined
     spentCards(action: GameAction): readonly number[]
+    takesDiscards(action: GameAction): boolean
 }
 
 // The state and actions the hand, the cards in play over it and the discard pile show while a
@@ -368,10 +369,12 @@ export class HandMotion<U extends TableState = TableState> {
         const heldBefore = held(from)
         const heldAfter = held(to)
         const moves: Move[] = []
-        const shuffled = !quick && reshuffles(from, to)
+        const spent = action ? this.session.spentCards(action) : []
+        const takesBack = action !== undefined && this.session.takesDiscards(action)
+        const shuffled = !quick && reshuffles(from, to, { spent, takesBack })
         // The cards the old deck still gives, before the discards are shuffled.
         let old = shuffled ? from.deck.remaining : Infinity
-        const spending = shuffled && action ? this.session.spentCards(action) : []
+        const spending = shuffled ? spent : []
         // One spent and dealt back at once goes to the pile and comes again off the new deck.
         const again = (cardId: number) =>
             spending.includes(cardId) &&
@@ -427,10 +430,10 @@ export class HandMotion<U extends TableState = TableState> {
         const flights = this.flightsOf(shown)
         if (!shuffled) return flights
         const discards = this.session.shownDiscardOf(from, this.session.inPlayOf(from, fromActions))
-        const spent = shown.flatMap((move) =>
+        const seenSpent = shown.flatMap((move) =>
             isSpent(move) && !isHiddenCard(move.cardId) ? [move.cardId] : []
         )
-        const pack = packOf([...discards, ...spent])
+        const pack = packOf([...discards, ...seenSpent])
         this.plan.reshuffle = { pack, discards: discards.length, left: to.deck.remaining }
         const packed = pack.map((cardId, index) => ({
             key: packKey(cardId),
@@ -439,7 +442,7 @@ export class HandMotion<U extends TableState = TableState> {
             place: 'hand' as const,
             turnsOver: true,
             packed: true,
-            unfaced: !showsFace(index, pack.length, spent.length)
+            unfaced: !showsFace(index, pack.length, seenSpent.length)
         }))
         return [...packed, ...flights]
     }
