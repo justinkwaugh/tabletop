@@ -20,7 +20,7 @@
     import TurnPanel from './TurnPanel.svelte'
     import { cardRules } from '../board/cardRules.js'
     import { coinLook } from '../board/coinLook.svelte.js'
-    import { decodeHandArt, fetchDeckArt } from '../board/artImages.js'
+    import { fetchDeckArt, readyArt } from '../board/artImages.js'
     import { fetchAllLooks } from '../board/lookImages.js'
     import { asPyramidColor } from '../board/placement.js'
     import { getTableSession } from '../model/tableContext.svelte.js'
@@ -64,8 +64,10 @@
     // made ready to paint, as a hotseat's next hand comes on screen all at once.
     const preloadArt: Attachment = () => {
         if (session.plainFaces) return
-        decodeHandArt(session.gameState.factions.flatMap((faction) => faction.hand ?? []))
-        fetchDeckArt(session.deckInPlay)
+        const deck = session.deckInPlay
+        const hands = readyArt(session.gameState.factions.flatMap((faction) => faction.hand ?? []))
+        if (hands) void hands.then(() => fetchDeckArt(deck))
+        else fetchDeckArt(deck)
     }
 
     // A tap anywhere on the board's area that is not on something to tap, on the board or the
