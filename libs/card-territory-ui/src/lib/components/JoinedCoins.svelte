@@ -49,6 +49,7 @@
         cards.flatMap(({ cardId, lean, place }) => {
             const slots = coinSlots(cardId, place)
             return coinSpots({ width: 140, height: long }, slots.length).map((at, index) => ({
+                cardId,
                 kind: slots[index],
                 flying: {
                     at: leaning(at, lean),
@@ -84,7 +85,7 @@
         }
         return session.handMotion.joining({
             parts,
-            coins: coins.map((coin) => coin.flying),
+            coins: coins.map(({ cardId, flying }) => ({ cardId, ...flying })),
             centre,
             opens: () => wild && !suitChosen
         })
