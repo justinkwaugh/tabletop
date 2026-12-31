@@ -482,6 +482,26 @@ describe('publication version detection', () => {
         expect(api.versionChange).toBe(VersionChange.MajorUpgrade)
     })
 
+    test('sends the position an Action was chosen on and returns the host’s checksum', async () => {
+        const game = Value.Create(Game)
+        game.typeId = 'freshfish'
+        const action = Value.Create(GameAction)
+        const payload = { game, actions: [], checksum: -7 }
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response(JSON.stringify({ status: 'ok', payload })))
+        )
+        const api = new TabletopApi('http://localhost:3000', 'http://localhost:3000', '1.0.0')
+        api.setGameVersionProvider({ getLogicVersion: () => '3.0.0', getUiVersion: () => '5.0.1' })
+        const seen = { actionCount: 3, actionChecksum: 12 }
+
+        const { checksum } = await api.applyAction(game, action, undefined, undefined, seen)
+
+        const [, request] = vi.mocked(fetch).mock.calls[0]
+        expect(JSON.parse(String(request?.body))).toMatchObject({ gameId: game.id, seen })
+        expect(checksum).toBe(-7)
+    })
+
     test('records a rejected logic major mismatch without relying on response headers', async () => {
         const game = Value.Create(Game)
         game.typeId = 'freshfish'

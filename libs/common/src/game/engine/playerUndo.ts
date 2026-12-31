@@ -169,8 +169,9 @@ function interruptsTurn(
     for (let earlier = position - 1; earlier >= 0; earlier--) {
         const action = actions[earlier]
         if (isSameInstructedTurn(action, instructed)) return true
-        if (action.source === ActionSource.User && action.playerId !== instructed.playerId)
-            return false
+        const isOthers =
+            action.source === ActionSource.User && action.playerId !== instructed.playerId
+        if (isOthers && !isStandingDeclaration(actions, earlier)) return false
     }
     return false
 }

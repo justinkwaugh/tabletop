@@ -752,6 +752,7 @@ describe('createActionResultsRepresentation', () => {
             game: withoutGameState(game),
             actions: storedActions,
             missingActions,
+            checksum: after.actionChecksum,
             perspective: undefined
         })
         expect(representation.actions).toBe(storedActions)
@@ -786,6 +787,7 @@ describe('createActionResultsRepresentation', () => {
             game: withoutGameState(game),
             actions: storedActions,
             missingActions: undefined,
+            checksum: after.actionChecksum,
             perspective: undefined
         })
         expect(representation.actions).toBe(storedActions)

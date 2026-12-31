@@ -172,6 +172,7 @@ export class HarnessHostApi extends DummyRemoteApiService {
         return {
             game: updatedGame,
             actions: projected.processedActions,
+            checksum: result.updatedState.actionChecksum,
             perspective: this.perspective
         }
     }

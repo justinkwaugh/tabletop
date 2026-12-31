@@ -62,6 +62,9 @@ import {
     isSupersedableActionType,
     proveCommutation,
     racesSequencedAction,
+    continuesFrom,
+    followsSameMove,
+    type SeenPosition,
     replaceSupersededAction,
     unnamedDuplicateReason,
     findPlayerForUserId,
@@ -1849,13 +1852,16 @@ export class GameService {
         action,
         user,
         replayContext,
-        plan
+        plan,
+        seen
     }: {
         definition: GameDefinition
         action: GameAction
         user: User
         replayContext?: ActionReplayContext
         plan?: GameAction[]
+        /** Absent from a client that predates it, whose Action is taken as it comes. */
+        seen?: SeenPosition
     }): Promise<ActionResultsRepresentation> {
         countTiming('game.action.attempts')
         const gameId = action.gameId
@@ -1886,6 +1892,7 @@ export class GameService {
         // Checked again with the stored Game below; checked here first because superseding a
         // declaration persists its reversal before the Action is applied.
         this.assertNotHeldUpByUndoVote(game, player, user, action)
+        await this.assertPositionStands({ game, action, seen })
         game = await this.supersedeDeclaration({ definition, game, action, user })
         const reconciledRace = await this.reconcileRace({ definition, game, action })
 
@@ -2167,6 +2174,34 @@ export class GameService {
             })
         )
         await this.notifyGamePlayers(GameNotificationAction.Update, { game: updatedGame })
+    }
+
+    private async assertPositionStands({
+        game,
+        action,
+        seen
+    }: {
+        game: Game
+        action: GameAction
+        seen?: SeenPosition
+    }): Promise<void> {
+        if (!seen) return
+        const state = game.state
+        assertExists(state, 'Checking the position requires current Game State')
+        const { actionCount: startIndex } = seen
+        const { actionCount: endIndex } = state
+        const later =
+            startIndex < endIndex
+                ? await this.gameStore.findActionRangeForGame({ game, startIndex, endIndex })
+                : []
+        if (continuesFrom(seen, later, state)) return
+        const actions = await this.gameStore.findActionsForGame(game)
+        if (followsSameMove(seen, actions, action)) return
+        throw new RacedActionError({
+            gameId: game.id,
+            actionId: action.id,
+            reason: 'the position it was chosen on has been undone'
+        })
     }
 
     private async reconcileRace({

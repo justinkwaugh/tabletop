@@ -135,6 +135,7 @@ export { RecordedHistory, type RecordedTransition } from './game/engine/recorded
 
 export * from './game/engine/actionHistory.js'
 export * from './game/engine/playerUndo.js'
+export * from './game/engine/seenPosition.js'
 export * from './game/engine/playerReplayTransitions.js'
 export * from './game/engine/callGame.js'
 export * from './game/engine/supersede.js'

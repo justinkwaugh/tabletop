@@ -12,6 +12,7 @@ import {
     type GameAction,
     type GameDefinition,
     type GameState,
+    type SeenPosition,
     type User,
     movesPlay
 } from '@tabletop/common'
@@ -205,6 +206,7 @@ export function createSyntheticHost(
                 const { startIndex } = scanUndoActionPrefix({
                     targetAction: target,
                     precedingActions: actions.slice(0, target.index).toReversed(),
+                    followingAction: target,
                     startIndex: target.index
                 })
                 return {
@@ -468,12 +470,13 @@ export function createSyntheticHost(
         index,
         ...options
     })
-    const apply = (action: GameAction, replayContext?: ActionReplayContext) =>
+    const apply = (action: GameAction, replayContext?: ActionReplayContext, seen?: SeenPosition) =>
         service.applyActionToGame({
             definition,
             action,
             user: syntheticUser(action.playerId!),
-            replayContext
+            replayContext,
+            seen
         })
     const undo = (
         actionId: string,

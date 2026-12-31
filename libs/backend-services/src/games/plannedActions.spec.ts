@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+    type GameState,
     ActionSource,
     MAX_PLAN_LENGTH,
     NotificationCategory,
@@ -7,6 +8,7 @@ import {
     ReplayNotificationAction,
     Role,
     assertExists,
+    seenPosition,
     type GameAction
 } from '@tabletop/common'
 import {
@@ -20,6 +22,7 @@ import {
 import { RedisCacheService } from '../cache/cacheService.js'
 import { userTopic } from '../notifications/topics.js'
 import { UserService } from '../users/userService.js'
+import { RacedActionError } from './errors.js'
 import { PLAN_DELAY_MS, PlayPlansTask } from './gamePlans.js'
 import { createSyntheticHost, recordTurnReminders, syntheticUser } from './tests/syntheticHost.js'
 import * as Value from 'typebox/value'
@@ -31,6 +34,8 @@ afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
 })
+
+const roundOf = (state: GameState) => (isPavingGameState(state) ? state.round : 1)
 
 // p1 holds the fields a and b, and p3 holds c. The others wait for them until their holder is done.
 function createHost({ late = [] }: { late?: string[] } = {}) {
@@ -51,17 +56,28 @@ function createHost({ late = [] }: { late?: string[] } = {}) {
     })
     const play = (action: GameAction, redoes?: string) =>
         host.apply(at(action), redoes ? { kind: 'redo', undoneActionId: redoes } : undefined)
-    const startPlan = (playerId: string, ...plan: GameAction[]) => {
-        const user = syntheticUser(playerId)
-        const action = at({
+    const planningAhead = (playerId: string) =>
+        at({
             id: `${playerId}-plan`,
             gameId: game.id,
             type: 'planAhead',
-            source: ActionSource.User,
+            source: ActionSource.User as const,
             playerId,
-            simultaneousGroupId: 'round-1'
+            simultaneousGroupId: `round-${roundOf(host.state())}`
         })
-        return service.applyActionToGame({ definition, action, user, plan })
+    const startPlan = (playerId: string, ...plan: GameAction[]) =>
+        service.applyActionToGame({
+            definition,
+            action: planningAhead(playerId),
+            user: syntheticUser(playerId),
+            plan
+        })
+    /** A plan its Player starts now, which reaches the host only once the result is called. */
+    const startPlanLate = (playerId: string, ...plan: GameAction[]) => {
+        const action = planningAhead(playerId)
+        const seen = seenPosition(host.state(), host.actions(), action)
+        const user = syntheticUser(playerId)
+        return () => service.applyActionToGame({ definition, action, user, plan, seen })
     }
     const edit = (playerId: string, expectedRevision: number, steps: GameAction[]) =>
         service.editPlan({
@@ -123,6 +139,7 @@ function createHost({ late = [] }: { late?: string[] } = {}) {
         ...reminders,
         play,
         startPlan,
+        startPlanLate,
         edit,
         playOwn,
         load,
@@ -151,6 +168,30 @@ describe('a plan kept by the host', () => {
         expect((await host.load('p2'))?.plan).toMatchObject(plan)
         expect((await host.load('p1'))?.plan).toBeUndefined()
         expect(host.planTasks()).toEqual([])
+    })
+
+    it('starts although another Player has undone and played on since it was sent', async () => {
+        const host = createHost()
+        await host.play(pave('x', 'p1'))
+        const arrive = host.startPlanLate('p2', pave('a', 'p2'))
+        await host.undo('p1-x', 'p1')
+        await host.play(pave('w', 'p1'))
+
+        await arrive()
+
+        expect(host.played()).toEqual(['p1-w', 'p2-plan'])
+        expect(host.planOf('p2')).toEqual(['p2-a'])
+    })
+
+    it('is refused with its first Action once the round it was made in was undone', async () => {
+        const host = createHost()
+        for (const playerId of ['p1', 'p2', 'p3']) await host.play(done(playerId))
+        const send = host.startPlanLate('p2', pave('a', 'p2', 2))
+        await host.undo('p1-done', 'p1')
+        await host.play({ ...done('p1'), id: 'p1-done-again' })
+
+        await expect(send()).rejects.toThrow(RacedActionError)
+        expect(host.planOf('p2')).toBeUndefined()
     })
 
     it('is played a minute after its window opens, and the turn is handed back', async () => {

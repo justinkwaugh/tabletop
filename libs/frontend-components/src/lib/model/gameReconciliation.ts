@@ -1,4 +1,5 @@
 import {
+    calculateActionChecksum,
     isCascadedSystemAction,
     assertExists,
     findLastIndex,
@@ -186,20 +187,25 @@ export class GameReconciliation<T extends GameState, U extends HydratedGameState
         return 'current'
     }
 
+    /** Whether the client holds the host's history now, or has to synchronize to get it. */
     acceptSubmission(
         actionId: string,
         response: Awaited<ReturnType<RemoteApiService['applyAction']>>,
         optimistic?: OptimisticSubmission<T, U>
-    ): void {
+    ): boolean {
         const accepted = response.actions.find((action) => action.id === actionId)
         assertExists(accepted, `Processed action not found for ${actionId}`)
+        const submitted = [...(response.missingActions ?? []), ...response.actions].toSorted(
+            (left, right) => (left.index ?? 0) - (right.index ?? 0)
+        )
+        if (!this.canTake(submitted, response.checksum, optimistic?.before)) {
+            this.context.updateGame(response.game)
+            return false
+        }
         if (optimistic === undefined) {
-            const actions = [...(response.missingActions ?? []), ...response.actions].toSorted(
-                (left, right) => (left.index ?? 0) - (right.index ?? 0)
-            )
-            this.apply(actions, ServerActionHandling.ApplyProcessed, response.game, 'own-action')
+            this.apply(submitted, ServerActionHandling.ApplyProcessed, response.game, 'own-action')
             this.context.verifyFullChecksum()
-            return
+            return true
         }
 
         let before = optimistic.before
@@ -245,6 +251,27 @@ export class GameReconciliation<T extends GameState, U extends HydratedGameState
             this.context.upsertAction(action)
         }
         this.context.verifyFullChecksum()
+        // The host's game is dated after what the others did before it took the Action, so a
+        // broadcast of that which is still under way does not take the Action off the screen.
+        if (response.checksum !== undefined) this.context.updateGame(response.game)
+        return true
+    }
+
+    /**
+     * Whether `actions` lead from the local history, less what they take the place of, to the
+     * host's. A host that predates the checksum leaves it unsaid.
+     */
+    private canTake(
+        actions: GameAction[],
+        checksum: number | undefined,
+        before?: GameContext<T, U>
+    ): boolean {
+        if (checksum === undefined) return true
+        const { state, actions: history } = before ?? this.context
+        const start = actions[0].index ?? 0
+        const replaced = history.filter(({ index = -1 }) => index >= start)
+        if (replaced.length > 0 && !before) return false
+        return calculateActionChecksum(state.actionChecksum, [...replaced, ...actions]) === checksum
     }
 
     private apply(

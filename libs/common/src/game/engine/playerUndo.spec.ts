@@ -261,6 +261,21 @@ describe('Undo of Instructed Actions', () => {
         ])
     })
 
+    it.each([
+        ['another player’s standing declaration', { playerId: 'c', outOfTurn: true as const }, 3],
+        ['another player’s move', { playerId: 'c' }, 4]
+    ])('takes up the turn again across %s', (_, between, target) => {
+        const actions = history(
+            { playerId: 'a' },
+            instructed('b', 'run:x'),
+            between,
+            { playerId: 'b' },
+            instructed('b', 'run:x')
+        )
+        expect(latestPlayerUndoTarget(actions, 'b')).toBe(actions[target])
+        expect(isUndoTargetAt(actions, 4)).toBe(target === 4)
+    })
+
     it('keeps a turn apart from the player’s own move that brought it', () => {
         const actions = history({ playerId: 'a' }, { playerId: 'b' }, instructed('b', 'run:x'))
         expect(latestPlayerUndoTarget(actions, 'b')).toBe(actions[2])

@@ -179,6 +179,20 @@ describe('POST /action/:actionType', () => {
         expect(refused.statusCode).toBe(400)
     })
 
+    it('passes on the position the Action was chosen on and refuses a malformed one', async () => {
+        const { applyActionToGame, server } = await createServer()
+        servers.add(server)
+        const seen = { actionCount: 4, actionChecksum: -12, afterMoveId: 'action-0' }
+
+        const accepted = await postAction(server, {}, { gameId: 'game-1', seen })
+        const refused = await postAction(server, {}, { gameId: 'game-1', seen: { actionCount: 4 } })
+
+        expect(accepted.statusCode).toBe(200)
+        expect(applyActionToGame).toHaveBeenCalledTimes(1)
+        expect(applyActionToGame).toHaveBeenCalledWith(expect.objectContaining({ seen }))
+        expect(refused.statusCode).toBe(400)
+    })
+
     it('keeps every field of a later variant in a union', async () => {
         const { applyActionToGame, server } = await createServer(ChoiceAction)
         servers.add(server)
