@@ -7,6 +7,7 @@
 - **Order:** I sit at the foot. The other seats follow turn order clockwise: the next to play on my left, then the top seat, then my right. The trick's places follow the seats.
 - **Side badge:** red for Re, blue for Kontra, under the name, once everyone knows the side. On my own seat my side shows from the deal as an outline only, until it is known. A side the player announced has a gold ring, and reads as what they said ("Re, no 90").
 
+- **Schweine:** whoever declared Schweine has a pig’s head after their name and a pink ring around the name plate for the rest of the hand; for Hyperschweine the pig wears a crown. On their turn the gold ring goes outside the pink one. Their player panel shows the same pig with its name, after “Said”.
 - **Caught foxes:** a small fox head after the won-cards count for each Ace of Diamonds another player put into a trick this player won: orange and white once the viewer knows the fox was the other side's, a white outline while either side is unknown to the viewer, and none for a partner's fox or in a solo, where foxes do not score.
 - **Reservation round:** everyone answers at once. A plain dark badge under each name shows “Answered” once that player has, and under my own name what I said, Gesund or Vorbehalt, until play begins. The header reads “Reservations” while more than one player is still to answer. The answers and the reservations named show in the log once all have answered.
 
@@ -43,9 +44,15 @@
 
 - The hand’s number, and beside it the game and whose it is (“Queen solo · Anna”, “Armut · Anna & Bert”) unless it is a normal one.
 
+### Rules
+
+- The (?) opens the rules in a dialog. Its trumps are the current hand’s. When they are not the usual ones, a pink line above them reads “This hand only” with what changed them and whose it is (“Schweine · Anna”, “Queen solo · Bert”), and the cards that rank otherwise than usual are outlined in pink: declared ones at the head of the list, a solo’s new trumps, and, among the other suits, a rank or a whole suit (♦) that a solo puts back.
+- The other suits take two rows at most: suits with the same ranks share one, so ♥ stands apart only while ♥10 is a trump. In a row shared with ♣ and ♠, ♥10 is not outlined.
+
 ### Hand summary
 
 - It opens over the table, below the top seat’s badge, when a hand ends. It stays through the next hand’s reservations, and goes when the next hand's first card is played, or when closed. A hand's end in the history opens that hand's summary again.
+- How the score was reached runs in two columns where there is room. The score sheet scrolls when it is long, its head and total always in view, and never shows fewer than two hands; if that does not fit, the whole summary scrolls. A wheel or a finger on it scrolls it rather than zooming or panning the table; a pinch still zooms.
 
 ## Interaction
 

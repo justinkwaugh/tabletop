@@ -1,5 +1,7 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { PigNames, pigsOf } from '$lib/utils/pigText.js'
+    import PigHead from './PigHead.svelte'
 
     // A page of a score pad: the running total with the last few hands beside it, then
     // where the player stands in this hand and what they have said.
@@ -14,6 +16,7 @@
     const ink = $derived(gameSession.colors.getPlayerTextColorValue(playerId))
     const active = $derived(state.activePlayerIds.includes(playerId))
     const facts = $derived(gameSession.panelFactsOf(playerId))
+    const pigs = $derived(pigsOf(state, playerId))
     const won = $derived(gameSession.wonCardsOf(playerId))
     const recent = $derived(
         gameSession.scoreSheet.rows
@@ -58,8 +61,14 @@
             <span class="standing">{facts.standing ?? ''}</span>
             <span class="cards">{player.handCount} in hand · {won} won</span>
         </div>
-        {#if facts.said}
-            <div class="said"><span class="label">Said</span> {facts.said}</div>
+        {#if facts.said || pigs.length > 0}
+            <div class="said">
+                <span class="label">Said</span>
+                {#if facts.said}<span>{facts.said}</span>{/if}
+                {#each pigs as pig (pig)}
+                    <span class="pig"><PigHead {pig} /> {PigNames[pig]}</span>
+                {/each}
+            </div>
         {/if}
     </div>
 </div>
@@ -207,7 +216,17 @@
     }
 
     .said {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 6px;
         font-size: 0.85rem;
+    }
+
+    .pig {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
     }
 
     .cards {

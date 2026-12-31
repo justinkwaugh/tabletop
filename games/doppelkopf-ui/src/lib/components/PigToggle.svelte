@@ -1,13 +1,9 @@
 <script lang="ts">
-    import { Pig } from '@tabletop/doppelkopf'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { PigNames } from '$lib/utils/pigText.js'
 
     // Ticked, the first card of my pair declares them as it is played.
     const gameSession = getGameSession()
-    const PigNames: Readonly<Record<Pig, string>> = {
-        [Pig.Schweine]: 'Schweine',
-        [Pig.Hyperschweine]: 'Hyperschweine'
-    }
 </script>
 
 {#if gameSession.declarablePig !== undefined}

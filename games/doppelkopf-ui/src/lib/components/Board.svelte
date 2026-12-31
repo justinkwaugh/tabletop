@@ -1,6 +1,7 @@
 <script lang="ts">
     import { MediaQuery } from 'svelte/reactivity'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { keepSummaryScroll } from '$lib/utils/summaryScroll.js'
     import Card from './Card.svelte'
     import CardBack from './CardBack.svelte'
     import Hand from './Hand.svelte'
@@ -49,21 +50,6 @@
             : MaxTableWidth
     )
 
-    // A wheel over the hand summary scrolls its score sheet instead of zooming the table; a pinch
-    // (ctrl-wheel) still zooms. The listener stays for the table's life, since adding or removing
-    // one restyles the whole page on phones.
-    function keepSummaryWheel(element: HTMLElement) {
-        const keep = (event: WheelEvent) => {
-            const inSummary =
-                event.target instanceof Element && event.target.closest('.hand-summary') !== null
-            if (inSummary && !event.ctrlKey) {
-                event.stopPropagation()
-            }
-        }
-        element.addEventListener('wheel', keep, { passive: true })
-        return () => element.removeEventListener('wheel', keep)
-    }
-
     // Closing the summary hides it until the next hand ends.
     let closedAfterHand: number | undefined = $state()
     const handsPlayed = $derived(gameSession.handsFinished)
@@ -77,7 +63,7 @@
     style:--trick-scale={narrow.current ? trickScale : undefined}
     data-drop-zone
     {@attach gameSession.cardPlaces.board()}
-    {@attach keepSummaryWheel}
+    {@attach keepSummaryScroll}
 >
     <div class="seat top">
         <Seat playerId={seats[2]} />

@@ -30,20 +30,12 @@
     const lastHandScored = $derived(gameSession.machineState === MachineState.EndOfGame)
     const number = $derived(hand ?? gameSession.handsFinished)
 
+    // The sheet shows at least this many hands before it scrolls.
+    const HandsInView = 2
+    const sheetRows = $derived(sheet.rows.length + (sheet.complete ? 0 : 1))
+
     function signed(value: number): string {
         return value > 0 ? `+${value}` : String(value)
-    }
-
-    // A wheel over the summary scrolls the score sheet instead of zooming the table behind it; a
-    // pinch (ctrl-wheel) still zooms.
-    function keepWheel(element: HTMLElement) {
-        const keep = (event: WheelEvent) => {
-            if (!event.ctrlKey) {
-                event.stopPropagation()
-            }
-        }
-        element.addEventListener('wheel', keep, { passive: true })
-        return () => element.removeEventListener('wheel', keep)
     }
 
     // The hand's row in view: the latest at the foot, or an earlier one opened from the history.
@@ -58,7 +50,7 @@
     }
 </script>
 
-<section class="summary" aria-label="Hand summary" {@attach keepWheel}>
+<section class="summary" aria-label="Hand summary">
     <header>
         <h2>Hand {number} · {definition.name}</h2>
         {#if result.playerPoints === undefined}
@@ -127,7 +119,7 @@
                     <span>Scoring</span><span>{declarers}, from each opponent</span>
                 </div>
             {/if}
-            <ul class="bonuses">
+            <ul class="bonuses" class:columns={perOpponent}>
                 {#each breakdown.lines as line, index (index)}
                     <li>
                         <span>{line.text}</span>
@@ -168,7 +160,11 @@
     {/if}
 
     <h3>{lastHandScored ? 'Final scores' : 'Scores so far'}</h3>
-    <div class="sheet" {@attach keepHandInView}>
+    <div
+        class="sheet"
+        style:--hands-in-view={Math.min(sheetRows, HandsInView)}
+        {@attach keepHandInView}
+    >
         <table>
             <thead>
                 <tr>
@@ -231,10 +227,12 @@
     .summary {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 10px;
         box-sizing: border-box;
         width: var(--summary-width, 766px);
         max-height: var(--summary-height, 420px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 16px 22px;
         font-size: calc(1.15rem * var(--summary-scale, 1));
         border-radius: 14px;
@@ -340,6 +338,18 @@
         font-size: 0.85em;
     }
 
+    /* Two columns where there is room, so a long breakdown leaves the sheet its height. */
+    .bonuses.columns {
+        display: block;
+        columns: 18em;
+        column-gap: 2em;
+    }
+
+    .bonuses.columns li {
+        padding-bottom: 2px;
+        break-inside: avoid;
+    }
+
     .breakdown {
         display: flex;
         flex-direction: column;
@@ -374,8 +384,15 @@
         opacity: 0.9;
     }
 
+    /* Only the sheet shrinks, down to its head, its total and two hands; past that the whole
+       summary scrolls. */
+    .summary > :not(.sheet) {
+        flex-shrink: 0;
+    }
+
     .sheet {
-        min-height: 0;
+        --row: calc(1.35em + 6px);
+        min-height: calc((var(--hands-in-view) + 2) * var(--row) + 4px);
         overflow: auto;
         overscroll-behavior: contain;
         scrollbar-width: auto;
@@ -384,8 +401,11 @@
 
     table {
         width: 100%;
-        border-collapse: collapse;
+        /* Collapsed borders would scroll away from the sticky head and total. */
+        border-collapse: separate;
+        border-spacing: 0;
         font-size: 0.9em;
+        line-height: 1.5;
     }
 
     th,
@@ -395,9 +415,10 @@
         white-space: nowrap;
     }
 
+    /* Just past the edge: the scaled table rounds positions, and hands would show in the gap. */
     thead th {
         position: sticky;
-        top: 0;
+        top: -2px;
         background: rgb(16 28 20);
         font-weight: 600;
     }
@@ -406,9 +427,10 @@
         border-bottom: 3px solid var(--seat);
     }
 
+    /* A colour, not opacity, which would let the hands show through the sticky head. */
     .num {
         width: 2em;
-        opacity: 0.7;
+        color: rgb(241 231 207 / 0.7);
     }
 
     .loading {
@@ -443,6 +465,9 @@
     }
 
     tfoot td {
+        position: sticky;
+        bottom: -2px;
+        background: rgb(16 28 20);
         border-top: 1px solid rgb(241 231 207 / 0.4);
         font-weight: 700;
     }
