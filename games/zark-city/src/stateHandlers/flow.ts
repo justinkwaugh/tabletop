@@ -6,8 +6,7 @@ export function turnHolder(state: HydratedZarkCityGameState): string {
 }
 
 // A turn starts with a card drawn, while there is one to draw.
-export function beginTurn(state: HydratedZarkCityGameState, factionId: number): MachineState {
-    const playerId = state.faction(factionId).playerId
+export function beginTurn(state: HydratedZarkCityGameState, playerId: string): MachineState {
     state.turnManager.startTurn(playerId, state.actionCount)
     state.activePlayerIds = [playerId]
     return state.drawableCount() > 0 ? MachineState.Drawing : MachineState.ChoosingOption
@@ -15,7 +14,7 @@ export function beginTurn(state: HydratedZarkCityGameState, factionId: number): 
 
 // After the turn's option: down to six cards, then a power block wins, the mover's first.
 export function afterOption(state: HydratedZarkCityGameState): MachineState {
-    const factionId = state.turnFaction().id
+    const { id: factionId, playerId } = state.turnFaction()
     if (state.excess(factionId) > 0) return MachineState.Discarding
     state.turnManager.endTurn(state.actionCount)
     const winner = state.findWinner(factionId)
@@ -23,5 +22,5 @@ export function afterOption(state: HydratedZarkCityGameState): MachineState {
         state.finish(winner)
         return MachineState.EndOfGame
     }
-    return beginTurn(state, state.nextFaction(factionId))
+    return beginTurn(state, state.nextPlayerId(playerId))
 }

@@ -1,7 +1,9 @@
 import type { GameAction } from '@tabletop/common'
 import { sizeName } from '@tabletop/card-territory'
 import {
+    type BidsShown,
     bidsShownWords,
+    type Describer,
     DID,
     listed,
     mentionSize,
@@ -28,8 +30,6 @@ import {
     STOCK
 } from '@tabletop/zark-city'
 
-type NameOf = (factionId: number) => string
-
 const card = (cardId: number) => ({ cardId, words: cardName(cardId) })
 const pyramid = (pieceId: number) => ({
     pieceId,
@@ -39,7 +39,7 @@ const counted = (count: number, noun: string) => `${count} ${noun}${count === 1 
 
 // One line of a turn, after the name of the colour taking it; undefined for one history skips, as the
 // card every turn starts by drawing.
-export function describeStep(action: GameAction, nameOf: NameOf): Phrase | undefined {
+export function describeStep(action: GameAction, names: Describer): Phrase | undefined {
     if (isPlaceStarter(action)) {
         return action.metadata && say`started on ${card(action.metadata.cardId)}`
     }
@@ -69,13 +69,15 @@ export function describeStep(action: GameAction, nameOf: NameOf): Phrase | undef
     }
     if (isFly(action)) {
         if (!action.metadata) return undefined
-        return say`flew ${card(action.metadata.cardId)} with ${card(action.aceId)}`
+        const { cardId, besideCardIds } = action.metadata
+        const beside = listed(besideCardIds.map(card))
+        return say`flew ${card(cardId)} beside ${beside} with ${card(action.aceId)}`
     }
     if (isAttack(action)) {
         if (!action.metadata) return undefined
         const { added, cardId, drawnCount } = action.metadata
         const { pieceId } = action
-        const whose = `${nameOf(STOCK.factionOf(pieceId))}’s`
+        const whose = `${names.factionName(STOCK.factionOf(pieceId))}’s`
         const target = say`${{ ...mentionSize(pieceId, STOCK), whose }} on ${card(cardId)}`
         const done =
             added === undefined
@@ -88,24 +90,37 @@ export function describeStep(action: GameAction, nameOf: NameOf): Phrase | undef
     return undefined
 }
 
-// What an action outside any turn did, read from its input and metadata: the bids and starting cards.
-export function describeAction(action: GameAction, nameOf: NameOf): string | undefined {
-    if (isRevealBids(action)) {
-        return action.metadata && bidsShownWords(action.metadata, nameOf)
+// The bids turned up, by the colours that bid.
+export function bidsShownBy(
+    action: GameAction,
+    factionOf: (playerId: string) => number
+): BidsShown | undefined {
+    if (!isRevealBids(action) || !action.metadata) return undefined
+    const { bids, seats } = action.metadata
+    return {
+        bids: bids.map(({ playerId, cardId }) => ({ factionId: factionOf(playerId), cardId })),
+        seats: seats.map(factionOf)
     }
+}
+
+// What an action outside any turn did, read from its input and metadata: the bids and starting cards.
+export function describeAction(action: GameAction, names: Describer): string | undefined {
+    const shown = bidsShownBy(action, names.factionOf)
+    if (shown) return bidsShownWords(shown, names.factionName)
     // Sealed until all are in, and told together then.
     if (isBid(action)) return undefined
-    if (!('factionId' in action) || typeof action.factionId !== 'number') return undefined
-    if (isDrawCard(action)) return `${nameOf(action.factionId)} drew a card`
-    const step = describeStep(action, nameOf)
-    return step && `${nameOf(action.factionId)} ${wordsOf(step)}`
+    if (action.playerId === undefined) return undefined
+    const who = names.playerName(action.playerId)
+    if (isDrawCard(action)) return `${who} drew a card`
+    const step = describeStep(action, names)
+    return step && `${who} ${wordsOf(step)}`
 }
 
 // What a player's action did, for the Undo and Redo lists, which name every kind, a bid still sealed
 // and the turn's first draw among them.
-export function describeMove(action: GameAction, nameOf: NameOf): string {
+export function describeMove(action: GameAction, names: Describer): string {
     if (isBid(action)) return `bid ${cardName(action.cardId)}`
     if (isDrawCard(action)) return 'drew a card'
-    const step = describeStep(action, nameOf)
+    const step = describeStep(action, names)
     return step ? wordsOf(step) : 'took an action'
 }

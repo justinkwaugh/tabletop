@@ -3,11 +3,10 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedZarkCityGameState } from '../model/gameState.js'
-import { FactionId } from '../model/board.js'
 import { resized } from '@tabletop/card-territory'
 import { PieceId, STOCK } from '../model/board.js'
 import { CardId } from '../model/cards.js'
-import { isTurnFaction } from './acting.js'
+import { isTurnPlayer } from './acting.js'
 
 export type GrowMetadata = Type.Static<typeof GrowMetadata>
 export const GrowMetadata = Type.Object({ to: PieceId, cardId: CardId })
@@ -20,7 +19,6 @@ export const Grow = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.Grow),
             playerId: Type.String(),
-            factionId: FactionId,
             pieceId: PieceId,
             metadata: Type.Optional(GrowMetadata)
         })
@@ -36,7 +34,6 @@ export function isGrow(action?: GameAction): action is Grow {
 export class HydratedGrow extends HydratableAction<typeof Grow> implements Grow {
     declare type: ActionType.Grow
     declare playerId: string
-    declare factionId: number
     declare pieceId: number
     declare metadata?: GrowMetadata
 
@@ -46,13 +43,15 @@ export class HydratedGrow extends HydratableAction<typeof Grow> implements Grow 
 
     private larger(state: HydratedZarkCityGameState): number | undefined {
         if (!state.board.pyramid(this.pieceId)) return undefined
-        if (STOCK.factionOf(this.pieceId) !== this.factionId) return undefined
+        if (STOCK.factionOf(this.pieceId) !== state.factionOf(this.playerId).id) return undefined
         const size = resized(STOCK.sizeOf(this.pieceId), 1)
-        return size === undefined ? undefined : state.board.freePiece(this.factionId, size)
+        return size === undefined
+            ? undefined
+            : state.board.freePiece(state.factionOf(this.playerId).id, size)
     }
 
     isValid(state: HydratedZarkCityGameState): boolean {
-        if (!isTurnFaction(state, this.playerId, this.factionId)) return false
+        if (!isTurnPlayer(state, this.playerId)) return false
         return this.larger(state) !== undefined
     }
 

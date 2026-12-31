@@ -46,7 +46,7 @@ function run(
     fields: Record<string, unknown> & { type: ActionType }
 ) {
     const playerId = hydrate(state).faction(factionId).playerId
-    const action: GameAction = userAction({ ...actionBase(game, playerId), factionId, ...fields })
+    const action: GameAction = userAction({ ...actionBase(game, playerId), ...fields })
     return engine.executeCanonicalAction({ game, state, action })
 }
 

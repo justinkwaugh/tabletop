@@ -14,14 +14,14 @@ Rules base: Andrew Looney's _Zark City_, version 2, as Looney Labs prints it for
 ## Who starts
 
 - Everyone bids a number card face down; once all have, the bids are shown. The card bid is the player's starting card.
-- **Seats** (the user's choice, 2026-12-24, as fixed seats mean nothing online; the rules go clockwise from the first player): the bids set the whole turn order, highest number first.
-- **Ties** (the user's choice, 2026-12-24): equal numbers keep the order the players already sat in, dealt at random. The rules give a tie to whoever chose first, but play is asynchronous, so nothing depends on timing; and no one bids again, as that would cost them the starting card they chose.
+- **Seats** (the user's choice, 2026-12-24, as fixed seats mean nothing online; the rules go clockwise from the first player): the bids set the whole turn order, highest number first. No published rule says so: at a table nobody would want to change seats, but online it costs nothing and gives every bid a use.
+- **Ties** (the user's choice, 2026-12-24): equal numbers keep the order the players already sat in, dealt at random. The rules give a tie to whoever chose first, but play is asynchronous, so nothing depends on timing; and no one bids again, as that would cost them the starting card they chose. Random is also fairer than favouring whoever was online first (the user's choice, kept 2026-12-31).
 - **First round:** the first player's starting card is laid in the middle of the table with a small pyramid on it. Then, in turn order, each other player lays theirs beside any card on the table with a small pyramid on it. Normal turns then begin with the first player.
 
 ## Turn
 
 - Draw a card, then take one of the eight options, then discard down to six.
-- **Draw:** three more cards. When the pile and the discards run out, a draw takes what is left (our reading, so a player is never left without an option).
+- **Draw:** three more cards. When the pile and the discards run out, a draw takes what is left (our reading, so a player is never left without an option). With none left at all it is a pass, and the players may go on or call the game, as the table then says.
 - **Grow:** one of your pyramids for the next size up, from your stash.
 - **Spawn:** a small pyramid on a card you occupy.
 - **Build:** a number card from your hand on an empty space beside (side to side) a card you occupy.

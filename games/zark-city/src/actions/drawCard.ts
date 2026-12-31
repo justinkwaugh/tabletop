@@ -3,10 +3,9 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedZarkCityGameState } from '../model/gameState.js'
-import { FactionId } from '../model/board.js'
 import { Visibility } from '@tabletop/common'
 import { CardId } from '../model/cards.js'
-import { isTurnFaction } from './acting.js'
+import { isTurnPlayer } from './acting.js'
 
 export type DrawnMetadata = Type.Static<typeof DrawnMetadata>
 export const DrawnMetadata = Type.Object({
@@ -23,7 +22,6 @@ export const DrawCard = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.DrawCard),
             playerId: Type.String(),
-            factionId: FactionId,
             revealsInfo: Type.Literal(true),
             metadata: Type.Optional(DrawnMetadata)
         })
@@ -39,7 +37,6 @@ export function isDrawCard(action?: GameAction): action is DrawCard {
 export class HydratedDrawCard extends HydratableAction<typeof DrawCard> implements DrawCard {
     declare type: ActionType.DrawCard
     declare playerId: string
-    declare factionId: number
     declare revealsInfo: true
     declare metadata?: DrawnMetadata
 
@@ -48,13 +45,13 @@ export class HydratedDrawCard extends HydratableAction<typeof DrawCard> implemen
     }
 
     isValid(state: HydratedZarkCityGameState): boolean {
-        return isTurnFaction(state, this.playerId, this.factionId)
+        return isTurnPlayer(state, this.playerId)
     }
 
     apply(state: HydratedZarkCityGameState) {
         if (!this.isValid(state)) throw Error('Invalid DrawCard action')
         const drawn = state.drawCards(1)
-        state.faction(this.factionId).addToHand(drawn)
+        state.factionOf(this.playerId).addToHand(drawn)
         this.metadata = { drawn, drawnCount: drawn.length }
     }
 }

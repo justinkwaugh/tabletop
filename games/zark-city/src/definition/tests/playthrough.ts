@@ -85,7 +85,7 @@ export function chooseAction(
     const playerId = state.activePlayerIds[0]
     if (playerId === undefined) return undefined
     const faction = state.factionOf(playerId)
-    const base = { ...actionBase(game, playerId), factionId: faction.id }
+    const base = actionBase(game, playerId)
     const pick = <T>(items: readonly T[]): T | undefined =>
         items[Math.floor(random() * items.length)]
 
@@ -112,7 +112,7 @@ export function chooseAction(
     }
 }
 
-type Base = ReturnType<typeof actionBase> & { factionId: number }
+type Base = ReturnType<typeof actionBase>
 
 function optionAction(
     state: HydratedZarkCityGameState,

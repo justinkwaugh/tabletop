@@ -80,21 +80,22 @@ export class HydratedZarkCityGameState
         return this.turnManager.turnOrder.map((playerId) => this.factionOf(playerId).id)
     }
 
-    // The bids re-sort the colours, which no turn manager operation does, so this sets the order.
-    reseat(seats: readonly number[]) {
-        this.turnManager.turnOrder = seats.map((factionId) => this.faction(factionId).playerId)
+    // The bids re-sort the players, which no turn manager operation does, so this sets the order.
+    reseat(playerIds: readonly string[]) {
+        this.turnManager.turnOrder = [...playerIds]
     }
 
-    nextFaction(after: number): number {
-        const seats = this.seats
-        const next = seats[(seats.indexOf(after) + 1) % seats.length]
+    nextPlayerId(after: string): string {
+        const { turnOrder } = this.turnManager
+        const next = turnOrder[(turnOrder.indexOf(after) + 1) % turnOrder.length]
         assertExists(next, 'A seat')
         return next
     }
 
-    // The first colour in turn order still to lay its starting card.
-    get nextToPlace(): number | undefined {
-        return this.seats.find((factionId) => this.faction(factionId).starter !== undefined)
+    // The first player in turn order still to lay their starting card.
+    get nextToPlace(): string | undefined {
+        const { turnOrder } = this.turnManager
+        return turnOrder.find((playerId) => this.factionOf(playerId).starter !== undefined)
     }
 
     // The colour whose turn it is, if one is under way.

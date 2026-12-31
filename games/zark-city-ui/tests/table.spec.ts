@@ -100,7 +100,7 @@ test('a number card is offered only where it can be built', async ({ page }) => 
     const card = (name: string) => page.locator(`.fan button.hit[aria-label="${name}"]`)
     await expect(card('King of Hearts')).toHaveCount(1)
     await card('Nine of Hearts').dispatchEvent('click')
-    await expect(page.locator('.panel')).not.toContainText('Build')
+    await expect(page.locator('.panel')).not.toContainText('build')
     await card('King of Hearts').dispatchEvent('click')
     await expect(page.locator('.panel')).toContainText('Attack')
 })
@@ -224,6 +224,8 @@ test.describe('with motion', () => {
         const counts = page.locator('.piles .count')
         await expect(counts).toHaveText(['54', '0'])
         const back = page.getByRole('button', { name: 'step backwards' })
+        // Its presses go unheard while the cards still fly.
+        await expect(page.locator('.flyer')).toHaveCount(0)
         await back.click()
         await expect(counts).toHaveText(['1', '56'])
         await expect(page.locator('.flyer')).toHaveCount(0)
@@ -241,7 +243,7 @@ test.describe('with motion', () => {
         page
     }) => {
         await openScenario(page, 'Attack every size')
-        await expect(page.locator('.panel')).toContainText('Play a card')
+        await expect(page.locator('.panel')).toContainText('Choose a card')
         const file = new URL('../src/scenarios/attack-every-size.json', import.meta.url)
         const position = JSON.parse(readFileSync(file, 'utf8'))
         const { deck, discard } = position.state
@@ -296,6 +298,6 @@ test.describe('with motion', () => {
         // Long before the crane would have swung its ball and gone.
         await expect(pyramids).toHaveCount(4, { timeout: 600 })
         await expect(page.locator('.fx path')).toHaveCount(0, { timeout: 600 })
-        await expect(page.locator('.panel')).toContainText('Play a card, use a pyramid')
+        await expect(page.locator('.panel')).toContainText('Choose a card or a pyramid')
     })
 })

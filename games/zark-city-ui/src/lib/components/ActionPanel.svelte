@@ -35,10 +35,10 @@
     // What there is to do besides drawing, with nothing picked.
     const idleLine = $derived.by(() => {
         const playable = session.tappableHand.size > 0
-        if (session.canHatch) return playable ? 'Build anywhere to hatch a small,' : ''
+        if (session.canHatch) return playable ? 'Choose a card to hatch a small,' : ''
         const usable = session.pieceTargets.size > 0
-        if (playable) return usable ? 'Play a card, use a pyramid,' : 'Play a card,'
-        return usable ? 'Use a pyramid,' : ''
+        if (playable) return usable ? 'Choose a card or a pyramid,' : 'Choose a card,'
+        return usable ? 'Choose a pyramid,' : ''
     })
     // What the pyramid picked can do.
     const uses = $derived(
@@ -92,7 +92,7 @@
         <!-- Choosing the card is the bid. -->
         <PromptWords text={session.bidPrompt} />
     {:else if session.canPlaceStarter}
-        <span>Lay your starting card</span>
+        <PromptWords text="Choose where to lay your starting card" />
     {:else if session.canDrawCard}
         <span
             >{@render button('Draw', () => session.drawCard())}
@@ -126,16 +126,14 @@
         >
     {:else if session.pickedFor === 'build'}
         <span
-            >Build <strong class="name">{cardName(picked ?? 0)}</strong>
-            <PromptWords
-                text={session.canHatch ? 'anywhere to hatch a small' : 'beside a card you occupy'}
-            /></span
+            >Choose where to build <strong class="name">{cardName(picked ?? 0)}</strong>
+            {#if session.canHatch}<PromptWords text="and hatch a small" />{/if}</span
         >
     {:else if session.pickedFor === 'fly'}
         <PromptWords
             text={session.selectedSpace === undefined
                 ? capital(either(aceUses))
-                : 'Fly it beside another card'}
+                : 'Choose where to fly it'}
         />
     {:else if session.pickedFor === 'attack'}
         <PromptWords text={attackLine} />

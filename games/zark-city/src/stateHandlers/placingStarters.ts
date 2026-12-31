@@ -27,7 +27,7 @@ export class PlacingStartersStateHandler implements MachineStateHandler<
     enter(context: MachineContext<HydratedZarkCityGameState>) {
         const { gameState: state } = context
         const next = state.nextToPlace
-        state.activePlayerIds = next === undefined ? [] : [state.faction(next).playerId]
+        state.activePlayerIds = next === undefined ? [] : [next]
     }
 
     onAction(
@@ -36,7 +36,7 @@ export class PlacingStartersStateHandler implements MachineStateHandler<
     ): MachineState {
         const { gameState: state } = context
         if (state.nextToPlace !== undefined) return MachineState.PlacingStarters
-        const first = state.seats[0]
+        const first = state.turnManager.turnOrder[0]
         if (first === undefined) throw Error('The table has seats')
         return beginTurn(state, first)
     }

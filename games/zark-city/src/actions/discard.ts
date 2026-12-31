@@ -3,10 +3,9 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedZarkCityGameState } from '../model/gameState.js'
-import { FactionId } from '../model/board.js'
 import { holdsAll } from '@tabletop/card-territory'
 import { CardId } from '../model/cards.js'
-import { isTurnFaction } from './acting.js'
+import { isTurnPlayer } from './acting.js'
 
 // Down to six cards at the end of the turn.
 export type Discard = Type.Static<typeof Discard>
@@ -16,7 +15,6 @@ export const Discard = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.Discard),
             playerId: Type.String(),
-            factionId: FactionId,
             cardIds: Type.Array(CardId, { minItems: 1 })
         })
     ])
@@ -31,7 +29,6 @@ export function isDiscard(action?: GameAction): action is Discard {
 export class HydratedDiscard extends HydratableAction<typeof Discard> implements Discard {
     declare type: ActionType.Discard
     declare playerId: string
-    declare factionId: number
     declare cardIds: number[]
 
     constructor(data: Discard) {
@@ -39,14 +36,14 @@ export class HydratedDiscard extends HydratableAction<typeof Discard> implements
     }
 
     isValid(state: HydratedZarkCityGameState): boolean {
-        if (!isTurnFaction(state, this.playerId, this.factionId)) return false
-        if (this.cardIds.length !== state.excess(this.factionId)) return false
-        return holdsAll(state.faction(this.factionId).knownHand(), this.cardIds)
+        if (!isTurnPlayer(state, this.playerId)) return false
+        if (this.cardIds.length !== state.excess(state.factionOf(this.playerId).id)) return false
+        return holdsAll(state.factionOf(this.playerId).knownHand(), this.cardIds)
     }
 
     apply(state: HydratedZarkCityGameState) {
         if (!this.isValid(state)) throw Error('Invalid Discard action')
-        state.faction(this.factionId).takeFromHand(this.cardIds)
+        state.factionOf(this.playerId).takeFromHand(this.cardIds)
         state.discard.push(...this.cardIds)
     }
 }

@@ -143,8 +143,9 @@ function optionShowOf(action: GameAction, scene: Scene): PowerShow | undefined {
             return now && { ...flagged(bodyOf(target), bodyOf(now), view), charges: [] }
         }
         const far = ({ at }: typeof target) => Math.hypot(at.x - target.at.x, at.y - target.at.y)
+        const attackerId = scene.from.factionOf(action.playerId).id
         const [attacker] = [...before.values()]
-            .filter(({ pyramid }) => STOCK.factionOf(pyramid.id) === action.factionId)
+            .filter(({ pyramid }) => STOCK.factionOf(pyramid.id) === attackerId)
             .toSorted((a, b) => far(a) - far(b))
         return { ...wrecked(bodyOf(target), attacker?.at, view), charges: [] }
     }

@@ -43,8 +43,7 @@ function act(
     playerId: string,
     fields: Record<string, unknown> & { type: ActionType }
 ): ZarkCityProjectedState {
-    const factionId = hydrate(state).factionOf(playerId).id
-    return execute(game, state, userAction({ ...actionBase(game, playerId), factionId, ...fields }))
+    return execute(game, state, userAction({ ...actionBase(game, playerId), ...fields }))
 }
 
 function playToEnd(game: ZarkCityGame, initial: ZarkCityProjectedState, seed: number) {

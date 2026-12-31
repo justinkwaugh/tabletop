@@ -65,7 +65,7 @@ import { powerShowOf } from '$lib/board/powerShow.js'
 import { marqueeAtRest } from '$lib/board/flavours/marquee.js'
 import { nearWinFrames } from '$lib/board/flavours/nearWin.js'
 import { wonIn } from '$lib/board/flavours/won.js'
-import { describeAction, describeMove } from '$lib/history/describe.js'
+import { bidsShownBy, describeAction, describeMove } from '$lib/history/describe.js'
 import { zarkCityHistory } from '$lib/history/historyEntries.js'
 
 // What the player is part way through choosing: cards picked from the hand, a pyramid of theirs,
@@ -118,19 +118,21 @@ export class ZarkCityGameSession extends CardTableSession<
     }
 
     protected bidsShownBy(action: GameAction): BidsShown | undefined {
-        return isRevealBids(action) ? action.metadata : undefined
+        return bidsShownBy(action, this.describer.factionOf)
     }
 
     protected describeAction(action: GameAction): string | undefined {
-        return describeAction(action, (factionId) => this.factionLabel(factionId))
+        return describeAction(action, this.describer)
     }
 
     get historyRules(): HistoryRules {
-        return zarkCityHistory(this.gameState.turnFactionId)
+        return zarkCityHistory(this.gameState.turnFactionId, (action) =>
+            this.actionFactionOf(action)
+        )
     }
 
     moveWords(action: GameAction): string {
-        return describeMove(action, (factionId) => this.factionLabel(factionId))
+        return describeMove(action, this.describer)
     }
 
     canBid = $derived(this.canAct(ActionType.Bid))
@@ -368,7 +370,6 @@ export class ZarkCityGameSession extends CardTableSession<
             if (this.canPlaceStarter) {
                 this.act(
                     this.createPlayerAction(PlaceStarter, {
-                        factionId: faction.id,
                         ...spaceOf(space)
                     })
                 )
@@ -376,7 +377,6 @@ export class ZarkCityGameSession extends CardTableSession<
                 const kind = this.gameState.hasPyramids(faction.id) ? Build : Hatch
                 this.act(
                     this.createPlayerAction(kind, {
-                        factionId: faction.id,
                         cardId: card,
                         ...spaceOf(space)
                     })
@@ -384,7 +384,6 @@ export class ZarkCityGameSession extends CardTableSession<
             } else if (this.pickedFor === 'fly' && card !== undefined && this.flyFromKey) {
                 this.act(
                     this.createPlayerAction(Fly, {
-                        factionId: faction.id,
                         aceId: card,
                         from: parseKey(this.flyFromKey),
                         to: spaceOf(space)
@@ -407,7 +406,6 @@ export class ZarkCityGameSession extends CardTableSession<
             } else if (this.selectedPiece !== undefined) {
                 this.act(
                     this.createPlayerAction(Move, {
-                        factionId: faction.id,
                         pieceId: this.selectedPiece,
                         ...spaceOf(space)
                     })
@@ -447,7 +445,6 @@ export class ZarkCityGameSession extends CardTableSession<
         if (faction && this.selectedPiece !== undefined && this.canGrowSelected) {
             this.act(
                 this.createPlayerAction(Grow, {
-                    factionId: faction.id,
                     pieceId: this.selectedPiece
                 })
             )
@@ -461,7 +458,7 @@ export class ZarkCityGameSession extends CardTableSession<
                 ? undefined
                 : this.gameState.board.pyramid(this.selectedPiece)
         if (faction && piece && this.canSpawnSelected) {
-            this.act(this.createPlayerAction(Spawn, { factionId: faction.id, ...spaceOf(piece) }))
+            this.act(this.createPlayerAction(Spawn, { ...spaceOf(piece) }))
         }
     }
 
@@ -481,7 +478,6 @@ export class ZarkCityGameSession extends CardTableSession<
         if (!faction || victim === undefined) return
         this.act(
             this.createPlayerAction(Attack, {
-                factionId: faction.id,
                 pieceId: victim,
                 cardIds: this.picks,
                 ...(convertTo === undefined ? {} : { convertTo }),
@@ -495,7 +491,6 @@ export class ZarkCityGameSession extends CardTableSession<
         if (faction && this.canBid) {
             this.act(
                 this.createPlayerAction(Bid, {
-                    factionId: faction.id,
                     cardId,
                     simultaneousGroupId: this.bidRoundId
                 })
@@ -512,18 +507,14 @@ export class ZarkCityGameSession extends CardTableSession<
     override discardChosen() {
         const faction = this.myFaction
         if (faction && this.readyToDiscard) {
-            this.act(
-                this.createPlayerAction(Discard, { factionId: faction.id, cardIds: this.picks })
-            )
+            this.act(this.createPlayerAction(Discard, { cardIds: this.picks }))
         }
     }
 
     drawCard() {
         const faction = this.myFaction
         if (faction && this.canDrawCard) {
-            this.act(
-                this.createPlayerAction(DrawCard, { factionId: faction.id, revealsInfo: true })
-            )
+            this.act(this.createPlayerAction(DrawCard, { revealsInfo: true }))
         }
     }
 
@@ -533,13 +524,11 @@ export class ZarkCityGameSession extends CardTableSession<
             if (this.liftedCards === 0) this.selection.set({})
             // With nothing left to draw it is a pass, which shows no card.
             if (this.drawRoom === 0) {
-                this.act(this.createPlayerAction(DrawMore, { factionId: faction.id }))
+                this.act(this.createPlayerAction(DrawMore, {}))
                 return
             }
             if (!this.liftedToDraw(this.drawRoom)) return
-            this.act(
-                this.createPlayerAction(DrawMore, { factionId: faction.id, revealsInfo: true })
-            )
+            this.act(this.createPlayerAction(DrawMore, { revealsInfo: true }))
         }
     }
 

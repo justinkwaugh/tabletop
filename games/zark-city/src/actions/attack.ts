@@ -3,12 +3,11 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedZarkCityGameState } from '../model/gameState.js'
-import { FactionId } from '../model/board.js'
 import { Visibility } from '@tabletop/common'
 import { holdsAll, PyramidSize } from '@tabletop/card-territory'
 import { PieceId, Pyramid, STOCK } from '../model/board.js'
 import { attackPoints, CardId } from '../model/cards.js'
-import { isTurnFaction } from './acting.js'
+import { isTurnPlayer } from './acting.js'
 
 export type AttackMetadata = Type.Static<typeof AttackMetadata>
 export const AttackMetadata = Type.Object({
@@ -48,7 +47,6 @@ export const Attack = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.Attack),
             playerId: Type.String(),
-            factionId: FactionId,
             pieceId: PieceId,
             cardIds: Type.Array(CardId, { minItems: 1, maxItems: 3 }),
             // Convert: the size of the player's pyramid put in its place.
@@ -67,7 +65,6 @@ export function isAttack(action?: GameAction): action is Attack {
 export class HydratedAttack extends HydratableAction<typeof Attack> implements Attack {
     declare type: ActionType.Attack
     declare playerId: string
-    declare factionId: number
     declare pieceId: number
     declare cardIds: number[]
     declare convertTo?: PyramidSize
@@ -78,15 +75,16 @@ export class HydratedAttack extends HydratableAction<typeof Attack> implements A
     }
 
     problem(state: HydratedZarkCityGameState): string | undefined {
-        if (!isTurnFaction(state, this.playerId, this.factionId)) return 'It is not your turn'
+        if (!isTurnPlayer(state, this.playerId)) return 'It is not your turn'
         const victim = state.board.pyramid(this.pieceId)
         if (victim === undefined) return 'That pyramid is not on the board'
-        if (STOCK.factionOf(victim.id) === this.factionId) return "Attack another colour's pyramid"
-        if (!state.board.reaches(this.factionId, victim)) {
+        if (STOCK.factionOf(victim.id) === state.factionOf(this.playerId).id)
+            return 'Attack an enemy pyramid'
+        if (!state.board.reaches(state.factionOf(this.playerId).id, victim)) {
             return 'Attack beside or on a card you occupy'
         }
         if (new Set(this.cardIds).size !== this.cardIds.length) return 'Spend each card once'
-        if (!holdsAll(state.faction(this.factionId).knownHand(), this.cardIds)) {
+        if (!holdsAll(state.factionOf(this.playerId).knownHand(), this.cardIds)) {
             return 'Those cards are not in your hand'
         }
         if (!paysFor(this.cardIds, STOCK.sizeOf(victim.id))) return 'Those cards do not pay for it'
@@ -95,7 +93,10 @@ export class HydratedAttack extends HydratableAction<typeof Attack> implements A
         }
         if (this.convertTo !== undefined) {
             if (this.convertTo > STOCK.sizeOf(victim.id)) return 'Convert to its size or smaller'
-            if (state.board.freePiece(this.factionId, this.convertTo) === undefined) {
+            if (
+                state.board.freePiece(state.factionOf(this.playerId).id, this.convertTo) ===
+                undefined
+            ) {
                 return 'You have none of that size left'
             }
         }
@@ -108,13 +109,13 @@ export class HydratedAttack extends HydratableAction<typeof Attack> implements A
 
     apply(state: HydratedZarkCityGameState) {
         if (!this.isValid(state)) throw Error('Invalid Attack action')
-        const faction = state.faction(this.factionId)
+        const faction = state.factionOf(this.playerId)
         const victim = state.board.removePyramid(this.pieceId)
         faction.takeFromHand(this.cardIds)
         state.discard.push(...this.cardIds)
         let added: number | undefined
         if (this.convertTo !== undefined) {
-            added = state.board.freePiece(this.factionId, this.convertTo)
+            added = state.board.freePiece(state.factionOf(this.playerId).id, this.convertTo)
             if (added === undefined) throw Error('A pyramid of the size is in the stash')
             state.board.addPyramid({ id: added, x: victim.x, y: victim.y })
         }

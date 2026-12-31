@@ -1,13 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { ActionSource, type GameAction } from '@tabletop/common'
-import { ActionType } from '@tabletop/zark-city'
+import { type Describer, setCardRules } from '@tabletop/card-territory-ui'
+import { ActionType, cardName } from '@tabletop/zark-city'
 import { describeAction, describeMove, describeStep } from './describe.js'
 
 function taken(type: ActionType, more: object = {}): GameAction {
-    const own = { factionId: 0, ...more }
-    return { id: 'a', gameId: 'game', source: ActionSource.User, playerId: 'p1', type, ...own }
+    return { id: 'a', gameId: 'game', source: ActionSource.User, playerId: 'p1', type, ...more }
 }
-const nameOf = (factionId: number) => ['Alice', 'Bob'][factionId] ?? ''
+const NAMES = ['Alice', 'Bob']
+const PLAYERS = ['p1', 'p2']
+const names: Describer = {
+    factionName: (factionId) => NAMES[factionId] ?? '',
+    possessive: (factionId) => `${NAMES[factionId]}'s`,
+    playerName: (playerId) => NAMES[PLAYERS.indexOf(playerId)] ?? '',
+    samePlayer: (a, b) => a === b,
+    colorOf: (factionId) => (factionId === 0 ? 'red' : 'yellow'),
+    factionOf: (playerId) => PLAYERS.indexOf(playerId),
+    tableFacing: (facing) => facing
+}
 
 // Cards 3, 16 and 25 are the Four of Stars, the Four of Spades and the King of Spades; pyramids 0, 3
 // and 15 Alice's first small and medium and Bob's first large.
@@ -40,8 +50,8 @@ const MOVES: [string, GameAction][] = [
         taken(ActionType.Move, { pieceId: 0, metadata: { fromCardId: 3, toCardId: 16 } })
     ],
     [
-        'flew Four of Stars with Ace of Spades',
-        taken(ActionType.Fly, { aceId: 13, metadata: { cardId: 3 } })
+        'flew Four of Stars beside Four of Spades and King of Spades with Ace of Spades',
+        taken(ActionType.Fly, { aceId: 13, metadata: { cardId: 3, besideCardIds: [16, 25] } })
     ],
     [
         'demolished Bob’s large on Four of Stars with King of Spades',
@@ -60,16 +70,28 @@ const MOVES: [string, GameAction][] = [
 
 describe('the words for a move', () => {
     it.each(MOVES)('%s', (words, action) => {
-        expect(describeMove(action, nameOf)).toBe(words)
+        expect(describeMove(action, names)).toBe(words)
     })
 
     it('name who made it, told outside a turn', () => {
-        expect(describeAction(taken(ActionType.Build, { cardId: 3 }), nameOf)).toBe(
+        expect(describeAction(taken(ActionType.Build, { cardId: 3 }), names)).toBe(
             'Alice built Four of Stars'
         )
     })
 
+    it('name the bids and the turn order they set', () => {
+        setCardRules({ cardName })
+        const bids = [
+            { playerId: 'p1', cardId: 3 },
+            { playerId: 'p2', cardId: 16 }
+        ]
+        const metadata = { bids, seats: ['p2', 'p1'], pieceId: 0 }
+        expect(describeAction(taken(ActionType.RevealBids, { metadata }), names)).toBe(
+            'Bids: Alice Four of Stars, Bob Four of Spades; turn order: Bob, Alice'
+        )
+    })
+
     it('leave out of a turn the card it starts by drawing', () => {
-        expect(describeStep(taken(ActionType.DrawCard), nameOf)).toBeUndefined()
+        expect(describeStep(taken(ActionType.DrawCard), names)).toBeUndefined()
     })
 })

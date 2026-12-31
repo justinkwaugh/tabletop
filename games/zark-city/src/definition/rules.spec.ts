@@ -37,7 +37,6 @@ function act(
     const id = factionId ?? hydrated.turnFaction().id
     const action: GameAction = userAction({
         ...actionBase(game, hydrated.faction(id).playerId),
-        factionId: id,
         ...fields
     })
     return execute(game, state, action)
@@ -112,7 +111,7 @@ describe('bidding for turn order', () => {
         })
         expect(hydrate(state).seats).toEqual([1, 3, 2, 0])
         expect(state.board.territories).toEqual([{ x: 0, y: 0, cardId: card(Hearts, 9) }])
-        expect(hydrate(state).nextToPlace).toBe(3)
+        expect(hydrate(state).nextToPlace).toBe(state.factions[3]?.playerId)
         expect(state.factions.map((faction) => faction.starter)).toEqual([
             card(Clubs, 3),
             undefined,

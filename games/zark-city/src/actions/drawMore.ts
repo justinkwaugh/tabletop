@@ -3,9 +3,8 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedZarkCityGameState } from '../model/gameState.js'
-import { FactionId } from '../model/board.js'
 import { DrawnMetadata } from './drawCard.js'
-import { isTurnFaction } from './acting.js'
+import { isTurnPlayer } from './acting.js'
 
 export const DRAW_MORE = 3
 
@@ -18,7 +17,6 @@ export const DrawMore = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.DrawMore),
             playerId: Type.String(),
-            factionId: FactionId,
             metadata: Type.Optional(DrawnMetadata)
         })
     ])
@@ -33,7 +31,6 @@ export function isDrawMore(action?: GameAction): action is DrawMore {
 export class HydratedDrawMore extends HydratableAction<typeof DrawMore> implements DrawMore {
     declare type: ActionType.DrawMore
     declare playerId: string
-    declare factionId: number
     declare metadata?: DrawnMetadata
 
     constructor(data: DrawMore) {
@@ -41,14 +38,14 @@ export class HydratedDrawMore extends HydratableAction<typeof DrawMore> implemen
     }
 
     isValid(state: HydratedZarkCityGameState): boolean {
-        if (!isTurnFaction(state, this.playerId, this.factionId)) return false
+        if (!isTurnPlayer(state, this.playerId)) return false
         return this.revealsInfo === true || state.drawableCount() === 0
     }
 
     apply(state: HydratedZarkCityGameState) {
         if (!this.isValid(state)) throw Error('Invalid DrawMore action')
         const drawn = state.drawCards(DRAW_MORE)
-        state.faction(this.factionId).addToHand(drawn)
+        state.factionOf(this.playerId).addToHand(drawn)
         this.metadata = { drawn, drawnCount: drawn.length }
     }
 }

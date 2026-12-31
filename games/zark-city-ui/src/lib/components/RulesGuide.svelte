@@ -28,14 +28,16 @@
 <div class="guide">
     <h3>Starting</h3>
     <p class="text">
-        Everyone bids a number card face down: it is the card you start on. The highest goes first,
-        laid in the middle; the others lay theirs beside any card in turn order, each with a small
+        Everyone bids a number card face down: it is the card you start on. The highest goes first
+        and the rest follow in order, level bids in an order dealt at random. The first card is laid
+        in the middle; the others lay theirs beside any card in turn order, each with a small
         pyramid on it.
     </p>
     <h3>Your turn</h3>
     <p class="text">
         Draw a card, then take one of the options below. At the end of your turn, discard down to
-        six cards. Growing and spawning need the size in your stash.
+        six cards. When the deck runs out, the discards are shuffled into a new one. Growing and
+        spawning need the size in your stash.
     </p>
     <h3>Options</h3>
     {#each OPTIONS as option (option.name)}
@@ -47,6 +49,11 @@
     <p class="text">
         Control (be the only color on) all three cards of a power block: three cards in a line or an
         L, either all the same number or a run of one suit in any order.
+    </p>
+    <h3>Running out</h3>
+    <p class="text">
+        With no cards left in the deck or the discards, you play on without drawing, and may pass.
+        If nobody can win, call the game to end it.
     </p>
 </div>
 

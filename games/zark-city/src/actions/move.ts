@@ -3,11 +3,10 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedZarkCityGameState } from '../model/gameState.js'
-import { FactionId } from '../model/board.js'
 import { areNeighbours, Coordinate } from '@tabletop/card-territory'
 import { PieceId, STOCK } from '../model/board.js'
 import { CardId } from '../model/cards.js'
-import { isTurnFaction } from './acting.js'
+import { isTurnPlayer } from './acting.js'
 
 export type MoveMetadata = Type.Static<typeof MoveMetadata>
 export const MoveMetadata = Type.Object({
@@ -25,7 +24,6 @@ export const Move = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.Move),
             playerId: Type.String(),
-            factionId: FactionId,
             pieceId: PieceId,
             x: Coordinate,
             y: Coordinate,
@@ -43,7 +41,6 @@ export function isMove(action?: GameAction): action is Move {
 export class HydratedMove extends HydratableAction<typeof Move> implements Move {
     declare type: ActionType.Move
     declare playerId: string
-    declare factionId: number
     declare pieceId: number
     declare x: number
     declare y: number
@@ -54,9 +51,10 @@ export class HydratedMove extends HydratableAction<typeof Move> implements Move 
     }
 
     isValid(state: HydratedZarkCityGameState): boolean {
-        if (!isTurnFaction(state, this.playerId, this.factionId)) return false
+        if (!isTurnPlayer(state, this.playerId)) return false
         const piece = state.board.pyramid(this.pieceId)
-        if (piece === undefined || STOCK.factionOf(piece.id) !== this.factionId) return false
+        if (piece === undefined || STOCK.factionOf(piece.id) !== state.factionOf(this.playerId).id)
+            return false
         const space = { x: this.x, y: this.y }
         return areNeighbours(piece, space) && state.board.territoryAt(space) !== undefined
     }

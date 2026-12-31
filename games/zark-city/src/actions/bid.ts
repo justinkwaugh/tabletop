@@ -2,7 +2,6 @@ import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction, Visibility } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
-import { FactionId } from '../model/board.js'
 import { CardId, isNumberCard } from '../model/cards.js'
 import type { HydratedZarkCityGameState } from '../model/gameState.js'
 import type { HydratedFaction } from '../model/faction.js'
@@ -15,7 +14,6 @@ export const Bid = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.Bid),
             playerId: Type.String(),
-            factionId: FactionId,
             cardId: Visibility.protect(CardId, { policy: Visibility.Policy.Actor })
         })
     ])
@@ -34,7 +32,6 @@ export function biddable(faction: HydratedFaction): number[] {
 export class HydratedBid extends HydratableAction<typeof Bid> implements Bid {
     declare type: ActionType.Bid
     declare playerId: string
-    declare factionId: number
     declare cardId: number
 
     constructor(data: Bid) {
@@ -42,14 +39,14 @@ export class HydratedBid extends HydratableAction<typeof Bid> implements Bid {
     }
 
     isValid(state: HydratedZarkCityGameState): boolean {
-        const faction = state.factions.find((candidate) => candidate.id === this.factionId)
-        if (faction === undefined || faction.playerId !== this.playerId) return false
+        const faction = state.factions.find((candidate) => candidate.playerId === this.playerId)
+        if (faction === undefined) return false
         if (faction.hasBid === true) return false
         return biddable(faction).includes(this.cardId)
     }
 
     apply(state: HydratedZarkCityGameState) {
         if (!this.isValid(state)) throw Error('Invalid Bid action')
-        state.faction(this.factionId).sealBid(this.cardId)
+        state.factionOf(this.playerId).sealBid(this.cardId)
     }
 }
