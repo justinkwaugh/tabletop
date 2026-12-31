@@ -76,6 +76,11 @@ describe('describing a card played', () => {
     it('names the cards in the French style when it is chosen', () => {
         expect(describeAction(play('acorns-U', {}), french)).toBe('A played J clubs')
     })
+
+    it('names the cards of the 1850 pack in the Swiss way', () => {
+        const swiss1850 = { ...names, cards: cardNames('swiss1850') }
+        expect(describeAction(play('acorns-U', {}), swiss1850)).toBe('A played U acorns')
+    })
 })
 
 describe('describing a contract chosen', () => {

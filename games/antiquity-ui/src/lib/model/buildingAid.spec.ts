@@ -1,9 +1,19 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { assertExists } from '@tabletop/common'
-import { BUILDINGS, BuildingType, Saint, costSize, houseCost } from '@tabletop/antiquity'
+import {
+    BUILDINGS,
+    BuildingType,
+    CITY_COST,
+    INN_COST,
+    MAX_CITIES,
+    Saint,
+    costSize,
+    houseCost,
+    plainCost
+} from '@tabletop/antiquity'
 import { scenario } from '../../testing/scenarios.js'
-import { aidBuilding, aidHouses } from './buildingAid.js'
+import { aidBuilding, aidHouses, aidSettlements } from './buildingAid.js'
 
 const state = scenario('countryside')
 const player = state.players.find(({ cities }) => cities.hasBuilt(BuildingType.Granary))
@@ -23,6 +33,34 @@ describe('the player aid', () => {
         expect(carts.built).toBeGreaterThan(0)
         expect(carts.mayBuildAnother).toBe(true)
         expect(carts.left).toBe(state.supplyLeft(BuildingType.CartShop))
+    })
+
+    it('prices an inn and a city, and closes the city once all four stand', () => {
+        const table = scenario('four-cities-countryside')
+        const settler = table.players.find(({ cities }) => cities.cityIds.length === MAX_CITIES)
+        assertExists(settler, 'The scenario has a player with all their cities')
+        const relaxed = settler.cities.works(BuildingType.Philosophy)
+        expect(aidSettlements(table, settler)).toEqual([
+            {
+                kind: 'inn',
+                cost: INN_COST,
+                built: table.countryside.inns.filter(
+                    ({ playerId }) => playerId === settler.playerId
+                ).length,
+                mayBuildAnother: true
+            },
+            {
+                kind: 'city',
+                cost: relaxed ? plainCost(CITY_COST) : CITY_COST,
+                built: MAX_CITIES,
+                mayBuildAnother: false
+            }
+        ])
+        expect(aidSettlements(state, player)[1].mayBuildAnother).toBe(true)
+        expect(aidSettlements(state, undefined)).toEqual([
+            { kind: 'inn', cost: INN_COST, built: 0, mayBuildAnother: true },
+            { kind: 'city', cost: CITY_COST, built: 0, mayBuildAnother: true }
+        ])
     })
 
     it('marks the houses that stand', () => {

@@ -139,27 +139,72 @@ describe('Undo within a Simultaneous Action Group', () => {
     it('leaves the System Actions of the group to the cascade', async () => {
         const host = await openBidding()
         await host.apply(host.bid('b1', 'p1', 5, GROUP))
-        await host.apply({ ...host.draw('d2', 'p2'), simultaneousGroupId: GROUP })
+        await host.apply(host.bid('b2', 'p2', 0, GROUP))
         const opened = host.actions().at(-1)
-        assertExists(opened, 'A draw opens the bidding')
+        assertExists(opened, 'A bid of nothing starts the bidding over')
         Object.assign(opened, { playerId: 'p2', simultaneousGroupId: GROUP })
         await host.undo('b1', admin)
         expect(host.actions().map(({ type }) => type)).toEqual([
             'draw',
             'openAuction',
-            'draw',
+            'bid',
             'openAuction'
         ])
     })
 
-    it('closes a passed Undo Vote when a reapplied Action is no longer legal', async () => {
-        const host = await biddingTwice()
-        const before = host.summary()
-        await expect(host.undoByVote('d1', 'p2')).rejects.toMatchObject({
-            message: expect.stringContaining('A later action would no longer be possible'),
-            cause: { message: expect.stringContaining('Bidder must participate') }
+    it('takes everybody back across a reveal, by a vote or an administrator', async () => {
+        const reveal = async () => {
+            const host = await openBidding()
+            await host.apply(host.bid('b1', 'p1', 5, GROUP))
+            await host.apply(host.bid('b2', 'p2', 6, GROUP))
+            await host.apply(host.draw('d2', 'p3'))
+            return host
+        }
+        const byVote = await reveal()
+        const preview = await byVote.service.previewUndoVote({
+            definition: Definition,
+            gameId: byVote.game.id,
+            targetActionId: 'b1',
+            user: syntheticUser('p2')
         })
-        expect(host.game.vote).toBeUndefined()
+        expect(preview.affectedPlayerIds).toEqual(['p1', 'p2', 'p3'])
+        await byVote.undoByVote('b1', 'p2')
+        expect(byVote.ids()).toEqual(byVote.opening)
+        expect(byVote.bids()).toEqual([undefined, undefined, undefined])
+
+        const byAdmin = await reveal()
+        await byAdmin.undo('b1', admin)
+        expect(byAdmin.ids()).toEqual(byAdmin.opening)
+    })
+
+    it('tells a vote only of those whose Actions go', async () => {
+        const host = await biddingTwice()
+        const preview = await host.service.previewUndoVote({
+            definition: Definition,
+            gameId: host.game.id,
+            targetActionId: 'b1',
+            user: syntheticUser('p3')
+        })
+        expect(preview.affectedPlayerIds).toEqual(['p1'])
+    })
+
+    it('holds an administrator who plays along to the rules, unless they act as one', async () => {
+        const seated = { ...admin, id: 'p1' }
+        const host = await openBidding()
+        await host.apply(host.bid('b1', 'p1', 5, GROUP))
+        await host.apply(host.bid('b2', 'p2', 6, GROUP))
+        await host.apply(host.draw('d2', 'p3'))
+        const before = host.summary()
+        await expect(host.undo('b1', seated)).rejects.toThrow('reveals information')
         expect(host.summary()).toEqual(before)
+
+        await host.undo('b1', seated, false, { asAdmin: true })
+        expect(host.ids()).toEqual(host.opening)
+    })
+
+    it('lets an administrator who plays along undo somebody else', async () => {
+        const host = await biddingTwice()
+        await host.undo('b2', { ...admin, id: 'p1' })
+        expect(host.ids()).toEqual([...host.opening, 'b1', 'b3'])
     })
 })

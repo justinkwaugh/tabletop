@@ -306,3 +306,35 @@ test('settles the tied row after the last deal', async ({ page }) => {
     )
     await expect(page.locator('.score-sheet .tied')).toHaveCount(0)
 })
+
+test('shows the pack of 1850 when it is chosen', async ({ page }) => {
+    await createGame(page)
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByLabel('Swiss, 1850').check()
+    await page.keyboard.press('Escape')
+    const pictures = page.locator('.hand .card .art img')
+    await expect(pictures).toHaveCount(12)
+    await expect(async () => {
+        const loaded = await pictures.evaluateAll((images) =>
+            images.every((image) => image instanceof HTMLImageElement && image.naturalWidth > 0)
+        )
+        expect(loaded).toBe(true)
+    }).toPass()
+})
+
+test('draws a suit sign of the 1850 pack until its picture loads', async ({ page }) => {
+    let blocked = true
+    await page.route(/sign-roses.*\.webp/, (route) =>
+        blocked && route.request().resourceType() === 'image' ? route.abort() : route.continue()
+    )
+    await createGame(page)
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByLabel('Swiss, 1850').check()
+    await page.keyboard.press('Escape')
+    await page.locator('.action-area .option', { hasText: 'Roses' }).click()
+    const icon = page.locator('.header .icon')
+    await expect(icon.locator('svg')).toBeVisible()
+    blocked = false
+    await expect(icon.locator('img')).toBeVisible()
+    await expect(icon.locator('svg')).toHaveCount(0)
+})

@@ -1,6 +1,6 @@
 {
     "name": "@tabletop/koenigrufen-ui",
-    "version": "1.8.0",
+    "version": "1.10.0",
     "private": true,
     "type": "module",
     "svelte": "./dist/index.js",
@@ -36,6 +36,7 @@
         "svelte": "^5.0.0"
     },
     "dependencies": {
+        "@tabletop/card-games-ui": "workspace:*",
         "@tabletop/common": "workspace:*",
         "@tabletop/frontend-components": "workspace:*",
         "@tabletop/koenigrufen": "workspace:*",

@@ -4,11 +4,13 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { GOOD_NAMES, counted, producerName } from '$lib/words/goodWords.js'
     import { doneWords, landPrompt, ventureProblem } from '$lib/words/prompts.js'
+    import { SETTLEMENT_WORDS } from '$lib/words/settlementWords.js'
     import CostTag from './CostTag.svelte'
     import GoodToken from './GoodToken.svelte'
     import Man from './Man.svelte'
     import PanelFrame from './PanelFrame.svelte'
     import Payment from './Payment.svelte'
+    import SettlementIcon from './SettlementIcon.svelte'
 
     const session = getGameSession()
     const { land } = session
@@ -120,20 +122,9 @@
                 {#if venture.tool.kind === 'producer'}
                     <GoodToken good={venture.tool.good} size={29} />
                     <b class="name">{producerName(venture.tool.good)}</b>
-                {:else if venture.tool.kind === 'inn'}
-                    <svg class="icon" viewBox="-28 -31 56 58" aria-hidden="true"
-                        ><path fill={color} d="M-23 24V-4L0 -28 23 -4V24Z"></path><path
-                            class="door"
-                            d="M-7 22V5H7V22Z"
-                        ></path></svg
-                    >
-                    <b class="name">Inn</b>
                 {:else}
-                    <svg class="icon" viewBox="-28 -28 56 56" aria-hidden="true"
-                        ><path fill={color} d="M-24 -20H-12V-12H-6V-20H6V-12H12V-20H24V22H-24Z"
-                        ></path><path class="door" d="M-7 21V4H7V21Z"></path></svg
-                    >
-                    <b class="name">City</b>
+                    <SettlementIcon kind={venture.tool.kind} fill={color} size={29} />
+                    <b class="name">{SETTLEMENT_WORDS[venture.tool.kind].name}</b>
                 {/if}
                 <span class="cost">
                     {#if reason}<span class="reason">{reason}</span>
@@ -253,7 +244,7 @@
     }
 
     .off :global(.good),
-    .off .icon {
+    .off :global(.icon) {
         opacity: 0.4;
     }
 
@@ -267,11 +258,6 @@
         stroke: var(--aq-ink);
         stroke-width: 4;
         stroke-linejoin: round;
-    }
-
-    .door {
-        fill: var(--aq-ink);
-        stroke: none;
     }
 
     .hex {

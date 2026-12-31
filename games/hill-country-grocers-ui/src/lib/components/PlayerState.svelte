@@ -62,23 +62,25 @@
     .receipt {
         position: relative;
         padding: 3px 10px 6px 26px;
-        background: #fffdf6;
+        /* The paper, its scalloped end drawn as part of the background. */
+        background:
+            linear-gradient(#fffdf6 0 0) top / 100% calc(100% - 3px) no-repeat,
+            radial-gradient(circle 3.5px at 50% 0, #fffdf6 95%, #fffdf600) 0 100% / 8px 3px repeat-x;
         color: #2b1a10;
         font-family: 'Courier Prime', 'Courier New', monospace;
-        filter: drop-shadow(0 1px 1.5px rgba(43, 26, 16, 0.25));
-        mask:
-            linear-gradient(#000 0 0) top / 100% calc(100% - 3px) no-repeat,
-            radial-gradient(circle 3.5px at 50% 0, #000 95%, #0000) 50% 100% / 8px 3px repeat-x;
     }
 
-    /* The coloured stripe a till roll carries near its end. */
+    /* The coloured stripe a till roll carries near its end, two scallops wide. */
     .receipt::before {
         content: '';
         position: absolute;
         inset: 0 auto 0 0;
         width: 16px;
-        background: var(--player);
-        box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.2);
+        background:
+            linear-gradient(rgba(0, 0, 0, 0.2) 0 0) 100% 0 / 1px calc(100% - 3px) no-repeat,
+            linear-gradient(var(--player) 0 0) top / 100% calc(100% - 3px) no-repeat,
+            radial-gradient(circle 3.5px at 50% 0, var(--player) 95%, transparent) 0 100% / 8px 3px
+                repeat-x;
     }
 
     .header {

@@ -152,15 +152,16 @@
         display: flex;
         flex-direction: column;
         padding: 10px 10px 12px;
-        background: #fffdf6;
+        /* The paper, its scalloped ends drawn as part of the background. */
+        background:
+            radial-gradient(circle 3.5px at 50% 100%, #fffdf6 95%, #fffdf600) 50% 0 / 8px 3px
+                repeat-x,
+            linear-gradient(#fffdf6 0 0) center / 100% calc(100% - 6px) no-repeat,
+            radial-gradient(circle 3.5px at 50% 0, #fffdf6 95%, #fffdf600) 50% 100% / 8px 3px
+                repeat-x;
         color: #2b1a10;
         font-family: 'Courier Prime', 'Courier New', monospace;
         font-size: 14px;
-        filter: drop-shadow(0 1px 1.5px rgba(43, 26, 16, 0.25));
-        mask:
-            radial-gradient(circle 3.5px at 50% 100%, #000 95%, #0000) 50% 0 / 8px 3px repeat-x,
-            linear-gradient(#000 0 0) center / 100% calc(100% - 6px) no-repeat,
-            radial-gradient(circle 3.5px at 50% 0, #000 95%, #0000) 50% 100% / 8px 3px repeat-x;
     }
 
     .masthead {

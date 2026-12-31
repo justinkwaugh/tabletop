@@ -1,6 +1,7 @@
 <script lang="ts">
     import { MediaQuery } from 'svelte/reactivity'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { keepSummaryScroll } from '$lib/utils/summaryScroll.js'
     import Card from './Card.svelte'
     import CardBack from './CardBack.svelte'
     import Hand from './Hand.svelte'
@@ -65,6 +66,7 @@
     style:--talon-scale={narrow.current ? Math.min(trickScale, 1.1) : undefined}
     data-drop-zone
     {@attach gameSession.cardPlaces.board()}
+    {@attach keepSummaryScroll}
 >
     <div class="talon"><Talon place={TalonPlace.Corner} /></div>
     <div class="seat top">

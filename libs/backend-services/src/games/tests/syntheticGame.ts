@@ -121,12 +121,16 @@ class BidAction extends HydratableAction<typeof PlaceBid> {
     constructor(action: PlaceBid) {
         super(action, BidValidator)
     }
-    apply(state: SyntheticState) {
+    /** A bid of nothing starts the bidding over. */
+    apply(state: SyntheticState, context?: MachineContext) {
         const participant = state.currentAuction?.participants.find(
             (player) => player.playerId === this.playerId
         )
         assertExists(participant, 'Bidder must participate in the auction')
         participant.bid = this.amount
+        if (this.amount > 0) return
+        assertExists(context, 'Starting the bidding over needs a cascade context')
+        context.addSystemAction(OpenAuction, {})
     }
 }
 

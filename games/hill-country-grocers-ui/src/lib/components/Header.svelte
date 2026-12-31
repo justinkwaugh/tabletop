@@ -40,7 +40,7 @@
     </div>
 
     <div class="header-grid grid text-[18px] max-sm:text-[14px]">
-        {#if gameSession.hasManualSelection() || gameSession.undoableAction}
+        {#if gameSession.hasLocalSelection || gameSession.undoableAction}
             <button type="button" onclick={() => gameSession.undo()} class="header-button"
                 >UNDO</button
             >

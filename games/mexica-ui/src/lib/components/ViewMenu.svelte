@@ -2,12 +2,18 @@
     import type { Attachment } from 'svelte/attachments'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import Fret from './Fret.svelte'
+    import RulesReference from './RulesReference.svelte'
     import type { Corner } from '$lib/board/corners.js'
 
     // At a free corner of the board, its list opening towards the middle and staying open while
     // options are changed; a tap anywhere else or Escape closes it. `onfullscreen` adds full
-    // screen to the list, where there is no room for the board's own zoom controls.
-    let { corner, onfullscreen }: { corner: Corner; onfullscreen?: () => void } = $props()
+    // screen to the list, where there is no room for the board's own zoom controls. The rules
+    // reference's (?) shares its stone.
+    let {
+        corner,
+        onfullscreen,
+        open = $bindable(false)
+    }: { corner: Corner; onfullscreen?: () => void; open?: boolean } = $props()
 
     const session = getGameSession()
 
@@ -33,7 +39,6 @@
         }
     ]
 
-    let open = $state(false)
     const closeOnTapOff: Attachment<HTMLElement> = (node) => {
         const away = (event: PointerEvent) => {
             if (!(event.target instanceof Node) || !node.contains(event.target)) open = false
@@ -52,7 +57,7 @@
     // (docs/phone-rendering.md). Without it the board's pan takes a swipe on the list.
     const keepMenuTouches: Attachment<HTMLElement> = (menu) => {
         const keep = (event: Event) => {
-            if (event.target instanceof Element && event.target.closest('.list')) {
+            if (event.target instanceof Element && event.target.closest('.list, [popover]')) {
                 event.stopPropagation()
             }
         }
@@ -92,21 +97,25 @@
 {/snippet}
 
 <div class="view-menu {corner}" {@attach closeOnTapOff} {@attach keepMenuTouches}>
-    <button
-        type="button"
-        class="opener"
-        aria-label="View options"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onclick={() => (open = !open)}
-    >
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-            <path d="M2 4 H14 M2 8 H14 M2 12 H14" class="line"></path>
-            <circle cx="5" cy="4" r="1.7" fill="currentColor"></circle>
-            <circle cx="11" cy="8" r="1.7" fill="currentColor"></circle>
-            <circle cx="7" cy="12" r="1.7" fill="currentColor"></circle>
-        </svg>
-    </button>
+    <div class="stone">
+        <button
+            type="button"
+            class="opener"
+            aria-label="View options"
+            aria-haspopup="menu"
+            aria-expanded={open}
+            onclick={() => (open = !open)}
+        >
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path d="M2 4 H14 M2 8 H14 M2 12 H14" class="line"></path>
+                <circle cx="5" cy="4" r="1.7" fill="currentColor"></circle>
+                <circle cx="11" cy="8" r="1.7" fill="currentColor"></circle>
+                <circle cx="7" cy="12" r="1.7" fill="currentColor"></circle>
+            </svg>
+        </button>
+        <span class="seam" aria-hidden="true"></span>
+        <RulesReference />
+    </div>
     {#if open}
         <div class="list" role="menu" aria-label="View options" {@attach fitToBoard}>
             <div class="frieze"><Fret height={8} /></div>
@@ -155,24 +164,38 @@
         pointer-events: auto;
     }
 
-    .opener {
+    /* One stone for the View options and the rules reference. */
+    .stone {
         display: flex;
         align-items: center;
-        justify-content: center;
-        width: 38px;
-        height: 36px;
+        padding: 2px;
         border-radius: 7px;
         color: var(--mx-on-water);
         background: var(--mx-water-deep);
     }
 
+    .seam {
+        width: 1px;
+        height: 18px;
+        background: var(--mx-on-water-off);
+    }
+
+    .opener {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+    }
+
     .opener svg {
-        width: 20px;
-        height: 20px;
+        width: 17px;
+        height: 17px;
     }
 
     .opener[aria-expanded='true'] {
-        box-shadow: inset 0 0 0 2px var(--mx-on-water);
+        box-shadow: inset 0 0 0 1.5px var(--mx-on-water);
     }
 
     .list {

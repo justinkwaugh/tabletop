@@ -129,6 +129,9 @@ Playing the last Card of one's Hand. The order in which Seats go out is the Fini
 **Dealing**:
 Distributing Cards from the Deck into Hands, a Talon or a Stock.
 
+**Packet**:
+The Cards dealt to one place at once.
+
 **Round**:
 One cycle of play from Dealing to scoring.
 _Avoid_: Deal, hand, game, board (for the cycle); round (for once around the table)

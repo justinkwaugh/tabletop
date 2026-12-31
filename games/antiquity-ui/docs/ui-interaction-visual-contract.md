@@ -58,10 +58,11 @@ A game column under 780 px is a phone's. The panel lies between the header and t
 
 ## Player aid
 
-The "?" at the end of the header opens every building and house with its cost, in any phase and in History View. It is there on a phone too, and in the enlarged map's header there. On a desktop the enlarged map has no header; Escape leads back to it.
+The "?" at the end of the header opens every building, inn, city and house with its cost, in any phase and in History View. It is there on a phone too, and in the enlarged map's header there. On a desktop the enlarged map has no header; Escape leads back to it.
 
 - What this player cannot build again steps back, its cost with it. A building says Built, and a house only steps back. A building that can be built more than once stays bright and says how many stand; it steps back only when none are left.
 - Costs are the ones this player would pay now, as in the list of buildings, with the houses San Nicolo gives away as free. A house whose foods or luxuries must differ says so here, which the list leaves out.
+- An inn and a city stand under Countryside, in the player's color, with how many the player has. An inn never steps back and its line says that it needs a Brewery; a city steps back once the player has four.
 - For a spectator only a building with none left steps back. Once a hotseat game is over the aid is that of the player whose cities are shown, and names them.
 - It is there to read: nothing is chosen in it, and whether the player can pay is not said. What was in hand stays there while it is open, and no key reaches the table behind it. Close, Escape or a press beside it puts it away.
 - Where a phone's header has no room for the phase beside its keys, the phase is left out whole.

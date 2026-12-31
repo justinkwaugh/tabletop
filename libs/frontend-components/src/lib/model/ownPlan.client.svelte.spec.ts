@@ -25,7 +25,7 @@ describe('Playing on while others hold a Player up', () => {
     const undo = async (target = session.undoableAction, ...kept: string[]) => {
         await session.undoCommittedAction(
             target,
-            kept.map((name) => shownAction(name))
+            kept.length > 0 ? kept.map((name) => shownAction(name)) : undefined
         )
         await settled(session)
     }
@@ -219,6 +219,64 @@ describe('Playing on while others hold a Player up', () => {
             await undo()
             expect(steps()).toEqual(['p2-a played'])
             expect(table.plan).toEqual(['p2-a'])
+        })
+    })
+
+    describe('when the Player plans on before an Action that failed', () => {
+        const fieldsPlanned = () =>
+            session.plannedSteps.map(({ action }) => ('field' in action ? action.field : ''))
+
+        beforeEach(async () => {
+            table.close()
+            const held = ['a', 'b', 'c', 'd', 'e']
+            table = new PavingTable('p2', {
+                reserved: Object.fromEntries(held.map((field) => [field, 'p1']))
+            })
+            session = await table.open()
+            await play(pave('a', 'p2'), pave('b', 'p2'), pave('c', 'p2'))
+            await elsewhere(pave('a', 'p1'))
+            await play(pave('d', 'p2'), pave('e', 'p2'))
+        })
+
+        it('takes back first what was planned last', async () => {
+            expect(fieldsPlanned()).toEqual(['d', 'e', 'a', 'b', 'c'])
+            expect(targets()).toEqual(['p2-e', 'p2-d', 'p2-c', 'p2-b', 'p2-a'])
+            await undo()
+            expect(table.plan).toEqual(['p2-d', 'p2-a', 'p2-b', 'p2-c'])
+            await undo()
+            expect(steps()).toEqual(['p2-a failed', 'p2-b behind', 'p2-c behind'])
+        })
+
+        it('takes back what the list names up to a step, and brings it back in place', async () => {
+            await undo(session.undoableTargets[2])
+            expect(table.plan).toEqual(['p2-a', 'p2-b'])
+            for (const field of ['c', 'd', 'e']) {
+                expect(session.redoableAction).toMatchObject({ field })
+                await redo()
+            }
+            expect(fieldsPlanned()).toEqual(['d', 'e', 'a', 'b', 'c'])
+            expect(session.redoableAction).toBeUndefined()
+        })
+
+        it('still goes by when each was planned once the failed one is left out', async () => {
+            session.dropPlannedSteps(['p2-a'])
+            await settled(session)
+            expect(targets()).toEqual(['p2-e', 'p2-d', 'p2-c', 'p2-b'])
+            for (let press = 0; press < 3; press++) await undo()
+            expect(table.plan).toEqual(['p2-b'])
+            for (let press = 0; press < 3; press++) await redo()
+            expect(fieldsPlanned()).toEqual(['d', 'e', 'b', 'c'])
+        })
+
+        it('takes back a step with all behind it where the kept ones are named', async () => {
+            await undo(shownAction('p2-d'), 'p2-e')
+            expect(table.plan).toEqual(['p2-e'])
+        })
+
+        it('goes by the plan where the host has it from before', async () => {
+            table.close()
+            session = await table.open()
+            expect(targets()).toEqual(['p2-c', 'p2-b', 'p2-a', 'p2-e', 'p2-d'])
         })
     })
 

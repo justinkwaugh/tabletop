@@ -479,7 +479,10 @@ export function createSyntheticHost(
         actionId: string,
         by: string | User,
         capturesReplay = false,
-        extent: { keptActionIds?: readonly string[]; undoneStepIds?: readonly string[] } = {}
+        extent: Pick<
+            Parameters<GameService['undoAction']>[0],
+            'keptActionIds' | 'undoneStepIds' | 'asAdmin'
+        > = {}
     ) =>
         service.undoAction({
             definition,

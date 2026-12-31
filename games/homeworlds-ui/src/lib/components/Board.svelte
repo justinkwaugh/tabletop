@@ -14,7 +14,7 @@
     import Pyramid from './Pyramid.svelte'
     import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
     import { ms } from '$lib/animators/tempo.js'
-    import { drawOrder, type DrawnPiece } from '$lib/board/pieces.js'
+    import { drawOrder, liftOf, type DrawnPiece } from '$lib/board/pieces.js'
     import { labelSpot, ringDashLength, ringPoints } from '$lib/board/stage.js'
     import { NO_LAST_TURN, placedBlasts, placedRoutes } from '$lib/board/lastTurn.js'
 
@@ -31,6 +31,11 @@
 
     const session = getGameSession()
     const animator = new BoardAnimator(session)
+    // Whether a step is playing on the board, read by the table so pieces flying above the board
+    // aren't cut off. Reactive, as the animator's own state.
+    export function isPlaying(): boolean {
+        return animator.playing
+    }
     const view = $derived(session.view)
     const layout = $derived(animator.layout)
 
@@ -50,6 +55,25 @@
         drawOrder([...animator.pieces.values()].filter((drawn) => animator.flying.has(drawn.piece)))
     )
     const pieces: DrawnPiece[] = $derived([...stillPieces, ...flyingPieces])
+    // Each still star nested on another, a tower's in the Bank or a binary star's, and the one it
+    // is nested on: the next lower at its spot.
+    const nestedOn: ReadonlyMap<number, DrawnPiece> = $derived.by(() => {
+        const spots = new Map<string, DrawnPiece[]>()
+        for (const drawn of stillPieces) {
+            if (drawn.pose.kind !== 'star') continue
+            const spot = `${drawn.x} ${drawn.y}`
+            spots.set(spot, [...(spots.get(spot) ?? []), drawn])
+        }
+        const below = new Map<number, DrawnPiece>()
+        for (const stack of spots.values()) {
+            const upward = stack.toSorted((a, b) => liftOf(a) - liftOf(b))
+            for (const [index, drawn] of upward.entries()) {
+                const under = upward[index - 1]
+                if (under && liftOf(drawn) > liftOf(under)) below.set(drawn.piece, under)
+            }
+        }
+        return below
+    })
 
     // On a stack's near right corner, where it covers least of the pieces.
     const cornerOf = (x: number, y: number, size: PyramidSize) => {
@@ -144,6 +168,9 @@
     // Full screen centres the board in its box. Where the box is taller than the board, the board
     // takes the box's shape, empty below, so it stands under the prompt and the spare room falls
     // by the controls.
+    // Table units above the board a flying piece can reach: the highest arc (the animator's
+    // FLIGHT.highest, 110) with a Large standing on it.
+    const FLIGHT_ROOM = 200
     const frameHeight = $derived(
         expanded && session.boardBox !== undefined
             ? Math.max(layout.frame.height, layout.frame.width / session.boardBox)
@@ -284,12 +311,29 @@
 {#snippet piece(drawn: DrawnPiece)}
     <g transform={at(drawn.x, drawn.y)} data-piece={drawn.piece}>
         <g {@attach animator.part(drawn.piece, 'body')}>
-            <Pyramid color={drawn.color} size={drawn.size} pose={drawn.pose} {view} bitmap />
+            <Pyramid
+                color={drawn.color}
+                size={drawn.size}
+                pose={drawn.pose}
+                {view}
+                bitmap
+                below={nestedOn.get(drawn.piece)}
+            />
         </g>
     </g>
 {/snippet}
 
 <div class="tap-off" role="presentation" onclick={tapOff}>
+    <!-- Room above the board for a piece flying over its top: the wrapper moves the board as a
+         layer of its own, and an iPhone draws that layer only as far as the boxes in it reach, so
+         the map drawn past its own box there was cut off at the board's top whatever the clips
+         allowed. Empty, so clipped at rest as ever (GameTable opens it while a move plays). -->
+    <div
+        class="flight-room"
+        aria-hidden="true"
+        style:width="{layout.frame.width}px"
+        style:height="{FLIGHT_ROOM}px"
+    ></div>
     <svg
         {@attach animator.attach}
         class="hw-board"
@@ -774,6 +818,13 @@
 
     .hw-board {
         overflow: visible;
+    }
+
+    .flight-room {
+        position: absolute;
+        bottom: 100%;
+        left: 0;
+        pointer-events: none;
     }
 
     .ring {

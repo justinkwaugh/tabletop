@@ -12,7 +12,8 @@ type UndoRequest = Static<typeof UndoRequest>
 const UndoRequest = Type.Object({
     gameId: Type.String(),
     actionId: Type.String(),
-    undoneStepIds: Type.Optional(idsUpTo(MAX_PLAN_LENGTH))
+    undoneStepIds: Type.Optional(idsUpTo(MAX_PLAN_LENGTH)),
+    asAdmin: Type.Optional(Type.Boolean())
 })
 
 type KeepingUndoRequest = Static<typeof KeepingUndoRequest>
@@ -32,7 +33,7 @@ export default async function (title: TitleResolver, fastify: FastifyInstance) {
         if (!request.user) {
             throw Error('No user found for create request')
         }
-        const { gameId, actionId, undoneStepIds, keptActionIds } = body
+        const { gameId, actionId, undoneStepIds, keptActionIds, asAdmin } = body
         const representation = await fastify.gameService.undoAction({
             user: request.user,
             definition,
@@ -40,6 +41,7 @@ export default async function (title: TitleResolver, fastify: FastifyInstance) {
             actionId,
             undoneStepIds,
             keptActionIds,
+            asAdmin,
             capturesReplay: await publishedUiSupports(
                 fastify,
                 definition.info.id,

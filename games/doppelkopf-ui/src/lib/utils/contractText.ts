@@ -12,7 +12,7 @@ const KindNames: Readonly<Record<GameKind, string>> = {
     [GameKind.Spades]: '♠ solo',
     [GameKind.Hearts]: '♥ solo',
     [GameKind.Diamonds]: '♦ solo',
-    [GameKind.Fleischlos]: 'Fleischlos'
+    [GameKind.Fleischlos]: 'Ace solo'
 }
 
 export function kindName(kind: GameKind): string {
@@ -45,12 +45,10 @@ export function contractDescription(contract: Contract, names: Names): string {
         : `${who} plays ${articled(kind)}`
 }
 
-// "a Queen solo", "Fleischlos".
+// "a Queen solo", "an Ace solo".
 export function articled(kind: GameKind): string {
-    if (kind === GameKind.Fleischlos) {
-        return kindName(kind)
-    }
-    return kind === GameKind.Armut ? `an ${kindName(kind)}` : `a ${kindName(kind)}`
+    const vowel = kind === GameKind.Armut || kind === GameKind.Fleischlos
+    return `${vowel ? 'an' : 'a'} ${kindName(kind)}`
 }
 
 // The kind of game a finished hand was, unless it was a plain normal game.

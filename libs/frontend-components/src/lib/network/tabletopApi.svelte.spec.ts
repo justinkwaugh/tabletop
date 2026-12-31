@@ -333,7 +333,8 @@ describe('TabletopApi undo compatibility', () => {
 
         const result = await api.undoAction(game, projectedAction.id, {
             keptActionIds: ['kept-action'],
-            undoneStepIds: ['planned-action']
+            undoneStepIds: ['planned-action'],
+            asAdmin: true
         })
         const [url, request] = vi.mocked(fetch).mock.calls[0]
         expect(url).toMatch(/\/undo\/keeping$/)
@@ -342,7 +343,8 @@ describe('TabletopApi undo compatibility', () => {
                 gameId: game.id,
                 actionId: projectedAction.id,
                 undoneStepIds: ['planned-action'],
-                keptActionIds: ['kept-action']
+                keptActionIds: ['kept-action'],
+                asAdmin: true
             })
         )
 

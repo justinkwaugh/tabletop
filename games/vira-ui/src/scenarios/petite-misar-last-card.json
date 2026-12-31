@@ -1,0 +1,3103 @@
+{
+ "game": {
+  "id": "scenario-petite-misar-last-card",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "vira",
+  "deleted": false,
+  "name": "Petite misär, last card",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "p0",
+    "name": "Cecilia",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p1",
+    "name": "Anna",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p2",
+    "name": "Björn",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "deals": "9",
+   "tringel": true
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 3367980177,
+  "activePlayerIds": [
+   "p1"
+  ],
+  "createdAt": "2026-12-30T04:43:17.286Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-30T04:43:17.286Z",
+  "protectedInformation": true,
+  "progress": {
+   "fraction": 0,
+   "label": "Deal 1 of 9"
+  }
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "1l1Z_gj3JLpayv_frDwAL",
+  "gameId": "scenario-petite-misar-last-card",
+  "seed": 3367980177,
+  "prng": {
+   "seed": 3367980177,
+   "invocations": 4
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+   "invocations": 102
+  },
+  "masterSeed": "0123456789abcdef0123456789abcdef",
+  "activePlayerIds": [
+   "p1"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 42,
+  "actionChecksum": 449014032,
+  "players": [
+   {
+    "playerId": "p1",
+    "color": "blue",
+    "hand": [
+     "spades-7"
+    ],
+    "handCount": 1,
+    "discards": [
+     "hearts-8"
+    ],
+    "discardCount": 1,
+    "balance": 0
+   },
+   {
+    "playerId": "p2",
+    "color": "green",
+    "hand": [
+     "spades-A"
+    ],
+    "handCount": 1,
+    "discards": [],
+    "discardCount": 0,
+    "balance": 0
+   },
+   {
+    "playerId": "p0",
+    "color": "red",
+    "hand": [
+     "diamonds-2"
+    ],
+    "handCount": 1,
+    "discards": [],
+    "discardCount": 0,
+    "balance": 0
+   }
+  ],
+  "machineState": "Playing",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 0,
+     "end": 1
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 1,
+     "end": 2
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 2,
+     "end": 3
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 3,
+     "end": 4
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 4,
+     "end": 5
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 5,
+     "end": 6
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 6,
+     "end": 7
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 7,
+     "end": 8
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 8,
+     "end": 9
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 9,
+     "end": 10
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 10,
+     "end": 11
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 11,
+     "end": 12
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 12,
+     "end": 13
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 13,
+     "end": 14
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 14,
+     "end": 15
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 15,
+     "end": 16
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 16,
+     "end": 17
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 17,
+     "end": 18
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 18,
+     "end": 19
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 19,
+     "end": 20
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 20,
+     "end": 21
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 21,
+     "end": 22
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 22,
+     "end": 23
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 23,
+     "end": 24
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 24,
+     "end": 25
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 25,
+     "end": 26
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 26,
+     "end": 27
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 27,
+     "end": 28
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 28,
+     "end": 29
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 29,
+     "end": 30
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 30,
+     "end": 31
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 31,
+     "end": 32
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 32,
+     "end": 33
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 33,
+     "end": 34
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 34,
+     "end": 35
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 35,
+     "end": 36
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 36,
+     "end": 37
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 37,
+     "end": 38
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 38,
+     "end": 39
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 39,
+     "end": 40
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 40,
+     "end": 41
+    },
+    {
+     "type": "turn",
+     "playerId": "p0",
+     "start": 41,
+     "end": 42
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 42
+    }
+   ],
+   "turnOrder": [
+    "p1",
+    "p2",
+    "p0"
+   ],
+   "turnCounts": {
+    "p0": 14,
+    "p1": 14,
+    "p2": 14
+   }
+  },
+  "roundManager": {
+   "series": [
+    {
+     "type": "round",
+     "start": 0,
+     "number": 1
+    }
+   ]
+  },
+  "totalDeals": 9,
+  "tringel": true,
+  "dealerId": "p0",
+  "preferenceCard": "hearts-2",
+  "stock": [
+   "clubs-A",
+   "clubs-K",
+   "clubs-Q",
+   "clubs-J",
+   "clubs-10",
+   "clubs-9",
+   "clubs-8",
+   "clubs-7",
+   "clubs-6",
+   "clubs-5",
+   "clubs-4",
+   "clubs-3",
+   "clubs-2"
+  ],
+  "stockCount": 13,
+  "pool": 0,
+  "auction": {
+   "passedIds": [
+    "p2",
+    "p0"
+   ],
+   "gokPasses": [],
+   "high": {
+    "playerId": "p1",
+    "bid": {
+     "contract": "soloPetiteMisar"
+    }
+   }
+  },
+  "gaskMisar": false,
+  "turned": [],
+  "declarerExchanges": 0,
+  "omkopPinnar": 0,
+  "exchangedIds": [
+   "p2",
+   "p0"
+  ],
+  "surrendered": false,
+  "tricks": [
+   {
+    "plays": [
+     {
+      "playerId": "p1",
+      "cardId": "hearts-2"
+     },
+     {
+      "playerId": "p2",
+      "cardId": "hearts-9"
+     },
+     {
+      "playerId": "p0",
+      "cardId": "diamonds-A"
+     }
+    ],
+    "winnerId": "p2"
+   },
+   {
+    "plays": [
+     {
+      "playerId": "p2",
+      "cardId": "hearts-10"
+     },
+     {
+      "playerId": "p0",
+      "cardId": "diamonds-K"
+     },
+     {
+      "playerId": "p1",
+      "cardId": "hearts-3"
+     }
+    ],
+    "winnerId": "p2"
+   },
+   {
+    "plays": [
+     {
+      "playerId": "p2",
+      "cardId": "hearts-J"
+     },
+     {
+      "playerId": "p0",
+      "cardId": "diamonds-Q"
+     },
+     {
+      "playerId": "p1",
+      "cardId": "hearts-4"
+     }
+    ],
+    "winnerId": "p2"
+   },
+   {
+    "plays": [
+     {
+      "playerId": "p2",
+      "cardId": "hearts-Q"
+     },
+     {
+      "playerId": "p0",
+      "cardId": "diamonds-J"
+     },
+     {
+      "playerId": "p1",
+      "cardId": "hearts-5"
+     }
+    ],
+    "winnerId": "p2"
+   },
+   {
+    "plays": [
+     {
+      "playerId": "p2",
+      "cardId": "hearts-K"
+     },
+     {
+      "playerId": "p0",
+      "cardId": "diamonds-10"
+     },
+     {
+      "playerId": "p1",
+      "cardId": "hearts-6"
+     }
+    ],
+    "winnerId": "p2"
+   },
+   {
+    "plays": [
+     {
+      "playerId": "p2",
+      "cardId": "hearts-A"
+     },
+     {
+      "playerId": "p0",
+      "cardId": "diamonds-9"
+     },
+     {
+      "playerId": "p1",
+      "cardId": "hearts-7"
+     }
+    ],
+    "winnerId": "p2"
+   },
+   {
+    "plays": [
+     {
+      "playerId": "p2",
+      "cardId": "spades-8"
+     },
+     {
+      "playerId": "p0",
+      "cardId": "diamonds-8"
+     },
+     {
+      "playerId": "p1",
+      "cardId": "spades-2"
+     }
+    ],
+    "winnerId": "p2"
+   },
+   {
+    "plays": [
+     {
+      "playerId": "p2",
+      "cardId": "spades-9"
+     },
+     {
+      "playerId": "p0",
+      "cardId": "diamonds-7"
+     },
+     {
+      "playerId": "p1",
+      "cardId": "spades-3"
+     }
+    ],
+    "winnerId": "p2"
+   },
+   {
+    "plays": [
+     {
+      "playerId": "p2",
+      "cardId": "spades-10"
+     },
+     {
+      "playerId": "p0",
+      "cardId": "diamonds-6"
+     },
+     {
+      "playerId": "p1",
+      "cardId": "spades-4"
+     }
+    ],
+    "winnerId": "p2"
+   },
+   {
+    "plays": [
+     {
+      "playerId": "p2",
+      "cardId": "spades-J"
+     },
+     {
+      "playerId": "p0",
+      "cardId": "diamonds-5"
+     },
+     {
+      "playerId": "p1",
+      "cardId": "spades-5"
+     }
+    ],
+    "winnerId": "p2"
+   },
+   {
+    "plays": [
+     {
+      "playerId": "p2",
+      "cardId": "spades-Q"
+     },
+     {
+      "playerId": "p0",
+      "cardId": "diamonds-4"
+     },
+     {
+      "playerId": "p1",
+      "cardId": "spades-6"
+     }
+    ],
+    "winnerId": "p2"
+   }
+  ],
+  "declarerId": "p1",
+  "bid": {
+   "contract": "soloPetiteMisar"
+  },
+  "trick": {
+   "leaderId": "p2",
+   "plays": [
+    {
+     "playerId": "p2",
+     "cardId": "spades-K"
+    },
+    {
+     "playerId": "p0",
+     "cardId": "diamonds-3"
+    }
+   ]
+  }
+ },
+ "actions": [
+  {
+   "id": "test-0",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "Bid",
+   "bid": {
+    "contract": "soloPetiteMisar"
+   },
+   "createdAt": "2026-12-30T04:43:17.288Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/high"
+    }
+   ]
+  },
+  {
+   "id": "test-1",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "Pass",
+   "createdAt": "2026-12-30T04:43:17.288Z",
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2055591012
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/passedIds/0"
+    }
+   ]
+  },
+  {
+   "id": "test-2",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "Pass",
+   "createdAt": "2026-12-30T04:43:17.289Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 264819397
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Bidding"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/passedIds/1"
+    },
+    {
+     "op": "remove",
+     "path": "/declarerId"
+    },
+    {
+     "op": "remove",
+     "path": "/bid"
+    }
+   ]
+  },
+  {
+   "id": "test-3",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "Discard",
+   "cardIds": [
+    "hearts-8"
+   ],
+   "createdAt": "2026-12-30T04:43:17.289Z",
+   "metadata": {},
+   "index": 3,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2143309473
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/6",
+     "value": "hearts-8"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 13
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/discards/0"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/discardCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Discarding"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "test-4",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "Stand",
+   "createdAt": "2026-12-30T04:43:17.290Z",
+   "index": 4,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 354870710
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Deciding"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "test-5",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "Exchange",
+   "revealsInfo": true,
+   "cardIds": [],
+   "createdAt": "2026-12-30T04:43:17.290Z",
+   "metadata": {
+    "count": 0,
+    "drawn": []
+   },
+   "index": 5,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1887741476
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/exchangedIds/0"
+    }
+   ]
+  },
+  {
+   "id": "test-6",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "Exchange",
+   "revealsInfo": true,
+   "cardIds": [],
+   "createdAt": "2026-12-30T04:43:17.290Z",
+   "metadata": {
+    "count": 0,
+    "drawn": []
+   },
+   "index": 6,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 291482348
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "OpponentsExchanging"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/7"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/exchangedIds/1"
+    },
+    {
+     "op": "remove",
+     "path": "/trick"
+    }
+   ]
+  },
+  {
+   "id": "test-7",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "hearts-2",
+   "createdAt": "2026-12-30T04:43:17.291Z",
+   "metadata": {},
+   "index": 7,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 7
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1301978854
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": "hearts-2"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 12
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/7/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/8"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    }
+   ]
+  },
+  {
+   "id": "test-8",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "hearts-9",
+   "createdAt": "2026-12-30T04:43:17.292Z",
+   "metadata": {},
+   "index": 8,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 8
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 451817018
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": "hearts-9"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 13
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/8/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/9"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    }
+   ]
+  },
+  {
+   "id": "test-9",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "diamonds-A",
+   "createdAt": "2026-12-30T04:43:17.292Z",
+   "metadata": {
+    "trickWinnerId": "p2"
+   },
+   "index": 9,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 9
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1143643308
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": "diamonds-A"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 13
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/9/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/10"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/tricks/0"
+    },
+    {
+     "op": "replace",
+     "path": "/trick",
+     "value": {
+      "leaderId": "p1",
+      "plays": [
+       {
+        "playerId": "p1",
+        "cardId": "hearts-2"
+       },
+       {
+        "playerId": "p2",
+        "cardId": "hearts-9"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "test-10",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "hearts-10",
+   "createdAt": "2026-12-30T04:43:17.293Z",
+   "metadata": {},
+   "index": 10,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 10
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 668409470
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": "hearts-10"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 12
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/10/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/11"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    }
+   ]
+  },
+  {
+   "id": "test-11",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "diamonds-K",
+   "createdAt": "2026-12-30T04:43:17.294Z",
+   "metadata": {},
+   "index": 11,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 11
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1449767005
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": "diamonds-K"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 12
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/11/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/12"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    }
+   ]
+  },
+  {
+   "id": "test-12",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "hearts-3",
+   "createdAt": "2026-12-30T04:43:17.294Z",
+   "metadata": {
+    "trickWinnerId": "p2"
+   },
+   "index": 12,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 12
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -277124794
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": "hearts-3"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 11
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/12/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/13"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/tricks/1"
+    },
+    {
+     "op": "replace",
+     "path": "/trick/plays",
+     "value": [
+      {
+       "playerId": "p2",
+       "cardId": "hearts-10"
+      },
+      {
+       "playerId": "p0",
+       "cardId": "diamonds-K"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "test-13",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "hearts-J",
+   "createdAt": "2026-12-30T04:43:17.295Z",
+   "metadata": {},
+   "index": 13,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 13
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 715926860
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": "hearts-J"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 11
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/13/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/14"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    }
+   ]
+  },
+  {
+   "id": "test-14",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "diamonds-Q",
+   "createdAt": "2026-12-30T04:43:17.295Z",
+   "metadata": {},
+   "index": 14,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 14
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1894445812
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": "diamonds-Q"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 11
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/14/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/15"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    }
+   ]
+  },
+  {
+   "id": "test-15",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "hearts-4",
+   "createdAt": "2026-12-30T04:43:17.296Z",
+   "metadata": {
+    "trickWinnerId": "p2"
+   },
+   "index": 15,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 15
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 211335619
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": "hearts-4"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 10
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/15/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/16"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 5
+    },
+    {
+     "op": "remove",
+     "path": "/tricks/2"
+    },
+    {
+     "op": "replace",
+     "path": "/trick/plays",
+     "value": [
+      {
+       "playerId": "p2",
+       "cardId": "hearts-J"
+      },
+      {
+       "playerId": "p0",
+       "cardId": "diamonds-Q"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "test-16",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "hearts-Q",
+   "createdAt": "2026-12-30T04:43:17.296Z",
+   "metadata": {},
+   "index": 16,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 16
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 2036849672
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": "hearts-Q"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 10
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/16/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/17"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 5
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    }
+   ]
+  },
+  {
+   "id": "test-17",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "diamonds-J",
+   "createdAt": "2026-12-30T04:43:17.297Z",
+   "metadata": {},
+   "index": 17,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 17
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1038996586
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": "diamonds-J"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 10
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/17/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/18"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 5
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    }
+   ]
+  },
+  {
+   "id": "test-18",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "hearts-5",
+   "createdAt": "2026-12-30T04:43:17.297Z",
+   "metadata": {
+    "trickWinnerId": "p2"
+   },
+   "index": 18,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 18
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1494720062
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": "hearts-5"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 9
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/18/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/19"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 6
+    },
+    {
+     "op": "remove",
+     "path": "/tricks/3"
+    },
+    {
+     "op": "replace",
+     "path": "/trick/plays",
+     "value": [
+      {
+       "playerId": "p2",
+       "cardId": "hearts-Q"
+      },
+      {
+       "playerId": "p0",
+       "cardId": "diamonds-J"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "test-19",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "hearts-K",
+   "createdAt": "2026-12-30T04:43:17.298Z",
+   "metadata": {},
+   "index": 19,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 19
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -226063092
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": "hearts-K"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 9
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/19/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/20"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 6
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    }
+   ]
+  },
+  {
+   "id": "test-20",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "diamonds-10",
+   "createdAt": "2026-12-30T04:43:17.298Z",
+   "metadata": {},
+   "index": 20,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 20
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 24940114
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": "diamonds-10"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 9
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/20/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/21"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 6
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    }
+   ]
+  },
+  {
+   "id": "test-21",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "hearts-6",
+   "createdAt": "2026-12-30T04:43:17.299Z",
+   "metadata": {
+    "trickWinnerId": "p2"
+   },
+   "index": 21,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 21
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1378793913
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": "hearts-6"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 8
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/21/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/22"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 7
+    },
+    {
+     "op": "remove",
+     "path": "/tricks/4"
+    },
+    {
+     "op": "replace",
+     "path": "/trick/plays",
+     "value": [
+      {
+       "playerId": "p2",
+       "cardId": "hearts-K"
+      },
+      {
+       "playerId": "p0",
+       "cardId": "diamonds-10"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "test-22",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "hearts-A",
+   "createdAt": "2026-12-30T04:43:17.299Z",
+   "metadata": {},
+   "index": 22,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 22
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 152206831
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": "hearts-A"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 8
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/22/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/23"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 7
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    }
+   ]
+  },
+  {
+   "id": "test-23",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "diamonds-9",
+   "createdAt": "2026-12-30T04:43:17.300Z",
+   "metadata": {},
+   "index": 23,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 23
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1252073217
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": "diamonds-9"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 8
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/23/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/24"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 7
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    }
+   ]
+  },
+  {
+   "id": "test-24",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "hearts-7",
+   "createdAt": "2026-12-30T04:43:17.301Z",
+   "metadata": {
+    "trickWinnerId": "p2"
+   },
+   "index": 24,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 24
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -437575704
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": "hearts-7"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 7
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/24/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/25"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 8
+    },
+    {
+     "op": "remove",
+     "path": "/tricks/5"
+    },
+    {
+     "op": "replace",
+     "path": "/trick/plays",
+     "value": [
+      {
+       "playerId": "p2",
+       "cardId": "hearts-A"
+      },
+      {
+       "playerId": "p0",
+       "cardId": "diamonds-9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "test-25",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "spades-8",
+   "createdAt": "2026-12-30T04:43:17.301Z",
+   "metadata": {},
+   "index": 25,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 25
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1916553734
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": "spades-8"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 7
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/25/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/26"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 8
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    }
+   ]
+  },
+  {
+   "id": "test-26",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "diamonds-8",
+   "createdAt": "2026-12-30T04:43:17.302Z",
+   "metadata": {},
+   "index": 26,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 26
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 582291932
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": "diamonds-8"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 7
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/26/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/27"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 8
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    }
+   ]
+  },
+  {
+   "id": "test-27",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "spades-2",
+   "createdAt": "2026-12-30T04:43:17.302Z",
+   "metadata": {
+    "trickWinnerId": "p2"
+   },
+   "index": 27,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 27
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -407532726
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": "spades-2"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 6
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/27/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/28"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 9
+    },
+    {
+     "op": "remove",
+     "path": "/tricks/6"
+    },
+    {
+     "op": "replace",
+     "path": "/trick/plays",
+     "value": [
+      {
+       "playerId": "p2",
+       "cardId": "spades-8"
+      },
+      {
+       "playerId": "p0",
+       "cardId": "diamonds-8"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "test-28",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "spades-9",
+   "createdAt": "2026-12-30T04:43:17.303Z",
+   "metadata": {},
+   "index": 28,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 28
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1126426215
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": "spades-9"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 6
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/28/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/29"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 9
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    }
+   ]
+  },
+  {
+   "id": "test-29",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "diamonds-7",
+   "createdAt": "2026-12-30T04:43:17.303Z",
+   "metadata": {},
+   "index": 29,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 29
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -838847715
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": "diamonds-7"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 6
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/29/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/30"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 9
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    }
+   ]
+  },
+  {
+   "id": "test-30",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "spades-3",
+   "createdAt": "2026-12-30T04:43:17.304Z",
+   "metadata": {
+    "trickWinnerId": "p2"
+   },
+   "index": 30,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 30
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1527709787
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": "spades-3"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 5
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/30/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/31"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 10
+    },
+    {
+     "op": "remove",
+     "path": "/tricks/7"
+    },
+    {
+     "op": "replace",
+     "path": "/trick/plays",
+     "value": [
+      {
+       "playerId": "p2",
+       "cardId": "spades-9"
+      },
+      {
+       "playerId": "p0",
+       "cardId": "diamonds-7"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "test-31",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "spades-10",
+   "createdAt": "2026-12-30T04:43:17.305Z",
+   "metadata": {},
+   "index": 31,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 31
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -413087515
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": "spades-10"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 5
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/31/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/32"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 10
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    }
+   ]
+  },
+  {
+   "id": "test-32",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "diamonds-6",
+   "createdAt": "2026-12-30T04:43:17.305Z",
+   "metadata": {},
+   "index": 32,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 32
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1002388105
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": "diamonds-6"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 5
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/32/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/33"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 10
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    }
+   ]
+  },
+  {
+   "id": "test-33",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "spades-4",
+   "createdAt": "2026-12-30T04:43:17.306Z",
+   "metadata": {
+    "trickWinnerId": "p2"
+   },
+   "index": 33,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 33
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -807643659
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": "spades-4"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/33/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/34"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 11
+    },
+    {
+     "op": "remove",
+     "path": "/tricks/8"
+    },
+    {
+     "op": "replace",
+     "path": "/trick/plays",
+     "value": [
+      {
+       "playerId": "p2",
+       "cardId": "spades-10"
+      },
+      {
+       "playerId": "p0",
+       "cardId": "diamonds-6"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "test-34",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "spades-J",
+   "createdAt": "2026-12-30T04:43:17.307Z",
+   "metadata": {},
+   "index": 34,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 34
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1619376884
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": "spades-J"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/34/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/35"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 11
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    }
+   ]
+  },
+  {
+   "id": "test-35",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "diamonds-5",
+   "createdAt": "2026-12-30T04:43:17.307Z",
+   "metadata": {},
+   "index": 35,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 35
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1482258282
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": "diamonds-5"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/35/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/36"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 11
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    }
+   ]
+  },
+  {
+   "id": "test-36",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "spades-5",
+   "createdAt": "2026-12-30T04:43:17.308Z",
+   "metadata": {
+    "trickWinnerId": "p2"
+   },
+   "index": 36,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 36
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1083185392
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": "spades-5"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/36/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/37"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 12
+    },
+    {
+     "op": "remove",
+     "path": "/tricks/9"
+    },
+    {
+     "op": "replace",
+     "path": "/trick/plays",
+     "value": [
+      {
+       "playerId": "p2",
+       "cardId": "spades-J"
+      },
+      {
+       "playerId": "p0",
+       "cardId": "diamonds-5"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "test-37",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "spades-Q",
+   "createdAt": "2026-12-30T04:43:17.308Z",
+   "metadata": {},
+   "index": 37,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 37
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 864432468
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": "spades-Q"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/37/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/38"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 12
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    }
+   ]
+  },
+  {
+   "id": "test-38",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "diamonds-4",
+   "createdAt": "2026-12-30T04:43:17.309Z",
+   "metadata": {},
+   "index": 38,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 38
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1488386537
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": "diamonds-4"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/38/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/39"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 12
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    }
+   ]
+  },
+  {
+   "id": "test-39",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p1",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "spades-6",
+   "createdAt": "2026-12-30T04:43:17.310Z",
+   "metadata": {
+    "trickWinnerId": "p2"
+   },
+   "index": 39,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 39
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -634672538
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": "spades-6"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/39/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/40"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 13
+    },
+    {
+     "op": "remove",
+     "path": "/tricks/10"
+    },
+    {
+     "op": "replace",
+     "path": "/trick/plays",
+     "value": [
+      {
+       "playerId": "p2",
+       "cardId": "spades-Q"
+      },
+      {
+       "playerId": "p0",
+       "cardId": "diamonds-4"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "test-40",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p2",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "spades-K",
+   "createdAt": "2026-12-30T04:43:17.310Z",
+   "metadata": {},
+   "index": 40,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 40
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 2032535595
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": "spades-K"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/40/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/41"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 13
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    }
+   ]
+  },
+  {
+   "id": "test-41",
+   "gameId": "scenario-petite-misar-last-card",
+   "playerId": "p0",
+   "source": "user",
+   "type": "PlayCard",
+   "cardId": "diamonds-3",
+   "createdAt": "2026-12-30T04:43:17.311Z",
+   "metadata": {},
+   "index": 41,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 41
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1088341299
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": "diamonds-3"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/41/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/42"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p0",
+     "value": 13
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    }
+   ]
+  }
+ ]
+}

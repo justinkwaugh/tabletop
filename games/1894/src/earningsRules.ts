@@ -1,11 +1,11 @@
-import { assertExists } from '@tabletop/common'
 import { EighteenNinetyFourCharters } from './charters.js'
 import { EighteenNinetyFourMarket } from './stockMarket.js'
 import { payOrWithholdEarningsRules, type EarningsRules } from '@tabletop/18xx'
 
 // IPO shares pay the company and bank pool shares pay nobody; shares in the company's own
-// treasury pay it as their holder (§7.3.6).
-const payOrWithhold = payOrWithholdEarningsRules(
+// treasury pay it as their holder (§7.3.6). A payout moves the price one space, in the gray area
+// too: the extra space of §10.1 belongs to the end of a stock round (§10.2).
+export const EighteenNinetyFourEarningsRules: EarningsRules = payOrWithholdEarningsRules(
     EighteenNinetyFourMarket,
     EighteenNinetyFourCharters,
     {
@@ -13,22 +13,3 @@ const payOrWithhold = payOrWithholdEarningsRules(
         companyPoolIds: ['initial-offering']
     }
 )
-
-export const EighteenNinetyFourEarningsRules: EarningsRules = {
-    ...payOrWithhold,
-    // A gray-area price moved up moves up once more (§10.1), as a payout at a row's end does.
-    marketEffect(state, companyId, distribution) {
-        const effect = payOrWithhold.marketEffect(state, companyId, distribution)
-        const move = effect.move
-        if (!move) return effect
-        const from = EighteenNinetyFourMarket.space(move.fromMarketSpaceId)
-        const to = EighteenNinetyFourMarket.space(move.toMarketSpaceId)
-        if (from.color !== 'gray' || to.row >= from.row) return effect
-        assertExists(move.steps, 'A dividend move records its steps')
-        const raised = EighteenNinetyFourMarket.walk(to.id, 'up', 1)
-        return {
-            ...effect,
-            move: { ...move, toMarketSpaceId: raised.space.id, steps: move.steps + raised.steps }
-        }
-    }
-}

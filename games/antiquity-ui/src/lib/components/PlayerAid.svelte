@@ -1,18 +1,26 @@
 <script lang="ts">
-    import { costSize, mayBuildAgain } from '@tabletop/antiquity'
+    import { costSize, mayBuildAgain, type Cost } from '@tabletop/antiquity'
     import { modal } from '@tabletop/frontend-components'
-    import { aidBuilding, aidHouses, type AidBuilding } from '$lib/model/buildingAid.js'
+    import {
+        aidBuilding,
+        aidHouses,
+        aidSettlements,
+        type AidBuilding
+    } from '$lib/model/buildingAid.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { BUILDING_WORDS, fewLeft, PALETTE } from '$lib/words/buildingWords.js'
     import { allMustDiffer } from '$lib/words/costWords.js'
+    import { SETTLEMENT_WORDS } from '$lib/words/settlementWords.js'
     import CostTag from './CostTag.svelte'
     import HouseCost from './HouseCost.svelte'
     import ListRow from './ListRow.svelte'
     import ListSection from './ListSection.svelte'
     import PieceIcon from './PieceIcon.svelte'
+    import SettlementIcon from './SettlementIcon.svelte'
 
     const session = getGameSession()
 
+    const settlements = $derived(aidSettlements(session.gameState, session.aidPlayer))
     const houses = $derived(aidHouses(session.aidPlayer))
     const groups = $derived(
         PALETTE.map(({ title, buildings }) => ({
@@ -29,6 +37,11 @@
         return [stands, fewLeft(left)].filter((word) => typeof word === 'string')
     }
 </script>
+
+{#snippet price(cost: Cost, open: boolean, words: string[])}
+    <span class="price" class:done={!open}><CostTag {cost} size={25} /></span>
+    {#each words as word (word)}<span class="standing">{word}</span>{/each}
+{/snippet}
 
 {#if session.aidOpen}
     <dialog
@@ -66,18 +79,38 @@
                                                 tallest={54}
                                             />{/snippet}
                                         {#snippet end()}
-                                            <span class:done={!entry.mayBuildAnother}
-                                                ><CostTag cost={entry.cost} size={25} /></span
-                                            >
-                                            {#each standing(entry) as word (word)}<span
-                                                    class="standing">{word}</span
-                                                >{/each}
+                                            {@render price(
+                                                entry.cost,
+                                                entry.mayBuildAnother,
+                                                standing(entry)
+                                            )}
                                         {/snippet}
                                     </ListRow>
                                 {/each}
                             </ListSection>
                         </div>
                     {/each}
+                    <div class="group countryside">
+                        <ListSection title="Countryside" note="Cost" noteAtEnd>
+                            {#each settlements as { kind, cost, built, mayBuildAnother } (kind)}
+                                {@const words = SETTLEMENT_WORDS[kind]}
+                                <ListRow name={words.name} gist={words.gist} off={!mayBuildAnother}>
+                                    {#snippet shape()}<SettlementIcon
+                                            {kind}
+                                            fill={session.colorOf(session.aidPlayer?.playerId)}
+                                            size={44}
+                                        />{/snippet}
+                                    {#snippet end()}
+                                        {@render price(
+                                            cost,
+                                            mayBuildAnother,
+                                            built > 0 ? [`${built} built`] : []
+                                        )}
+                                    {/snippet}
+                                </ListRow>
+                            {/each}
+                        </ListSection>
+                    </div>
                 </div>
                 <ListSection title="Houses" note="each brings a man">
                     <div class="houses">
@@ -162,6 +195,14 @@
     .group {
         padding: 6px 0 8px;
         break-inside: avoid;
+    }
+
+    .countryside {
+        --aq-list-end: 116px;
+    }
+
+    .price :global(.cost) {
+        justify-content: flex-end;
     }
 
     .done :global(.good) {

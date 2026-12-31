@@ -6,12 +6,14 @@
         fewestCards,
         isTrump,
         PlainRanks,
+        type Rank,
         Side,
         Suit,
         Suits
     } from '@tabletop/doppelkopf'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { faceLabel, isRed, RankLetters } from '$lib/utils/cardText.js'
+    import { faceLabel, isRed, RankLetters, SuitSymbols } from '$lib/utils/cardText.js'
+    import { liftedTrumps, trumpChanges } from '$lib/utils/pigText.js'
     import { callName, SideNames } from '$lib/utils/sideText.js'
 
     // The (?) in the header: the cards, the announcements and the score, in one dialog.
@@ -21,18 +23,46 @@
     const ranks = $derived(new Set(deckOf(variants.withoutNines).map((card) => card.rank)))
     const ranking = $derived(gameSession.gameState.ranking())
     const trumps = $derived(ranking.trumps.filter(({ rank }) => ranks.has(rank)))
+    // Why the trumps shown are not the usual ones. The cards that rank otherwise than usual are
+    // outlined: trumps declared to the top, a solo's new trumps, and trumps back in their suits.
+    const changes = $derived(
+        trumpChanges(gameSession.gameState, {
+            name: (playerId) => gameSession.getPlayerName(playerId)
+        })
+    )
+    const lifted = $derived(liftedTrumps(gameSession.gameState))
     // A plain suit's ranks from high to low, with their points.
     const points = $derived(
         deckOf(variants.withoutNines)
             .filter(({ suit, id }) => suit === card('clubs-A-1').suit && id.endsWith('-1'))
             .map(({ rank, points }) => ({ letter: RankLetters[rank], worth: points }))
     )
-    const plainSuit = $derived(Suits.find((suit) => !isTrump(`${suit}-K-1`, ranking)) ?? Suit.Clubs)
-    const plain = $derived(
-        PlainRanks.filter(
-            (rank) => ranks.has(rank) && !isTrump(`${plainSuit}-${rank}-1`, ranking)
-        )
-    )
+    // The suits outside the trumps, those holding the same ranks together: never more than two rows.
+    // Outlined are a suit that is usually all trumps, and a rank that usually is in each suit here.
+    const plainSuits = $derived.by(() => {
+        const rows: { suits: Suit[]; ranks: Rank[] }[] = []
+        for (const suit of Suits) {
+            const plain = PlainRanks.filter(
+                (rank) => ranks.has(rank) && !isTrump(`${suit}-${rank}-1`, ranking)
+            )
+            const same = rows.find((row) => row.ranks.join() === plain.join())
+            if (same) {
+                same.suits.push(suit)
+            } else if (plain.length > 0) {
+                rows.push({ suits: [suit], ranks: plain })
+            }
+        }
+        return rows.map((row) => ({
+            suits: row.suits.map((suit) => ({
+                suit,
+                unusual: row.ranks.every((rank) => isTrump(`${suit}-${rank}-1`))
+            })),
+            cards: row.ranks.map((rank) => ({
+                rank,
+                unusual: row.suits.every((suit) => isTrump(`${suit}-${rank}-1`))
+            }))
+        }))
+    })
     const order = $derived(
         [
             ...(variants.fiveNinesRedeal ? ['Misdeal (Five 9’s)'] : []),
@@ -41,12 +71,13 @@
             'Hochzeit'
         ].join(', ')
     )
+    const unusualTrump = (id: string, index: number) => index < lifted || !isTrump(id)
     const hyperFace = $derived(variants.withoutNines ? '♦K' : '♦9')
 
     const Solos = [
         ['Queens or Jacks', 'Only they are trumps'],
         ['♣, ♠, ♥ or ♦', 'That suit is trumps in place of diamonds'],
-        ['Fleischlos', 'No trumps']
+        ['Aces (Fleischloser)', 'No trumps']
     ]
     let dialog: HTMLDialogElement | undefined = $state()
 
@@ -140,36 +171,64 @@
             </tbody>
         </table>
 
-        <h3>Trumps, from the highest</h3>
-        <p class="faces">
-            {#each trumps as { suit, rank } (`${suit}${rank}`)}
-                <span class:red={isRed(suit)}>{faceLabel(suit, rank)}</span>
+        <h3>Trumps</h3>
+        {#if changes.length > 0}
+            <p class="changed">
+                <strong>This hand only</strong>
+                {#each changes as change (change)}<span>{change}</span>{/each}
+            </p>
+        {/if}
+        <p class="faces ranking">
+            {#each trumps as { suit, rank }, index (`${suit}${rank}`)}
+                {@const id = `${suit}-${rank}-1`}
+                <span class="ranked"
+                    ><span class:red={isRed(suit)} class:unusual={unusualTrump(id, index)}
+                        >{faceLabel(suit, rank)}</span
+                    >{#if index < trumps.length - 1}<span class="over">&gt;</span>{/if}</span
+                >
             {:else}
                 None
             {/each}
         </p>
         {#if variants.schweine}
             <p class="note">
-                Schweine: both ♦A in one hand, declared as the first is played, rank above
-                everything{variants.hyperschweine
-                    ? `; then both ${hyperFace} in one hand, declared the same way, rank above them`
-                    : ''}. Not in a solo.
+                <strong>Schweine:</strong> both ♦A in one hand, declared as the first is played,
+                rank above everything. Not in a solo.
             </p>
+            {#if variants.hyperschweine}
+                <p class="note">
+                    <strong>Hyperschweine:</strong> after Schweine, both {hyperFace} in one hand,
+                    declared the same way, rank above them.
+                </p>
+            {/if}
         {/if}
         <p class="note">
-            Of two equal cards the first wins{variants.secondDulleWins
+            Of two equal cards the first wins{variants.secondDulleWins && isTrump('hearts-10-1', ranking)
                 ? ', but of two ♥10 trumps the second, except in the last trick'
                 : ''}.
         </p>
 
         <h3>Other suits</h3>
-        <p class="faces">
-            {#each plain as rank (rank)}<span>{RankLetters[rank]}</span>{/each}
-        </p>
+        {#each plainSuits as { suits, cards } (suits[0].suit)}
+            <p class="faces ranking">
+                <span class="suits"
+                    >{#each suits as { suit, unusual } (suit)}<span
+                            class:red={isRed(suit)}
+                            class:unusual>{SuitSymbols[suit]}</span
+                        >{/each}</span
+                >
+                {#each cards as { rank, unusual }, index (rank)}
+                    <span class="ranked"
+                        ><span class:unusual>{RankLetters[rank]}</span
+                        >{#if index < cards.length - 1}<span class="over">&gt;</span>{/if}</span
+                    >
+                {/each}
+            </p>
+        {/each}
 
         <h3>Points</h3>
         <p class="faces">
-            {#each points as { letter, worth } (letter)}<span>{letter} {worth}</span>{/each}
+            {#each points as { letter, worth } (letter)}<span>{letter} = {worth}</span>{/each}
         </p>
 
         <h3>Announcements</h3>
@@ -321,6 +380,49 @@
         flex-wrap: wrap;
         gap: 2px 12px;
         font-weight: 600;
+    }
+
+    /* The trumps below are this hand's, not the usual ones. */
+    .changed {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 14px;
+        margin-bottom: 6px;
+        padding: 4px 10px;
+        border-left: 3px solid #eba9ac;
+        background: rgb(235 169 172 / 0.14);
+    }
+
+    .changed strong {
+        color: #eba9ac;
+    }
+
+    .ranking {
+        gap: 4px 8px;
+    }
+
+    .ranked {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 8px;
+    }
+
+    .suits {
+        display: inline-flex;
+        gap: 8px;
+        min-width: 2.8em;
+        margin-right: 4px;
+    }
+
+    .over {
+        font-weight: 400;
+        opacity: 0.55;
+    }
+
+    .unusual {
+        padding: 0 5px;
+        border-radius: 4px;
+        outline: 1px solid #eba9ac;
     }
 
     .red {

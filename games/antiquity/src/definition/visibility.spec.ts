@@ -5,6 +5,8 @@ import {
     getPrng,
     isSameSimultaneousGroup,
     latestPlayerUndoTarget,
+    replaceSupersededAction,
+    unprocessed,
     type GameAction,
     type GameConfig
 } from '@tabletop/common'
@@ -16,6 +18,7 @@ import { Good } from '../components/goods.js'
 import { Saint } from '../components/saints.js'
 import { ProducerKind } from '../model/countryside.js'
 import { loose } from '../model/harvest.js'
+import type { HexId } from '../model/hexes.js'
 import {
     AntiquityGameStateValidator,
     HydratedAntiquityGameState,
@@ -421,7 +424,7 @@ describe('undo', () => {
     })
 })
 
-it('takes a harvest order at any time, from anyone with goods left to order', () => {
+function withWoodcutter() {
     const table = building()
     table.edit((state) => {
         put(state.players[0].estate, BuildingType.CartShop, 0, 1, { manned: true })
@@ -441,15 +444,42 @@ it('takes a harvest order at any time, from anyone with goods left to order', ()
         hex
     })
     const [producer] = table.hydrated.countryside.producersOf('ann')
-    const wanted = loose(producer).at(-1)
-    table.act('ann', {
+    const order = (hexes: readonly HexId[]) => ({
         type: ActionType.OrderHarvest,
-        outOfTurn: true,
-        supersedable: true,
+        outOfTurn: true as const,
+        supersedable: true as const,
         supersessionScope: 'producerId',
         producerId: producer.id,
-        order: [wanted]
+        order: [...hexes]
     })
+    return { table, producer, order }
+}
+
+it('takes a harvest order at any time, from anyone with goods left to order', () => {
+    const { table, producer, order } = withWoodcutter()
+    const wanted = loose(producer).slice(-1)
+    table.act('ann', order(wanted))
     expect(isOrderHarvest(table.processed.at(-1))).toBe(true)
-    expect(table.hydrated.countryside.producer(producer.id).order).toEqual([wanted])
+    expect(table.hydrated.countryside.producer(producer.id).order).toEqual(wanted)
+})
+
+it('lets a player change a harvest order in what they can see of the game', () => {
+    const { table, producer, order } = withWoodcutter()
+    const [one, other] = loose(producer)
+    const [standing] = table.act('ann', order([one]))
+    const outcome = replaceSupersededAction({
+        engine,
+        apiActions: AntiquityRuntime.apiActions,
+        game: table.game,
+        state: projected(table.state, ann),
+        window: [standing],
+        replacement: {
+            ...unprocessed(standing),
+            ...order([other]),
+            id: 'instead',
+            supersedesActionId: standing.id
+        },
+        perspective: ann
+    })
+    expect(outcome).toMatchObject({ kind: 'replace' })
 })

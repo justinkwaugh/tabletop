@@ -155,10 +155,17 @@ export class OrderDesk {
         await session.submit(session.createPlayerAction(Wait, {}))
     }
 
+    // The end of the phase would go before what failed, and so before all that was planned after it.
+    isPlanInTheWay: boolean = $derived.by(() => {
+        const { working, planning } = this.session
+        return working !== undefined && planning.trouble?.mayLeaveOut === true
+    })
+
     async endPhase({ skipWonder = false } = {}) {
         const { session } = this
         const { me, gameState, working: phase } = session
         if (!me || phase === undefined || !session.canAct(ActionType.EndPhase)) return
+        if (this.isPlanInTheWay) return
         const through = lastIdlePhase(gameState, me.playerId)
         await session.submit(
             session.createPlayerAction(EndPhase, {

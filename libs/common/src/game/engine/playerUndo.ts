@@ -37,7 +37,7 @@ export function isSameSimultaneousGroup(
     )
 }
 
-/** Whether Undo of `target` reapplies `action`. The cascade regenerates a group's System Actions. */
+/** The cascade regenerates a group's System Actions, so those are nobody's. */
 export function isOtherPlayersGroupAction(
     action: Pick<GameAction, 'source' | 'playerId' | 'simultaneousGroupId'>,
     target: Pick<GameAction, 'playerId' | 'simultaneousGroupId'>
@@ -47,6 +47,24 @@ export function isOtherPlayersGroupAction(
         action.playerId !== undefined &&
         action.playerId !== target.playerId &&
         isSameSimultaneousGroup(action, target)
+    )
+}
+
+/**
+ * Whether Undo of the first of `actions` plays the one at `position` again. Once information has
+ * been revealed since, others would have to stand by what they chose while they did not know it.
+ */
+export function isPlayedAgain(
+    actions: readonly (UndoAction & Pick<GameAction, 'id'>)[],
+    position: number,
+    keptActionIds: ReadonlySet<string> = new Set()
+): boolean {
+    if (position === 0) return false
+    const action = actions[position]
+    if (isStandingDeclaration(actions, position) || keptActionIds.has(action.id)) return true
+    return (
+        isOtherPlayersGroupAction(action, actions[0]) &&
+        !actions.some(({ revealsInfo }) => revealsInfo)
     )
 }
 

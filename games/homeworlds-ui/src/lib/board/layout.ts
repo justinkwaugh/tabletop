@@ -1,5 +1,6 @@
 import {
     pieceSize,
+    piecesOfKind,
     PYRAMID_COLORS,
     PYRAMID_SIZES,
     PyramidColor,
@@ -299,8 +300,10 @@ const BANK_ROOM_COST = 0.005
 const TALL_SCREEN = 0.9
 const WIDE_SCREEN = 1.7
 const BANK_TRIES = 24
-// Around everything on the board, so nothing touches the box's edge.
+// Around everything on the board, so nothing touches the box's edge; thinner at the top, where
+// the prompt above already stands off the board.
 const FRAME_MARGIN = 14
+const FRAME_TOP_MARGIN = 4
 
 // The Bank's board as in the box: a column per colour, Large at the back, Small at the front,
 // each size stacked in a tower, each row only as deep as its size. It stays in the board's top
@@ -314,7 +317,9 @@ function bankLayout(
     box: number,
     content: readonly Point[],
     shapes: readonly Point[][],
-    way: BankWay | undefined
+    way: BankWay | undefined,
+    // How many of each kind the Bank holds, so the board ends at its towers as they stand.
+    stands: (color: PyramidColor, size: PyramidSize) => number
 ) {
     const sizes = [PyramidSize.Small, PyramidSize.Medium, PyramidSize.Large]
     // A turned tower's base reaches further than its side.
@@ -355,6 +360,21 @@ function bankLayout(
         })
     ])
     const boxHere = boxOf(shapeHere)
+    // The same, each tower only as tall as it stands: it frames the board, while the Bank is
+    // placed by its full towers, so it stands where it would with every piece in it.
+    const framedHere = hull([
+        ...roundedRect(0, 0, width, depth, BANK_CORNER).map((point) =>
+            onTable(view, point.x, point.y)
+        ),
+        ...towersAt(0, 0).flatMap((tower) => {
+            const count = stands(tower.color, tower.size)
+            if (count === 0) return []
+            const at = onTable(view, tower.x, tower.y)
+            const height =
+                PYRAMID_HEIGHT[tower.size] + (count - 1) * nestLift(tower.size, tower.size)
+            return [{ x: at.x, y: at.y - height * view.rise }]
+        })
+    ])
     const shapeOf = (left: number, near: number): Point[] => {
         const at = onTable(view, left, near)
         return shapeHere.map((point) => ({
@@ -400,7 +420,10 @@ function bankLayout(
             depth,
             outline: roundedRect(left, near, width, depth, BANK_CORNER)
         },
-        points: shapeOf(left, near)
+        points: framedHere.map((point) => {
+            const at = onTable(view, left, near)
+            return { x: point.x + at.x - origin.x, y: point.y + at.y - origin.y }
+        })
     })
     if (way !== undefined) {
         const spot = wayStop(way, (at) => clear(shapeOf(at.x, at.y), cornerAt(at.x, at.y), WAY_GAP))
@@ -506,6 +529,15 @@ function roundedRect(left: number, near: number, width: number, depth: number, r
             return { x: corner.x + Math.cos(turn) * radius, y: corner.y + Math.sin(turn) * radius }
         })
     )
+}
+
+// How many of each kind are in the Bank, from what the map holds.
+function bankStands(systems: readonly StarSystem[]) {
+    const used = new Set(
+        systems.flatMap((system) => [...system.stars, ...system.ships.map((ship) => ship.piece)])
+    )
+    return (color: PyramidColor, size: PyramidSize) =>
+        piecesOfKind({ color, size }).filter((piece) => !used.has(piece)).length
 }
 
 // A tower of three of a size, nested.
@@ -686,11 +718,19 @@ function layTable(
         towers,
         bank,
         points: bankPoints
-    } = bankLayout(rings, view, box ?? (wide ? WIDE_SCREEN : TALL_SCREEN), content, shapes, bankWay)
+    } = bankLayout(
+        rings,
+        view,
+        box ?? (wide ? WIDE_SCREEN : TALL_SCREEN),
+        content,
+        shapes,
+        bankWay,
+        bankStands(systems)
+    )
     const all = [...content, ...bankPoints]
     const minX = Math.min(...all.map((point) => point.x)) - FRAME_MARGIN
     const maxX = Math.max(...all.map((point) => point.x)) + FRAME_MARGIN
-    const minY = Math.min(...all.map((point) => point.y)) - FRAME_MARGIN
+    const minY = Math.min(...all.map((point) => point.y)) - FRAME_TOP_MARGIN
     const maxY = Math.max(...all.map((point) => point.y)) + FRAME_MARGIN
     return {
         systems: placed,

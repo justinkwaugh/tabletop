@@ -1,15 +1,20 @@
 import {
     BUILDINGS,
     BuildingType,
+    CITY_COST,
     HOUSE_NUMBERS,
+    INN_COST,
+    MAX_CITIES,
     costOf,
     houseCost,
     isLimitedBuilding,
     mayBeFree,
+    relaxedCost,
     type Cost,
     type HydratedAntiquityGameState,
     type HydratedAntiquityPlayerState
 } from '@tabletop/antiquity'
+import type { Settlement } from '$lib/map/landShapes.js'
 
 export type AidBuilding = {
     building: BuildingType
@@ -17,6 +22,13 @@ export type AidBuilding = {
     built: number
     mayBuildAnother: boolean
     left?: number
+}
+
+export type AidSettlement = {
+    kind: Settlement
+    cost: Cost
+    built: number
+    mayBuildAnother: boolean
 }
 
 export type AidHouse = { house: number; cost: Cost; built: boolean }
@@ -35,6 +47,24 @@ export function aidBuilding(
         mayBuildAnother: left > 0 && (estate?.mayStillBuild(building) ?? true),
         ...(isLimitedBuilding(building) ? { left } : {})
     }
+}
+
+export function aidSettlements(
+    state: HydratedAntiquityGameState,
+    player: HydratedAntiquityPlayerState | undefined
+): AidSettlement[] {
+    const estate = player?.cities
+    const cities = estate?.cityIds.length ?? 0
+    const inns = state.countryside.inns.filter(({ playerId }) => playerId === player?.playerId)
+    return [
+        { kind: 'inn', cost: INN_COST, built: inns.length, mayBuildAnother: true },
+        {
+            kind: 'city',
+            cost: estate ? relaxedCost(estate, CITY_COST) : CITY_COST,
+            built: cities,
+            mayBuildAnother: cities < MAX_CITIES
+        }
+    ]
 }
 
 export function aidHouses(player: HydratedAntiquityPlayerState | undefined): AidHouse[] {

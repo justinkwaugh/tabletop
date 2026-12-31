@@ -4,7 +4,12 @@ import type { Attachment } from 'svelte/attachments'
 import { gsap } from 'gsap'
 import type { GameAction } from '@tabletop/common'
 import type { AnimationContext } from '@tabletop/frontend-components'
-import { isDealHand, type HydratedKoenigrufenGameState } from '@tabletop/koenigrufen'
+import {
+    isDealHand,
+    isPlayCard,
+    type HydratedKoenigrufenGameState,
+    type TrickPlay
+} from '@tabletop/koenigrufen'
 import {
     directTrickStep,
     trickMotion,
@@ -16,22 +21,28 @@ import { centerOf, register, scaleOf, type CardPlaces } from './cardPlaces.js'
 import { layoutWidthOf, type CardFlights, type Flight } from './flights.js'
 
 const ACTION = {
-    // A played card's flight from the hand to its place in the trick.
-    flight: 0.42,
-    // A won trick stays on the table, its winning card ringed, until a card is led to the next.
-    // Then it slides to its winner's pile, each card a little after the last, and the led card
-    // follows it onto the table.
-    sweep: 0.5,
-    sweepStagger: 0.04,
-    leadAfter: 0.15,
-    // The hand's last trick has no lead to wait for: it stays this long before the deal takes it.
-    lastHold: 1.5,
+    // A played card's flight to its place in the trick. My own card is already in view, so it
+    // needs less time than one from another seat.
+    flight: 0.28,
+    ownFlight: 0.15,
+    ease: 'power3.out',
+    // Once the last card has lain on the table this long, the winning card is marked: the others
+    // go grey and the cards won are counted beside it.
+    markAfter: 0.4,
+    markIn: 0.1,
     // Cleared tricks (no "Don't clear tricks"): a won trick stays this long after its winner is
-    // marked, then slides to its winner's pile.
-    clearHold: 1.5,
-    markIn: 0.15,
-    landFade: 0.08
+    // marked, then slides to its winner's pile, each card a little after the last.
+    clearHold: 1.4,
+    sweep: 0.32,
+    sweepStagger: 0.02,
+    landFade: 0.06,
+    // Kept tricks: a card led to the next trick follows the won one's sweep onto the table.
+    leadAfter: 0.12,
+    // The hand's last trick has no lead to wait for: it stays this long before the deal takes it.
+    lastHold: 1.5
 }
+// Each half of a swept card's turn to its back, once it is on its way to the pile.
+const TURN = { half: 0.07, after: 0.05 }
 // Undo, state-only history and reduced motion: direct flights together, within the 200ms budget.
 const FAST_FLIGHT = 0.2
 
@@ -46,16 +57,19 @@ type TrickPresenter = {
     present(trick: ShownTrick): void
     // The viewer keeps won tricks on the table until the next lead ("Don't clear tricks").
     keepsTricks(): boolean
+    isViewer(playerId: string): boolean
+    // Lights these players' seats ahead of the state swap.
+    light(playerIds: string[]): void
 }
 
 // Cards fly from where they were held to their place in the trick. The card that completes a trick
-// lands, and the winning card is ringed and the winner named. The trick stays there a moment, then
+// lands, and its losing cards go grey. The trick stays there a moment, then turns face down as it
 // slides to its winner's pile; for a viewer who keeps tricks, it stays until a card is led to the
-// next. Motion is written
-// straight to each trick card's `fly` wrapper, which holds no other transform.
+// next. Motion is written straight to each trick card's `fly` wrapper, which holds no other
+// transform.
 export class TrickAnimator {
     private trickCards = new Map<string, HTMLElement>()
-    // The winning card's ring and the caption naming the winner.
+    // The shades over the losing cards, and the count or caption saying who won.
     private marks = new Map<string, HTMLElement>()
 
     constructor(
@@ -68,7 +82,7 @@ export class TrickAnimator {
         return register(this.trickCards, cardId)
     }
 
-    winnerMark(key: 'ring' | 'caption'): Attachment<HTMLElement> {
+    winnerMark(key: string): Attachment<HTMLElement> {
         return register(this.marks, key)
     }
 
@@ -105,7 +119,7 @@ export class TrickAnimator {
         // The won trick is measured in its places before the last card's flight starts it back
         // in the hand.
         if (completed) {
-            const landed = arriving.length > 0 ? ACTION.flight : 0
+            const landed = arriving.length > 0 ? this.flightOf(arriving[0]) + ACTION.markAfter : 0
             for (const mark of this.marks.values()) {
                 timeline.fromTo(
                     mark,
@@ -114,20 +128,28 @@ export class TrickAnimator {
                     landed
                 )
             }
+            timeline.call(() => this.presenter.light([completed.winnerId]), undefined, landed)
             if (cleared) {
                 const clearAt = landed + ACTION.markIn + ACTION.clearHold
-                this.sweep(cleared, timeline, clearAt, ACTION.sweep, ACTION.sweepStagger)
+                this.sweep(cleared, timeline, clearAt)
             }
+        }
+        if (isPlayCard(action)) {
+            this.presenter.light(completed ? [] : [...to.activePlayerIds])
         }
         // A new deal takes the last hand's trick, once it has been seen.
         const takenAt = isDealHand(action) ? ACTION.lastHold : 0
         if (taken) {
-            this.sweep(taken, timeline, takenAt, ACTION.sweep, ACTION.sweepStagger)
+            this.sweep(taken, timeline, takenAt)
         }
         const flyAt = taken ? takenAt + ACTION.leadAfter : 0
         for (const play of arriving) {
-            this.fly({ play }, timeline, flyAt, ACTION.flight)
+            this.fly({ play }, timeline, flyAt, this.flightOf(play), ACTION.ease)
         }
+    }
+
+    private flightOf(play: TrickPlay): number {
+        return this.presenter.isViewer(play.playerId) ? ACTION.ownFlight : ACTION.flight
     }
 
     // Without an action's story, every card goes straight to its new place at once: onto the
@@ -165,7 +187,7 @@ export class TrickAnimator {
             this.flights.start(shown, timeline)
         }
         if (taken) {
-            this.sweep(taken, timeline, 0, FAST_FLIGHT, 0)
+            this.sweep(taken, timeline, 0, { duration: FAST_FLIGHT, stagger: 0, turnsOver: false })
         }
         for (const move of arriving) {
             this.fly(move, timeline, 0, FAST_FLIGHT)
@@ -212,7 +234,8 @@ export class TrickAnimator {
         { play, pileOf }: TrickMove,
         timeline: gsap.core.Timeline,
         at: number,
-        duration: number
+        duration: number,
+        ease = 'power2.out'
     ) {
         const target = this.trickCards.get(play.cardId)
         if (!target) {
@@ -256,7 +279,7 @@ export class TrickAnimator {
                 scale: 1,
                 rotation: 0,
                 duration,
-                ease: 'power2.out',
+                ease,
                 clearProps: 'transform'
             },
             at
@@ -267,15 +290,18 @@ export class TrickAnimator {
         trick: WonTrick,
         timeline: gsap.core.Timeline,
         at: number,
-        duration: number,
-        stagger: number
+        { duration, stagger, turnsOver } = {
+            duration: ACTION.sweep,
+            stagger: ACTION.sweepStagger,
+            turnsOver: true
+        }
     ) {
         const pile = this.places.trickPileOf(trick.winnerId) ?? this.places.seatOf(trick.winnerId)
         if (!pile) {
             return
         }
         const to = centerOf(pile)
-        const caption = this.marks.get('caption')
+        const caption = this.marks.get(`caption:${trick.plays[0].cardId}`)
         if (caption) {
             timeline.to(caption, { opacity: 0, duration: Math.min(ACTION.markIn, duration) }, at)
         }
@@ -294,10 +320,13 @@ export class TrickAnimator {
                     y: (to.y - from.y) / scale,
                     scale: this.pileCardWidth(trick.winnerId, scale) / from.width,
                     duration,
-                    ease: 'power2.inOut'
+                    ease: turnsOver ? 'power1.inOut' : 'power2.inOut'
                 },
                 start
             )
+            if (turnsOver) {
+                this.turnOver(card, timeline, start + TURN.after)
+            }
             // Into the pile, which the state swap then counts.
             timeline.to(
                 card,
@@ -305,5 +334,21 @@ export class TrickAnimator {
                 start + duration - ACTION.landFade
             )
         })
+    }
+
+    // The card narrows to its edge, shows its back and opens again on the way to the pile.
+    private turnOver(card: HTMLElement, timeline: gsap.core.Timeline, at: number) {
+        const turn = card.querySelector('.turn')
+        const reverse = card.querySelector('.reverse')
+        const shade = card.querySelector('.shade')
+        if (!turn || !reverse) {
+            return
+        }
+        if (shade) {
+            timeline.to(shade, { opacity: 0, duration: TURN.half }, at)
+        }
+        timeline.to(turn, { scaleX: 0, duration: TURN.half, ease: 'power1.in' }, at)
+        timeline.set(reverse, { opacity: 1 }, at + TURN.half)
+        timeline.to(turn, { scaleX: 1, duration: TURN.half, ease: 'power1.out' }, at + TURN.half)
     }
 }
