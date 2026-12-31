@@ -4,7 +4,7 @@
     import { prefersReducedMotion } from 'svelte/motion'
     import { gsap } from 'gsap'
     import { coinLook } from '../board/coinLook.svelte.js'
-    import type { CoinFace } from '../board/icons.js'
+    import type { CoinFace, SuitIcon } from '../board/icons.js'
     import {
         CLOSING,
         closingPose,
@@ -39,7 +39,7 @@
     const chosen = $derived(suits.find((suit) => suit.chosen)?.face)
 
     // Where the wild coin draws each suit, clockwise from the top, as a wedge of the coin.
-    const QUARTERS: Partial<Record<CoinFace, number>> = { cup: 0, rod: 1, disc: 2, sword: 3 }
+    const QUARTERS: Record<SuitIcon, number> = { cup: 0, rod: 1, disc: 2, sword: 3 }
     const wedge = (r: number) => {
         const across = r * Math.SQRT1_2
         return `M0 0 L${-across} ${-across} A${r} ${r} 0 0 1 ${across} ${-across} Z`
@@ -150,7 +150,7 @@
             <PowerCoin kind={face} r={FULL} />
             <g class="marks">
                 {#each suits as { face, usable } (face)}
-                    <g transform="rotate({(QUARTERS[face] ?? 0) * 90})">
+                    <g transform="rotate({QUARTERS[face] * 90})">
                         {#if usable}
                             <path class="rim" d={rim(FULL)}></path>
                         {:else}
@@ -168,7 +168,7 @@
                 aria-hidden="true"
                 title={name}
                 disabled={!usable || !ready}
-                style:rotate="{(QUARTERS[face] ?? 0) * 90}deg"
+                style:rotate="{QUARTERS[face] * 90}deg"
                 onclick={choose}
             ></button>
         {/each}

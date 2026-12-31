@@ -8,7 +8,7 @@
     import type { CloseLookAt } from './closeLook.svelte.js'
     import { closeLookPlace } from './closeLookPlace.js'
 
-    // A card of a panel drawn large, to read. It lets a mouse through; a tap puts it away.
+    // A card of a panel drawn large, to read. A press on it puts it away.
     let {
         at,
         place = 'hand',
@@ -29,7 +29,6 @@
 
 <div
     class="close-look"
-    class:touched={at.touched}
     popover="manual"
     role="presentation"
     aria-hidden="true"
@@ -66,12 +65,8 @@
         border: none;
         overflow: visible;
         background: none;
-        pointer-events: none;
         user-select: none;
         -webkit-user-select: none;
-    }
-    .close-look.touched {
-        pointer-events: auto;
     }
     svg {
         display: block;

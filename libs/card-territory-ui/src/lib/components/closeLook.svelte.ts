@@ -5,11 +5,11 @@ import { visualClientRect } from '@tabletop/frontend-components'
 const HOLD_MS = 380
 const HOLD_SLIP = 10
 
-export type CloseLookAt = { cardId: number; card: DOMRect; panel: DOMRect; touched: boolean }
+export type CloseLookAt = { cardId: number; card: DOMRect; panel: DOMRect }
 
-// Which of a panel's cards the viewer is reading closely (CardCloseUp.svelte): the one under a mouse,
-// or, by touch, one tapped where a tap does nothing else, or any held. The panel's cards are marked
-// `data-card`; `chooses` says which of them a tap chooses instead. One set of handlers sits on the
+// Which of a panel's cards the viewer is reading closely (CardCloseUp.svelte): one pressed where a
+// press does nothing else, or any held, by mouse and touch alike. The panel's cards are marked
+// `data-card`; `chooses` says which of them a press chooses instead. One set of handlers sits on the
 // panel, since listeners for touches that come and go restyle an iPhone's whole page
 // (docs/phone-rendering.md).
 export class CloseLook {
@@ -17,12 +17,21 @@ export class CloseLook {
     private timer: ReturnType<typeof setTimeout> | undefined
     private pressedAt: Point | undefined
     private held = false
-    // By what pressed last: WebKit says the click after a touch is a mouse's.
-    private touching = false
 
     constructor(private readonly chooses: (cardId: number) => boolean) {}
 
-    readonly panel: Attachment<HTMLElement> = () => () => this.close()
+    readonly panel: Attachment<HTMLElement> = (panel) => {
+        // A press outside the panel puts the card away; one on the card itself it hears.
+        const elsewhere = ({ target }: MouseEvent) => {
+            if (!this.shown || !(target instanceof Element)) return
+            if (!panel.contains(target) && !target.closest('.close-look')) this.close()
+        }
+        window.addEventListener('click', elsewhere, true)
+        return () => {
+            window.removeEventListener('click', elsewhere, true)
+            this.close()
+        }
+    }
 
     close = () => {
         this.letGo()
@@ -41,35 +50,25 @@ export class CloseLook {
         return element ? { element, cardId: Number(element.dataset.card) } : undefined
     }
 
-    private look(event: Event, panel: HTMLElement, touched: boolean) {
+    private look(event: Event, panel: HTMLElement) {
         const at = this.cardAt(event)
         this.shown = at && {
             cardId: at.cardId,
             card: visualClientRect(at.element),
-            panel: visualClientRect(panel),
-            touched
+            panel: visualClientRect(panel)
         }
     }
 
     readonly handlers = {
-        onpointerover: (event: PointerEvent & { currentTarget: HTMLElement }) => {
-            if (event.pointerType === 'mouse') this.look(event, event.currentTarget, false)
-        },
-        onpointerout: (event: PointerEvent & { currentTarget: HTMLElement }) => {
-            const to = event.relatedTarget
-            const inside = to instanceof Node && event.currentTarget.contains(to)
-            if (event.pointerType === 'mouse' && !inside) this.close()
-        },
         onpointerdown: (event: PointerEvent & { currentTarget: HTMLElement }) => {
             this.letGo()
             this.held = false
-            this.touching = event.pointerType !== 'mouse'
-            if (!this.touching) return
+            if (event.button !== 0) return
             const panel = event.currentTarget
             this.pressedAt = { x: event.clientX, y: event.clientY }
             this.timer = setTimeout(() => {
                 this.held = true
-                this.look(event, panel, true)
+                this.look(event, panel)
             }, HOLD_MS)
         },
         onpointermove: (event: PointerEvent) => {
@@ -90,11 +89,10 @@ export class CloseLook {
                 event.stopPropagation()
                 return
             }
-            if (!this.touching) return
             const cardId = this.cardAt(event)?.cardId
             const again = cardId === this.shown?.cardId
             if (cardId === undefined || again || this.chooses(cardId)) this.close()
-            else this.look(event, event.currentTarget, true)
+            else this.look(event, event.currentTarget)
         }
     }
 }

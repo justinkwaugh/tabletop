@@ -157,6 +157,11 @@
         gap: 5px;
     }
 
+    /* One a press draws large to read. */
+    [data-card] :global(.hit) {
+        cursor: zoom-in;
+    }
+
     .pile {
         flex: none;
         width: 20px;

@@ -34,7 +34,7 @@ import { cardLayout, type CardLayout, tableFacing } from '../board/geometry.js'
 import { bidAgainWords, type BidsShown, lastBidWords, ownBidWords } from '../words/bids.js'
 import type { Describer } from '../words/describer.js'
 import { cardRules, type CoinPlace, drawnAsMajor } from '../board/cardRules.js'
-import type { CoinFace } from '../board/icons.js'
+import type { CoinFace, SuitIcon } from '../board/icons.js'
 import { LayoutMemory } from '../board/placement.js'
 import { boardView, type BoardView } from '../board/view.js'
 import { coinLook } from '../board/coinLook.svelte.js'
@@ -159,7 +159,7 @@ export class OwnSelection<V extends Record<string, unknown>> {
 // A suit a wild power could be used as: its coin, what it does, whether it could do anything now,
 // and whether it is the one chosen.
 export type SuitOption = {
-    face: CoinFace
+    face: SuitIcon
     name: string
     usable: boolean
     chosen: boolean

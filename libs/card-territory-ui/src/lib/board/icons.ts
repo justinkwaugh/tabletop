@@ -1,5 +1,4 @@
 import { Suit } from '@tabletop/card-territory'
-import { TRACED_STICKERS } from './tracedStickers.js'
 
 // The four suit powers' drawings, by the tarot suit each belongs to.
 export type SuitIcon = 'cup' | 'rod' | 'disc' | 'sword'
@@ -25,8 +24,8 @@ export const POWER_TINTS: Record<SuitIcon, string> = {
 
 // What a coin shows: a power, or a marked version of a suit power as the stickers draw them: a
 // cup or rod among pyramids (no limit of three), a cup with a question (from the deck), and
-// a sword or disc ringed by arrows (from the discards). Each title says which its cards show.
-export type CoinFace =
+// a sword or disc ringed by arrows (from the discards).
+type SharedCoin =
     | SuitIcon
     | 'any'
     | 'orientMinion'
@@ -43,51 +42,30 @@ export type CoinFace =
     | 'cupFortune'
     | 'swordFromDiscard'
     | 'discFromDiscard'
-    | 'wasteland'
-    | 'destroySpace'
-    // Zarcana's majors, as its rulebook's stickers draw them, where no other coin does what they
-    // do: the suits' own drawings within them where the stickers have them.
-    | 'playTwice'
-    | 'drawWild'
-    | 'resurrect'
-    | 'drawAgain'
-    | 'drawFour'
-    | 'swordDemand'
-    | 'rodTwice'
-    | 'cupTwice'
-    | 'swordTwice'
-    | 'discUnlimited'
-    | 'hiddenTerritory'
-    | 'reorientNeighbours'
-    | 'destroyTerritory'
-    | 'transport'
-    | 'buildFromHand'
-    | 'mimicDiscard'
-    | 'cupLimitless'
-    | 'rodLimitless'
 
-function isSuitIcon(face: CoinFace): face is SuitIcon {
+// A coin a title draws itself, for a power no shared coin shows, and the suit whose colour it is
+// pencilled in, if any.
+export type TitleCoin = { readonly drawing: IconDrawing; readonly suit?: SuitIcon }
+
+// What a coin shows. Each title says which its cards show (setCardRules).
+export type CoinFace = SharedCoin | TitleCoin
+
+function isSuitIcon(face: SharedCoin): face is SuitIcon {
     return face === 'cup' || face === 'rod' || face === 'disc' || face === 'sword'
 }
 
 // The colour a coin's drawing is pencilled in: its suit's, for a suit power however marked.
 export function faceTint(face: CoinFace): string | undefined {
+    if (typeof face === 'object') return face.suit && POWER_TINTS[face.suit]
     switch (face) {
         case 'cupUnlimited':
         case 'cupFortune':
-        case 'cupTwice':
-        case 'cupLimitless':
             return POWER_TINTS.cup
         case 'rodUnlimited':
-        case 'rodTwice':
-        case 'rodLimitless':
             return POWER_TINTS.rod
         case 'swordFromDiscard':
-        case 'swordTwice':
-        case 'swordDemand':
             return POWER_TINTS.sword
         case 'discFromDiscard':
-        case 'discUnlimited':
             return POWER_TINTS.disc
         default:
             return isSuitIcon(face) ? POWER_TINTS[face] : undefined
@@ -128,7 +106,7 @@ function circle(cx: number, cy: number, radius: number): string {
     return `M${cx - radius} ${cy} A${radius} ${radius} 0 1 0 ${cx + radius} ${cy} A${radius} ${radius} 0 1 0 ${cx - radius} ${cy} Z`
 }
 
-function roundRect(x: number, y: number, width: number, height: number, corner: number) {
+export function roundRect(x: number, y: number, width: number, height: number, corner: number) {
     return (
         `M${x + corner} ${y} H${x + width - corner} Q${x + width} ${y} ${x + width} ${y + corner} ` +
         `V${y + height - corner} Q${x + width} ${y + height} ${x + width - corner} ${y + height} ` +
@@ -182,7 +160,13 @@ function arcArrow(
 
 // A drawing made smaller and set elsewhere in another: scaled about the centre, then moved, its
 // lines scaled with it so it keeps its definition.
-function placed(drawing: IconDrawing, scale: number, dx = 0, dy = 0, tint?: string): IconDrawing {
+export function placed(
+    drawing: IconDrawing,
+    scale: number,
+    dx = 0,
+    dy = 0,
+    tint?: string
+): IconDrawing {
     const transform = `translate(${round(12 + dx)} ${round(12 + dy)}) scale(${scale}) translate(-12 -12)`
     return drawing.map((part) => ({
         ...part,
@@ -193,27 +177,12 @@ function placed(drawing: IconDrawing, scale: number, dx = 0, dy = 0, tint?: stri
     }))
 }
 
-const outlined = (d: string, fill: Paint = 'tint', width = LINE): IconPart => ({
+export const outlined = (d: string, fill: Paint = 'tint', width = LINE): IconPart => ({
     d,
     fill,
     stroke: 'ink',
     width
 })
-
-// A sticker's drawing as traced from the rulebook (scripts/trace-stickers.py), filled in ink: the
-// stickers drawn in perspective, the table's cards lying back and the pyramids standing on them.
-// The stickers' lines are finer than the coins' own and fade out at the size of a coin on the
-// board, so each traced shape is edged in ink besides, thickening every line by about a fifth of
-// a coin unit (less for the Hanged Man's fine hatching, which would clog). The width is in the
-// trace's own units, some 170 to the coin's one, which the coin's line scale thins by a quarter.
-const TRACED_WEIGHT = 40
-
-function traced(name: keyof typeof TRACED_STICKERS, weight = TRACED_WEIGHT): IconPart {
-    const { d, transform } = TRACED_STICKERS[name]
-    return weight > 0
-        ? { d, fill: 'ink', stroke: 'ink', width: weight, transform }
-        : { d, fill: 'ink', transform }
-}
 
 // A chalice: a deep bowl with a rim, a knotted stem and a foot flaring out to its edge.
 const CUP_BOWL = 'M6 3.8 H18 V5.8 C18 10.8 15.4 13.6 12 13.6 C8.6 13.6 6 10.8 6 5.8 Z'
@@ -236,7 +205,7 @@ const DISC: IconDrawing = [
 
 // A sword as the stickers draw it: a leaf-shaped blade, a crossguard, a short grip and a round
 // pommel. Upright, as within a ring of arrows; slanting up to the right on its own.
-const SWORD_UPRIGHT: IconDrawing = [
+export const SWORD_UPRIGHT: IconDrawing = [
     outlined('M11 15.4 H13 V19 H11 Z', 'ink'),
     outlined(circle(12, 20.4, 1.7), 'tint'),
     outlined('M12 2.4 C14 4.2 14.8 6.2 14.8 8.4 V15 H9.2 V8.4 C9.2 6.2 10 4.2 12 2.4 Z'),
@@ -466,55 +435,6 @@ const WING =
     'C4 10.8 4.8 10.6 5.2 10.4 C4.4 11 4.4 12 5.2 12.4 C5.8 12.6 6.6 12.4 7 12.2 ' +
     'C6.6 12.8 6.8 13.6 7.6 13.8 C8.6 13.9 9.8 13.6 10.8 13.4 Z'
 
-// The rod with its sprig on its other side, lower down, the leaves hanging: the first of the
-// Chariot's two rods, as the sticker draws them. The stick itself is the same.
-const ROD_LEAVES_DOWN: IconDrawing = [
-    ...ROD.slice(0, ROD_SPRIG_PARTS).map((part) => ({
-        ...part,
-        // Turned to hang from the stick's other side, and out from behind it.
-        transform: 'translate(-0.7 0.35) rotate(180 11.8 11.3)'
-    })),
-    ...ROD.slice(ROD_SPRIG_PARTS)
-]
-
-// One of Death's two swords, turned `angle` degrees about a point near its tip, so the two cross
-// high on their blades and their hilts spread wide apart at the foot, as the sticker crosses them.
-function crossedSword(angle: number): IconDrawing {
-    return turned(placed(SWORD_UPRIGHT, 0.8, 0, 0.8), angle, 12, 8)
-}
-
-// A drawing turned `angle` degrees about `x,y`.
-function turned(drawing: IconDrawing, angle: number, x: number, y: number): IconDrawing {
-    return drawing.map((part) => ({
-        ...part,
-        transform: `rotate(${angle} ${x} ${y})${part.transform ? ` ${part.transform}` : ''}`
-    }))
-}
-
-// A mirror's frame standing, with a figure's head and shoulders within it, facing `facing` (1
-// right, -1 left): the Doppelganger's two likenesses.
-function likeness(x: number, facing: 1 | -1): IconPart[] {
-    const at = (dx: number) => round(x + dx * facing)
-    const head =
-        `M${x} 8 C${at(1.8)} 8 ${at(2.4)} 9.1 ${at(2.2)} 10.4 L${at(2.8)} 11.3 L${at(2.1)} 11.5 ` +
-        `C${at(2)} 12.6 ${at(1.1)} 13.2 ${x} 13 C${at(-1.7)} 13 ${at(-2.2)} 11.5 ${at(-2.2)} 10.4 ` +
-        `C${at(-2.2)} 9.1 ${at(-1.5)} 8 ${x} 8 Z`
-    return [
-        {
-            d: roundRect(round(x - 3.6), 5.4, 7.2, 13.2, 3.4),
-            fill: 'paper',
-            stroke: 'ink',
-            width: LINE
-        },
-        outlined(head, '#cfc4b0'),
-        outlined(
-            `M${round(x - 3.2)} 18.2 C${round(x - 3)} 15.4 ${round(x - 1.8)} 14 ${x} 14 ` +
-                `C${round(x + 1.8)} 14 ${round(x + 3)} 15.4 ${round(x + 3.2)} 18.2 Z`,
-            '#cfc4b0'
-        )
-    ]
-}
-
 // The suits' drawings as the minimal faces draw them.
 export const SUIT_ICONS: Record<SuitIcon, IconDrawing> = {
     cup: CUP,
@@ -523,7 +443,7 @@ export const SUIT_ICONS: Record<SuitIcon, IconDrawing> = {
     sword: SWORD
 }
 
-export const ICONS: Record<CoinFace, IconDrawing> = {
+const ICONS: Record<SharedCoin, IconDrawing> = {
     cup: CUP,
     rod: ROD_COIN,
     disc: DISC,
@@ -619,60 +539,10 @@ export const ICONS: Record<CoinFace, IconDrawing> = {
         ...CUP.filter((part) => part.stroke !== 'paper' && part.d !== 'M6 6 H18'),
         ...questionOver(12, 8.6)
     ],
-    // Zarcana's Lovers: a pyramid of any size set down by a card, in the wasteland, marked by a
-    // burst.
-    wasteland: [traced('lovers')],
-    // Zarcana's Hanged Man: the space destroyed, a mushroom cloud.
-    destroySpace: [traced('hanged', 25)],
     swordFromDiscard: [...placed(SWORD_UPRIGHT, 0.64), ...DISCARD_RING],
-    // The Fool: two cards turned over, unknown, played one after the other.
-    playTwice: [traced('fool')],
-    // Zarcana's Magician: a card drawn off the pile, then any of the four suits, set along the
-    // coin's foot close to its rim, with the same gap from each outline to the next.
-    drawWild: [
-        ...placed([traced('drawing')], 0.64, -0.55, -4.12),
-        ...placed(ROD, 0.36, -7.84, 4.39, POWER_TINTS.rod),
-        ...placed(CUP, 0.348, -3.38, 5.81, POWER_TINTS.cup),
-        ...placed(DISC, 0.324, 2.02, 6.8, POWER_TINTS.disc),
-        ...turned(placed(SWORD, 0.372, 7.1, 3.76, POWER_TINTS.sword), -27, 19.1, 15.76)
-    ],
-    // Zarcana's Judgement: up to three cards back from the top of the discard pile, the arrows
-    // round.
-    resurrect: [traced('judgement')],
-    // The High Priestess: two cards drawn off the pile, and the turn again, round its foot.
-    drawAgain: [traced('priestess')],
-    // The Star: four cards drawn off the pile.
-    drawFour: [traced('star')],
-    // The Emperor: a sword's attack, and cards demanded, up to three: the hand taking the card,
-    // the sword over it.
-    swordDemand: [traced('emperor'), ...placed(SWORD, 0.82, 3.8, 2.4)],
-    // The Chariot: a rod twice, side by side, their leaves turned away from each other.
-    rodTwice: [
-        ...turned(placed(ROD_LEAVES_DOWN, 0.74, -2.6, 0.5), 12, 9.4, 12.5),
-        ...turned(placed(ROD, 0.74, 2.6, -0.5), 12, 14.6, 11.5)
-    ],
-    // Strength: a cup twice.
-    cupTwice: [...placed(CUP, 0.58, -3.4, -2.8), ...placed(CUP, 0.58, 3.4, 2.8)],
-    // Death: a sword twice, crossed high on their blades, their hilts spread at the foot.
-    swordTwice: [...crossedSword(33), ...crossedSword(-33)],
-    // Temperance: built where the limits would bar it: three pyramids on a card, the pentacle
-    // beside them, and the card laid under another's.
-    discUnlimited: [traced('temperance'), ...placed(DISC, 0.4, 5, -5.4)],
-    // The Wheel of Fortune: a territory laid hidden, a question on it.
-    hiddenTerritory: [traced('wheel')],
-    // The Devil: the pyramids of a space and the four beside it, each turned any way.
-    reorientNeighbours: [traced('devil')],
-    // The Tower: a territory struck down by lightning, whoever stands on it.
-    destroyTerritory: [traced('tower')],
-    // The Moon: a territory, with its pyramids, carried off from among the others.
-    transport: [traced('moon')],
-    // The Sun: a card from the hand laid as a territory.
-    buildFromHand: [traced('sun')],
-    // Zarcana's Empress: pyramids crowding a card, past the limit of three, and the cup.
-    cupLimitless: [traced('empress'), ...placed(CUP, 0.42, 4.8, -4.6)],
-    // Zarcana's Hermit: a pyramid gone anywhere beside it, the rod lying over them.
-    rodLimitless: [traced('hermit'), ...turned(placed(ROD, 0.6, 1.6, -6), -32, 13.6, 6)],
-    // The Doppelganger: a likeness in a mirror, the last card discarded taken on.
-    mimicDiscard: [...likeness(7.8, 1), ...likeness(16.2, -1)],
     discFromDiscard: [...placed(DISC, 0.6), ...DISCARD_RING]
+}
+
+export function coinDrawing(face: CoinFace): IconDrawing {
+    return typeof face === 'object' ? face.drawing : ICONS[face]
 }
