@@ -376,8 +376,38 @@ test.describe('with motion', () => {
         await page.getByRole('button', { name: 'Discard 2 for wild' }).click()
         await page.locator('.fan .hit[aria-label="Two of Cups"]').click()
         const staged = flown()
+        // Frame by frame, whether a card is in the air, and how many coins show where it lands.
+        const frames = page.evaluate(
+            () =>
+                new Promise<{ flying: boolean; coins: number }[]>((resolve) => {
+                    const seen: { flying: boolean; coins: number }[] = []
+                    const start = performance.now()
+                    const look = () => {
+                        const shown = (selector: string) =>
+                            [...document.querySelectorAll(selector)].filter((element) => {
+                                const { opacity, visibility } = getComputedStyle(element)
+                                return opacity !== '0' && visibility !== 'hidden'
+                            }).length
+                        if (document.querySelector('.joined .flying')) {
+                            seen.push({
+                                flying: shown('.flyer') > 0,
+                                coins: shown('.joined .flying')
+                            })
+                        }
+                        if (performance.now() - start > 2500) resolve(seen)
+                        else requestAnimationFrame(look)
+                    }
+                    requestAnimationFrame(look)
+                })
+        )
         await page.locator('.fan .hit[aria-label="Judgement"]').click()
         expect(await staged).toBe(true)
+        const seen = await frames
+        const inAir = seen.filter(({ flying }) => flying)
+        expect(inAir.length).toBeGreaterThan(0)
+        // The coin of the card in the air is on that card alone; then both show, to collide.
+        expect(inAir.every(({ coins }) => coins === 1)).toBe(true)
+        expect(seen.some(({ flying, coins }) => !flying && coins === 2)).toBe(true)
         await expect(page.locator('.flyer')).toHaveCount(0)
         await expect(page.locator('.panel')).toContainText('choose a suit')
         const back = flown()
