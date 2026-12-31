@@ -1,6 +1,7 @@
 import { tick } from 'svelte'
 import { SvelteMap } from 'svelte/reactivity'
 import {
+    assertExists,
     type Color,
     type GameAction,
     GameEngine,
@@ -524,7 +525,11 @@ export abstract class CardTableSession<
             playerName: (playerId) => this.getPlayerName(playerId),
             samePlayer: (a, b) => faction(a).playerId === faction(b).playerId,
             colorOf: (factionId) => faction(factionId).color,
-            actorOf: (action) => actionFaction(action, this.gameState.factions),
+            factionOf: (playerId) => {
+                const own = this.gameState.factions.find((each) => each.playerId === playerId)
+                assertExists(own, `Player ${playerId} has a colour`)
+                return own.id
+            },
             tableFacing: (facing) => tableFacing(layout, facing)
         }
     })
