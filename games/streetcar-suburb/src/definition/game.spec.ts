@@ -180,6 +180,39 @@ describe('Streetcar Suburb board', () => {
         expect(EDGE_COUNT).toBe(sides - shared)
         for (const side of TOWN.sides) expect(side.cells.length).toBeGreaterThanOrEqual(1)
     })
+
+    // Stored games hold spaces and streets by number, so neither numbering may ever change.
+    it('numbers the spaces and the streets as stored games have them', () => {
+        const spaces = [
+            'A1 A2 A3 A4 A5 A6 A7 A8',
+            'B1 B2 B3 B4 B5 B6 B7',
+            'C2 C3 C4 C5 C6 C7',
+            'D2 D3 D4 D5 D6',
+            'E3 E4 E5 E6 E7',
+            'F2 F3 F4 F5 F6 F7',
+            'G2 G3 G4 G5 G6 G7 G8',
+            'H1 H2 H3 H4 H5 H6 H7 H8'
+        ]
+        const streets = [
+            'A1NE A1NW A1W A1SW A1SE A1E A2NE A2NW A2SW A2SE A2E A3NE A3NW A3SW A3SE A3E A4NE',
+            'A4NW A4SW A4SE A4E A5NE A5NW A5SW A5SE A5E A6NE A6NW A6SW A6SE A6E A7NE A7NW A7SW',
+            'A7SE A7E A8NE A8NW A8SW A8SE A8E',
+            'B1NE B1NW B1W B1E B2NE B2NW B2E B3NE B3NW B3E B4NE B4NW B4E B5NE B5NW B5E B6NE B6NW',
+            'B6E B7NE B7NW B7E',
+            'C2NE C2NW C2W C2E C3NE C3NW C3E C4NE C4NW C4E C5NE C5NW C5E C6NE C6NW C6E C7NE C7NW',
+            'C7E',
+            'D2NE D2NW D2W D2E D3NE D3NW D3E D4NE D4NW D4E D5NE D5NW D5E D6NE D6NW D6E',
+            'E3NE E3NW E3W E3E E4NE E4NW E4E E5NE E5NW E5E E6NE E6NW E6E E7NE E7NW E7SE E7E',
+            'F2NE F2NW F2W F2SW F2E F3NE F3NW F3E F4NE F4NW F4E F5NE F5NW F5E F6NE F6NW F6E F7NE',
+            'F7NW F7SE F7E',
+            'G2NE G2NW G2W G2SW G2E G3NE G3NW G3E G4NE G4NW G4E G5NE G5NW G5E G6NE G6NW G6E G7NE',
+            'G7NW G7E G8NE G8NW G8SE G8E',
+            'H1NE H1NW H1W H1SW H1E H2NE H2NW H2E H3NE H3NW H3E H4NE H4NW H4E H5NE H5NW H5E H6NE',
+            'H6NW H6E H7NE H7NW H7E H8NE H8NW H8SE H8E'
+        ]
+        expect(TOWN.cells.map((place) => place.name).join(' ')).toBe(spaces.join(' '))
+        expect(TOWN.sides.map((side) => side.name).join(' ')).toBe(streets.join(' '))
+    })
 })
 
 describe('Streetcar Suburb setup', () => {
