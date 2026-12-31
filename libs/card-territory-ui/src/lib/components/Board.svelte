@@ -31,6 +31,7 @@
     import PowerCoin from './PowerCoin.svelte'
     import { coinEdgePath } from './PowerCoin.svelte'
     import { pieceMark } from '../board/marks.js'
+    import { recentTone } from '../board/recentTone.js'
     import { snapOf } from '../board/snap.js'
     import CardBack from './CardBack.svelte'
     import { piledCards } from '../board/pile.js'
@@ -442,19 +443,9 @@
     const CHOICE_GAP = 6
     // A recent mark on a space lies just inside the card's edge; a choice mark, just outside it.
     const RECENT_INSET = 3
-    // Deep on a card, light on the cloth; yellow always bright, edged in black on a card.
-    function recentColor(factionId: number, space: Space): string {
-        const color = asPyramidColor(session.gameState.faction(factionId).color)
+    function recentToneOf(factionId: number, space: Space) {
         const onCard = territoryOn(session.boardOf(session.gameState), space) !== undefined
-        return `var(--ct-recent-${color}${onCard && color !== 'yellow' ? '-deep' : ''})`
-    }
-    // Yellow on a card is edged in black rather than white: most of the deck's art is pale or
-    // yellow, where a white edge and a bright line vanish, and only the dark edge parts the
-    // line from the art.
-    function recentEdge(factionId: number, space: Space): string | undefined {
-        const color = asPyramidColor(session.gameState.faction(factionId).color)
-        const onCard = territoryOn(session.boardOf(session.gameState), space) !== undefined
-        return color === 'yellow' && onCard ? 'rgb(0 0 0 / 0.75)' : undefined
+        return recentTone(asPyramidColor(session.gameState.faction(factionId).color), onCard)
     }
     // A pyramid its own colour grew or shrank has a second, dashed ring for the size it was:
     // inside the solid one when it grew, outside when it shrank. One another colour resized has
@@ -744,8 +735,8 @@
                 {@const box = cardBox(layout, mark)}
                 <g
                     class="recent"
-                    style:--recent={recentColor(mark.factionId, mark)}
-                    style:--recent-edge={recentEdge(mark.factionId, mark)}
+                    style:--recent={recentToneOf(mark.factionId, mark).line}
+                    style:--recent-edge={recentToneOf(mark.factionId, mark).edge}
                     transform="translate({centre.x} {centre.y}) scale(1 {view.tilt}) rotate({box.turn})"
                 >
                     <rect
@@ -771,8 +762,8 @@
                 {@const box = cardBox(layout, mark)}
                 <g
                     class="recent"
-                    style:--recent={recentColor(mark.factionId, mark)}
-                    style:--recent-edge={recentEdge(mark.factionId, mark)}
+                    style:--recent={recentToneOf(mark.factionId, mark).line}
+                    style:--recent-edge={recentToneOf(mark.factionId, mark).edge}
                     transform="translate({centre.x} {centre.y}) scale(1 {view.tilt}) rotate({box.turn})"
                 >
                     <rect
@@ -798,8 +789,8 @@
                 <g
                     class="recent"
                     class:removed={ghost.removed}
-                    style:--recent={recentColor(ghost.factionId, ghost.pyramid)}
-                    style:--recent-edge={recentEdge(ghost.factionId, ghost.pyramid)}
+                    style:--recent={recentToneOf(ghost.factionId, ghost.pyramid).line}
+                    style:--recent-edge={recentToneOf(ghost.factionId, ghost.pyramid).edge}
                     transform="translate({ghost.at.x} {ghost.at.y})"
                     data-piece={ghost.pyramid.id}
                 >
@@ -846,8 +837,8 @@
             {#each recentPads as pad (pad.pieceId)}
                 <g
                     class="recent"
-                    style:--recent={recentColor(pad.factionId, pad.space)}
-                    style:--recent-edge={recentEdge(pad.factionId, pad.space)}
+                    style:--recent={recentToneOf(pad.factionId, pad.space).line}
+                    style:--recent-edge={recentToneOf(pad.factionId, pad.space).edge}
                     transform="translate({pad.at.x} {pad.at.y})"
                     data-piece={pad.pieceId}
                 >
