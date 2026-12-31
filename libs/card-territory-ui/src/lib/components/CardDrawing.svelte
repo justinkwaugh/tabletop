@@ -3,7 +3,14 @@
     import type { Point } from '@tabletop/common'
     import { isMajor, rankOf } from '@tabletop/card-territory'
     import { cardRules, type CoinPlace, drawnAsMajor } from '../board/cardRules.js'
-    import { BANNER_FONT, letteredWidth, loadBannerFont, onceLettered } from '../fonts/fonts.js'
+    import {
+        BANNER_FONT,
+        BANNER_OF_FONT,
+        letteredWidth,
+        loadBannerFonts,
+        onceLettered,
+        textWidth
+    } from '../fonts/fonts.js'
     import { coinRadius, coinSlots } from '../board/coins.js'
     import { type SquareCut, cardArt } from '../board/squareCut.js'
     import { squareness } from '../board/geometry.js'
@@ -63,7 +70,7 @@
     } = $props()
 
     const uid = $props.id()
-    loadBannerFont(cardRules.banner?.fontUrl)
+    loadBannerFonts(cardRules.banner)
     const slots = $derived(coinSlots(cardId, place))
     const radius = $derived(Math.min(width, height) * 0.11)
     const corner = $derived(Math.min(width, height) * 0.06)
@@ -126,6 +133,8 @@
         weight: 400,
         ink: 0.03
     }
+    // The space after each letter of a name, as a share of its size.
+    const LETTER_SPACE = 0.06
     // The banner's ground, printed as the art's is: a tile cut from the art's banner at the art's
     // own scale.
     const groundTile = $derived({ width: 112 * (art.width / 400), height: 64 * (art.width / 400) })
@@ -262,50 +271,51 @@
         const laid = before + (after !== undefined ? ` of ${after}` : '')
         return [...laid].flatMap((letter, index) => (letter === 'Q' ? [index] : []))
     })
-    // The small "of" climbs as the art's does: its italic letters tipped back past upright, the
-    // o dropped below the line, its f's tail reaching down towards the banner's foot as the
-    // royalty's does, and the f set higher; then the name steps back up to the line.
-    const ofSteps = $derived.by(() => {
-        const drop = banner.font * 0.08 * 10
-        const climb = banner.font * 0.1 * 10
-        return `0 ${drop} ${-climb} ${climb - drop}`
-    })
-    // Tipped back about their feet, the o and f lean towards the word before: they are moved on
-    // by a twelfth of the name's height, and the name after back, to sit midway between.
-    // The space before the "of", set by eye to the letter it follows: the "of" sits low and small,
-    // so what counts is the letter's lower half. A T's is only its stem, leaving the most room;
-    // an O's and a G's bowls, an N's and D's straight sides, less; an E's or L's foot reaches out
-    // to it, and an R's or K's leg further. As shares of the name's size, more space or less.
-    const OF_SPACE: Record<string, number> = {
-        T: -0.1,
-        O: -0.05,
-        G: -0.03,
-        N: -0.04,
-        D: -0.04,
-        R: 0.09,
-        K: 0.09
+    // The small "of" is the art's own, in a font of its two letters (BANNER_OF_FONT), its o on the
+    // line and its f's tail below it. It sits low, so a letter with room at its foot has it closer
+    // (as shares of the name's size).
+    const OF_SPACE: Record<string, number> = { T: -0.09 }
+    // The letter before it brings a letter's space of its own, which the suit after it is given too.
+    const ofFamily = `'${BANNER_OF_FONT}', Georgia, serif`
+    const ofCloser = $derived(OF_SPACE[bannerWords.before.slice(-1)] ?? 0)
+    const ofShift = $derived(
+        `0 ${ofCloser * banner.font * 10} 0 ${LETTER_SPACE * banner.font * 10}`
+    )
+    // How wide the name is laid out, as a share of its size: its letters, the space after each, and
+    // what moves them along.
+    function nameWidth(): number {
+        const { before, after } = bannerWords
+        const words = (text: string) =>
+            lettered(text).reduce(
+                (sum, part) =>
+                    sum +
+                    textWidth(part.text, lettering.family) * (part.size ?? 1) +
+                    part.text.length * LETTER_SPACE +
+                    (part.dx ?? 0),
+                0
+            )
+        const of =
+            after === undefined
+                ? 0
+                : textWidth(' of ', ofFamily) + ofCloser + LETTER_SPACE + words(after)
+        const end = words(' ') + textWidth('.', lettering.family) * stop.size + stop.gap
+        return words(before) + of + end
     }
-    const ofShift = $derived.by(() => {
-        const shift = banner.font * 0.085 * 10
-        const clear = banner.font * (OF_SPACE[bannerWords.before.slice(-1)] ?? 0) * 10
-        return `0 ${shift + clear} 0 ${-shift}`
-    })
     // The banner's name keeps its own width, sized to the banner's height, and is squeezed only
-    // when it would run past `room`: measured as drawn, and again once the fonts have loaded.
-    function fitTo(room: number, name: string): Attachment<SVGTextElement> {
-        return (text) => {
-            const fit = () => {
-                const width = letteredWidth(name, banner.font, () => {
-                    text.removeAttribute('textLength')
-                    return text.getComputedTextLength()
-                })
-                if (width > room) text.setAttribute('textLength', String(room))
-                else text.removeAttribute('textLength')
-                measureTails(text)
-            }
-            fit()
-            return onceLettered(fit)
+    // when it would run past its room: by a scale, as WebKit does not squeeze text in several
+    // parts to a textLength.
+    let nameSqueeze = $state(1)
+    const fitName: Attachment<SVGTextElement> = (text) => {
+        const { before, after } = bannerWords
+        const fit = () => {
+            const width = letteredWidth(`${before} ${after}`, banner.font, () => {
+                return nameWidth() * banner.font
+            })
+            nameSqueeze = width > nameSpan.room ? nameSpan.room / width : 1
+            measureTails(text)
         }
+        fit()
+        return onceLettered(fit)
     }
     // Text a few pixels tall drifts on phones; set it large and scaled down.
     const textScale = 0.1
@@ -482,7 +492,7 @@
             {/if}
             <g
                 transform="translate({nameSpan.middle} {banner.middle +
-                    banner.font * 0.35}) scale({textScale})"
+                    banner.font * 0.35}) scale({textScale * nameSqueeze} {textScale})"
                 opacity={bannerShown < 1 ? bannerShown : undefined}
             >
                 <!-- Its baseline set by the group, as the letters' own shifts (a lifted J) would
@@ -490,17 +500,13 @@
                 <text
                     text-anchor="middle"
                     font-size={banner.font * 10}
-                    lengthAdjust="spacingAndGlyphs"
-                    {@attach fitTo(
-                        nameSpan.room * 10,
-                        `${bannerWords.before} ${bannerWords.after}`
-                    )}
+                    {@attach fitName}
                     font-family={lettering.family}
                     font-weight={lettering.weight}
                     stroke={lettering.ink ? '#1c1512' : undefined}
                     stroke-width={banner.font * lettering.ink * 10}
                     stroke-linejoin="round"
-                    letter-spacing={banner.font * 0.06 * 10}
+                    letter-spacing={banner.font * LETTER_SPACE * 10}
                     fill="#1c1512"
                     >{#each lettered(bannerWords.before) as part, index (index)}<tspan
                             font-size={part.size ? banner.font * part.size * 10 : undefined}
@@ -512,16 +518,10 @@
                             dx={part.dx ? banner.font * part.dx * 10 : undefined}
                             dy={part.dy ? banner.font * part.dy * 10 : undefined}>{part.text}</tspan
                         >{/each}{#if bannerWords.after !== undefined}<tspan
-                            font-size={banner.font * 0.52 * 10}
-                            font-family="Georgia, 'Times New Roman', serif"
-                            font-weight="700"
-                            font-style="italic"
-                            stroke="#1c1512"
-                            stroke-width={banner.font * 0.035 * 10}
-                            stroke-linejoin="round"
-                            rotate="0 -30 -30 0"
-                            dx={ofShift}
-                            dy={ofSteps}>{' of '}</tspan
+                            font-family={ofFamily}
+                            stroke="none"
+                            letter-spacing="0"
+                            dx={ofShift}>{' of '}</tspan
                         >{#each lettered(bannerWords.after) as part, index (index)}<tspan
                                 font-size={part.size ? banner.font * part.size * 10 : undefined}
                                 stroke={part.ink ? '#1c1512' : undefined}

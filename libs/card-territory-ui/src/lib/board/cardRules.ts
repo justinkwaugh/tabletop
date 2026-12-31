@@ -55,7 +55,7 @@ export type CardRules = {
     // The picture of the tarot's back (TAROT_ART).
     tarotBackUrl?: string
     // The ground and lettering of the name banners drawn on the tarot art (TAROT_ART).
-    banner?: { groundUrl: string; fontUrl: string }
+    banner?: { groundUrl: string; fontUrl: string; ofFontUrl: string }
     // A card of the title's own beside the tarot's.
     extraCard: (cardId: number) => ExtraCard | undefined
     // A card on the board laid face down, drawn by its back.
