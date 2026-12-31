@@ -123,6 +123,7 @@ type TableMembers =
     | 'swatchInkOf'
     | 'takeBacks'
     | 'spentCards'
+    | 'takesDiscards'
     | 'tapDeck'
     | 'tapDiscard'
     | 'tapHandCard'

@@ -14,13 +14,16 @@ export const RESHUFFLE_TIME = HOME.at + HOME.time
 
 type Piles = { readonly discard: readonly number[]; readonly deck: { readonly remaining: number } }
 
-// Whether a move shuffles the discards into a new deck, which is all that ever adds to it; or, all
-// drawn again at once, leaves none in either. One that only takes the discards back leaves the
-// deck as it was. A title may keep cards still in use out of it.
-export function reshuffles(from: Piles, to: Piles): boolean {
-    const more = to.deck.remaining - from.deck.remaining
-    if (more > 0) return true
-    return more < 0 && from.discard.some((cardId) => !to.discard.includes(cardId))
+// Whether a move shuffles the discards into a new deck. Only that, or taking them back
+// (`takesBack`), clears cards off the pile, those `spent` on the move among them. The deck's count
+// may come out larger, smaller or the same.
+export function reshuffles(
+    from: Piles,
+    to: Piles,
+    { spent, takesBack }: { spent: readonly number[]; takesBack: boolean }
+): boolean {
+    if (takesBack) return false
+    return [...from.discard, ...spent].some((cardId) => !to.discard.includes(cardId))
 }
 
 // The cards drawn for the pack, of those shuffled, the top one first.

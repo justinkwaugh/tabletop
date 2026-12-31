@@ -9,6 +9,7 @@
         historySections,
         type HistoryEntry,
         type HistoryRules,
+        type NoteEntry,
         type TurnEntry
     } from '../history/historyEntries.js'
     import { ms } from '../animators/tempo.js'
@@ -18,8 +19,8 @@
     import PowerCoin from './PowerCoin.svelte'
 
     // The game's history, newest first, by round: each colour's turn with a line for each of its
-    // steps and the coins of the powers it used, a turn that changed the board replaying on it;
-    // and what happened outside any turn. The title words each action and says what makes a turn, and
+    // steps and the coins of the powers it used, and what happened outside any turn; either replays
+    // on the board if it changed it. The title words each action and says what makes a turn, and
     // may draw a step itself (`line`), with its own cards among the words.
     let {
         rules,
@@ -55,11 +56,13 @@
         return entry.kind === 'round' || !entry.ended || steps(entry).length > 0
     }
 
-    async function replay(entry: TurnEntry) {
+    async function replay(entry: TurnEntry | NoteEntry) {
         if (replaying) return
         replaying = { entryId: entry.id, entries: liveEntries }
+        const [first, last] =
+            entry.kind === 'turn' ? [entry.firstIndex, entry.lastIndex] : [entry.index, entry.index]
         try {
-            await session.history.replayRange(entry.firstIndex, entry.lastIndex)
+            await session.history.replayRange(first, last)
         } finally {
             replaying = undefined
         }
@@ -106,32 +109,42 @@
     </span>
 {/snippet}
 
+{#snippet note(text: string)}
+    <span class="seat none"></span>
+    <span class="body">{text}</span>
+{/snippet}
+
+{#snippet replayable(entry: TurnEntry | NoteEntry, text?: string)}
+    <button
+        type="button"
+        class="entry replayable"
+        class:note={text !== undefined}
+        class:replaying={replaying?.entryId === entry.id}
+        title="Replay on the board"
+        onclick={() => replay(entry)}
+        in:fade={{ duration: ms(200) }}
+    >
+        {#if entry.kind === 'turn'}{@render turn(entry)}{:else}{@render note(text ?? '')}{/if}
+    </button>
+{/snippet}
+
 <div class="history">
     {#each sections as section (section.id)}
         <div class="divider">{section.title}</div>
         {#each section.entries as entry (entry.id)}
             {#if entry.kind === 'turn' && entry.ended && changesBoard(entry, rules)}
-                <!-- A turn that changed the board replays on it; the rest have nothing to show. -->
-                <button
-                    type="button"
-                    class="entry replayable"
-                    class:replaying={replaying?.entryId === entry.id}
-                    title="Replay on the board"
-                    onclick={() => replay(entry)}
-                    in:fade={{ duration: ms(200) }}
-                >
-                    {@render turn(entry)}
-                </button>
+                {@render replayable(entry)}
             {:else if entry.kind === 'turn'}
                 <div class="entry" class:open={!entry.ended} in:fade={{ duration: ms(200) }}>
                     {@render turn(entry)}
                 </div>
             {:else}
                 {@const text = describeAction(entry.action)}
-                {#if text}
+                {#if text && rules.changesBoard(entry.action)}
+                    {@render replayable(entry, text)}
+                {:else if text}
                     <div class="entry note" in:fade={{ duration: ms(200) }}>
-                        <span class="seat none"></span>
-                        <span class="body">{text}</span>
+                        {@render note(text)}
                     </div>
                 {/if}
             {/if}
