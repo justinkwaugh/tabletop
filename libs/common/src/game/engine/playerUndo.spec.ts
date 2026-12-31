@@ -4,6 +4,7 @@ import { CALL_GAME_ACTION_TYPE } from './callGame.js'
 import {
     canOutliveUndo,
     isOtherPlayersGroupAction,
+    isPlayedAgain,
     isUndoTargetAt,
     latestPlayerUndoTarget,
     playerUndoReach,
@@ -321,5 +322,30 @@ describe('canOutliveUndo', () => {
         const [target, ...later] = actions.map((action) => ({ ...action, id: `${action.index}` }))
         expect(later.map((action) => canOutliveUndo(action, target))).toEqual([false, false, true])
         expect(canOutliveUndo(target, target)).toBe(false)
+    })
+})
+
+describe('isPlayedAgain', () => {
+    const group = { simultaneousGroupId: 'round' }
+    const again = (kept: string[], ...actions: TestAction[]) => {
+        const undone = history(...actions).map((action) => ({ ...action, id: `a${action.index}` }))
+        return undone.flatMap(({ id }, position) =>
+            isPlayedAgain(undone, position, new Set(kept)) ? [id] : []
+        )
+    }
+    const [mine, theirs] = [
+        { playerId: 'a', ...group },
+        { playerId: 'b', ...group }
+    ]
+
+    it('plays the others of the group again, and of the player’s own what is kept', () => {
+        expect(again([], mine, theirs, mine)).toEqual(['a1'])
+        expect(again(['a2'], mine, theirs, mine)).toEqual(['a1', 'a2'])
+    })
+
+    it('plays nobody again once information was revealed, but for standing declarations', () => {
+        const reveal = { playerId: 'c', revealsInfo: true }
+        const declaration = { playerId: 'b', outOfTurn: true } as const
+        expect(again([], mine, theirs, reveal, theirs, declaration)).toEqual(['a4'])
     })
 })

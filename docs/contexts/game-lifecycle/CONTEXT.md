@@ -144,7 +144,7 @@ The latest Action in a Game Instance's Canonical Action History that moved play 
 A request to remove an eligible User Action and its resulting Action-history suffix from a Game Instance.
 
 **Authorized Undo**:
-An approved Undo that reverses the affected Processed Actions, reapplies the User Actions of the same Simultaneous Action Group made by Players other than the target Action's and those later Actions of the target Action's own Player that the Undo Request says to keep, and establishes a new Canonical Action History.
+An approved Undo that reverses the affected Processed Actions, reapplies the User Actions of the same Simultaneous Action Group made by Players other than the target Action's and those later Actions of the target Action's own Player that the Undo Request says to keep, and establishes a new Canonical Action History. Across an Action that revealed information nobody's Actions are reapplied but standing declarations. An Undo Vote or an administrator also takes back a reapplied Action that is no longer possible, with that Player's later ones; a Player's own Undo is refused instead.
 
 A Game Owner has no elevated Undo authority. An administrator may bypass Player ownership and information-revelation restrictions, but still targets a User Action.
 
@@ -152,7 +152,7 @@ A Game Owner has no elevated Undo authority. An administrator may bypass Player 
 A request by a Joined Player of a Hosted Game that the Players decide a lifecycle question together. It is recorded on the Game Instance, not in Game State. At most one is open at a time, and it stays open until it passes, fails, or the Player who asked withdraws it. Hotseat and Tournament Games have none, and neither does a Called Game.
 
 **Undo Vote**:
-A Player Vote for an Authorized Undo that the asking Player's own Undo cannot reach, because it would cross an Action that revealed information or another Player's Action. It passes when every Player with an account agrees and fails when any Player declines. Play continues while it is open; Actions taken meanwhile are undone with the rest. It lifts the same restrictions an administrator may bypass.
+A Player Vote for an Authorized Undo that the asking Player's own Undo cannot reach, because it would cross an Action that revealed information or another Player's Action, or cost another Player a move. It passes when every Player with an account agrees and fails when any Player declines. Play continues while it is open; Actions taken meanwhile are undone with the rest. It lifts the same restrictions an administrator may bypass.
 _Avoid_: Undo request vote, rollback vote
 
 **Call Request**:

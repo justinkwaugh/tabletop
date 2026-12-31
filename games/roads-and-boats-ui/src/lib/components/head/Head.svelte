@@ -30,8 +30,9 @@
         if (session.over) return 'End of game'
         if (session.wonder.isPutOff) return 'Your turn is done for now'
         if (session.acting) {
-            const change = planning.trouble && !session.compact ? ['Your plan has to change'] : []
-            return ['Your turn', ...change, ...news].join('. ')
+            const change = planning.trouble ? ['Your plan has to change'] : []
+            const turn = change.length > 0 && session.compact ? [] : ['Your turn']
+            return [...turn, ...change, ...news].join('. ')
         }
         if (planning.isDone) return 'Your turn is done'
         return others.length === 1 ? undefined : 'Waiting'

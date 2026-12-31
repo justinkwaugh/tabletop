@@ -10,9 +10,10 @@ import {
     startedPlans,
     withoutHostPlanning,
     canOutliveUndo,
-    isOtherPlayersGroupAction,
     isSameSimultaneousGroup,
     isUndoTargetAt,
+    reverseActions,
+    UndoAuthority,
     assert,
     assertExists,
     GameEngine,
@@ -290,38 +291,20 @@ export class HarnessHostApi extends DummyRemoteApiService {
             kept.every((action) => canOutliveUndo(action, target)),
             'Undo can only keep later Actions of its own Player'
         )
-        let restored = state
-        const machineStates = new Map<string, string>()
-        for (const action of suffix.toReversed()) {
-            restored = this.engine.undoProcessedAction({ state: restored, action })
-            machineStates.set(action.id, restored.machineState)
-        }
-        this.engine.validateCanonicalState(restored)
-        const retained = actions.slice(0, targetIndex)
-        const reapplied = suffix
-            .slice(1)
-            .filter((action) => isOtherPlayersGroupAction(action, target) || kept.includes(action))
-            .map((action) => {
-                const redo = structuredClone(action)
-                delete redo.index
-                delete redo.undoPatch
-                return redo
-            })
-        const afterUndo = this.engine.actionsAfterUndo({
-            undone: target,
+        const {
             state: restored,
+            redoneActions,
+            machineStates
+        } = reverseActions({
+            engine: this.engine,
             game,
-            reapplied
+            state,
+            actions: suffix,
+            authority: this.hostView ? UndoAuthority.Table : UndoAuthority.Player,
+            keptActionIds: new Set(kept.map(({ id }) => id)),
+            planOf: (playerId) => this.host.plans.of(playerId).steps
         })
-        for (const redo of afterUndo) {
-            const result = this.engine.executeCanonicalAction({
-                game,
-                state: restored,
-                action: redo
-            })
-            restored = result.updatedState
-            retained.push(...result.processedActions)
-        }
+        const retained = [...actions.slice(0, targetIndex), ...redoneActions]
         const updatedGame = this.updatedGame(game, restored, retained.at(-1))
         const history = this.hostView
             ? { actions: retained }

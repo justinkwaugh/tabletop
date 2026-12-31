@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ActionSource, type GameAction } from '@tabletop/common'
+import { ActionSource, playerUndoReach, type GameAction } from '@tabletop/common'
 import { viewedHistoryPosition } from './viewedHistoryPosition.js'
 
 function history(...moves: [playerId: string | undefined, source?: ActionSource][]): GameAction[] {
@@ -21,7 +21,7 @@ describe('viewedHistoryPosition', () => {
             liveActionCount: 4,
             viewedActions: liveActions,
             liveActions,
-            playerId,
+            undoReach: playerUndoReach(liveActions, playerId),
             replaying: false
         })
 
@@ -51,7 +51,7 @@ describe('viewedHistoryPosition', () => {
             liveActionCount: 2,
             viewedActions: instructed,
             liveActions: instructed,
-            playerId: 'a',
+            undoReach: 0,
             replaying: false
         })
         expect(position.startsWithUserAction).toBe(true)
@@ -65,7 +65,7 @@ describe('viewedHistoryPosition', () => {
                 liveActionCount: 4,
                 viewedActions: liveActions,
                 liveActions,
-                playerId: 'a',
+                undoReach: 0,
                 replaying: true
             }).replaying
         ).toBe(true)
@@ -80,7 +80,7 @@ describe('viewedHistoryPosition', () => {
                 liveActionCount: live.length,
                 viewedActions,
                 liveActions: reindexed(live),
-                playerId: 'a',
+                undoReach: 0,
                 replaying: false
             })
         const [declaration, mine, others, later] = history(['b'], ['a'], ['b'], ['b'])

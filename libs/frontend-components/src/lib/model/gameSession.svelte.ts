@@ -11,6 +11,7 @@ import {
     isOutOfTurnActionType,
     isStandingDeclaration,
     latestPlayerUndoTarget,
+    playerUndoReach,
     playerUndoRestriction,
     gameCallOf,
     isCallGameAction,
@@ -329,6 +330,10 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         return { game, state, perspective: this.projectedExecutionPerspective(context) }
     }
 
+    private liveUndoReach: number | undefined = $derived.by(() =>
+        this.myPlayer ? this.ownUndoReach(this.ownContext.actions, this.myPlayer.id) : undefined
+    )
+
     viewedHistoryPosition: ViewedHistoryPosition | undefined = $derived.by(() => {
         const viewedActionCount = this.history.viewedActionCount
         if (viewedActionCount === undefined || !this.myPlayer) {
@@ -339,7 +344,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             liveActionCount: this.ownContext.state.actionCount,
             viewedActions: this.history.recordedActions,
             liveActions: this.ownContext.actions,
-            playerId: this.myPlayer.id,
+            undoReach: this.liveUndoReach,
             replaying: this.history.replaying
         })
     })
@@ -511,6 +516,11 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
 
     private settleReplay() {
         this.replayLists.settle(this.currentModifiableContext)
+    }
+
+    /** The index of the earliest Action the Player can undo alone, wherever they are looking. */
+    protected ownUndoReach(liveActions: GameAction[], playerId: string): number | undefined {
+        return playerUndoReach(liveActions, playerId)
     }
 
     protected undoableActions({ stopAtReveal }: { stopAtReveal: boolean }): GameAction[] {
@@ -1390,7 +1400,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             game: context.game,
             state: context.state,
             window: context.actions.slice(context.actions.indexOf(standing)),
-            replacement: named
+            replacement: named,
+            perspective: this.projectedExecutionPerspective(context)
         })
         return outcome.kind === 'replace' ? named : action
     }
@@ -1413,7 +1424,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             game: context.game,
             state: context.state,
             window,
-            replacement: action
+            replacement: action,
+            perspective: this.projectedExecutionPerspective(context)
         })
         if (outcome.kind === 'invalid') throw new Error(outcome.reason)
         for (const _ of window) context.undoLastAction()
@@ -1891,7 +1903,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             if (hosted) {
                 const response = await this.api.undoAction(before.game, targetAction.id, {
                     keptActionIds: keptIds,
-                    undoneStepIds: planUndo?.stepIds
+                    undoneStepIds: planUndo?.stepIds,
+                    asAdmin: this.isActingAdmin
                 })
                 this.replayLists.acceptUpdate(response.replayUpdate)
                 this.ownPlan?.accept(response.plan)

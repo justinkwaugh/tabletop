@@ -5,6 +5,7 @@ import {
     NotificationCategory,
     PlanStanding,
     ReplayNotificationAction,
+    Role,
     assertExists,
     type GameAction
 } from '@tabletop/common'
@@ -505,6 +506,113 @@ describe('an undo vote', () => {
         expect(host.plans.waiting()).toEqual({})
         expect(host.replay.documents().get('p2')).toBeUndefined()
         expect((await host.load('p2'))?.plan).toBeUndefined()
+    })
+})
+
+describe('a plan that was handed back', () => {
+    const spoiled = async () => {
+        const host = createHost()
+        await host.startPlan('p2', pave('a', 'p2'), pave('b', 'p2'))
+        await host.play(pave('z', 'p3'))
+        await host.play(pave('a', 'p1'))
+        await host.pass(PLAN_DELAY_MS)
+        expect(host.standing('p2')).toBe(PlanStanding.CalledBack)
+        return host
+    }
+
+    it('waits again once an Undo has mended it, and is played', async () => {
+        const host = await spoiled()
+        await host.undo('p1-a', 'p1')
+        expect(host.played()).toEqual(['p2-plan', 'p3-z'])
+        expect(host.standing('p2')).toBe(PlanStanding.Waits)
+        expect(host.planOf('p2')).toEqual(['p2-a', 'p2-b'])
+
+        await host.play(done('p1'))
+        await host.pass(PLAN_DELAY_MS)
+        expect(host.played()).toEqual(['p2-plan', 'p3-z', 'p1-done', 'p2-a', 'p2-b', 'endPlan'])
+    })
+
+    it('stays with its Player where the Undo mends nothing', async () => {
+        const host = await spoiled()
+        await host.undo('p3-z', 'p3')
+        expect(host.played()).toEqual(['p2-plan', 'p1-a', 'endPlan'])
+        expect(host.standing('p2')).toBe(PlanStanding.CalledBack)
+    })
+
+    it('stays with its Player once they have emptied it', async () => {
+        const host = await spoiled()
+        const { revision = 0 } = host.plans.documents().get('p2') ?? {}
+        await host.edit('p2', revision, [])
+        expect(host.planOf('p2')).toEqual([])
+        await host.undo('p3-z', 'p3')
+        expect(host.standing('p2')).toBe(PlanStanding.CalledBack)
+    })
+
+    it('stays with whoever keeps it on an Undo of their own, whatever became of the others', async () => {
+        const host = createHost()
+        await host.play(pave('x', 'p2'))
+        await host.startPlan('p2', pave('a', 'p2'))
+        await host.startPlan('p3', pave('a', 'p3'))
+        await host.play(pave('a', 'p1'))
+        await host.play(done('p1'))
+        await host.pass(PLAN_DELAY_MS)
+        const failures = host.actions().filter(({ type }) => type === 'endPlan')
+        expect(failures.map(({ playerId }) => playerId)).toEqual(['p2', 'p3'])
+
+        const kept = ['p2-plan', failures[0].id]
+        await host.undo('p2-x', 'p2', true, { keptActionIds: kept })
+        expect(host.standing('p2')).toBe(PlanStanding.CalledBack)
+        expect(host.standing('p3')).toBe(PlanStanding.CalledBack)
+    })
+
+    it('stays with its Player once they have gone on themselves', async () => {
+        const host = await spoiled()
+        await host.play(pave('d', 'p2'))
+        await host.undo('p1-a', 'p1')
+        expect(host.played()).toEqual(['p2-plan', 'p3-z', 'endPlan', 'p2-d'])
+        expect(host.standing('p2')).toBe(PlanStanding.CalledBack)
+    })
+})
+
+describe('an Undo that others have built on', () => {
+    const builtOn = async () => {
+        const host = createHost()
+        await host.play(done('p1'))
+        await host.play(pave('d', 'p3'))
+        await host.play(pave('a', 'p2'))
+        await host.play(pave('e', 'p2'))
+        return host
+    }
+
+    it('is refused to its Player, who can ask for a vote', async () => {
+        const host = await builtOn()
+        await expect(host.undo('p1-done', 'p1')).rejects.toThrow('no longer be possible')
+
+        const target = { definition, gameId: host.game.id, targetActionId: 'p1-done' }
+        const user = syntheticUser('p1')
+        expect(await host.service.previewUndoVote({ ...target, user })).toMatchObject({
+            affectedPlayerIds: ['p1', 'p2'],
+            ownUndoReaches: false
+        })
+        await host.service.openUndoVote({ ...target, user })
+        const voteId = host.game.vote?.id
+        assertExists(voteId, 'The vote is open')
+        for (const id of ['p2', 'p3']) {
+            const vote = { definition, gameId: host.game.id, voteId, user: syntheticUser(id) }
+            await host.service.approveVote({ ...vote, capturesReplay: true })
+        }
+        expect(host.played()).toEqual(['p3-d'])
+        expect(host.game.vote).toBeUndefined()
+        expect(host.replay.metadata().holders).toMatchObject({
+            p1: { replay: {} },
+            p2: { replay: {} }
+        })
+    })
+
+    it('takes back what cannot stand without it for an administrator', async () => {
+        const host = await builtOn()
+        await host.undo('p1-done', { ...syntheticUser('admin'), roles: [Role.User, Role.Admin] })
+        expect(host.played()).toEqual(['p3-d'])
     })
 })
 

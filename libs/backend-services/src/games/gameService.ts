@@ -22,7 +22,6 @@ import {
     isInstructedAction,
     isOutOfTurnDeclaration,
     isUndoTargetAt,
-    isStandingDeclaration,
     movesPlay,
     canOutliveUndo,
     isOtherPlayersGroupAction,
@@ -53,6 +52,12 @@ import {
     callRequestIneligibility,
     playerUndoRestriction,
     PlayerUndoRestriction,
+    UndoAuthority,
+    UndoConflictError,
+    type UndoReversal,
+    isPlayedAgain,
+    reverseActions,
+    withoutHostPlanning,
     isSequencedActionType,
     isSupersedableActionType,
     proveCommutation,
@@ -202,6 +207,7 @@ import {
     isMissed,
     planOfUser,
     plansDueBy,
+    seatsOf,
     type PlanUpdate,
     type PlanWrites,
     type PlayPlansTask
@@ -2305,7 +2311,8 @@ export class GameService {
         actionId,
         keptActionIds = [],
         undoneStepIds = [],
-        capturesReplay = false
+        capturesReplay = false,
+        asAdmin = false
     }: {
         user: User
         definition: GameDefinition
@@ -2316,13 +2323,13 @@ export class GameService {
         /** What leaves the plan of the target's Player with the Undo. */
         undoneStepIds?: readonly string[]
         capturesReplay?: boolean
+        /** Whether an administrator means to act as one, also on their own Actions. */
+        asAdmin?: boolean
     }): Promise<UndoResultsRepresentation> {
         const { game, undoWindow } = await this.readUndoWindow(gameId, { actionId })
         this.assertGameTitle(game, definition)
         assertTournamentUndoAllowed(game)
-        const userPlayer = user.roles.includes(Role.Admin)
-            ? undefined
-            : this.findValidPlayerForUser({ user, game })
+        const userPlayer = this.undoingPlayer({ user, game, asAdmin }, undoWindow?.targetAction)
 
         if (userPlayer && undoWindow?.targetAction.playerId !== userPlayer.id) {
             throw new DisallowedUndoError({
@@ -2362,6 +2369,7 @@ export class GameService {
             game,
             user,
             plan,
+            authority: userPlayer ? UndoAuthority.Player : UndoAuthority.Table,
             keptActionIds: keptIds,
             undoneStepIds: new Set(undoneStepIds),
             actingPlayerId: userPlayer?.id,
@@ -2370,6 +2378,16 @@ export class GameService {
                 captures: capturesReplay
             }
         })
+    }
+
+    /** Undefined for an administrator. One who plays along undoes their own Actions as a Player. */
+    private undoingPlayer(
+        { user, game, asAdmin }: { user: User; game: Game; asAdmin: boolean },
+        target: GameAction | undefined
+    ): Player | undefined {
+        if (!user.roles.includes(Role.Admin)) return this.findValidPlayerForUser({ user, game })
+        const seat = findPlayerForUserId(game, user.id)
+        return !asAdmin && seat && seat.id === target?.playerId ? seat : undefined
     }
 
     @Timed('game.previewUndoVote')
@@ -2384,7 +2402,10 @@ export class GameService {
         gameId: string
     } & UndoVoteTarget): Promise<UndoVotePreview> {
         const { game, plan } = await this.readUndoVotePlan({ definition, gameId, target })
-        return this.undoVotePreview(plan, this.findVotingPlayer({ user, game }))
+        return this.undoVotePreview(
+            { definition, game, plan },
+            this.findVotingPlayer({ user, game })
+        )
     }
 
     @Retryable({
@@ -2409,7 +2430,10 @@ export class GameService {
             target: { targetActionId }
         })
         const player = this.findVotingPlayer({ user, game })
-        const { targetActionIndex, ownUndoReaches } = this.undoVotePreview(plan, player)
+        const { targetActionIndex, ownUndoReaches } = this.undoVotePreview(
+            { definition, game, plan },
+            player
+        )
         if (ownUndoReaches) {
             throw new DisallowedPlayerVoteError({ gameId, reason: 'you can undo this yourself' })
         }
@@ -2701,6 +2725,7 @@ export class GameService {
             game,
             user,
             plan,
+            authority: UndoAuthority.Table,
             actingPlayerId: approvingPlayer.id,
             resolvingVoteId: vote.id,
             replay: { kind: 'undoVote', captures: capturesReplay }
@@ -2935,22 +2960,52 @@ export class GameService {
         return { game, plan: this.planUndo({ definition, game, undoWindow, actionId }) }
     }
 
-    private undoVotePreview(plan: UndoPlan, player: Player): UndoVotePreview {
+    private undoVotePreview(
+        { definition, game, plan }: { definition: GameDefinition; game: Game; plan: UndoPlan },
+        player: Player
+    ): UndoVotePreview {
         const { actionToUndo, actions } = plan
         assertExists(actionToUndo.index, 'Undo target has no index')
-        const playerActions = actions.filter(
-            (action) => action.source === ActionSource.User || isInstructedAction(action)
+        const isOwn = actionToUndo.playerId === player.id
+        const hasOthersSince = actions.some((action) =>
+            isOtherPlayersGroupAction(action, actionToUndo)
         )
         return {
             targetActionId: actionToUndo.id,
             targetActionIndex: actionToUndo.index,
-            affectedPlayerIds: [
-                ...new Set(playerActions.flatMap((action) => action.playerId ?? []))
-            ],
+            affectedPlayerIds: this.playersTakenBack({ definition, game, plan }),
+            // What others did since can stand in the way, also of what a title offers to undo.
             ownUndoReaches:
-                actionToUndo.playerId === player.id &&
+                isOwn &&
+                !hasOthersSince &&
                 playerUndoRestriction(actions, actionToUndo, player.id) === undefined
         }
+    }
+
+    private playersTakenBack({
+        definition,
+        game,
+        plan
+    }: {
+        definition: GameDefinition
+        game: Game
+        plan: UndoPlan
+    }): string[] {
+        const { state, actions } = plan
+        const redoneIds = new Set<string>()
+        if (actions.some((_, position) => isPlayedAgain(actions, position))) {
+            const engine = new GameEngine(definition.runtime)
+            const authority = UndoAuthority.Table
+            const { redoneActions } = measureSync('engine.undo', () =>
+                reverseActions({ engine, game, state, actions, authority })
+            )
+            for (const { id } of redoneActions) redoneIds.add(id)
+        }
+        const moves = withoutHostPlanning(definition.runtime.planning, actions).filter(
+            (action) => action.source === ActionSource.User || isInstructedAction(action)
+        )
+        const lost = moves.filter(({ id }) => !redoneIds.has(id))
+        return [...new Set(lost.flatMap(({ playerId }) => playerId ?? []))]
     }
 
     private undoRestrictionReason(restriction: PlayerUndoRestriction): string {
@@ -3046,11 +3101,29 @@ export class GameService {
         }
     }
 
+    /** The plans of those who had their turn back since: what is undone may have been the cause. */
+    private async plansHandedBack(
+        definition: GameDefinition,
+        game: Game,
+        [target, ...since]: readonly GameAction[]
+    ): Promise<((playerId: string) => readonly GameAction[]) | undefined> {
+        const playerIds = PlanKeeper.forTitle(definition)
+            ?.handedBack(since)
+            .filter((playerId) => playerId !== target?.playerId)
+        if (!playerIds?.length) return undefined
+        const plans = await this.gameStore.readGameData(game.id, (reader) =>
+            reader.plans(playerIds)
+        )
+        const seats = seatsOf(game)
+        return (playerId) => planOfUser(playerId, plans?.get(playerId), seats.get(playerId)).steps
+    }
+
     private async reverseActions({
         definition,
         game,
         user,
         plan,
+        authority,
         keptActionIds = new Set(),
         undoneStepIds,
         actingPlayerId,
@@ -3061,70 +3134,40 @@ export class GameService {
         game: Game
         user: User
         plan: UndoPlan
+        authority: UndoAuthority
         keptActionIds?: ReadonlySet<string>
         undoneStepIds?: ReadonlySet<string>
         actingPlayerId?: string
         resolvingVoteId?: string
         replay: ReplayCapturePolicy
     }): Promise<UndoResultsRepresentation> {
-        const { actionToUndo, actions } = plan
-        let gameState = plan.state
-        const priorActionCount = gameState.actionCount
-        const priorChecksum = gameState.actionChecksum
-        const priorActivePlayerIds = this.playersAtMove(definition, gameState)
-
-        const redoActions = []
-        for (const [position, action] of actions.entries()) {
-            if (position === 0) continue
-            if (
-                isStandingDeclaration(actions, position) ||
-                isOtherPlayersGroupAction(action, actionToUndo) ||
-                keptActionIds.has(action.id)
-            ) {
-                const redoAction = structuredClone(action)
-                // These fields will be re-assigned by the game engine
-                redoAction.index = undefined
-                redoAction.undoPatch = undefined
-                redoActions.push(redoAction)
-            }
-        }
-
-        const gameEngine = new GameEngine(definition.runtime)
-        measureSync('engine.validate', () => gameEngine.validateCanonicalState(gameState))
-        const machineStates = new Map<string, string>()
-        for (const action of actions.toReversed()) {
-            gameState = measureSync('engine.undo', () =>
-                gameEngine.undoProcessedAction({ action, state: gameState })
-            )
-            machineStates.set(action.id, gameState.machineState)
-        }
-
-        measureSync('engine.validate', () => gameEngine.validateCanonicalState(gameState))
-        const afterUndo = gameEngine.actionsAfterUndo({
-            undone: actionToUndo,
-            state: gameState,
-            game,
-            reapplied: redoActions
-        })
+        const { state, actionToUndo, actions } = plan
+        const priorActionCount = state.actionCount
+        const priorChecksum = state.actionChecksum
+        const priorActivePlayerIds = this.playersAtMove(definition, state)
         const refused = (reason: string, cause?: Error) =>
             new DisallowedUndoError({ gameId: game.id, actionId: actionToUndo.id, reason, cause })
-        const redoneActions: GameAction[] = []
-        for (const redoAction of afterUndo) {
-            const target = { action: redoAction, state: gameState, game }
-            try {
-                const redone = measureSync('engine.execute', () =>
-                    isOutOfTurnDeclaration(redoAction)
-                        ? gameEngine.reapplyDeclaration(target)
-                        : gameEngine.executeCanonicalAction(target)
-                )
-                if (!redone) continue
-                redoneActions.push(...redone.processedActions)
-                gameState = redone.updatedState
-            } catch (error) {
-                const cause = error instanceof Error ? error : undefined
-                throw refused('A later action would no longer be possible', cause)
-            }
+
+        const planOf = await this.plansHandedBack(definition, game, actions)
+        let reversal: UndoReversal
+        try {
+            reversal = measureSync('engine.undo', () =>
+                reverseActions({
+                    engine: new GameEngine(definition.runtime),
+                    game,
+                    state,
+                    actions,
+                    authority,
+                    keptActionIds,
+                    planOf
+                })
+            )
+        } catch (error) {
+            if (!(error instanceof UndoConflictError)) throw error
+            throw refused(error.message, error.cause instanceof Error ? error.cause : undefined)
         }
+        const { state: gameState, machineStates } = reversal
+        const redoneActions = [...reversal.redoneActions]
         if (keptActionIds.size > 0 && gameState.result !== undefined) {
             throw refused('The actions to keep would end the game')
         }

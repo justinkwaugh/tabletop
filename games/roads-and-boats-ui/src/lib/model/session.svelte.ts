@@ -205,8 +205,10 @@ export class RoadsAndBoatsGameSession extends GameSession<
         if (this.isUndoing) return
         this.isUndoing = true
         try {
-            await super.undoCommittedAction(target, kept)
-            await this.waitForVisibleTransitionSettled()
+            await this.planning.undoAndTellWhatWent(async () => {
+                await super.undoCommittedAction(target, kept)
+                await this.waitForVisibleTransitionSettled()
+            })
         } finally {
             this.isUndoing = false
         }
@@ -277,7 +279,10 @@ export class RoadsAndBoatsGameSession extends GameSession<
         if (!this.keepsLocalSelections(transition)) this.past.close()
         if (kind === 'undo' && this.isUndoing) return this.goBack(incoming)
         this.returning = undefined
-        if (kind === 'own-action') this.goOn(actions)
+        if (kind === 'own-action') {
+            this.planning.dismissTakenOut()
+            this.goOn(actions)
+        }
         if (['own-action', 'other-action', 'reconciliation', 'undo'].includes(kind)) {
             this.leaveDecision(incoming)
         }
@@ -470,6 +475,18 @@ export class RoadsAndBoatsGameSession extends GameSession<
         if (this.me === undefined || !this.gameState.playsTogether) return actions
         const { state } = this.actionTarget
         return undoReach(this.undoTable(state), actions, this.me.playerId)
+    }
+
+    protected override ownUndoReach(
+        liveActions: GameAction[],
+        playerId: string
+    ): number | undefined {
+        const { state } = this.actionTarget
+        const { playsTogether } = new HydratedRoadsAndBoatsGameState(state)
+        const reach = playsTogether
+            ? undoReach(this.undoTable(state), liveActions, playerId)
+            : liveActions
+        return super.ownUndoReach(reach, playerId)
     }
 
     private undoTable(state: RoadsAndBoatsProjectedState): UndoTable {

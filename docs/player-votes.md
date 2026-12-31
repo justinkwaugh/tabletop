@@ -12,7 +12,7 @@ A Player Vote lets the Players of a Hosted Game decide a lifecycle question toge
 - Outside the game the Site Frontend treats a Game that holds the Player up as waiting on them, as it does their turn: the game card and series lobby show **Answer Request**, the browser tab says so, and the Game counts for the dashboard's turn filter and the next-game link.
 - The other Players receive an Attention Notice through web push and Discord.
 - Hotseat Games have no votes. Finished Games do, since an Authorized Undo may reopen one, except a finished Tournament Game, which is final: its Players may vote to undo only while it is In Progress, and a vote still open when it ends, by its rules or because the Tournament voids it, closes.
-- A passed vote runs the ordinary Undo path with the Player restrictions lifted. The unavailable-history check still applies. Undo restores the random-number position, so replaying draws the same dice and cards.
+- A passed vote runs the ordinary Undo path with the Player restrictions lifted. What the other Players did in the same Simultaneous Action Group stays where it still can. A move that can no longer be played without what was undone goes too, with whatever its Player did after it. Once information has been revealed since the target, everybody's moves back to it go, so nobody has to stand by a choice made before they knew. Standing declarations ([ADR 0007](adr/0007-out-of-turn-actions.md)) stay, as after any Undo, for their Player can change them at any time. The preview names the Players who lose a move. An administrator's Undo works the same (`reverseActions` in `libs/common/src/game/engine/undoReversal.ts`). The unavailable-history check still applies. Undo restores the random-number position, so replaying draws the same dice and cards.
 
 ## Call Request and Concede
 
@@ -23,7 +23,7 @@ A Player Vote lets the Players of a Hosted Game decide a lifecycle question toge
 - Players cannot undo a Called Game and have no further votes on it; an administrator can undo it, which clears `Game.call`. A fork from before the call starts without it, and without any open vote.
 - Hotseat and Tournament Games refuse it, except that a Player may concede a Knockout Game.
 
-The shared rule for what a Player's own Undo reaches lives in `libs/common/src/game/engine/playerUndo.ts`. The host uses it to decide whether a request needs a vote, and the Game Session uses it for the Undo button and for the history position it reports.
+The shared rule for what a Player's own Undo reaches lives in `libs/common/src/game/engine/playerUndo.ts`. The host uses it to decide whether a request needs a vote, and the Game Session uses it for the Undo button and for the history position it reports. A Player's own Undo never costs another Player a move, so it is refused when one of theirs could no longer be played; the host then takes a request for a vote also where the shared rule alone would let the Player undo. A title that can tell beforehand where that is overrides `GameSession.ownUndoReach`, so that History View offers the request there.
 
 ## Host and UI Artifact contract
 

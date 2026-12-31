@@ -5,11 +5,13 @@ import {
     BuildingType,
     Good,
     Phase,
-    RoadsAndBoatsRuntime
+    RoadsAndBoatsRuntime,
+    TransporterKind,
+    edgeOfLane
 } from '@tabletop/roads-and-boats'
 import { recordedAction } from '../../testing/actions.js'
 import { scenario } from '../../testing/scenarios.js'
-import { lostWords } from './planWords.js'
+import { lostWords, waitingSteps } from './planWords.js'
 
 const state = scenario('online-wait-for-others')
 const transporterId = 'ann:7'
@@ -51,14 +53,14 @@ const LOST: Partial<Record<ActionType, [details: Record<string, unknown>, words:
     [ActionType.EndPhase]: [{ phase: Phase.Movement }, 'You cannot finish moving yet.']
 }
 
-describe('what a plan can no longer do', () => {
-    // Whoever cannot pay for a brick any more has none to pass on either.
-    const plannable = Object.values(ActionType).filter(
-        (type) =>
-            type !== ActionType.PassWonder &&
-            RoadsAndBoatsRuntime.planning?.canPlan(recordedAction(type, 'ann'))
-    )
+// Whoever cannot pay for a brick any more has none to pass on either.
+const plannable = Object.values(ActionType).filter(
+    (type) =>
+        type !== ActionType.PassWonder &&
+        RoadsAndBoatsRuntime.planning?.canPlan(recordedAction(type, 'ann'))
+)
 
+describe('what a plan can no longer do', () => {
     it.each(plannable)('is told for %s', (type) => {
         const [details, words] = LOST[type] ?? [{}, undefined]
         expect(lostWords(state, recordedAction(type, 'ann', details))).toBe(words)
@@ -92,5 +94,68 @@ describe('what a plan can no longer do', () => {
             'The donkey can no longer unload 2 boards there.'
         )
         expect(words(transporterId, 'ann:8')).toBe('The donkey can no longer pass on 2 boards.')
+    })
+})
+
+describe('what waits in a plan', () => {
+    const told = (...actions: ReturnType<typeof recordedAction>[]) =>
+        waitingSteps(
+            state,
+            state.land(),
+            actions.map((action) => ({ action }))
+        ).map(({ kind, words }) => [kind, ...words])
+    const mint = '1,4/0'
+    const drive = (id: string) =>
+        recordedAction(ActionType.Move, 'ann', { transporterId: id, path: [{ place: mint }] })
+
+    it('is told together for what one transporter does in a row', () => {
+        const load = { transporterId, from: mint, to: transporterId, goods }
+        expect(
+            told(
+                drive(transporterId),
+                recordedAction(ActionType.MoveGoods, 'ann', load),
+                drive('ann:8'),
+                drive(transporterId)
+            )
+        ).toEqual([
+            [TransporterKind.Donkey, 'go to the mint on the pasture', 'load 2 boards'],
+            [state.transporter('ann:8').kind, 'go to the mint on the pasture'],
+            [TransporterKind.Donkey, 'go to the mint on the pasture']
+        ])
+    })
+
+    it('names the end of a phase', () => {
+        const end = recordedAction(ActionType.EndPhase, 'ann', { phase: Phase.Movement })
+        expect(told(end)).toEqual([[undefined, 'finish moving']])
+    })
+
+    it('has words for everything that can be planned, without pointing at anything', () => {
+        const [lane] = state.roads
+        const edge = edgeOfLane(lane)
+        const goals: Partial<Record<ActionType, Record<string, unknown>>> = {
+            [ActionType.Fly]: { to: '1,4' },
+            [ActionType.DropGoods]: { to: mint },
+            [ActionType.LandPlane]: { to: mint },
+            [ActionType.TakeTrain]: { to: { place: mint } },
+            [ActionType.Unload]: { at: { place: mint } },
+            [ActionType.BuildRoad]: { lane },
+            [ActionType.BuildPowerLine]: { lane },
+            [ActionType.BuildBridge]: { bridge: mint },
+            [ActionType.BuildWall]: { edge },
+            [ActionType.BreakWall]: { edge }
+        }
+        for (const type of plannable) {
+            const details = { ...LOST[type]?.[0], ...goals[type] }
+            const [, ...words] = told(recordedAction(type, 'ann', details)).flat()
+            expect(words.join()).toMatch(/\w/)
+            expect(words.join()).not.toMatch(/\b(that|there)\b/)
+        }
+        expect(told(recordedAction(ActionType.PassWonder, 'ann')).flat()).toContain(
+            'lay no more bricks'
+        )
+    })
+
+    it('has a transporter that is still to be made', () => {
+        expect(told(drive('ann:19'))).toEqual([[undefined, 'go to the mint on the pasture']])
     })
 })
