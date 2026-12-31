@@ -296,6 +296,10 @@
         "packageId": "coiffeur-jass"
     },
     {
+        "gameId": "vira",
+        "packageId": "vira"
+    },
+    {
         "gameId": "ponte-del-diavolo",
         "packageId": "ponte-del-diavolo"
     },
