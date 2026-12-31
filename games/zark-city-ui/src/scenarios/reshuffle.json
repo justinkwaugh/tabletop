@@ -1,0 +1,214 @@
+{
+ "game": {
+  "id": "scenario-reshuffle",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "zark-city",
+  "deleted": false,
+  "name": "Reshuffle",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "player-1",
+    "name": "Alice",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "player-2",
+    "name": "Bob",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 1078774217,
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "createdAt": "2026-12-29T02:14:16.334Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-29T02:14:16.334Z",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "Bo76BkiPUYTdMfJ2auqfZ",
+  "gameId": "scenario-reshuffle",
+  "seed": 1078774217,
+  "prng": {
+   "seed": 1078774217,
+   "invocations": 1
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "8e8b5eb05886d3452d51ebbf2828589643da94f9d7f67a01c965959d1431dacc",
+   "invocations": 64
+  },
+  "masterSeed": "8b3e1d2b4a69788796a5b4c3d2e1f003",
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "player-1",
+    "color": "red"
+   },
+   {
+    "playerId": "player-2",
+    "color": "yellow"
+   }
+  ],
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "player-1",
+     "start": 0
+    }
+   ],
+   "turnOrder": [
+    "player-1",
+    "player-2"
+   ],
+   "turnCounts": {
+    "player-1": 0,
+    "player-2": 0
+   },
+   "seriesKeeps": "latest"
+  },
+  "machineState": "ChoosingOption",
+  "factions": [
+   {
+    "id": 0,
+    "playerId": "player-1",
+    "hand": [
+     54,
+     12
+    ],
+    "handCount": 2
+   },
+   {
+    "id": 1,
+    "playerId": "player-2",
+    "hand": [
+     40,
+     24
+    ],
+    "handCount": 2
+   }
+  ],
+  "board": {
+   "territories": [
+    {
+     "x": 0,
+     "y": 0,
+     "cardId": 32
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cardId": 47
+    },
+    {
+     "x": 0,
+     "y": 1,
+     "cardId": 16
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cardId": 1
+    }
+   ],
+   "pyramids": [
+    {
+     "id": 0,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "id": 3,
+     "x": 0,
+     "y": 1
+    },
+    {
+     "id": 12,
+     "x": 1,
+     "y": 0
+    }
+   ]
+  },
+  "deck": {
+   "items": [
+    0
+   ],
+   "remaining": 1
+  },
+  "discard": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   13,
+   14,
+   15,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   41,
+   42,
+   43,
+   44,
+   45,
+   46,
+   48,
+   49,
+   50,
+   51,
+   52,
+   53,
+   55,
+   56,
+   57,
+   58,
+   59,
+   60,
+   61,
+   62,
+   63,
+   64
+  ]
+ },
+ "actions": []
+}
