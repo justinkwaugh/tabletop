@@ -14,6 +14,12 @@
         width={box.width * 4}
         height={box.height * 4}
     >
-        <Pyramid color={look.color} size={look.size} pose={look.pose} view={look.view} />
+        <Pyramid
+            color={look.color}
+            size={look.size}
+            pose={look.pose}
+            view={look.view}
+            front={look.front}
+        />
     </svg>
 {/each}

@@ -28,6 +28,14 @@
         }))
     )
     const bounds = $derived(figureBounds(placed))
+    // A homeworld's top star, nested on the one under it at its spot.
+    const nestedOn = (index: number) => {
+        const figure = placed[index]
+        if (figure?.pose.kind !== 'star' || figure.pose.lift === 0) return undefined
+        return placed.find(
+            (other, at) => at < index && other.x === figure.x && other.pose.kind === 'star'
+        )
+    }
 </script>
 
 <svg
@@ -38,9 +46,15 @@
     role="img"
     aria-label={label}
 >
-    {#each placed as figure (figure.piece)}
+    {#each placed as figure, index (figure.piece)}
         <g transform="translate({figure.x} 0)">
-            <Pyramid color={figure.color} size={figure.size} pose={figure.pose} {view} />
+            <Pyramid
+                color={figure.color}
+                size={figure.size}
+                pose={figure.pose}
+                {view}
+                below={nestedOn(index)}
+            />
         </g>
     {/each}
 </svg>

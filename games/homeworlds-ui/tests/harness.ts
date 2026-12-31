@@ -94,6 +94,13 @@ export function power(page: Page, name: string) {
     return page.getByRole('menuitem', { name, exact: true }).click()
 }
 
+// Switches one of the board's views from its View menu, opening the menu first if it is shut.
+export async function view(page: Page, name: string) {
+    const chip = page.getByRole('button', { name: 'View options', exact: true })
+    if ((await chip.getAttribute('aria-expanded')) !== 'true') await chip.click()
+    await page.getByRole('menuitemcheckbox', { name, exact: true }).click()
+}
+
 // What the star map marks and draws now.
 export function marks(page: Page) {
     return page.evaluate(() => {

@@ -19,7 +19,8 @@ import { TOP_DOWN_VIEW, TILTED_VIEW, type BoardView } from './view.js'
 //
 // A star rests at its own piece's turn (`yawOf`), or the Bank's, and a ship points along the map
 // or back, laid tall or wide. A star's height in a stack only moves its drawing up the screen, so
-// one look serves every height.
+// one look serves every height. Every star has a `front` look besides, the part of it in front of
+// a star nested inside it (Pyramid.svelte).
 
 export type Look = {
     name: string
@@ -27,6 +28,7 @@ export type Look = {
     color: PyramidColor
     size: PyramidSize
     pose: RestingPose
+    front: boolean
 }
 
 // Pixels per table unit: 2.5 times the board's largest fitted scale (GameTable's maxFitScale 2),
@@ -35,18 +37,26 @@ export const LOOK_SCALE = 2.5 * 2
 // Beyond the silhouette: half the widest edge stroke, and a little for anti-aliasing.
 const PAD = 2
 
-function lookKey(view: BoardView, color: PyramidColor, size: PyramidSize, pose: RestingPose) {
+function lookKey(
+    view: BoardView,
+    color: PyramidColor,
+    size: PyramidSize,
+    pose: RestingPose,
+    front: boolean
+) {
     const turn =
         pose.kind === 'star' ? `star ${pose.yaw.toFixed(4)}` : `ship ${pose.heading.toFixed(4)}`
-    return `${view.flat ? 'flat' : 'tilted'} ${color} ${size} ${turn}`
+    return `${view.flat ? 'flat' : 'tilted'} ${color} ${size} ${turn}${front ? ' front' : ''}`
 }
 
 function allLooks(): Map<string, Look> {
     const looks = new Map<string, Look>()
-    const add = (look: Omit<Look, 'name'>, turn: string) => {
-        const key = lookKey(look.view, look.color, look.size, look.pose)
-        const name = `${look.view.flat ? 'flat' : 'tilted'}-${look.color}-${look.size}-${turn}`
-        if (!looks.has(key)) looks.set(key, { name, ...look })
+    const add = (look: Omit<Look, 'name' | 'front'>, turn: string) => {
+        for (const front of look.pose.kind === 'star' ? [false, true] : [false]) {
+            const key = lookKey(look.view, look.color, look.size, look.pose, front)
+            const name = `${look.view.flat ? 'flat' : 'tilted'}-${look.color}-${look.size}-${turn}${front ? '-front' : ''}`
+            if (!looks.has(key)) looks.set(key, { name, ...look, front })
+        }
     }
     for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
         for (const piece of ALL_PIECES) {
@@ -89,16 +99,18 @@ const LOOKS = allLooks()
 
 export const PYRAMID_LOOKS: readonly Look[] = [...LOOKS.values()]
 
-// The look for a pyramid at rest, and how far up the screen to move it; undefined mid-turn.
+// The look for a pyramid at rest, or only its `front`, and how far up the screen to move it;
+// undefined mid-turn.
 export function lookFor(
     view: BoardView,
     color: PyramidColor,
     size: PyramidSize,
-    pose: PyramidPose
+    pose: PyramidPose,
+    front = false
 ): { look: Look; rise: number } | undefined {
     if (pose.kind === 'turning') return undefined
     const resting: RestingPose = pose.kind === 'star' ? { ...pose, lift: 0 } : pose
-    const look = LOOKS.get(lookKey(view, color, size, resting))
+    const look = LOOKS.get(lookKey(view, color, size, resting, front))
     if (look === undefined) return undefined
     return { look, rise: pose.kind === 'star' ? pose.lift * view.rise : 0 }
 }

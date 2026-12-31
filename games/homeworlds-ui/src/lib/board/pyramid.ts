@@ -636,10 +636,13 @@ function insetInHollow(light: Point, { radius, up, lightward, tip }: Inset): str
 // faces show through the near ones, the edges deeper in colour where the plastic is thick, the
 // pips pressed into the faces. A turning piece is `padded` to the same elements in every pose,
 // empty where a pose has none, so its frames can be written straight to the elements it has.
+// `front` keeps only what lies in front of a pyramid nested inside this one: its near faces, their
+// edges, its outline and its pips.
 export function pyramidSlots(
     drawing: PyramidDrawing,
     color: PyramidColor,
-    padded: boolean
+    padded: boolean,
+    front = false
 ): PyramidSlot[] {
     const deep = plasticColor(color, 'deep')
     const lit = plasticColor(color, 'lit')
@@ -676,6 +679,37 @@ export function pyramidSlots(
         ]
     }
     if (drawing.pips.length > MOST_PIPS) throw Error('A pyramid shows more pips than it has')
+    const near = pad(
+        drawing.faces.filter((side) => side.facing),
+        4
+    ).map((side) => face(side, 0.5))
+    const edge = (edge: { d: string; facing: boolean }): PyramidSlot => ({
+        tag: 'path',
+        attrs: {
+            d: edge.d,
+            stroke: edge.facing ? lit : deep,
+            'stroke-opacity': edge.facing ? 0.75 : 0.5,
+            'stroke-width': edge.facing ? 1.1 : OUTLINE_WIDTH,
+            'stroke-linecap': 'round',
+            fill: 'none'
+        }
+    })
+    // The piece's silhouette, so stacked and touching pyramids read apart.
+    const outline: PyramidSlot = {
+        tag: 'polygon',
+        attrs: {
+            points: drawing.outline,
+            fill: 'none',
+            stroke: deep,
+            'stroke-width': OUTLINE_WIDTH,
+            'stroke-opacity': 0.95,
+            'stroke-linejoin': 'round'
+        }
+    }
+    const pips = pad(drawing.pips, MOST_PIPS).flatMap(pip)
+    if (front) {
+        return [...near, ...drawing.edges.filter((edge) => edge.facing).map(edge), outline, ...pips]
+    }
     return [
         // Far walls first: their outer faces, then the hollow's faces in front of them.
         ...pad(
@@ -692,33 +726,9 @@ export function pyramidSlots(
         ...(padded || drawing.mouth
             ? [face({ points: drawing.mouth ?? '', fill: deep, facing: true }, 0.4)]
             : []),
-        ...pad(
-            drawing.faces.filter((side) => side.facing),
-            4
-        ).map((side) => face(side, 0.5)),
-        ...drawing.edges.map((edge): PyramidSlot => ({
-            tag: 'path',
-            attrs: {
-                d: edge.d,
-                stroke: edge.facing ? lit : deep,
-                'stroke-opacity': edge.facing ? 0.75 : 0.5,
-                'stroke-width': edge.facing ? 1.1 : OUTLINE_WIDTH,
-                'stroke-linecap': 'round',
-                fill: 'none'
-            }
-        })),
-        // The piece's silhouette, so stacked and touching pyramids read apart.
-        {
-            tag: 'polygon',
-            attrs: {
-                points: drawing.outline,
-                fill: 'none',
-                stroke: deep,
-                'stroke-width': OUTLINE_WIDTH,
-                'stroke-opacity': 0.95,
-                'stroke-linejoin': 'round'
-            }
-        },
-        ...pad(drawing.pips, MOST_PIPS).flatMap(pip)
+        ...near,
+        ...drawing.edges.map(edge),
+        outline,
+        ...pips
     ]
 }

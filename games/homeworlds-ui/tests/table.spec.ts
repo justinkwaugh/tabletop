@@ -9,7 +9,8 @@ import {
     press,
     settle,
     undoButton,
-    watchErrors
+    watchErrors,
+    view
 } from './harness.js'
 
 test.use({ reducedMotion: 'reduce' })
@@ -219,10 +220,10 @@ test('the board views turn and tilt mid-game without losing a piece', async ({ p
     const pieces = await page.locator('svg.hw-board .pyramid').count()
     expect(pieces).toBeGreaterThan(0)
     for (const toggle of ['Top-down view', 'Map turned 45°', 'Far side']) {
-        await page.getByRole('button', { name: toggle }).click()
+        await view(page, toggle)
         await settle(page)
         expect(await page.locator('svg.hw-board .pyramid').count()).toBe(pieces)
-        await page.getByRole('button', { name: toggle }).click()
+        await view(page, toggle)
         await settle(page)
     }
     expect(await page.locator('svg.hw-board .pyramid').count()).toBe(pieces)
@@ -269,16 +270,44 @@ test('on a phone held sideways the side column folds to a rail, and opens at a t
     await expect(page.getByRole('button', { name: /side panel/ })).toHaveCount(0)
 })
 
-test('the view toggles leave the empty cell above the 45° chip to the board', async ({ page }) => {
+test("the views sit in one menu in the board's top right corner", async ({ page }) => {
     await openScenario(page, 'Middle game')
-    const angle = await page.getByRole('button', { name: 'Map turned 45°' }).boundingBox()
-    const topDown = await page.getByRole('button', { name: 'Top-down view' }).boundingBox()
-    if (angle === null || topDown === null) throw Error('The toggles are drawn')
-    const caught = await page.evaluate(
-        ({ x, y }) => document.elementFromPoint(x, y)?.closest('.board-toggles') !== null,
-        { x: angle.x + angle.width / 2, y: topDown.y + topDown.height / 2 }
+    const chip = page.getByRole('button', { name: 'View options', exact: true })
+    const chipBox = await chip.boundingBox()
+    const surface = await page.locator('.scaling-surface').first().boundingBox()
+    if (chipBox === null || surface === null) throw Error('The board and its chip are drawn')
+    expect(chipBox.y - surface.y).toBeLessThan(6)
+    expect(surface.x + surface.width - (chipBox.x + chipBox.width)).toBeLessThan(2)
+    await expect(page.getByRole('menuitemcheckbox')).toHaveCount(0)
+    // Open, it stays open while a view is switched, and shows it on.
+    await view(page, 'Far side')
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Far side' })).toHaveAttribute(
+        'aria-checked',
+        'true'
     )
-    expect(caught).toBe(false)
+    await expect(page.getByRole('menuitemcheckbox')).toHaveCount(3)
+    // A press anywhere else shuts it, and Escape does.
+    await page.mouse.click(surface.x + 20, surface.y + surface.height - 20)
+    await expect(page.getByRole('menuitemcheckbox')).toHaveCount(0)
+    await chip.click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menuitemcheckbox')).toHaveCount(0)
+})
+
+test('in full screen, Escape shuts the views menu first, then leaves full screen', async ({
+    page
+}) => {
+    await openScenario(page, 'Middle game')
+    await page.getByRole('button', { name: 'Enter full screen' }).click()
+    const fullScreen = page.locator('dialog.full-screen')
+    await expect(fullScreen).toHaveCount(1)
+    await page.getByRole('button', { name: 'View options', exact: true }).click()
+    await expect(page.getByRole('menuitemcheckbox')).toHaveCount(3)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menuitemcheckbox')).toHaveCount(0)
+    await expect(fullScreen).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(fullScreen).toHaveCount(0)
 })
 
 for (const [width, height] of [

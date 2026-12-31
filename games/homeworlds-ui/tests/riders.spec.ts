@@ -6,7 +6,8 @@ import {
     power,
     press,
     settle,
-    watchErrors
+    watchErrors,
+    view
 } from './harness.js'
 
 // What is drawn by a system or a stack rides with it through a step without an action, rather
@@ -96,7 +97,7 @@ test('a stack count seen from above rides with its stack as a discovery is undon
     page
 }) => {
     await openScenario(page, 'Twin stars')
-    await page.getByRole('button', { name: 'Top-down view' }).click()
+    await view(page, 'Top-down view')
     await settle(page)
     await discover(page)
     await trackRider(page, 'svg.hw-board .stack-rider', 'svg.hw-board g.pyramid')

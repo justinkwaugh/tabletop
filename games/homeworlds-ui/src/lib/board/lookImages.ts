@@ -11,8 +11,8 @@ import type { BoardView } from './view.js'
 // vectors until its look has arrived.
 //
 // The images are held so the page keeps them whatever the server's cache headers say: some
-// 3.4 MB as files. None is decoded until a piece first shows it, as a view's looks decoded would
-// take some 40 MB.
+// 4.6 MB as files. None is decoded until a piece first shows it, as a view's looks decoded would
+// take tens of megabytes.
 
 const held = new Map<string, HTMLImageElement>()
 const arrived = new SvelteSet<string>()
