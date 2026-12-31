@@ -1,10 +1,7 @@
 // Turn order by sealed bids: every colour bids a card face down, all are shown at once, and the
 // colours are seated by them. Titles say what a bid is worth and what a tie leads to.
 
-export type RevealedBid = { factionId: number; cardId: number }
-
 type Bidder = {
-    readonly id: number
     readonly playerId: string
     readonly hasBid?: boolean
     openBid(): number | undefined
@@ -20,17 +17,19 @@ export function awaitBids(
     return waiting.length > 0
 }
 
-// Turns every bid up: the cards bid, and the colours that held back.
-export function openBids(bidders: readonly Bidder[]): {
-    bids: RevealedBid[]
-    heldBack: number[]
+// Turns every bid up: the cards bid and whose they are, and the bidders that held back.
+export function openBids<B extends Bidder>(
+    bidders: readonly B[]
+): {
+    bids: { bidder: B; cardId: number }[]
+    heldBack: B[]
 } {
-    const bids: RevealedBid[] = []
-    const heldBack: number[] = []
+    const bids: { bidder: B; cardId: number }[] = []
+    const heldBack: B[] = []
     for (const bidder of bidders) {
         const cardId = bidder.openBid()
-        if (cardId === undefined) heldBack.push(bidder.id)
-        else bids.push({ factionId: bidder.id, cardId })
+        if (cardId === undefined) heldBack.push(bidder)
+        else bids.push({ bidder, cardId })
     }
     return { bids, heldBack }
 }
@@ -43,11 +42,11 @@ export function strongestBidders<T>(bids: readonly T[], strength: (bid: T) => nu
 
 // Seats in turn order after the bids: `firstId`, who won, then the rest by the strengths each bid
 // round by round. Colours level sit in the order they sat after the winner.
-export function seatsByBid(
-    seats: readonly number[],
-    firstId: number,
-    strengthsOf: (factionId: number) => readonly number[]
-): number[] {
+export function seatsByBid<Id>(
+    seats: readonly Id[],
+    firstId: Id,
+    strengthsOf: (id: Id) => readonly number[]
+): Id[] {
     const first = seats.indexOf(firstId)
     const others = [...seats.slice(first + 1), ...seats.slice(0, first)]
     return [firstId, ...others.toSorted((a, b) => compareStrengths(strengthsOf(b), strengthsOf(a)))]

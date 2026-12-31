@@ -6,7 +6,7 @@ import { turnRestart } from './turnRestart.js'
 
 const rules: HistoryRules = {
     isTurnAction: ({ type }) => type !== 'bid',
-    factionOf: actionFaction,
+    factionOf: (action) => actionFaction(action, []),
     changesBoard: () => true
 }
 const ending: HistoryRules = { ...rules, endsTurn: ({ type }) => type === 'end' }

@@ -1,6 +1,5 @@
 <script lang="ts">
     import type { Snippet } from 'svelte'
-    import type { Color } from '@tabletop/common'
     import { Facing, PyramidSize } from '@tabletop/card-territory'
     import { getTableSession } from '../model/tableContext.svelte.js'
     import type { TableFaction } from '../model/tableSession.svelte.js'
@@ -28,7 +27,6 @@
         scoreOf,
         stashCount,
         labelOf,
-        paletteOf,
         isTurn,
         isOut,
         isAlert,
@@ -44,7 +42,6 @@
         scoreOf?: (factionId: number) => number
         stashCount: (factionId: number, size: PyramidSize) => number
         labelOf: (factionId: number) => string
-        paletteOf: (color: Color) => { fill: string; text: string } | undefined
         isTurn: (factionId: number) => boolean
         isOut?: (factionId: number) => boolean
         isAlert?: (factionId: number) => boolean
@@ -136,7 +133,6 @@
         {scoreOf}
         {stashCount}
         {labelOf}
-        {paletteOf}
         {isTurn}
         {isOut}
         {isAlert}
@@ -146,7 +142,6 @@
 {:else}
     <div class="players">
         {#each factions as faction (faction.id)}
-            {@const palette = paletteOf(faction.color)}
             {@const stash = stashOf(asPyramidColor(faction.color))}
             {@const score = scoreOf?.(faction.id)}
             {@const bidOnShow = session.bidsOnShow.get(faction.id)}
@@ -157,8 +152,8 @@
                 class:alert={isAlert?.(faction.id) ?? false}
                 class:out={isOut?.(faction.id) ?? false}
                 class:bare={score === undefined && !side}
-                style:--faction={palette?.fill}
-                style:--faction-ink={palette?.text}
+                style:--faction={session.swatchOf(faction.color)}
+                style:--faction-ink={session.swatchInkOf(faction.color)}
             >
                 {#if score !== undefined}
                     <div class="score-area">

@@ -3,7 +3,7 @@ import { gsap } from 'gsap'
 import { visualClientRect } from '@tabletop/frontend-components'
 import { TEMPO } from '../animators/tempo.js'
 
-// The part of the table the board's svg draws: its viewBox, which is also its size in CSS pixels.
+// A part of the table, in its units, which are CSS pixels before the view scales them.
 export type FitBox = { x: number; y: number; width: number; height: number }
 
 // How the board comes to a new fit: at once; easing over a moment on its own, as when a choice
@@ -23,7 +23,11 @@ const SETTLE_EASE = 'power2.inOut'
 // each frame measures where that leaves the svg, so the board eases true wherever it goes.
 export class BoardFit {
     private svg: SVGSVGElement | undefined
+    // What the board is fitted to, the size it takes in the view.
     private box: FitBox | undefined
+    // What the svg draws, its viewBox: at least that much. An iPhone may cut off what is drawn past
+    // an svg's own edge (docs/phone-rendering.md), so it reaches out by negative margins instead.
+    private drawn: FitBox | undefined
     private from: Mapping | undefined
     private progress = { t: 1 }
     // The transform written, as fractions of the svg's own size and a scale, to see past it
@@ -41,7 +45,7 @@ export class BoardFit {
     readonly attach: Attachment<SVGSVGElement> = (svg) => {
         this.svg = svg
         svg.style.transformOrigin = '0 0'
-        if (this.box) writeBox(svg, this.box)
+        if (this.box && this.drawn) writeBox(svg, this.box, this.drawn)
         // The view refits round the svg as its size changes, before the frame is drawn: the
         // board is moved again to show where it should.
         const observer = new ResizeObserver(() => {
@@ -64,17 +68,18 @@ export class BoardFit {
         return this.expected === state
     }
 
-    // Fits the board to `box`, as `motion` says.
-    show(box: FitBox, motion: FitMotion) {
+    // Fits the board to `box`, drawing all of `drawn`, as `motion` says.
+    show(box: FitBox, drawn: FitBox, motion: FitMotion) {
         const svg = this.svg
-        const was = this.box
-        if (was && sameBox(was, box)) return
+        const was = this.drawn
+        if (was && this.box && sameBox(this.box, box) && sameBox(was, drawn)) return
         this.box = box
+        this.drawn = drawn
         if (!svg) return
         const from = was && motion !== 'snap' ? this.mapping(was) : undefined
         this.local?.kill()
         this.local = undefined
-        writeBox(svg, box)
+        writeBox(svg, box, drawn)
         if (!from) {
             this.clear()
             return
@@ -149,7 +154,7 @@ export class BoardFit {
     // Moves the svg so the board shows `t` of the way from where it showed to its new fit.
     private write() {
         const svg = this.svg
-        const box = this.box
+        const box = this.drawn
         const from = this.from
         if (!svg || !box || !from) return
         const t = this.progress.t
@@ -184,10 +189,15 @@ export class BoardFit {
 // How long the board eases to a fit a choice brings, the spaces it marks further out.
 export const SETTLE_TIME = 0.32 * TEMPO
 
-function writeBox(svg: SVGSVGElement, box: FitBox) {
-    svg.setAttribute('viewBox', `${box.x} ${box.y} ${box.width} ${box.height}`)
-    svg.setAttribute('width', String(box.width))
-    svg.setAttribute('height', String(box.height))
+function writeBox(svg: SVGSVGElement, box: FitBox, drawn: FitBox) {
+    svg.setAttribute('viewBox', `${drawn.x} ${drawn.y} ${drawn.width} ${drawn.height}`)
+    svg.setAttribute('width', String(drawn.width))
+    svg.setAttribute('height', String(drawn.height))
+    const left = drawn.x - box.x
+    const top = drawn.y - box.y
+    svg.style.margin =
+        `${top}px ${box.width - drawn.width - left}px ` +
+        `${box.height - drawn.height - top}px ${left}px`
 }
 
 function sameBox(a: FitBox, b: FitBox): boolean {

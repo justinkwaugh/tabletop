@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Facing } from '@tabletop/card-territory'
 import { Color } from '@tabletop/common'
 import { PYRAMID_LOOKS } from './looks.js'
+import { BLACK_LOOKS } from './blackLooks.generated.js'
 import { LYING_LOOKS } from './lyingLooks.generated.js'
 
 // Each image the page asks for, with the priority it was asked at.
@@ -53,10 +54,13 @@ describe('fetching the looks', () => {
         expect(asked()).toEqual(['a.webp high', 'b.webp low'])
     })
 
-    it('has the looks of the pyramids standing, and of those lying once a title adds them', async () => {
+    it('has the looks of the pyramids standing, and of black and lying ones once a title adds them', async () => {
         const { addLooks, lookUrl } = await fresh()
         const shipped = () => PYRAMID_LOOKS.filter((look) => lookUrl(look) !== undefined)
-        expect(shipped()).toEqual(PYRAMID_LOOKS.filter(({ facing }) => facing === Facing.Up))
+        const standing = PYRAMID_LOOKS.filter(({ facing }) => facing === Facing.Up)
+        expect(shipped()).toEqual(standing.filter(({ color }) => color !== Color.Black))
+        addLooks(BLACK_LOOKS)
+        expect(shipped()).toEqual(standing)
         addLooks(LYING_LOOKS)
         expect(shipped()).toEqual(PYRAMID_LOOKS)
     })

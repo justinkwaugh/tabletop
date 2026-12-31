@@ -1,4 +1,3 @@
-import backUrl from '../images/card-back.webp'
 import { cardRules } from './cardRules.js'
 
 // How a card's back is drawn: the tarot's, or, with the minimal faces and a title's emblem
@@ -121,5 +120,5 @@ export function aboveBolt(bolt: Bolt): string {
 // The tarot's back as a CSS background, for the piles and hands drawn in HTML; the minimal backs
 // are drawn by CardBack.
 export function tarotBackground(): string {
-    return `url(${backUrl}) center / cover`
+    return `url(${cardRules.tarotBackUrl}) center / cover`
 }

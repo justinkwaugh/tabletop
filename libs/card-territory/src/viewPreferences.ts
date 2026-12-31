@@ -58,7 +58,7 @@ export const TAROT_VIEW_PREFERENCES = {
     // Those numbers in Roman numerals, as the art numbers its majors, in place of figures.
     romanIndices: Type.Boolean(),
     // On the plain faces, the card washed in its suit's colour (the majors' plum).
-    colourWash: Type.Boolean(),
+    colorWash: Type.Boolean(),
     // The coins on the cards drawn smaller or larger than their settled size (COIN_SIZE_RANGE).
     coinSize: coinSizePreference()
 }
@@ -70,7 +70,7 @@ export const TAROT_VIEW_DEFAULTS: TarotViewValues = {
     pipNames: true,
     cornerIndices: false,
     romanIndices: false,
-    colourWash: false,
+    colorWash: false,
     coinSize: 1
 }
 

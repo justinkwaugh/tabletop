@@ -1,5 +1,4 @@
 <script lang="ts">
-    import backUrl from '../images/card-back.webp'
     import { cardRules } from '../board/cardRules.js'
     import { backLook } from '../board/cardBacks.js'
     import CardBack from './CardBack.svelte'
@@ -45,7 +44,7 @@
         <g transform="rotate({angle} 0 2)">
             {#if look === 'tarot'}
                 <image
-                    href={backUrl}
+                    href={cardRules.tarotBackUrl}
                     x={-CARD.width / 2}
                     y={-CARD.height}
                     width={CARD.width}

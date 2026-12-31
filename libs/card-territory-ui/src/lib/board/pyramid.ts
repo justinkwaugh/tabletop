@@ -13,9 +13,20 @@ import {
     type Vec3
 } from './view.js'
 
-// The colours the pyramids come in at this table.
+// The plastics the pyramids are drawn in: a colour's own, or its stand-in in the colorblind palette
+// (pyramidPalette.svelte.ts).
 export type PyramidColor =
-    Color.Red | Color.Yellow | Color.Green | Color.Blue | Color.Purple | Color.Black
+    | Color.Red
+    | Color.Yellow
+    | Color.Green
+    | Color.Blue
+    | Color.Purple
+    | Color.Black
+    | 'vermilion'
+    | 'lemon'
+    | 'teal'
+    | 'azure'
+    | 'rose'
 
 // Looney Pyramids in table units (half a millimetre): a square base and a height, Small, Medium
 // and Large nesting inside one another.
@@ -217,7 +228,12 @@ const PLASTIC: Record<PyramidColor, { body: Rgb; deep: Rgb; lit: Rgb }> = {
     [Color.Green]: { body: [30, 176, 62], deep: [6, 98, 34], lit: [128, 232, 130] },
     [Color.Blue]: { body: [52, 56, 214], deep: [22, 16, 128], lit: [128, 140, 255] },
     [Color.Purple]: { body: [150, 52, 206], deep: [72, 14, 116], lit: [212, 150, 255] },
-    [Color.Black]: { body: [58, 56, 66], deep: [10, 10, 14], lit: [150, 150, 168] }
+    [Color.Black]: { body: [58, 56, 66], deep: [10, 10, 14], lit: [150, 150, 168] },
+    vermilion: { body: [222, 98, 2], deep: [142, 52, 0], lit: [255, 170, 92] },
+    lemon: { body: [244, 232, 66], deep: [176, 160, 16], lit: [255, 251, 176] },
+    teal: { body: [0, 164, 120], deep: [0, 88, 64], lit: [112, 226, 190] },
+    azure: { body: [0, 118, 184], deep: [0, 60, 104], lit: [112, 196, 244] },
+    rose: { body: [210, 124, 172], deep: [132, 62, 102], lit: [248, 192, 224] }
 }
 
 const LIGHT: Vec3 = normalize([-0.5, 0.35, 0.8])

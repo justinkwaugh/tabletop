@@ -1,3 +1,4 @@
+import type { GameAction } from '@tabletop/common'
 import { type Facing, type PyramidSize, sizeName } from '@tabletop/card-territory'
 import { listed, type Phrase, type PieceMention, say, wordsOf } from './phrase.js'
 
@@ -13,6 +14,8 @@ export type Describer = {
     // Whether two colours are one player's.
     samePlayer: (a: number, b: number) => boolean
     colorOf: (factionId: number) => string
+    // The colour an action was taken for, if a player took it.
+    actorOf: (action: GameAction) => number | undefined
     // Which way a facing points on the table as it is seen, for words like "right".
     tableFacing: (facing: Facing) => Facing
 }
