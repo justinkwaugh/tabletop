@@ -45,8 +45,8 @@
     <p class="text">A king is worth 3, a queen 2, a jack or an ace 1.</p>
     <h3>Winning</h3>
     <p class="text">
-        Control (be the only colour on) all three cards of a power block: three cards in a line or
-        an L, either all the same number or a run of one suit in any order.
+        Control (be the only color on) all three cards of a power block: three cards in a line or an
+        L, either all the same number or a run of one suit in any order.
     </p>
 </div>
 
