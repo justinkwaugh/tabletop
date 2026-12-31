@@ -1757,6 +1757,11 @@
     .view-card {
         -webkit-touch-callout: none;
     }
+    /* One a press draws large to read. */
+    .view-card :global(.hand-card:not(.choosable) .hit) {
+        cursor: zoom-in;
+    }
+
     .view-card + .view-card {
         margin-left: calc(var(--ct-card-width) * -0.48);
     }
