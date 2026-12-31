@@ -20,7 +20,7 @@ Streetcar Suburb is Drew Edwards's game (2022), published as a free print-and-pl
 - **Every later turn draws lines and removes one house, in either order.** Each line and the house are separate actions, so Undo steps back one at a time.
 - **Two lines that share a corner.** The rules' "2 adjacent grid lines" is read, as the variants page's "2 contiguous lines" and Abstract Play have it, as two edges meeting at a corner. Neither needs to touch the player's earlier lines.
 - **The second line is required whenever one can extend the first** ("If there's no room to draw a second line after your first, just draw 1 line"), as on Abstract Play.
-- **A player with no edge they may draw removes a house and ends the turn.** The rules do not say; Abstract Play would leave such a player unable to move.
+- **A player with no edge they may draw removes a house and ends the turn.** The rules do not say. On Abstract Play every move needs at least one line, with no pass, so such a player could only resign or run out of time.
 - **Different colours never touch**: no corner may have lines of both colours, and no edge holds two lines.
 
 ## Houses and buildings
