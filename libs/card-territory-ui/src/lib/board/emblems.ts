@@ -545,7 +545,7 @@ const MAJOR_KEYS: Partial<Record<Major, readonly KeyBox[]>> = {
 // A suit's: its cup's bowl, its pentagram's middle, its sword's hilt, its rod's cut end and leaves.
 const SUIT_KEYS: Record<SuitIcon, readonly KeyBox[]> = {
     cup: [[31, 6, 81, 63]],
-    disc: [[36, 34, 74, 79]],
+    coin: [[36, 34, 74, 79]],
     sword: [[10, 40, 75, 100]],
     rod: [[10, 2, 85, 60]]
 }
@@ -626,12 +626,12 @@ export function emblemBoxes(width: number, height: number, cardId: number, keys 
 }
 
 // The colours a minimal face takes: the coins' own, deepened to read as ink on the pale card (the
-// discs' gold most), and the majors' plum, apart from every suit's (a violet washed much as the
+// coins' gold most), and the majors' plum, apart from every suit's (a violet washed much as the
 // cups' blue).
 export const MINIMAL_TINTS: Record<SuitIcon | 'major', string> = {
     cup: '#2a5fb8',
     rod: '#23803c',
-    disc: '#a37c0a',
+    coin: '#a37c0a',
     sword: '#b8321f',
     major: '#9c3f86'
 }
@@ -662,7 +662,7 @@ export const MAJOR_SCALE: Partial<Record<Major, number>> = {
 // breadth, less.
 export const SUIT_SCALE: Record<SuitIcon, number> = {
     cup: 1.296,
-    disc: 1.365,
+    coin: 1.365,
     sword: 1.379,
     rod: 1.4489
 }

@@ -39,7 +39,7 @@
     const chosen = $derived(suits.find((suit) => suit.chosen)?.face)
 
     // Where the wild coin draws each suit, clockwise from the top, as a wedge of the coin.
-    const QUARTERS: Record<SuitIcon, number> = { cup: 0, rod: 1, disc: 2, sword: 3 }
+    const QUARTERS: Record<SuitIcon, number> = { cup: 0, rod: 1, coin: 2, sword: 3 }
     const wedge = (r: number) => {
         const across = r * Math.SQRT1_2
         return `M0 0 L${-across} ${-across} A${r} ${r} 0 0 1 ${across} ${-across} Z`

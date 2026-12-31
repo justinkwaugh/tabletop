@@ -169,55 +169,55 @@ export const TAROT_DODGE: readonly (readonly DodgeCircle[])[] = [
         [0.375, 0.468, 0.168, 2],
         [0.804, 0.432, 0.168, 2]
     ],
-    // ace of Discs
+    // ace of Coins
     [[0.62, 0.367, 0.289, 2]],
-    // 2 of Discs
+    // 2 of Coins
     [
         [0.493, 0.291, 0.225, 3],
         [0.193, 0.369, 0.186, 2],
         [0.705, 0.521, 0.186, 2]
     ],
-    // 3 of Discs
+    // 3 of Coins
     [
         [0.486, 0.207, 0.186, 2],
         [0.702, 0.529, 0.186, 2]
     ],
-    // 4 of Discs
+    // 4 of Coins
     [
         [0.453, 0.428, 0.257, 3],
         [0.317, 0.836, 0.171, 2],
         [0.618, 0.831, 0.171, 2]
     ],
-    // 5 of Discs
+    // 5 of Coins
     [
         [0.498, 0.207, 0.279, 3],
         [0.312, 0.617, 0.175, 2],
         [0.783, 0.516, 0.175, 2]
     ],
-    // 6 of Discs
+    // 6 of Coins
     [
         [0.498, 0.346, 0.175, 3],
         [0.826, 0.461, 0.175, 2],
         [0.263, 0.63, 0.175, 2]
     ],
-    // 7 of Discs
+    // 7 of Coins
     [
         [0.579, 0.286, 0.175, 3],
         [0.329, 0.69, 0.264, 2]
     ],
-    // 8 of Discs
+    // 8 of Coins
     [[0.504, 0.672, 0.346, 2]],
-    // 9 of Discs
+    // 9 of Coins
     [[0.651, 0.281, 0.243, 3]],
-    // 10 of Discs
+    // 10 of Coins
     [[0.3, 0.629, 0.243, 3]],
-    // page of Discs
+    // page of Coins
     [[0.549, 0.205, 0.243, 3]],
-    // knight of Discs
+    // knight of Coins
     [[0.479, 0.257, 0.264, 3]],
-    // queen of Discs
+    // queen of Coins
     [[0.414, 0.349, 0.264, 3]],
-    // king of Discs
+    // king of Coins
     [[0.625, 0.353, 0.264, 3]],
     // ace of Swords
     [
@@ -368,22 +368,22 @@ export const MINIMAL_MAJOR_DODGE: readonly (readonly DodgeCircle[])[] = [
 ]
 // The minimal faces' pips', by suit, the ace to the ten alike.
 export const MINIMAL_PIP_DODGE: Readonly<
-    Record<'cup' | 'disc' | 'sword' | 'rod', readonly DodgeCircle[]>
+    Record<'cup' | 'coin' | 'sword' | 'rod', readonly DodgeCircle[]>
 > = {
     cup: [[49.1, 41.4, 31.5, 3]],
-    disc: [[50.9, 49.8, 21.3, 3]],
+    coin: [[50.9, 49.8, 21.3, 3]],
     sword: [[60, 43, 21.3, 3]],
     rod: [[43.8, 35.2, 26.8, 3]]
 }
 // The minimal faces' royalty's, by suit, the page to the king alike.
 export const MINIMAL_ROYAL_DODGE: Readonly<
-    Record<'cup' | 'disc' | 'sword' | 'rod', readonly DodgeCircle[]>
+    Record<'cup' | 'coin' | 'sword' | 'rod', readonly DodgeCircle[]>
 > = {
     cup: [
         [49.1, 41.4, 31.5, 3],
         [49.5, -3.9, 21.3, 3]
     ],
-    disc: [
+    coin: [
         [50.9, 49.8, 21.3, 3],
         [48.9, -4.2, 21.3, 3]
     ],

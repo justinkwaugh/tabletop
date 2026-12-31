@@ -11,7 +11,7 @@ const CARDS = 78
 const GROUPS = [
     { title: 'Major arcana, 0 to XXI', count: 22 },
     { title: 'Cups, ace to king', count: 14 },
-    { title: 'Discs, ace to king', count: 14 },
+    { title: 'Coins, ace to king', count: 14 },
     { title: 'Swords, ace to king', count: 14 },
     { title: 'Rods, ace to king', count: 14 }
 ]

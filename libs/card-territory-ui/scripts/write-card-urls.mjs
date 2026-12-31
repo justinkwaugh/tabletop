@@ -2,14 +2,15 @@
 // The faces are the 1909 Rider–Waite–Smith "Roses & Lilies" scans (public domain), cut to the
 // board's 7:12 card and encoded as WebP outside the repository. Strength, the Hermit and Death
 // are mirrored, so the coins in the top left corner do not cover their figures; their numerals,
-// names and Smith's monograms are laid back as printed. Rerun after changing the files.
+// names and Smith's monograms are laid back as printed. The Wands and Pentacles are named Rods and
+// Coins, in the deck's own letters (reletter-cards.py). Rerun after changing the files.
 import { readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import * as prettier from 'prettier'
 
 const imagesDir = fileURLToPath(new URL('../src/lib/images/cards/', import.meta.url))
 const target = fileURLToPath(new URL('../src/lib/images/cardUrls.generated.ts', import.meta.url))
-const suits = ['cups', 'discs', 'swords', 'rods']
+const suits = ['cups', 'coins', 'swords', 'rods']
 const names = [
     ...Array.from({ length: 22 }, (_, major) => `major-${String(major).padStart(2, '0')}`),
     ...suits.flatMap((suit) =>

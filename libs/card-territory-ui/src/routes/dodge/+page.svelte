@@ -64,7 +64,7 @@
         sets.map((set) => set.map(([x, y, r, weight]): Circle => [x, y, r, weight]))
     const copySuits = (suits: Readonly<Record<SuitKey, readonly DodgeCircle[]>>): Suits => ({
         cup: copy([suits.cup])[0] ?? [],
-        disc: copy([suits.disc])[0] ?? [],
+        coin: copy([suits.coin])[0] ?? [],
         sword: copy([suits.sword])[0] ?? [],
         rod: copy([suits.rod])[0] ?? []
     })
