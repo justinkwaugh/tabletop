@@ -67,7 +67,8 @@ const TAKE_UP = 0.7
 // Two cards played together, as drawn, for their coins to crash together.
 type Joining = {
     parts: CollisionParts
-    coins: readonly FlyingCoin[]
+    // Each coin, with the card it is on.
+    coins: readonly (FlyingCoin & { cardId: number })[]
     centre: Point
     // Whether the coin they become grows on to its full size, for its suit to be chosen on it.
     opens: () => boolean
@@ -142,7 +143,8 @@ export class HandMotion<U extends TableState = TableState> {
     private readonly cards = new Map<number, { element: HTMLElement; place: HandPlace }>()
     private plan: Plan | undefined
     private touched: (HTMLElement | SVGElement)[] = []
-    private hidden: HTMLElement[] = []
+    // What is hidden until a card lands, and when that is on the timeline it moves on.
+    private hidden: { element: HTMLElement | SVGElement; until: number }[] = []
 
     constructor(private readonly session: HandMotionHost<U>) {}
 
@@ -167,6 +169,7 @@ export class HandMotion<U extends TableState = TableState> {
     }
 
     // Once the two cards lie together, their coins crash into each other and become the one coin.
+    // A card still flying there shows its own coins on the way, so they show here once it lands.
     private collideCoins(timeline: gsap.core.Timeline) {
         const joined = this.joined
         if (!joined) return
@@ -174,10 +177,17 @@ export class HandMotion<U extends TableState = TableState> {
         const opens = joined.opens()
         const draw = () => drawCollision(joined.parts, joined.coins, joined.centre, opens, clock.t)
         draw()
+        const start = timeline.duration()
+        joined.coins.forEach(({ cardId }, index) => {
+            const node = joined.parts.coins[index]
+            const card = this.cards.get(cardId)?.element
+            const landing = this.hidden.find(({ element }) => element === card)
+            if (node && landing) this.hideUntil(timeline, node, landing.until)
+        })
         timeline.to(
             clock,
             { t: COLLISION, duration: COLLISION, ease: 'none', onUpdate: draw },
-            timeline.duration()
+            start
         )
     }
 
@@ -687,7 +697,7 @@ export class HandMotion<U extends TableState = TableState> {
             gsap.set(element, { clearProps: 'transform,transformOrigin,opacity' })
         }
         this.touched = []
-        for (const element of this.hidden) element.style.visibility = ''
+        for (const { element } of this.hidden) element.style.visibility = ''
         this.hidden = []
         this.session.cardFlights.flying = []
         this.plan = undefined
@@ -754,10 +764,14 @@ export class HandMotion<U extends TableState = TableState> {
         timeline.set(flyer, { opacity: 0 }, at + time)
     }
 
-    private hideUntil(timeline: gsap.core.Timeline, element: HTMLElement, at: number) {
-        this.hidden.push(element)
+    private hideUntil(
+        timeline: gsap.core.Timeline,
+        element: HTMLElement | SVGElement,
+        until: number
+    ) {
+        this.hidden.push({ element, until })
         element.style.visibility = 'hidden'
-        timeline.call(() => (element.style.visibility = ''), [], at)
+        timeline.call(() => (element.style.visibility = ''), [], until)
     }
 }
 
