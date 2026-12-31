@@ -266,10 +266,31 @@ test.describe('with motion', () => {
         await expect(pack).toHaveCount(0)
     })
 
+    test('a card is lifted before it is bid', async ({ page }) => {
+        await openScenario(page, 'Opening bids')
+        const panel = page.locator('.panel')
+        const lifted = page.locator('.fan .lifted button.hit')
+        const tap = (name: string) =>
+            page.locator(`.fan button.hit[aria-label="${name}"]`).dispatchEvent('click')
+        await tap('Two of Stars')
+        await expect(lifted).toHaveAccessibleName('Two of Stars')
+        await expect(panel).toHaveText('Bid Two of Stars')
+        await tap('Ten of Clubs')
+        await expect(lifted).toHaveCount(1)
+        await expect(lifted).toHaveAccessibleName('Ten of Clubs')
+        await page.getByRole('button', { name: 'Undo' }).first().click()
+        await expect(lifted).toHaveCount(0)
+        await expect(panel).toContainText('Blind bid')
+        await tap('Ten of Clubs')
+        await panel.getByRole('button', { name: 'Bid', exact: true }).click()
+        await expect(page.locator('.fan button.hit[aria-label="Four of Spades"]')).toHaveCount(1)
+        await expect(lifted).toHaveCount(0)
+    })
+
     test('a starting card laid replays from the history', async ({ page }) => {
         await openScenario(page, 'Opening bids')
-        // Choosing the card is the bid, and the next player's hand follows. A press goes unheard
-        // while the last bid still plays.
+        // The first press lifts the card, the second bids it, and the next player's hand follows. A
+        // press goes unheard while the last bid still plays.
         for (const name of ['Two of Stars', 'Four of Spades', 'Ten of Stars']) {
             const card = page.locator(`.fan button.hit[aria-label="${name}"]`)
             await expect(card).toHaveCount(1)

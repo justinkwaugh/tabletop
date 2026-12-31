@@ -34,9 +34,11 @@ import {
     Bid,
     CallEnd,
     DiscardForWild,
+    deckCards,
     DrawCards,
     drawsLeft,
     EndTurn,
+    extraCardsFromConfig,
     type HydratedFaction,
     HydratedActivateTerritory,
     type HydratedZarcanaGameState,
@@ -286,9 +288,8 @@ export class ZarcanaGameSession extends CardTableSession<
 
     tapHandCard(cardId: number) {
         if (!this.choosing) return
-        // Choosing the card is the bid.
         if (this.pickMode === 'bid') {
-            this.bid(cardId)
+            if (this.liftedToBid(cardId)) this.bid(cardId)
             return
         }
         if (this.pickMode) {
@@ -884,7 +885,7 @@ export class ZarcanaGameSession extends CardTableSession<
     // it puts down the card whose power is being used, as in every card-territory title.
     letGo() {
         if (!this.choosing) return
-        if (this.liftedCards > 0) {
+        if (this.liftedCards > 0 || this.liftedBid !== undefined) {
             this.putDownLift()
             return
         }
@@ -1034,6 +1035,10 @@ export class ZarcanaGameSession extends CardTableSession<
     })
     override get takeBacks(): TakeBackOption[] {
         return this.recalls
+    }
+
+    override get deckInPlay(): readonly number[] {
+        return deckCards(extraCardsFromConfig(this.game.config))
     }
 
     readonly offeredDiscards: ReadonlySet<number> = new Set()

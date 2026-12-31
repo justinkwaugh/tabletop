@@ -89,8 +89,15 @@
     {:else if !session.acting}
         <PromptWords text={session.waitingLine} />
     {:else if session.canBid}
-        <!-- Choosing the card is the bid. -->
-        <PromptWords text={session.bidPrompt} />
+        {@const lifted = session.liftedBid}
+        {#if lifted !== undefined}
+            <span
+                >{@render button('Bid', () => session.bid(lifted))}
+                <strong class="name">{cardName(lifted)}</strong></span
+            >
+        {:else}
+            <PromptWords text={session.bidPrompt} />
+        {/if}
     {:else if session.canPlaceStarter}
         <PromptWords text="Choose where to lay your starting card" />
     {:else if session.canDrawCard}

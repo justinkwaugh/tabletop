@@ -6,7 +6,7 @@ The shared table's behaviour is in [the card-territory contract](../../../libs/c
 
 - **The turn's option.** With nothing picked, the player's pyramids that can do anything are marked, every hand card that can be used is choosable, and the panel offers Draw. A card or pyramid that can do nothing is left unmarked, with no reason given.
 - **Drawing.** Every turn starts with a press of Draw, never by itself, so the player before can still undo. Draw names how many cards it takes, those discarded among them. With none left anywhere a turn starts at its option, and the button says Pass.
-- **Bidding.** Choosing a card is the bid.
+- **Bidding.** A card is lifted, then bid. Those that may not be bid are dimmed.
 - **A number card** picked marks the spaces it may be built on: beside the player's own cards, or beside any card to hatch.
 - **A lone ace** marks two things at once: the player's cards it may fly, and the pyramids it may attack. Tapping either settles which. Once a card to fly is chosen, only its landings are marked.
 - **Attack cards.** Only cards the attack needs stay picked: a stronger one sends back the weaker ones it leaves unneeded, and one not needed is not choosable. The pyramids the picked cards pay for are marked, and the prompt names their sizes.

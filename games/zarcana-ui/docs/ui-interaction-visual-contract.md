@@ -7,7 +7,7 @@ The shared table's behaviour is in [the card-territory contract](../../../libs/c
 - **The turn's option.** Territories the player may activate are marked; every hand card that may be played is choosable; the panel offers Draw, Turn pyramids, Discard 2 for wild, Call the end and Pass.
 - **The Tower's wall** (`WallTray.svelte`): the hand's tray, mossy slate under battlements, the table showing between them.
 - **A card held back.** The High Priestess drawn again in the turn she granted is not choosable. She may still be one of two cards discarded for a wild power.
-- **Bidding and tribute.** Choosing a card is the bid. A tribute's cards are picked, amber, and handed over by the button.
+- **Bidding and tribute.** A card is lifted, then bid; Hold back is offered throughout, until a rebid is forced. A tribute's cards are picked, amber, and handed over by the button.
 - **Turning pyramids.** Each pyramid turns on the board as it is chosen, for the turn's option and for the Devil; End turn or Done sends them together. The Devil's flavour plays as each turns, not again when they are sent.
 - **Who acts.** Where a power stands its minion up and several could use it, some lying down, those pyramids are marked after the target is chosen.
 - **Any minion's.** A plain draw, Justice's trade and Judgement do the same whichever minion uses them, so none is asked for.
