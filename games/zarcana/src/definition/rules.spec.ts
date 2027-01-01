@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assert, type GameAction, GameResult } from '@tabletop/common'
+import { assert, type GameAction, GameResult, validateGameResult } from '@tabletop/common'
 import { Facing, Major, minorCard, PAGE, PyramidSize, Suit } from '@tabletop/card-territory'
 import { drawsLeft } from '../actions/drawCards.js'
 import { maySkip } from '../actions/skipPower.js'
@@ -1139,5 +1139,59 @@ describe('the end', () => {
         expect(after.machineState).toBe(MachineState.EndOfGame)
         expect(after.board.territories[0]?.layers).toEqual([Major.WheelOfFortune, Major.World])
         expect(after.winningPlayerIds).toEqual(['p1'])
+    })
+
+    it('comes at once, a draw between everyone, when the last territory is destroyed', () => {
+        const { game, state } = position({
+            players: 3,
+            territories: square([CUP]),
+            pyramids: [pyramid(small(0), 1, 0, Facing.West), pyramid(small(1), 0, 1)],
+            hands: [[SWORD], [ROD], []]
+        })
+        const played = act(game, state, { type: ActionType.PlayCard, cardId: SWORD })
+        const after = use(game, played, { kind: UseKind.AttackCard, minionId: small(0) })
+        expect(after.board).toEqual({ territories: [], pyramids: [] })
+        expect(after.machineState).toBe(MachineState.EndOfGame)
+        expect(after.result).toBe(GameResult.Draw)
+        expect(after.winningPlayerIds).toEqual(['p1', 'p2', 'p3'])
+        assert(ZarcanaGameStateValidator.Check(after), 'A finished game is canonical')
+        expect(() => validateGameResult(after)).not.toThrow()
+        expect(after.activePlayerIds).toEqual([])
+    })
+
+    it('comes with the last territory even with powers and turns still to come', () => {
+        const { game, state } = position({
+            territories: square([CUP]),
+            pyramids: [pyramid(small(0), 0, 0)],
+            hands: [[Major.Fool], []],
+            deck: [COIN, Major.HangedMan]
+        })
+        assert(state.turn, 'A turn is under way')
+        state.turn.extraTurns = 1
+        const played = act(game, state, { type: ActionType.PlayCard, cardId: Major.Fool })
+        const turned = act(game, played, { type: ActionType.TurnOverCard, revealsInfo: true })
+        expect(hydrate(turned).currentFrame()?.cardId).toBe(Major.HangedMan)
+        const after = use(game, turned, { kind: UseKind.DestroySpace, minionId: small(0) })
+        expect(after.machineState).toBe(MachineState.EndOfGame)
+        expect(after.result).toBe(GameResult.Draw)
+    })
+
+    it('waits while a card is left under the one destroyed', () => {
+        const { game, state } = position({
+            territories: [{ x: 0, y: 0, cards: [ROD, CUP] }],
+            pyramids: [pyramid(small(0), 1, 0, Facing.West)],
+            hands: [[SWORD], []]
+        })
+        const played = act(game, state, { type: ActionType.PlayCard, cardId: SWORD })
+        const after = use(game, played, { kind: UseKind.AttackCard, minionId: small(0) })
+        expect(after.machineState).toBe(MachineState.ChoosingOption)
+        expect(after.board.territories).toEqual([{ x: 0, y: 0, layers: [ROD] }])
+    })
+
+    it('comes with the next option in a game already left with no territories', () => {
+        const { game, state } = position()
+        const after = act(game, state, { type: ActionType.Pass })
+        expect(after.machineState).toBe(MachineState.EndOfGame)
+        expect(after.result).toBe(GameResult.Draw)
     })
 })
