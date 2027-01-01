@@ -11,7 +11,7 @@ import type { FeudumProjectedState } from '../model/gameState.js'
 import { giveTile, tableInWindow } from '../testing/atWill.js'
 import { answer, conquer, PawnOf, tableAtCombat } from '../testing/combat.js'
 import { setPawns } from '../testing/guilds.js'
-import { positionOf, ReversibleTable } from '../testing/reversal.js'
+import { positionOf, ReversibleTable, submittedAgain } from '../testing/reversal.js'
 import type { Table } from '../testing/table.js'
 import { walkGame, type WalkStep } from '../testing/walk.js'
 import { ActionType } from './actions.js'
@@ -149,7 +149,7 @@ describe('Redo where every seat asked answers at once', () => {
                 const table = answered(steps.slice(0, -1))
 
                 table.undo(mine)
-                table.submit(structuredClone(sentIn(late)))
+                table.submit(submittedAgain(sentIn(late)))
                 table.redo(playerId)
 
                 expect(withAnswersSorted(table.state, mine)).toEqual(

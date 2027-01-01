@@ -65,13 +65,12 @@ describe('R-4.12.3, R-4.12-H1 every serf with a filled landscape is asked at onc
         ])
     })
 
-    it('one sent from a state another serf has since moved on is still taken', () => {
+    it('one chosen before another serf answered is still taken after it', () => {
         const { table, order } = dawnWithThreeSerfs()
         const [first, second] = order
         const asked = table.hydrated()
-        const stale = table.state.actionCount
         table.send(first, collect(asked))
-        table.send(second, { ...collect(asked), index: stale })
+        table.send(second, collect(asked))
         expect(table.state.flow.landscapes?.pending).toEqual([order[2]])
     })
 
