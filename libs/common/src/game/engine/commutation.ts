@@ -36,22 +36,18 @@ export function proveCommutation<
     U extends HydratedGameState<T> = HydratedGameState<T>
 >({
     engine,
-    apiActions,
     game,
     state,
     raced,
     late
 }: {
     engine: GameEngine<T, U>
-    apiActions: Readonly<Record<string, Type.TSchema>>
     game: Game
     state: T
     raced: readonly GameAction[]
     late: GameAction
 }): CommutationOutcome {
     const invalid = (reason: string): CommutationOutcome => ({ kind: 'invalid', reason })
-    if (!racesSequencedAction(apiActions, late, raced))
-        return invalid('no sequenced out-of-turn Action is involved')
     if (raced.some((action) => action.undoPatch === undefined))
         return invalid('the raced Actions cannot be reversed')
     if ([late, ...raced].some((action) => action.revealsInfo))

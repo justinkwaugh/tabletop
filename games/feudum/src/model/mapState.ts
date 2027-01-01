@@ -47,7 +47,6 @@ export const RulerState = Type.Object({
     subjectImmune: Type.Optional(Type.Literal(true))
 })
 
-/** R-4.1.2, R-3.14.2 */
 export type SerfState = Type.Static<typeof SerfState>
 export const SerfState = Type.Object({
     playerId: Type.String(),
@@ -63,7 +62,6 @@ export const SpaceState = Type.Object({
     landscape: Type.Optional(LandscapeState),
     ruler: Type.Optional(RulerState),
     serf: Type.Optional(SerfState),
-    /** R-4.2.2 */
     vessels: VesselCounts
 })
 

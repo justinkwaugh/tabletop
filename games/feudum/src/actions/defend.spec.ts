@@ -331,7 +331,7 @@ describe('R-3.14.2, R-3.14-H1 AnswerStarve', () => {
             tileId = collectTopTile(state, defenderId, 'sea').tile.id
         })
         const [asks] = starve(combat)
-        expect(asks.revealsInfo).toBe(true)
+        expect(asks).toEqual(expect.objectContaining({ metadata: { asked: true } }))
         expect(answerStarveOffer(table.hydrated(), defenderId)).toMatchObject({
             holdsDefend: true,
             wildTileNeeded: true,

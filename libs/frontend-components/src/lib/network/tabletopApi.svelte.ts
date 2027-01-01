@@ -82,6 +82,7 @@ import {
     type PlanEdit,
     type PlanEditResult,
     type PlayerPlan,
+    type SeenPosition,
     type PlayerReplayState,
     type PlayerReplayUpdate,
     type ActionReplayContext,
@@ -1081,11 +1082,13 @@ export class TabletopApi {
         game: Game,
         action: GameAction,
         replayContext?: ActionReplayContext,
-        plan?: readonly GameAction[]
+        plan?: readonly GameAction[],
+        seen?: SeenPosition
     ): Promise<{
         actions: GameAction[]
         game: Game
         missingActions?: GameAction[]
+        checksum?: number
         replayUpdate?: PlayerReplayUpdate
         plan?: PlayerPlan
     }> {
@@ -1095,7 +1098,8 @@ export class TabletopApi {
                     gameId: game.id,
                     action,
                     ...(replayContext ? { replayContext } : {}),
-                    ...(plan ? { plan } : {})
+                    ...(plan ? { plan } : {}),
+                    ...(seen ? { seen } : {})
                 },
                 `/game/${game.typeId}/action/${action.type}`
             )
@@ -1113,6 +1117,7 @@ export class TabletopApi {
             actions,
             game: responseGame,
             missingActions,
+            checksum: response.payload.checksum,
             ...this.replayUpdateIn(response.payload),
             ...this.planIn(response.payload)
         }

@@ -6,7 +6,7 @@ import {
     mergeReplayOnUndo,
     remapReplayAnchor,
     replayActionEffect,
-    replayBranchSurvivesRollback,
+    redoAfterRollback,
     replayExpiry,
     replayQueueAfterRollback,
     replayWithinByteLimit,
@@ -17,12 +17,14 @@ import {
     type PlayerReplayEntry,
     type PlayerReplayState,
     type PlayerReplayUpdate,
+    type RemovedActions,
     type ReplayAnchor,
     type ReplayEdit,
     type ReplayEditResult,
     type ReplayRollback,
     type UndoneReplayCapture
 } from '@tabletop/common'
+import type { ReplacedActions } from '../persistence/stores/gameStore.js'
 import type {
     GameReplayMetadata,
     StoredPlayerReplay,
@@ -78,6 +80,7 @@ export function replayPlanForActions({
     seats,
     actions,
     context,
+    midTurnStepIds,
     gameEnded,
     moment
 }: {
@@ -85,6 +88,7 @@ export function replayPlanForActions({
     seats: UserIdByPlayerId
     actions: readonly GameAction[]
     context?: ActionReplayContext
+    midTurnStepIds?: ReadonlySet<string>
     gameEnded: boolean
     moment: ReplayMoment
 }): ReplayLedgerPlan | undefined {
@@ -102,7 +106,7 @@ export function replayPlanForActions({
                     hasReplay: holder.replay !== undefined,
                     redoGroupId: holder.redo?.groupId
                 },
-                { playerId, actions, context }
+                { playerId, actions, context, midTurnStepIds }
             )
             if (effect.kind === 'none') return KEEP
             if (effect.kind === 'endRedo') {
@@ -159,37 +163,56 @@ export function replayPlanForUndo({
                 return holder ? { kind: 'read', resolve: captured } : captured(undefined)
             }
             if (!holder) return KEEP
-            const redoEnds =
-                holder.redo !== undefined &&
-                !replayBranchSurvivesRollback(
-                    holder.redo.anchorActionIndex,
-                    rollback.firstRemovedIndex
+            const redo =
+                holder.redo &&
+                redoAfterRollback(
+                    holder.redo,
+                    { playerId, simultaneousGroupId: holder.redo.groupId },
+                    rollback
                 )
             const replay = holder.replay && replayQueueAfterRollback(holder.replay, rollback)
-            if (redoEnds) {
+            if (holder.redo && !redo) {
                 if (!replay) return REMOVE
                 return { kind: 'read', resolve: (held) => keptLists(merged(held)) }
             }
-            if (replay === holder.replay) return KEEP
-            return { kind: 'reanchor', holder: holderWith(holder, holder.redo, replay) }
+            if (redo === holder.redo && replay === holder.replay) return KEEP
+            return { kind: 'reanchor', holder: holderWith(holder, redo, replay) }
         }
     })
 }
 
-export function replayPlanForSupersede({
+/** For Actions recorded in the same write that takes a declaration out of the history. */
+export function replayPlanForReplacement({
+    replacing: { undone, redone },
+    ...added
+}: Parameters<typeof replayPlanForActions>[0] & {
+    replacing: ReplacedActions
+}): ReplayLedgerPlan | undefined {
+    const { metadata, seats, moment } = added
+    const [first] = undone
+    assertExists(first?.index, 'A replaced Action has no index')
+    const removed = {
+        firstRemovedIndex: first.index,
+        removedCount: undone.length - redone.length
+    }
+    const moved = planForMovedAnchors({ metadata, seats, removed, moment })?.finish(new Map())
+    if (!moved) return replayPlanForActions(added)
+    const plan = replayPlanForActions({ ...added, metadata: moved.metadata })
+    if (!plan) return { reads: [], finish: () => moved }
+    return { reads: plan.reads, finish: (documents) => plan.finish(documents) ?? moved }
+}
+
+function planForMovedAnchors({
     metadata,
     seats,
-    firstRemovedIndex,
-    removedCount,
+    removed,
     moment
 }: {
     metadata: GameReplayMetadata
     seats: UserIdByPlayerId
-    firstRemovedIndex: number
-    removedCount: number
+    removed: RemovedActions
     moment: ReplayMoment
 }): ReplayLedgerPlan | undefined {
-    const moved = { firstRemovedIndex, removedCount }
     return planFor({
         metadata,
         seats,
@@ -197,8 +220,8 @@ export function replayPlanForSupersede({
         playerIds: Object.keys(metadata.holders),
         decide: (_playerId, holder) => {
             if (!holder) return KEEP
-            const redo = holder.redo && remapReplayAnchor(holder.redo, moved)
-            const replay = holder.replay && remapReplayAnchor(holder.replay, moved)
+            const redo = holder.redo && remapReplayAnchor(holder.redo, removed)
+            const replay = holder.replay && remapReplayAnchor(holder.replay, removed)
             if (redo === holder.redo && replay === holder.replay) return KEEP
             return { kind: 'reanchor', holder: holderWith(holder, redo, replay) }
         }

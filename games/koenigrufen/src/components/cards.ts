@@ -127,11 +127,6 @@ export function isTrump(cardId: string): boolean {
     return card(cardId).kind === 'trump'
 }
 
-export function suitOf(cardId: string): Suit | undefined {
-    const found = card(cardId)
-    return found.kind === 'suit' ? found.suit : undefined
-}
-
 export function trumpNumber(cardId: string): number | undefined {
     const found = card(cardId)
     return found.kind === 'trump' ? found.number : undefined

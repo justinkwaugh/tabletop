@@ -1,4 +1,3 @@
-import { nanoid } from 'nanoid'
 import * as Value from 'typebox/value'
 import { toast } from 'svelte-sonner'
 import {
@@ -70,9 +69,9 @@ export type PlanUndo = {
     failed(): void
 }
 
-/** `before` is what it stood in front of in the plan, if that was planned earlier. */
 type TakenStep = {
     readonly step: GameAction
+    /** What it stood in front of in the plan, if that was planned earlier. */
     readonly before?: string
 }
 
@@ -94,8 +93,9 @@ type Outlook<T extends GameState> = {
  */
 export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
     context?: GameContext<T, U> = $state.raw()
-    /** What the Player took back, in the order it would come again. */
+    /** What the Player took back, in the order it would come again. It keeps its id when it does. */
     private undone = $state.raw<readonly TakenStep[]>([])
+    private submittedId?: string
     private readonly hosted: HostedPlan
     private outlook: Outlook<T>
     private askedFor?: Outlook<T>
@@ -112,6 +112,7 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
                 edit: (edit) => this.session.api.editPlan(this.recorded.game, edit),
                 isDisposed: () => this.session.isDisposed(),
                 onAnswer: () => {
+                    this.forgetRedone()
                     this.session.present('other-action')
                     this.playIfDue()
                 }
@@ -128,7 +129,11 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
     }
 
     get redoable(): GameAction | undefined {
-        return this.undone.at(0)?.step
+        return this.nextUndone?.step
+    }
+
+    private get nextUndone(): TakenStep | undefined {
+        return this.undone.find(({ step }) => !this.isBack(step))
     }
 
     accept(plan: PlayerPlan | undefined) {
@@ -149,7 +154,7 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
             toast.info('Your plan is full. Choose Done, or undo something first.')
             return undefined
         }
-        this.undone = []
+        if (!this.undone.some(({ step }) => step.id === action.id)) this.undone = []
         const { stands } = this.outlook
         if (timing === 'planned') {
             const step = asPlanned($state.snapshot(action))
@@ -204,22 +209,21 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
 
     takeBack(target: GameAction, kept?: readonly GameAction[]): void {
         const taken = this.stepsFrom(target, kept)
-        this.undone = [...this.withPlaces(taken), ...this.undone]
+        this.undone = this.undoneWith(taken)
         this.change('undo', this.leavingOut(taken))
     }
 
     takingBack(target: GameAction, kept?: readonly GameAction[]): PlanUndo {
         const taken = this.stepsFrom(target, kept)
-        const prior = this.undone
-        this.undone = [...this.withPlaces(taken), ...prior]
+        this.undone = this.undoneWith(taken)
         const proposed = taken.length > 0 ? this.hosted.propose(this.leavingOut(taken)) : undefined
         return {
             stepIds: taken.map(({ id }) => id),
             // The host changes the plan with the Undo, unless it is from before it could.
             landed: () => proposed?.confirmIfMissing(),
             failed: () => {
+                this.hosted.doubt()
                 proposed?.withdraw()
-                this.undone = prior
             }
         }
     }
@@ -236,6 +240,11 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
         return kept ? later.filter((step) => kept.every(({ id }) => id !== step.id)) : later
     }
 
+    private undoneWith(taken: readonly GameAction[]): TakenStep[] {
+        const isKnown = ({ id }: GameAction) => this.undone.some(({ step }) => step.id === id)
+        return [...this.withPlaces(taken.filter((step) => !isKnown(step))), ...this.undone]
+    }
+
     private withPlaces(taken: readonly GameAction[]): TakenStep[] {
         const { steps, byAge } = this.outlook
         const age = new Map(byAge.map(({ id }, index) => [id, index]))
@@ -248,30 +257,70 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
     }
 
     async redo(submit: (action: GameAction) => Promise<void>): Promise<void> {
-        const [next, ...later] = this.undone
+        const next = this.nextUndone
         if (next === undefined) return
-        const { step, before } = next
-        const action = { ...structuredClone(step), id: nanoid(), createdAt: new Date() }
-        const rest = later.map((one) =>
-            one.before === step.id ? { ...one, before: action.id } : one
+        const action = { ...structuredClone(next.step), createdAt: new Date() }
+        const later = this.undone.slice(this.undone.indexOf(next) + 1)
+        const isAmongOthers =
+            later.some(({ step }) => this.isPlanned(step)) ||
+            this.outlook.steps.some(({ id }) => id === next.before)
+        const timing = this.timingOf(action)
+        const joinsPlan = timing === 'planned' && this.outlook.stands && this.hasRoomFor(action)
+        if (
+            isAmongOthers ||
+            joinsPlan ||
+            this.outlook.foresight?.broken ||
+            this.isAskedFirst(action)
+        ) {
+            this.change('own-action', (steps) => this.withStepsInOrder(steps, next, later))
+            return
+        }
+        if (typeof timing === 'object') {
+            toast.info('That is not possible right now')
+            return
+        }
+        this.submittedId = action.id
+        try {
+            await submit(action)
+        } finally {
+            this.submittedId = undefined
+            this.forgetRedone()
+        }
+    }
+
+    // What comes after it can be there already, as when an earlier change was lost.
+    private withStepsInOrder(
+        steps: readonly GameAction[],
+        next: TakenStep,
+        later: readonly TakenStep[]
+    ): readonly GameAction[] {
+        if (steps.some(({ id }) => id === next.step.id)) return steps
+        const moved = later.filter(({ step }) => steps.some(({ id }) => id === step.id))
+        const others = steps.filter(({ id }) => moved.every(({ step }) => step.id !== id))
+        return [next, ...moved].reduce<readonly GameAction[]>(
+            (placed, { step, before }) => this.withStepBefore(before, placed, step),
+            others
         )
-        if (this.outlook.steps.some(({ id }) => id === before)) {
-            this.change('own-action', (steps) => this.withStepBefore(before, steps, action))
-            this.undone = rest
-            return
-        }
-        if (this.outlook.foresight?.broken || this.isAskedFirst(action)) {
-            this.change('own-action', (steps) => [...steps, action])
-            this.undone = rest
-            return
-        }
-        if (typeof this.timingOf(action) === 'object') {
-            this.undone = []
-            toast.info('That is not possible any more')
-            return
-        }
-        await submit(action)
-        this.undone = rest
+    }
+
+    private isPlanned({ id }: GameAction): boolean {
+        return this.hosted.steps.some((step) => step.id === id)
+    }
+
+    private isBack(step: GameAction): boolean {
+        return this.recorded.hasAction(step.id) || this.isPlanned(step)
+    }
+
+    // One in the plan behind another still to come is remembered, for the other goes before it.
+    private forgetRedone() {
+        const isDone = ({ id }: GameAction) =>
+            id !== this.submittedId && this.recorded.hasAction(id)
+        const left = this.undone.filter(({ step }) => !isDone(step))
+        const first = this.hosted.isSettled
+            ? left.findIndex(({ step }) => step.id === this.submittedId || !this.isBack(step))
+            : 0
+        const undone = first < 0 ? [] : left.slice(first)
+        if (undone.length !== this.undone.length) this.undone = undone
     }
 
     private isAskedFirst(action: GameAction): boolean {
@@ -322,6 +371,7 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
         steps: readonly GameAction[],
         step: GameAction
     ): readonly GameAction[] {
+        if (steps.some(({ id }) => id === step.id)) return steps
         const position = steps.findIndex(({ id }) => id === nextId)
         return position < 0 ? [...steps, step] : steps.toSpliced(position, 0, step)
     }
@@ -358,6 +408,7 @@ export class OwnPlan<T extends GameState, U extends HydratedGameState<T> & T> {
      * nothing where the recorded game speaks for itself.
      */
     follow(): readonly VisibleStep<T>[] | undefined {
+        this.forgetRedone()
         const before = this.outlook
         const now = this.lookOut(before.byAge)
         if (this.isSameOutlook(before, now)) return undefined

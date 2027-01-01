@@ -30,13 +30,16 @@ import {
     headingsOf,
     KNOCK_TIPS,
     lookSheetOf,
+    PIECE_SETS,
     pieceLook,
+    shapeOfSet,
     tipSheetOf,
     pillarLook,
     BOULDER_COUNT,
     tippedLook,
     type PillarKind,
-    type PieceKind
+    type PieceKind,
+    type PieceSet
 } from '../looks.js'
 
 const material = (hex: string, rest: Partial<Material> = {}): Material => ({
@@ -209,10 +212,11 @@ function soldiersOn(shape: CellShape): number {
     )
 }
 
-function* sheetLooks(shape: CellShape, flat: boolean): Generator<Look> {
+function* sheetLooks(set: PieceSet, flat: boolean): Generator<Look> {
+    const shape = shapeOfSet(set)
     for (const side of [Color.White, Color.Black] as const) {
         for (let place = 0; place <= soldiersOn(shape); place++) {
-            for (const heading of headingsOf(shape)) {
+            for (const heading of headingsOf(set)) {
                 yield {
                     name: pieceLook(side, place, flat, heading),
                     draw: (supersample) =>
@@ -244,9 +248,9 @@ function* sheetLooks(shape: CellShape, flat: boolean): Generator<Look> {
     }
 }
 
-function* tipLooks(shape: CellShape): Generator<Look> {
+function* tipLooks(set: PieceSet): Generator<Look> {
     for (const side of [Color.White, Color.Black] as const) {
-        for (const heading of headingsOf(shape)) {
+        for (const heading of headingsOf(set)) {
             for (const tip of KNOCK_TIPS) {
                 yield {
                     name: tippedLook(side, heading, tip),
@@ -259,12 +263,12 @@ function* tipLooks(shape: CellShape): Generator<Look> {
 }
 
 export function lookSheets(): { name: string; looks: Look[] }[] {
-    return [CellShape.Square, CellShape.Hex].flatMap((shape) => [
+    return PIECE_SETS.flatMap((set) => [
         ...[false, true].map((flat) => ({
-            name: lookSheetOf(shape, flat),
-            looks: [...sheetLooks(shape, flat)]
+            name: lookSheetOf(set, flat),
+            looks: [...sheetLooks(set, flat)]
         })),
-        { name: tipSheetOf(shape), looks: [...tipLooks(shape)] }
+        { name: tipSheetOf(set), looks: [...tipLooks(set)] }
     ])
 }
 
@@ -308,7 +312,7 @@ export function* boardLooks(only?: BoardStyle): Generator<Look> {
                 if (only !== undefined && style !== only) continue
                 const draw = BOARD_TOPS[style]
                 for (const turned of turnsWithBoard(shape, style) ? [false, true] : [false]) {
-                    const turnDegrees = planTurn(upright, turned)
+                    const turnDegrees = planTurn(shape, upright, turned)
                     const name = boardPictureName(key, style, upright, turned)
                     yield { name, draw: () => draw(geometry, boardScale, turnDegrees, true) }
                     yield {
@@ -318,7 +322,7 @@ export function* boardLooks(only?: BoardStyle): Generator<Look> {
                 }
             }
             if (only === undefined || only === 'throne') {
-                const turnDegrees = planTurn(upright, false)
+                const turnDegrees = planTurn(shape, upright, false)
                 yield {
                     name: boardPictureName(key, undefined, upright),
                     draw: () => drawBoardShadow(geometry, boardScale / 4, turnDegrees)

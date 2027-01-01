@@ -1,9 +1,11 @@
+import { latestPlayerUndoTarget } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { Battlefield } from '../testing/combat.js'
 import { setUp } from '../testing/improving.js'
 import { giveFood, sealUnder, starve, tableAtStarve } from '../testing/starve.js'
+import { undoAction } from '../testing/walk.js'
 import { reasonStarveThePeopleRefused, starveOffers } from './starveThePeople.js'
 
 describe('R-3.13.2 StarveThePeople that does not ask', () => {
@@ -118,7 +120,7 @@ describe('R-3.13.2 StarveThePeople that does not ask', () => {
 })
 
 describe('R-3.13.2, R-3.14-H1 StarveThePeople that asks', () => {
-    it('R-3.14-H1 puts the owner alone on the clock, a barrier, with nothing moved', () => {
+    it('R-3.14-H1, R-X.2 puts the owner alone on the clock, no barrier, with nothing moved', () => {
         const combat = tableAtStarve()
         const { table, attackerId, defenderId } = combat
         setUp(table, (state) => giveFood(state, defenderId))
@@ -126,7 +128,7 @@ describe('R-3.13.2, R-3.14-H1 StarveThePeople that asks', () => {
 
         const [action] = starve(combat)
 
-        expect(action.revealsInfo).toBe(true)
+        expect(action.revealsInfo).toBeFalsy()
         expect(action).toEqual(expect.objectContaining({ metadata: { asked: true } }))
         expect(table.state.machineState).toBe(MachineState.AwaitingImmunity)
         expect(table.state.activePlayerIds).toEqual([defenderId])
@@ -146,8 +148,26 @@ describe('R-3.13.2, R-3.14-H1 StarveThePeople that asks', () => {
         const { table, defenderId } = combat
         setUp(table, (state) => giveFood(state, defenderId))
         const [action] = starve(combat)
-        expect(action.revealsInfo).toBe(true)
+        expect(action.revealsInfo).toBeFalsy()
         expect(table.state.machineState).toBe(MachineState.AwaitingImmunity)
+    })
+
+    it('R-X.2 the starver may undo until the owner answers; the answer ends it', () => {
+        const combat = tableAtStarve()
+        const { table, attackerId, defenderId } = combat
+        setUp(table, (state) => giveFood(state, defenderId))
+        const before = table.state
+
+        const [action] = starve(combat)
+
+        expect(latestPlayerUndoTarget(table.processed, attackerId)?.index).toBe(action.index)
+        expect(undoAction(action, table.state)).toEqual(before)
+        table.send(defenderId, {
+            type: ActionType.AnswerStarve,
+            revealsInfo: true,
+            royalImmunity: false
+        })
+        expect(latestPlayerUndoTarget(table.processed, attackerId)).toBeUndefined()
     })
 })
 
@@ -239,12 +259,12 @@ describe('R-3.13.2 the offers', () => {
                 spaceId: Battlefield,
                 targetPlayerId: defenderId,
                 role: 'serf',
-                revealsInfo: false,
+                asks: false,
                 beads: 1
             }
         ])
         setUp(table, (state) => giveFood(state, defenderId))
-        expect(starveOffers(table.hydrated(), attackerId)[0].revealsInfo).toBe(true)
+        expect(starveOffers(table.hydrated(), attackerId)[0].asks).toBe(true)
     })
 
     it('R-3.14.2 an immune marker is not offered', () => {

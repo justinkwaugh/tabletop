@@ -7,9 +7,12 @@ import {
 } from '@tabletop/common'
 import type { ActionTarget } from '@tabletop/frontend-components'
 import {
+    RouteEvaluation,
     atRunningStep,
+    awaitedCompelledRun,
+    compelledRunsAhead,
+    isCompelledRun,
     isSetRunInstruction,
-    trainIdsOwnedBy,
     trainRoutesOf,
     type EighteenXXState,
     type HydratedEighteenXXState,
@@ -60,12 +63,22 @@ export class InstructedRunSolver<
         { game, state, perspective }: ActionTarget<Raw>
     ): Promise<GameAction> | GameAction {
         const declaring = isSetRunInstruction(action) && action.instruction !== undefined
-        if (!declaring && !this.hydrateRailway(state).runInstructions?.length) return action
+        if (
+            !declaring &&
+            !this.routeRules.runCompelled &&
+            !this.hydrateRailway(state).runInstructions?.length
+        )
+            return action
         const engine = this.#engine
         return withInstructedRuns(action, {
             simulate: (candidate) =>
                 engine.execute({ action: candidate, state, game, perspective }).actionCascade,
             read: this.hydrateRailway,
+            compelled: (position, run) =>
+                isCompelledRun(this.hydrateRailway(position), this.routeRules, run),
+            awaited: (position) =>
+                awaitedCompelledRun(this.hydrateRailway(position), this.routeRules),
+            ahead: (position) => compelledRunsAhead(this.hydrateRailway(position), this.routeRules),
             key: (position, companyId) =>
                 routeProblemKey(this.hydrateRailway(position), this.routeRules, companyId),
             solve: (position, companyId, key) =>
@@ -78,10 +91,11 @@ export class InstructedRunSolver<
         companyId: string,
         key: string
     ): Promise<InstructedRun> {
-        if (!trainIdsOwnedBy(state, { kind: 'company', companyId }).length)
+        const running = atRunningStep(state, companyId)
+        if (!new RouteEvaluation(running, this.routeRules).runnableTrains(companyId).length)
             return { routes: [], key }
         const { result } = await this.#queue.solve({
-            state: atRunningStep(state, companyId),
+            state: running,
             companyId,
             timeLimitMs: InstructedRunTimeLimitMs
         })

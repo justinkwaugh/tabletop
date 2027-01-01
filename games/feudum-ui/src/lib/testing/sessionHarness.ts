@@ -1,4 +1,4 @@
-import { canonical } from '@tabletop/feudum/testing'
+import { canonical, SeatLists, takeBack } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
 import {
     ActionSource,
@@ -13,6 +13,11 @@ import {
     type HydratedGameState,
     NotificationCategory,
     PlayerStatus,
+    playerUndoRestriction,
+    type ActionReplayContext,
+    type PlayerReplayUpdate,
+    type ReplayCaptureKind,
+    ReplayNotificationAction,
     type UserPreferences,
     Visibility
 } from '@tabletop/common'
@@ -40,7 +45,7 @@ import { UiDefinition } from '$lib/definitions/definition.js'
 import { FeudumUiRuntime } from '$lib/definitions/runtime.js'
 import { FeudumGameSession } from '$lib/model/session.svelte.js'
 
-const HARNESS_DEFINITION: GameUiDefinition<GameState, HydratedGameState> = {
+export const HARNESS_DEFINITION: GameUiDefinition<GameState, HydratedGameState> = {
     info: UiDefinition.info,
     async runtime() {
         return {
@@ -82,6 +87,42 @@ interface OpenSeat {
 
 type HostMove = Record<string, unknown> & { type: ActionType }
 
+interface HostTable {
+    readonly game: Game
+    readonly state: FeudumGameState
+}
+
+function newTable(numPlayers = 4, names?: readonly string[], recordedSeed?: string): HostTable {
+    const game: Game = {
+        ...FeudumRuntime.initializer.initializeGame(
+            {
+                id: 'feudum-session',
+                typeId: Definition.info.id,
+                ownerId: 'owner',
+                seed: 7,
+                config: {},
+                players: Array.from({ length: numPlayers }, (_, index) => ({
+                    id: `p${index + 1}`,
+                    name: names?.[index] ?? `Player ${index + 1}`,
+                    isHuman: true,
+                    status: PlayerStatus.Joined
+                }))
+            },
+            Definition
+        ),
+        hotseat: false,
+        storage: GameStorage.Remote
+    }
+    const { startedGame, initialState } = engine.startGame(game, {
+        masterSeed: recordedSeed ?? MASTER_SEED,
+        // A recorded game was seated by its own seed.
+        ...(recordedSeed === undefined
+            ? { startingPositions: { playerIds: game.players.map(({ id }) => id) } }
+            : {})
+    })
+    return { game: startedGame, state: canonical(initialState) }
+}
+
 export class FeudumHost {
     readonly game: Game
     state: FeudumGameState
@@ -89,37 +130,25 @@ export class FeudumHost {
     savedLocally: Parameters<HarnessAppContext['gameService']['saveGameLocally']>[0] | undefined
     readonly sent = new Map<string, GameAction[]>()
     edits = 0
+    private lists: SeatLists | undefined
+    private readonly listsTold = new Map<string, number>()
+    private refusing = false
 
     private readonly seats = new Map<string, OpenSeat>()
     private hostSends = 0
 
-    constructor(numPlayers = 4, names?: readonly string[]) {
-        const game: Game = {
-            ...FeudumRuntime.initializer.initializeGame(
-                {
-                    id: 'feudum-session',
-                    typeId: Definition.info.id,
-                    ownerId: 'owner',
-                    seed: 7,
-                    config: {},
-                    players: Array.from({ length: numPlayers }, (_, index) => ({
-                        id: `p${index + 1}`,
-                        name: names?.[index] ?? `Player ${index + 1}`,
-                        isHuman: true,
-                        status: PlayerStatus.Joined
-                    }))
-                },
-                Definition
-            ),
-            hotseat: false,
-            storage: GameStorage.Remote
-        }
-        const { startedGame, initialState } = engine.startGame(game, {
-            masterSeed: MASTER_SEED,
-            startingPositions: { playerIds: game.players.map(({ id }) => id) }
-        })
-        this.game = startedGame
-        this.state = canonical(initialState)
+    constructor(
+        numPlayers?: number,
+        names?: readonly string[],
+        recordedSeed?: string,
+        { game, state }: HostTable = newTable(numPlayers, names, recordedSeed)
+    ) {
+        this.game = game
+        this.state = state
+    }
+
+    static at(table: HostTable): FeudumHost {
+        return new FeudumHost(undefined, undefined, undefined, table)
     }
 
     get order(): string[] {
@@ -130,6 +159,17 @@ export class FeudumHost {
         const playerId = setupSeat(this.state)
         assertExists(playerId, 'A seat is setting up')
         return playerId
+    }
+
+    /**
+     * docs/host-side-replay.md As for a title that declares `replay`, from the next seat opened on.
+     */
+    keepLists() {
+        this.lists = new SeatLists()
+    }
+
+    refuseNext() {
+        this.refusing = true
     }
 
     edit(change: (state: HydratedFeudumGameState) => void) {
@@ -182,6 +222,11 @@ export class FeudumHost {
     async openSeat(playerId: string, preferences?: UserPreferences): Promise<FeudumGameSession> {
         this.closeSeat(playerId)
         const appContext = createHarnessAppContext(HARNESS_DEFINITION)
+        // One service serves every harness; a host tells each seat's own page.
+        appContext.notificationService = Reflect.construct(
+            appContext.notificationService.constructor,
+            []
+        )
         if (preferences) {
             const { authorizationService } = appContext
             const user = authorizationService.getSessionUser()
@@ -204,12 +249,48 @@ export class FeudumHost {
             runtime: FeudumUiRuntime,
             game: this.gameFor(playerId),
             state: history.currentState,
-            actions: [...history.actions]
+            actions: [...history.actions],
+            ...(this.lists ? { hostReplay: this.listsFor(playerId, this.lists) } : {})
         })
         this.seats.set(playerId, { playerId, session, appContext, bridgedContext })
         session.listenToGame()
         await settled(session)
         return session
+    }
+
+    private listsFor(playerId: string, lists: SeatLists) {
+        const state = structuredClone(lists.stateOf(playerId))
+        const revision = lists.revisionOf(playerId)
+        this.listsTold.set(playerId, revision)
+        return { revision, ...(state ? { state } : {}) }
+    }
+
+    private listsNews(playerId: string): { replayUpdate?: PlayerReplayUpdate } {
+        const { lists } = this
+        const replayUpdate = lists?.updateSince(playerId, this.listsTold.get(playerId) ?? 0)
+        if (!lists || !replayUpdate) {
+            return {}
+        }
+        this.listsTold.set(playerId, lists.revisionOf(playerId))
+        return { replayUpdate: structuredClone(replayUpdate) }
+    }
+
+    private async tellLists({ playerId, appContext, session }: OpenSeat) {
+        const { replayUpdate } = this.listsNews(playerId)
+        if (!replayUpdate) {
+            return
+        }
+        await appContext.notificationService.emit({
+            eventType: NotificationEventType.Data,
+            channel: NotificationChannel.User,
+            notification: {
+                id: `lists-${this.state.actionCount}-${playerId}`,
+                type: NotificationCategory.Replay,
+                action: ReplayNotificationAction.Update,
+                data: { gameId: this.game.id, update: replayUpdate }
+            }
+        })
+        await settled(session)
     }
 
     async openHotseat({ developerHarness = false } = {}): Promise<FeudumGameSession> {
@@ -257,19 +338,44 @@ export class FeudumHost {
 
     private serve(appContext: HarnessAppContext, playerId: string) {
         Object.assign(appContext.api, {
-            applyAction: async (_game: Game, action: GameAction) => {
+            supportsHostReplay: this.lists !== undefined,
+            applyAction: async (
+                _game: Game,
+                action: GameAction,
+                replayContext?: ActionReplayContext
+            ) => {
+                if (this.refusing) {
+                    this.refusing = false
+                    // As a host at a distance: its answer finds the Action on its way to the
+                    // screen.
+                    await new Promise((answer) => setTimeout(answer))
+                    throw new Error('The host refused the Action')
+                }
                 this.sent.set(playerId, [...(this.sent.get(playerId) ?? []), action])
-                const result = this.execute(action)
+                const result = this.execute(action, replayContext)
                 await this.tellOthers(playerId, result)
                 return {
                     actions: this.projectResult(result, playerId),
-                    game: this.gameFor(playerId)
+                    game: this.gameFor(playerId),
+                    ...this.listsNews(playerId)
                 }
             },
             undoAction: async (_game: Game, actionId: string) => {
+                const undone = this.actions.slice(
+                    this.actions.findIndex(({ id }) => id === actionId)
+                )
+                if (
+                    undone[0].playerId !== playerId ||
+                    playerUndoRestriction(undone, undone[0], playerId)
+                ) {
+                    throw new Error('The host refused the Undo')
+                }
                 const startIndex = this.undo(actionId)
                 await this.tellOthersOfUndo(playerId, startIndex)
-                return this.replayFor(playerId, startIndex)
+                return {
+                    ...this.replayFor(playerId, startIndex),
+                    ...this.listsNews(playerId)
+                }
             },
             checkSync: async (_gameId: string, checksum: number) => ({
                 status:
@@ -289,7 +395,7 @@ export class FeudumHost {
         } satisfies Partial<HarnessAppContext['api']>)
     }
 
-    private execute(action: GameAction) {
+    private execute(action: GameAction, replayContext?: ActionReplayContext) {
         const result = engine.executeCanonicalAction({
             game: this.game,
             state: this.state,
@@ -297,6 +403,7 @@ export class FeudumHost {
         })
         this.state = canonical(result.updatedState)
         this.actions.push(...result.processedActions)
+        this.lists?.added(result.processedActions, this.state, replayContext)
         return result
     }
 
@@ -309,15 +416,15 @@ export class FeudumHost {
         }).processedActions
     }
 
-    private undo(actionId: string): number {
-        const position = this.actions.findIndex(({ id }) => id === actionId)
-        const target = this.actions[position]
+    private undo(actionId: string, kind: ReplayCaptureKind = 'undo'): number {
+        const { game, state, actions } = this
+        const target = actions.find(({ id }) => id === actionId)
         assertExists(target, `The host holds Action ${actionId}`)
         assertExists(target.index, `Action ${actionId} has an index`)
-        for (const action of this.actions.slice(position).toReversed()) {
-            this.state = canonical(engine.undoProcessedAction({ action, state: this.state }))
-        }
-        this.actions.splice(position)
+        const back = takeBack({ game, state, played: actions }, target)
+        this.state = canonical(back.state)
+        this.actions = [...back.retained, ...back.redone]
+        this.lists?.rolledBack(game, back, target, kind)
         return target.index
     }
 
@@ -325,7 +432,7 @@ export class FeudumHost {
         const perspective = this.perspective(playerId)
         const history = Visibility.projectActionHistory({
             currentState: this.state,
-            actions: [],
+            actions: this.actions.filter(({ index }) => index !== undefined && index >= startIndex),
             startIndex,
             visibility: FeudumRuntime.visibility,
             perspective,
@@ -346,7 +453,8 @@ export class FeudumHost {
         sender: string | undefined,
         result: ReturnType<FeudumHost['execute']>
     ) {
-        for (const { playerId, appContext, session } of this.seats.values()) {
+        for (const seat of this.seats.values()) {
+            const { playerId, appContext, session } = seat
             if (playerId !== sender) {
                 await appContext.notificationService.emit({
                     eventType: NotificationEventType.Data,
@@ -363,12 +471,14 @@ export class FeudumHost {
                     }
                 })
                 await settled(session)
+                await this.tellLists(seat)
             }
         }
     }
 
-    private async tellOthersOfUndo(sender: string, startIndex: number) {
-        for (const { playerId, appContext, session } of this.seats.values()) {
+    private async tellOthersOfUndo(sender: string | undefined, startIndex: number) {
+        for (const seat of this.seats.values()) {
+            const { playerId, appContext, session } = seat
             if (playerId !== sender) {
                 const { game, actionReplay, checksum, perspective } = this.replayFor(
                     playerId,
@@ -385,7 +495,25 @@ export class FeudumHost {
                     }
                 })
                 await settled(session)
+                await this.tellLists(seat)
             }
+        }
+    }
+
+    async takeBackFrom(index: number) {
+        await this.tellOthersOfUndo(undefined, this.undo(this.actions[index].id))
+    }
+
+    /**
+     * docs/user-interactions.md, Redo: a passed undo vote puts each seat's Actions in its queue.
+     */
+    async voteBackTo(index: number) {
+        await this.tellOthersOfUndo(undefined, this.undo(this.actions[index].id, 'undoVote'))
+    }
+
+    takeBackUnheard(index: number) {
+        if (index < this.actions.length) {
+            this.undo(this.actions[index].id)
         }
     }
 
@@ -404,8 +532,51 @@ export class FeudumHost {
         await this.tellOthers(undefined, this.execute(this.hostAction(playerId, move)))
     }
 
+    /** It is told as another viewer's, so nothing of it is applied. */
+    async tellOf(playerId: string, index: number) {
+        const last = this.actions.at(-1)
+        const other = this.order.find((one) => one !== playerId)
+        assertExists(last, 'The game has an Action')
+        assertExists(other, 'Another seat plays')
+        await this.seats.get(playerId)?.appContext.notificationService.emit({
+            eventType: NotificationEventType.Data,
+            channel: NotificationChannel.User,
+            notification: {
+                id: `told-${index}`,
+                type: NotificationCategory.Game,
+                action: GameNotificationAction.AddProjectedActions,
+                data: {
+                    game: this.gameFor(playerId),
+                    actions: [{ ...last, index }],
+                    perspective: this.perspective(other)
+                }
+            }
+        })
+    }
+
     sendUnheard(playerId: string, move: HostMove) {
         this.execute(this.hostAction(playerId, move))
+    }
+
+    /** `apart` is in ms. */
+    playRecorded(inputs: readonly Pick<GameAction, 'type' | 'playerId'>[], apart: number) {
+        for (const [index, input] of inputs.entries()) {
+            this.execute({
+                ...input,
+                id: `recorded-${index}`,
+                gameId: this.game.id,
+                source: ActionSource.User
+            })
+        }
+        const now = Date.now()
+        const before = (count: number) => new Date(now - count * apart)
+        this.actions.forEach((action, index) => {
+            action.createdAt = before(this.actions.length - index)
+        })
+        this.game.createdAt = before(this.actions.length + 1)
+        if (this.state.result) {
+            this.game.finishedAt = before(1)
+        }
     }
 
     async reconcile(playerId: string) {
@@ -418,7 +589,7 @@ export class FeudumHost {
         await settled(seat.session)
     }
 
-    /** R-1.4.8 Every seat left in the goods step takes these, in setup order. */
+    /** R-1.4.8 In setup order. */
     async playStartingGoods(
         goodsOf: (playerId: string) => { goods: Good[]; sulfurToBarrel?: boolean } = () => ({
             goods: ['saltpeter', 'sulfur', 'iron']
@@ -437,7 +608,7 @@ export class FeudumHost {
         }
     }
 
-    /** R-1.4.9 This many seats left in the pawn step place a pawn, each its first offer. */
+    /** R-1.4.9 Each its first offer. */
     async playStartingPawns(seats = Number.POSITIVE_INFINITY) {
         for (let played = 0; played < seats; played += 1) {
             if (this.state.machineState !== MachineState.PlacingStartingPawn) {

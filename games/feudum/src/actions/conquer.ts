@@ -4,7 +4,6 @@ import { Compile } from 'typebox/compile'
 import { Spaces, type SpaceId } from '../data/board.js'
 import { MonsterIds } from '../data/components.js'
 import { ActionType } from '../definition/actions.js'
-import { markRevealsInfo } from '../definition/revealing.js'
 import { CombatTarget } from '../model/flow.js'
 import type { CombatStrength } from '../model/combatStrength.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
@@ -26,7 +25,6 @@ export const ConquerMetadata = Type.Object({
     defenderId: Type.String(),
     /** R-3.13.1 The character a pawn target shows, for the sentence. */
     character: Type.Optional(GuildIdSchema),
-    /** R-3.14-H1 */
     asked: Type.Boolean(),
     /** R-4.8-H5 Present when nothing is left to ask and the combat resolved here. */
     combat: Type.Optional(CombatRecord)
@@ -142,8 +140,8 @@ export interface ConquerOffer {
     readonly spaceId: SpaceId
     readonly target: CombatTarget
     readonly defenderId: string
-    /** R-3.14-H1 Whether the Conquer would ask, and so be a barrier. */
-    readonly revealsInfo: boolean
+    /** R-3.14-H1 Whether the Conquer would ask the defender. */
+    readonly asks: boolean
     /** R-4.8.2 As things stand: nothing added, no Defend flipped. */
     readonly strength: CombatStrength
     /** R-3.13.1 If it wins. */
@@ -184,7 +182,7 @@ export function conquerOffers(
                     spaceId,
                     target,
                     defenderId,
-                    revealsInfo: defenderAsked(state, defenderId),
+                    asks: defenderAsked(state, defenderId),
                     strength: strengthOf(
                         state,
                         playerId,
@@ -237,11 +235,8 @@ export class HydratedConquer extends HydratableAction<typeof Conquer> implements
             target: this.target,
             defendFlipped: false
         }
+        // R-X.2 The ask reveals nothing (R-3.14-H1): the attacker may undo until the answer.
         const asked = defenderAsked(state, defenderId)
-        if (asked) {
-            // R-X.2 The prompt asks a hidden hand, whatever the answer.
-            markRevealsInfo(this, true)
-        }
         const combat =
             asked || attackerMayAdd(state, this.playerId) ? undefined : resolveCombat(state, 0, 0)
         this.metadata = {

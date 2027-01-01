@@ -50,12 +50,13 @@ export class HarnessReplayLists {
     afterAction(
         processed: readonly GameAction[],
         after: { actionCount: number },
-        context?: ActionReplayContext
+        context?: ActionReplayContext,
+        midTurnStepIds?: ReadonlySet<string>
     ) {
         const actingId = processed.at(0)?.playerId
         this.change([...this.held.keys()], (playerId, replay) => {
             const own = playerId === actingId ? context : undefined
-            const effect = { playerId, actions: processed, context: own }
+            const effect = { playerId, actions: processed, context: own, midTurnStepIds }
             return (
                 replay &&
                 applyReplayActionEffect(
@@ -77,12 +78,14 @@ export class HarnessReplayLists {
         postUndoIndex: number
     }) {
         const capture = undoneReplayEntries({ kind: 'undo', undone, ...captured })
+        const takenBack = { undone, reappliedIds: captured.reappliedIds }
         this.change([...this.held.keys(), ...capture.entriesByPlayer.keys()], (playerId, replay) =>
             mergeReplayOnUndo(replay, {
                 mode: capture.mode,
                 newlyUndone: capture.entriesByPlayer.get(playerId) ?? [],
                 firstRemovedIndex,
-                postUndoIndex
+                postUndoIndex,
+                takenBack
             })
         )
     }

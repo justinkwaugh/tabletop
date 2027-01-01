@@ -89,6 +89,7 @@ import {
     GameDataReader,
     PlanCommit,
     PlayerReplayRead,
+    ReplacedActions,
     ReplayReversal,
     UndoActionWindow
 } from '../stores/gameStore.js'
@@ -120,7 +121,7 @@ import {
     playerReplayState,
     replayPlanForActions,
     replayPlanForEdit,
-    replayPlanForSupersede,
+    replayPlanForReplacement,
     replayPlanForUndo,
     validHolder,
     type ReplayDocuments,
@@ -1328,7 +1329,8 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
         state,
         validator,
         replayContext,
-        plans
+        plans,
+        replacing
     }: {
         game: Game
         actions: GameAction[]
@@ -1336,6 +1338,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
         validator: ActionUpdateValidator
         replayContext?: ActionReplayContext
         plans?: PlanCommit
+        replacing?: ReplacedActions
     }): Promise<{
         storedActions: GameAction[]
         updatedGame: Game
@@ -1400,31 +1403,47 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             }
 
             let existingChunks = undefined
+            if (replacing) {
+                assertTournamentUndoAllowed(existingGame)
+                assertUndoActionStorageSupported(existingGame.actionChunkSize)
+            }
             if (existingGame.actionChunkSize) {
+                const undone = (replacing?.undone ?? []).map((action) => structuredClone(action))
+                const redone = (replacing?.redone ?? []).map((action) => structuredClone(action))
                 existingChunks = await this.getChunksForActions(
-                    storedActions,
+                    [...undone, ...redone, ...storedActions],
                     actionChunkCollection,
                     transaction,
                     existingGame.actionChunkSize
                 )
-                this.addActionsToChunks(storedActions, existingChunks, existingGame.actionChunkSize)
+                this.takeActionsFromChunks(undone, existingChunks, existingGame)
+                this.addActionsToChunks(
+                    [...redone, ...storedActions],
+                    existingChunks,
+                    existingGame.actionChunkSize
+                )
             }
 
             const updateDate = new Date()
             const replayChange = await this.planReplayChange(
                 existingGame,
                 transaction,
-                (metadata, seats) =>
-                    replayPlanForActions({
+                (metadata, seats) => {
+                    const added = {
                         metadata,
                         seats,
                         actions: plans
                             ? plans.keeper.withoutHostPlanning(storedActions)
                             : storedActions,
                         context: replayContext,
+                        midTurnStepIds: plans?.midTurnStepIds,
                         gameEnded: state.result !== undefined,
                         moment: { actionCount: state.actionCount, now: updateDate }
-                    })
+                    }
+                    return replacing
+                        ? replayPlanForReplacement({ ...added, replacing })
+                        : replayPlanForActions(added)
+                }
             )
             const planChange = await this.changePlans(transaction, {
                 game: existingGame,
@@ -1804,7 +1823,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
     }
 
     private async getChunksForActions(
-        actions: StoredAction[],
+        actions: GameAction[],
         collection: CollectionReference,
         transaction: Transaction,
         chunkSize: number
@@ -1829,8 +1848,22 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             .filter((data) => data !== undefined) as ActionChunk[]
     }
 
+    private takeActionsFromChunks(
+        actions: GameAction[],
+        chunks: ActionChunk[],
+        { id, actionChunkSize }: StoredGame
+    ): StoredAction[] {
+        assertUndoActionStorageSupported(actionChunkSize)
+        const taken = this.removeActionsFromChunks(actions, chunks, actionChunkSize)
+        if (taken.length !== actions.length) {
+            console.log('Some actions were not found when trying to undo')
+            throw new NotFoundError({ type: 'GameAction', id })
+        }
+        return taken
+    }
+
     private removeActionsFromChunks(
-        actions: StoredAction[],
+        actions: GameAction[],
         chunks: ActionChunk[],
         chunkSize: number
     ): StoredAction[] {
@@ -1868,7 +1901,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
         return result
     }
 
-    private addActionsToChunks(actions: StoredAction[], chunks: ActionChunk[], chunkSize: number) {
+    private addActionsToChunks(actions: GameAction[], chunks: ActionChunk[], chunkSize: number) {
         const sortedActions = actions.toSorted((a, b) => (a.index ?? 0) - (b.index ?? 0))
         const chunkMap = new Map<string, ActionChunk>()
         chunks.forEach((chunk) => chunkMap.set(chunk.id, chunk))
@@ -1967,16 +2000,11 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                 transaction,
                 existingGame.actionChunkSize
             )
-            const existingActions = this.removeActionsFromChunks(
+            const existingActions = this.takeActionsFromChunks(
                 storedActions,
                 existingChunks,
-                existingGame.actionChunkSize
+                existingGame
             )
-
-            if (existingActions.length !== storedActions.length) {
-                console.log('Some actions were not found when trying to undo')
-                throw new NotFoundError({ type: 'GameAction', id: gameId })
-            }
 
             const gameUpdates = <Partial<Game>>{}
             if (validator) {
@@ -2005,21 +2033,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
             const replayChange =
                 replay &&
                 (await this.planReplayChange(existingGame, transaction, (metadata, seats) =>
-                    replay.kind === 'supersede'
-                        ? replayPlanForSupersede({
-                              metadata,
-                              seats,
-                              firstRemovedIndex: replay.firstRemovedIndex,
-                              removedCount: replay.removedCount,
-                              moment
-                          })
-                        : replayPlanForUndo({
-                              metadata,
-                              seats,
-                              capture: replay.capture,
-                              rollback: replay.rollback,
-                              moment
-                          })
+                    replayPlanForUndo({ metadata, seats, ...replay, moment })
                 ))
             const planChange = await this.changePlans(transaction, {
                 game: existingGame,
@@ -2030,8 +2044,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
 
             const updatedGame = structuredClone(existingGame) as Game
             gameUpdates.updatedAt = new Date()
-            // A supersede only swaps a standing declaration; its replacement is a write of its own.
-            if (replay?.kind !== 'supersede') gameUpdates.lastActionAt = gameUpdates.updatedAt
+            gameUpdates.lastActionAt = gameUpdates.updatedAt
             this.recordTurnStarts(existingGame, gameUpdates, gameUpdates.updatedAt)
 
             if (existingState.result !== state.result && !state.result) {
@@ -2511,6 +2524,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
         if (undoScansPrefix(targetAction)) {
             let scanChunk = targetChunk
             let upperIndex = targetAction.index
+            let followingAction = targetAction
             let foundBoundary = false
 
             while (!foundBoundary) {
@@ -2522,6 +2536,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                 const scan = scanUndoActionPrefix({
                     targetAction,
                     precedingActions,
+                    followingAction,
                     startIndex
                 })
                 startIndex = scan.startIndex
@@ -2548,6 +2563,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                     throw new NotFoundError({ type: 'ActionChunk', id: precedingChunkId })
                 }
                 loadedChunks.set(precedingChunk.id, precedingChunk)
+                followingAction = precedingActions.at(-1) ?? followingAction
                 scanChunk = precedingChunk
                 upperIndex = precedingChunk.endIndex
             }

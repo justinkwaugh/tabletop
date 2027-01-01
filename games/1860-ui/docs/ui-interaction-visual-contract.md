@@ -36,6 +36,10 @@ covers what 1860 adds. The map is the generic presentation.
   a value. A run's halt subsidies show under its income as "Halt subsidy".
 - **Leased train.** An insolvent company's leased train is listed in the run panel with a
   "leased" tag.
+- **Runs nobody decides.** A company in receivership, and every company once British Rail has
+  formed, runs by itself as part of the Action that leads to its turn, so one Action can play
+  the nationalisation rounds to the end of the game. The run panel appears for such a company
+  only when its best run could not be proved.
 - **Company states.** Company cards carry Insolvent, Receivership, Bankrupt or Nationalised
   marks. A bankrupt company's bases print on the map as grey face-down discs with its initials;
   its token elsewhere keeps its own look.

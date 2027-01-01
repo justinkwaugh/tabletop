@@ -1,0 +1,221 @@
+{
+ "game": {
+  "id": "scenario-hemmed-in",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "zark-city",
+  "deleted": false,
+  "name": "Hemmed in",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "player-1",
+    "name": "Alice",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "player-2",
+    "name": "Bob",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 1078774217,
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "createdAt": "2026-12-29T02:14:16.335Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-29T02:14:16.335Z",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "y5PjHLi_vMoLmTUIT_MJB",
+  "gameId": "scenario-hemmed-in",
+  "seed": 1078774217,
+  "prng": {
+   "seed": 1078774217,
+   "invocations": 1
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "8e8b5eb05886d3452d51ebbf2828589643da94f9d7f67a01c965959d1431dacc",
+   "invocations": 64
+  },
+  "masterSeed": "8b3e1d2b4a69788796a5b4c3d2e1f003",
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "player-1",
+    "color": "red"
+   },
+   {
+    "playerId": "player-2",
+    "color": "yellow"
+   }
+  ],
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "player-1",
+     "start": 0
+    }
+   ],
+   "turnOrder": [
+    "player-1",
+    "player-2"
+   ],
+   "turnCounts": {
+    "player-1": 0,
+    "player-2": 0
+   },
+   "seriesKeeps": "latest"
+  },
+  "machineState": "ChoosingOption",
+  "factions": [
+   {
+    "id": 0,
+    "playerId": "player-1",
+    "hand": [
+     34,
+     42,
+     38
+    ],
+    "handCount": 3
+   },
+   {
+    "id": 1,
+    "playerId": "player-2",
+    "hand": [
+     40,
+     24
+    ],
+    "handCount": 2
+   }
+  ],
+  "board": {
+   "territories": [
+    {
+     "x": 0,
+     "y": 0,
+     "cardId": 27
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cardId": 41
+    },
+    {
+     "x": -1,
+     "y": 0,
+     "cardId": 4
+    },
+    {
+     "x": 0,
+     "y": 1,
+     "cardId": 18
+    },
+    {
+     "x": 0,
+     "y": -1,
+     "cardId": 59
+    },
+    {
+     "x": 2,
+     "y": 1,
+     "cardId": 35
+    }
+   ],
+   "pyramids": [
+    {
+     "id": 0,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "id": 9,
+     "x": 1,
+     "y": 0
+    },
+    {
+     "id": 15,
+     "x": 2,
+     "y": 1
+    }
+   ]
+  },
+  "deck": {
+   "items": [
+    0,
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    19,
+    20,
+    21,
+    22,
+    23,
+    25,
+    26,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    36,
+    37,
+    39,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    60,
+    61,
+    62,
+    63,
+    64
+   ],
+   "remaining": 54
+  },
+  "discard": []
+ },
+ "actions": []
+}

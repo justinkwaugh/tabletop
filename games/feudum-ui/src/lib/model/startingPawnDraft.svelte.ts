@@ -18,7 +18,7 @@ type MissingStages = Exclude<keyof StartingPawnValues, (typeof StartingPawnStage
 const stageCoverage: MissingStages extends never ? true : never = true
 void stageCoverage
 
-/** R-1.4.9 (contract: Setup) A space pressed first survives the character press. */
+/** R-1.4.9 A space pressed first survives the character press. */
 export class StartingPawnDraft extends StagedDraft<StartingPawnValues> {
     constructor(decisionOf?: () => string | undefined) {
         super(StartingPawnStageOrder, decisionOf)

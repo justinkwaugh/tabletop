@@ -10,7 +10,8 @@ import type { ExplorationState, GameState, HydratedGameState } from '../model/ga
 import { isRedactedAction } from '../visibility/actionProjector.js'
 import type { Perspective } from '../visibility/valueProjector.js'
 import { isCascadedSystemAction } from './actionHistory.js'
-import { isOtherPlayersGroupAction, isPlayedAgain } from './playerUndo.js'
+import { isOtherPlayersGroupAction } from './actionRelations.js'
+import { isPlayedAgain } from './playerUndo.js'
 
 // A replay draws new System Action ids from the Exploration's own public PRNG, so these never
 // match the recording and say nothing about whether the cascade was reconstructed.

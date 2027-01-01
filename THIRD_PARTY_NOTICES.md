@@ -54,3 +54,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Acknowledgments
+
+### Online Board Gamers
+
+Some of the published game art in this project was obtained by way of
+[Online Board Gamers](https://www.onlineboardgamers.com), and its implementations were consulted
+to check some readings of the rules. The art belongs to the games' designers, artists and
+publishers, not to Online Board Gamers (see [PERMISSIONS.md](PERMISSIONS.md)). None of the site's
+code is included here.
+
+Thank you to its developers for their work in bringing these games online.

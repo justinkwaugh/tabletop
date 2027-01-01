@@ -464,13 +464,13 @@ describe('R-4.3.4, R-4.12.3 CollectLandscapes', () => {
         expect(table.seat(rulerId).goods.food).toBe(rulerFood + 1)
     })
 
-    it('R-4.12.3 refuses out of turn, a space not tended, an empty landscape, a repeat', () => {
-        const { table, playerId, rulerId, spaceIds } = asked(['orchard'])
+    it('R-4.12.3 refuses a seat not asked, a space not tended, an empty landscape, a repeat', () => {
+        const { table, playerId, spaceIds } = asked(['orchard'])
         const [orchard] = spaceIds
         const send = (spaces: SpaceId[]) => () =>
             table.send(playerId, { ...Collect, spaceIds: spaces })
 
-        expect(() => table.send(rulerId, { ...Collect, spaceIds: [] })).toThrow()
+        expect(() => table.send(table.order[2], { ...Collect, spaceIds: [] })).toThrow()
         expect(send([orchard, orchard])).toThrow('Name each landscape once.')
         expect(send([spaceOfKind(table.hydrated(), 'farm', spaceIds)])).toThrow(
             "You don't tend a landscape there."
@@ -503,7 +503,7 @@ describe('R-4.3.4, R-4.12.3 CollectLandscapes', () => {
             ]),
             sulfurToBarrel: 2
         })
-        expect(collectLandscapesOffer(state, rulerId)).toBeUndefined()
+        expect(collectLandscapesOffer(state, table.order[2])).toBeUndefined()
         expect(JSON.stringify(state.dehydrate())).toBe(before)
     })
 

@@ -109,7 +109,6 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
                 state: state(index),
                 validator: async () => UpdateValidationResult.Proceed,
                 replay: {
-                    kind: 'rollback',
                     capture: {
                         mode,
                         entriesByPlayer: new Map([

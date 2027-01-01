@@ -19,7 +19,6 @@ const SCROLL = 'guild.noble.scroll.r1c2'
 const OTHER_SCROLL = 'guild.noble.scroll.r2c1'
 const SPACE = 'space.sea.1'
 
-/** R-5-H1 */
 function expectConsistent(state: HydratedFeudumGameState) {
     const breaks = conservationBreaks(canonicalOf(state))
     expect(breaks.filter((broken) => broken.component === 'seals')).toEqual([])

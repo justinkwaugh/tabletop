@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { assert, Color, GameResult } from '@tabletop/common'
-import { FirstPlayer, firstPlayerFromConfig, layoutFromConfig, setupFromConfig } from './config.js'
+import {
+    FirstPlayer,
+    firstPlayerFromConfig,
+    layoutFromConfig,
+    lineupFromConfig,
+    setupFromConfig
+} from './config.js'
 import { MachineState } from './states.js'
 import { ActionType } from './actions.js'
 import {
@@ -12,7 +18,7 @@ import { HydratedKingsValleyBoard } from '../model/board.js'
 import { CellShape, geometryOf, type Cell } from '../model/layouts.js'
 import { EndReason } from '../model/ending.js'
 import { startingPieces } from '../model/setups.js'
-import { Layout, Setup } from '../model/variants.js'
+import { Layout, Lineup, Setup } from '../model/variants.js'
 import { isMovePiece, type MovePiece } from '../actions/movePiece.js'
 import { isPushPillar, type PushPillar } from '../actions/pushPillar.js'
 import {
@@ -164,6 +170,11 @@ describe('Configuration', () => {
         expect(setupFromConfig({})).toBe(Setup.Standard)
         expect(setupFromConfig({ setup: Setup.RetrieveTheKing })).toBe(Setup.RetrieveTheKing)
         expect(() => setupFromConfig({ setup: 'Shuffled' })).toThrow()
+        expect(lineupFromConfig({ board: Layout.Hex })).toBe(Lineup.Row)
+        expect(lineupFromConfig({ board: Layout.Hex, lineup: Lineup.Corners })).toBe(Lineup.Corners)
+        expect(() => lineupFromConfig({ board: Layout.Hex, lineup: 'Circle' })).toThrow()
+        // The square boards always start in a row.
+        expect(lineupFromConfig({ board: Layout.Classic, lineup: Lineup.Corners })).toBe(Lineup.Row)
         expect(firstPlayerFromConfig({})).toBe(FirstPlayer.Random)
         expect(firstPlayerFromConfig({ firstPlayer: FirstPlayer.Opponent })).toBe(
             FirstPlayer.Opponent
@@ -261,24 +272,54 @@ describe('The boards', () => {
 
 describe('Setting up', () => {
     it('puts each king in the middle of its first row, soldiers on the rest', () => {
-        const pieces = startingPieces(Layout.Classic, Setup.Standard)
-        expect(
-            names(
-                Layout.Classic,
-                pieces.map((piece) => piece.cell)
-            )
-        ).toEqual(['C1', 'A1', 'B1', 'D1', 'E1', 'C5', 'A5', 'B5', 'D5', 'E5'])
+        for (const layout of [Layout.Classic, Layout.Hex]) {
+            const pieces = startingPieces(layout, Setup.Standard, Lineup.Row)
+            expect(
+                names(
+                    layout,
+                    pieces.map((piece) => piece.cell)
+                )
+            ).toEqual(['C1', 'A1', 'B1', 'D1', 'E1', 'C5', 'A5', 'B5', 'D5', 'E5'])
+        }
     })
 
-    it('trades the kings to retrieve them', () => {
+    it('lines the hex board up in its wide corners, two soldiers flanking each king', () => {
+        const pieces = startingPieces(Layout.Hex, Setup.Standard, Lineup.Corners)
+        expect(
+            names(
+                Layout.Hex,
+                pieces.map((piece) => piece.cell)
+            )
+        ).toEqual(['A1', 'A3', 'A2', 'B1', 'C1', 'E5', 'E3', 'E4', 'D5', 'C5'])
+        // The square boards have no wide corners, so they keep their rows.
+        expect(startingPieces(Layout.Classic, Setup.Standard, Lineup.Corners)).toEqual(
+            startingPieces(Layout.Classic, Setup.Standard, Lineup.Row)
+        )
+    })
+
+    it('trades the kings to retrieve them, in either lineup', () => {
         for (const layout of Object.values(Layout)) {
-            const pieces = startingPieces(layout, Setup.RetrieveTheKing)
-            const board = new HydratedKingsValleyBoard({ layout, pieces, pillars: [] })
-            const geometry = geometryOf(layout)
-            const middle = (geometry.size - 1) / 2
-            expect(board.kingOf(Color.White).cell).toBe(geometry.homes.black[middle])
-            expect(board.kingOf(Color.Black).cell).toBe(geometry.homes.white[middle])
+            for (const lineup of Object.values(Lineup)) {
+                const board = (setup: Setup) =>
+                    new HydratedKingsValleyBoard({
+                        layout,
+                        pieces: startingPieces(layout, setup, lineup),
+                        pillars: []
+                    })
+                const standard = board(Setup.Standard)
+                const retrieve = board(Setup.RetrieveTheKing)
+                expect(retrieve.kingOf(Color.White).cell).toBe(standard.kingOf(Color.Black).cell)
+                expect(retrieve.kingOf(Color.Black).cell).toBe(standard.kingOf(Color.White).cell)
+            }
         }
+        expect(
+            names(
+                Layout.Hex,
+                startingPieces(Layout.Hex, Setup.RetrieveTheKing, Lineup.Corners).map(
+                    (piece) => piece.cell
+                )
+            )
+        ).toEqual(['E5', 'A3', 'A2', 'B1', 'C1', 'A1', 'E3', 'E4', 'D5', 'C5'])
     })
 
     it('gives the light side to the first player, as configured', () => {
@@ -359,6 +400,10 @@ describe('Sliding', () => {
         expect(stops(game, state, 'E1')).toEqual(['E4'])
         // The king runs up its file across the valley to C4, under the dark king.
         expect(stops(game, state, 'C1')).toEqual(['C4', 'E3'])
+        // Lined up in the corners, a flanking soldier runs up its file to the far edge, or beside
+        // the long line until a dark soldier stops it.
+        const corners = createGame({ board: Layout.Hex, lineup: Lineup.Corners })
+        expect(stops(corners, start(corners), 'B1')).toEqual(['B5', 'D3'])
         const classic = createGame()
         expect(stops(classic, start(classic), 'E1')).toEqual(['B4', 'E4'])
     })
@@ -532,12 +577,14 @@ describe('Winning', () => {
     it('ends every seeded playout on every board with a winner, keeping only the latest turns', () => {
         for (const board of Object.values(Layout)) {
             for (const setup of Object.values(Setup)) {
-                for (let seed = 1; seed <= 10; seed += 1) {
-                    const game = createGame({ board, setup })
-                    const finished = playToEnd(game, start(game), seed)
-                    expect(finished.winningPlayerIds).toHaveLength(1)
-                    expect(KingsValleyGameStateValidator.Check(finished)).toBe(true)
-                    expect(finished.turnManager.series.length).toBeLessThanOrEqual(3)
+                for (const lineup of Object.values(Lineup)) {
+                    for (let seed = 1; seed <= 10; seed += 1) {
+                        const game = createGame({ board, setup, lineup })
+                        const finished = playToEnd(game, start(game), seed)
+                        expect(finished.winningPlayerIds).toHaveLength(1)
+                        expect(KingsValleyGameStateValidator.Check(finished)).toBe(true)
+                        expect(finished.turnManager.series.length).toBeLessThanOrEqual(3)
+                    }
                 }
             }
         }

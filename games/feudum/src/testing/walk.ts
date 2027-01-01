@@ -9,8 +9,9 @@ import {
     type StartingPositionAssignment
 } from '@tabletop/common'
 import { answerAttackOffer } from '../actions/answerAttack.js'
+import { storeSulfurGroup, storeSulfurOffer } from '../actions/storeSulfur.js'
 import { chooseFavoursOffer, type ChooseFavoursOffer } from '../actions/chooseFavours.js'
-import { collectLandscapesOffer } from '../actions/collectLandscapes.js'
+import { collectGroup, collectLandscapesOffer } from '../actions/collectLandscapes.js'
 import { attackerMayAdd } from '../actions/combat.js'
 import { commitAttackOffer } from '../actions/commitAttack.js'
 import { conquerOffers } from '../actions/conquer.js'
@@ -255,7 +256,7 @@ export function cardMove(
         case 'conquer': {
             const starve = progress.has(MachineState.AwaitingImmunity)
                 ? undefined
-                : starveOffers(state, playerId).find((offer) => offer.revealsInfo)
+                : starveOffers(state, playerId).find((offer) => offer.asks)
             if (starve) {
                 const { spaceId, targetPlayerId, role } = starve
                 return { type: ActionType.StarveThePeople, playerId, spaceId, targetPlayerId, role }
@@ -263,7 +264,7 @@ export function cardMove(
             const attack =
                 progress.has(MachineState.CommittingAttack) || !attackerMayAdd(state, playerId)
                     ? undefined
-                    : conquerOffers(state, playerId).find((offer) => offer.revealsInfo)
+                    : conquerOffers(state, playerId).find((offer) => offer.asks)
             return attack
                 ? {
                       type: ActionType.Conquer,
@@ -412,7 +413,23 @@ function favoursFrom({ drawn, favours }: ChooseFavoursOffer): GoodCounts {
     return taken
 }
 
+/** R-4.10-H2 Half to the barrel, so a game sees both. */
+function storeSulfurOf(state: HydratedFeudumGameState, playerId: string): WalkMove {
+    const offer = storeSulfurOffer(state, playerId)
+    assertExists(offer, 'R-4.10-H2 The seat has sulfur to store')
+    const group = storeSulfurGroup(state)
+    return {
+        type: ActionType.StoreSulfur,
+        playerId,
+        toBarrel: Math.min(Math.ceil(offer.gained / 2), offer.mostToBarrel),
+        ...(group ? { simultaneousGroupId: group } : {})
+    }
+}
+
 function moveOf(state: HydratedFeudumGameState, playerId: string, progress: Progress): WalkMove {
+    if (storeSulfurOffer(state, playerId)) {
+        return storeSulfurOf(state, playerId)
+    }
     switch (state.machineState) {
         case MachineState.ChoosingStartingGoods: {
             return state.turnManager.turnOrder[0] === playerId
@@ -523,7 +540,8 @@ function moveOf(state: HydratedFeudumGameState, playerId: string, progress: Prog
             return {
                 type: ActionType.CollectLandscapes,
                 playerId,
-                spaceIds: offer.spaces.map((space) => space.spaceId)
+                spaceIds: offer.spaces.map((space) => space.spaceId),
+                simultaneousGroupId: collectGroup(state)
             }
         }
         default: {
@@ -592,7 +610,10 @@ export function walkFrom(game: Game, initial: FeudumProjectedState, plan?: WalkP
     return { game, initial, steps, final: state }
 }
 
-/** R-4.10-H4 The first seat asked, but the last of those nourishing, who are asked at once. */
+/**
+ * R-4.10-H4, R-4.12.3 Nourishing seats and serfs are asked at once; this order keeps a seed's walk
+ * as it was.
+ */
 function seatToAnswer(state: FeudumProjectedState): string | undefined {
     const { activePlayerIds } = state
     return state.machineState === MachineState.Nourishing

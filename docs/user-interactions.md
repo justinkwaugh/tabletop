@@ -96,12 +96,13 @@ The undone Actions are kept in two lists, a linear Redo and a Replay queue, by o
 
 Each press redoes one Action, in the order the Actions were made, so Redo after several Undo presses or after Restart turn walks forward one Action per press. Only the player's own User Actions are remembered (those of every seat, in a session that plays them all): the Undo's System Actions come back in the cascade, Actions the host reapplied itself (another player's Action in the same simultaneous group, a standing declaration) were never lost, and an undone instructed turn leaves nothing to redo, since Resume plays its instruction again.
 
-Redo is offered while nothing recorded since the Undo would have blocked that Undo, the rule `playerUndoRestriction` already gives Undo:
+Redo is offered while nothing recorded since the Undo would have blocked that Undo, by the table in [ADR 0014](adr/0014-actions-relate-by-one-table.md):
 
 - It survives another player's Action in the same simultaneous group as the Action to redo, and another player's standing Out-of-Turn declaration, including one that replaces a declaration recorded before the Undo.
 - It ends with any other User Action of another player (a sequenced Out-of-Turn Action, a declaration that has acted), with an Action that reveals information, with the player's own Instructed Action, and when the game ends, a called game included.
-- It ends when the player commits any Action that is not a Redo, an Out-of-Turn declaration included. A Redo of several Actions then becomes the Replay queue.
-- It ends when the history the Undo left is itself undone by someone else, as by a passed undo vote. A further Undo of the player's own chains onto it instead.
+- It ends when the player commits any Action that is not a Redo, an Out-of-Turn declaration included. A Redo of several Actions then becomes the Replay queue. A [planned Action](#planned-actions) that the host plays does not count, unless it finishes the turn or a part of it.
+- It survives another player's Undo of an Action in that same group, or of a declaration that only stands.
+- It ends when anything else in the history the Undo left is undone by someone else, as by a passed undo vote. A further Undo of the player's own chains onto it instead.
 
 Redo ends for good: it stays gone even if the Action that ended it is undone. A title neither opts in to these rules nor clears anything.
 
@@ -129,7 +130,7 @@ Where a title lets a held-up Player [play on](host-side-replay.md#9-planned-acti
 
 - Undo takes back planned Actions first, by when they were planned and not by where they stand in the plan, and then recorded ones. After a reload only the order of the plan is known. An Undo of a recorded Action takes the whole plan along, since the plan built on it; only [Undo for one piece](#undo-for-one-piece) says which planned Actions stay. When nothing recorded lies between the start of a plan and its first Action, taking that Action back ends the plan.
 - An Action the plan can no longer play stays among `undoableTargets`, with those behind it.
-- Redo brings planned Actions back one by one, each to where it stood, after those the lists hold. They are kept in the session only, so a reload loses them; the lists of what was played outlast it as always. They never join the Replay queue.
+- Redo brings planned Actions back one by one, each to where it stood, after those the lists hold. They are kept in the session only, so a reload loses them; the lists of what was played outlast it as always. They never join the Replay queue. One that does not reach the host, or is not possible for now, stays to be redone.
 - The Player's next Action joins the plan when others hold it up, or when it builds on something planned; otherwise it is played at once. After a planned Action that failed it takes the failed one's place, and the rest of the plan is tried after it. An Action that ends a phase must not, since what was planned for that phase would come too late: the title holds it back until the Player has dealt with the failed one. A title may leave out more than the failed one, as Roads & Boats does at the wonder, where a new brick or Done takes the place of every brick that can no longer be paid for.
 - A Player who is asked before their plan is played has the turn with the plan still in it. Undo and Redo change the plan then, and nothing is played until they say so.
 - `dropPlannedStep` leaves one Action out and keeps those behind it. It is an answer to a failure, not a way to undo.

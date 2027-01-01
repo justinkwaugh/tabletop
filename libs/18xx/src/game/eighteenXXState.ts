@@ -50,7 +50,7 @@ import {
     validateCompanyDecisions
 } from '../privates/companyDecision.js'
 import { RouteFields, validateRouteStep } from '../routes/route.js'
-import { RunInstructionFields } from '../routes/instructedRuns.js'
+import { RunInstructionFields, type CompelledRunFields } from '../routes/instructedRuns.js'
 import { StationStep, validateStationStep } from '../stations/stationPlacement.js'
 import { CompanyAuctionFields } from '../stock/companyAuction.js'
 import { StockMarket } from '../stock/stockMarket.js'
@@ -116,6 +116,7 @@ type RuntimeFields = Omit<typeof RailwayFields, 'companies' | 'certificates' | '
     Omit<typeof CompanyDecisionFields, 'purchaseOffer'> &
     typeof CompanyAcquisitionOfferFields &
     typeof StockTurnPurchaseFields &
+    typeof CompelledRunFields &
     typeof PendingParFields &
     typeof PresidencyExchangeFields &
     typeof AuctionFields &

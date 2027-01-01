@@ -135,7 +135,6 @@ function createActionCascade() {
         result: {
             processedActions: [userAction, systemAction],
             updatedState: afterSystemAction,
-            indexOffset: 0,
             actionCascade: {
                 before,
                 transitions: [

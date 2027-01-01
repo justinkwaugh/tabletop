@@ -374,11 +374,17 @@ for (const { screen, use } of SCREENS) {
             await expect(aid.locator('.house', { hasText: '2 foods' }).first()).toContainText(
                 'all different'
             )
-            const settlement = (name: string) =>
+            const outside = (name: string) =>
                 aid.locator('.row', { has: page.getByText(name, { exact: true }) })
-            await expect(settlement('Inn')).toContainText('1 food')
-            await expect(settlement('City').getByRole('img', { name: 'Stone' })).toBeVisible()
-            await expect(settlement('City')).toContainText('2 different luxuries')
+            for (const name of ['Woodcutter', 'Mine', 'Fishery']) {
+                await expect(
+                    outside(name).locator('.price').getByRole('img', { name: 'Wood' })
+                ).toBeVisible()
+            }
+            await expect(outside('Farm')).toContainText('1 of the good it gives')
+            await expect(outside('Inn')).toContainText('1 food')
+            await expect(outside('City').getByRole('img', { name: 'Stone' })).toBeVisible()
+            await expect(outside('City')).toContainText('2 different luxuries')
             await press(page, aid.getByRole('button', { name: 'Close' }))
             await expect(aid).toHaveCount(0)
         })

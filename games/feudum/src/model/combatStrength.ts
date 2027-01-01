@@ -19,7 +19,6 @@ export interface CombatInput {
     readonly attackerId: string
     readonly defenderId: string
     readonly spaceId: SpaceId
-    /** R-3.13.1 */
     readonly target: 'pawn' | 'monster' | 'feudum'
     readonly saltpeter: number
     /** R-4.8.2 The weapons' total: each is +1 or +2. */
@@ -37,7 +36,6 @@ export interface AttackStrength {
     readonly total: number
 }
 
-/** R-4.8.2 */
 export interface DefenceStrength {
     readonly pawns: number
     readonly monsters: number

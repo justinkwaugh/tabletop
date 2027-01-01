@@ -11,14 +11,12 @@ export function hasEmptyStack({ regionStacks }: FeudumProjectedState): boolean {
     return Object.values(regionStacks).some((stack) => stack.length === 0)
 }
 
-/** R-6.2 */
 export function scoredIn(processed: readonly GameAction[]): ScoreGameMetadata {
     const action = processed.find((row) => isScoreGame(row))
     assertExists(action?.metadata, 'R-6.2 The game was scored')
     return action.metadata
 }
 
-/** R-6.2 */
 export function rowOf(metadata: ScoreGameMetadata, playerId: string) {
     const row = metadata.sheet.find((entry) => entry.playerId === playerId)
     assertExists(row, `R-6.2 ${playerId} has a row`)

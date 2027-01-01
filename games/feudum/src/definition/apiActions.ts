@@ -36,6 +36,7 @@ import { PlaceStartingPawn } from '../actions/placeStartingPawn.js'
 import { PlayDefend } from '../actions/playDefend.js'
 import { Feast } from '../actions/feast.js'
 import { GuildAction } from '../actions/guildAction.js'
+import { StoreSulfur } from '../actions/storeSulfur.js'
 import { Tax } from '../actions/tax.js'
 import { TendLandscape } from '../actions/tendLandscape.js'
 import { ActionType } from './actions.js'
@@ -64,6 +65,7 @@ export const FeudumApiActions = {
     [ActionType.AnswerStarve]: AnswerStarve,
     [ActionType.ReclaimImmunitySeal]: ReclaimImmunitySeal,
     [ActionType.ChooseFavours]: ChooseFavours,
+    [ActionType.StoreSulfur]: StoreSulfur,
     [ActionType.PlaceDisc]: PlaceDisc,
     [ActionType.Move]: Move,
     [ActionType.PlayMandate]: PlayMandate,

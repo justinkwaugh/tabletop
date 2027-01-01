@@ -6,7 +6,7 @@ import { VesselTypes, type VesselType } from '../data/components.js'
 import { ActionType } from '../definition/actions.js'
 import { inOwnTurnWindow, reasonNoAtWillWindow } from '../model/atWill.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
-import { placeVesselUnderPawn } from '../model/media.js'
+import { abandonVessel, placeVesselUnderPawn } from '../model/media.js'
 import type { PawnState } from '../model/playerState.js'
 import { PawnNumberSchema, SpaceIdSchema, VesselTypeSchema } from '../model/stateSchemas.js'
 import { spaced } from '../model/words.js'
@@ -14,7 +14,9 @@ import { spaced } from '../model/words.js'
 export type PlaceVesselMetadata = Type.Static<typeof PlaceVesselMetadata>
 export const PlaceVesselMetadata = Type.Object({
     /** R-4.2.2 Where the pawn stands, for the sentence. */
-    spaceId: SpaceIdSchema
+    spaceId: SpaceIdSchema,
+    /** R-4.2-H4 The vessel the pawn stood on, left on the space. */
+    left: Type.Optional(VesselTypeSchema)
 })
 
 export type PlaceVessel = Type.Static<typeof PlaceVessel>
@@ -37,17 +39,13 @@ export function isPlaceVessel(action?: GameAction): action is PlaceVessel {
     return action?.type === ActionType.PlaceVessel
 }
 
-function pawnOnNoVessel(pawn: PawnState): boolean {
-    return pawn.spaceId !== undefined && pawn.vessel === undefined
-}
-
 /** R-4.2.2 A vessel the seat holds and the pawns that could take it. */
 export interface PlaceVesselOffer {
     readonly vesselType: VesselType
     readonly pawns: readonly PawnState['n'][]
 }
 
-/** R-4.2.2 Each vessel held, on the own turn, with pawns on no vessel. Read-only. */
+/** R-4.2.2, R-4.2-H4 Each vessel held, on the own turn, with the pawns on the board. Read-only. */
 export function placeVesselOffers(
     state: HydratedFeudumGameState,
     playerId: string
@@ -56,7 +54,7 @@ export function placeVesselOffers(
         return []
     }
     const player = state.getPlayerState(playerId)
-    const pawns = player.pawns.filter(pawnOnNoVessel).map(({ n }) => n)
+    const pawns = player.pawns.filter(({ spaceId }) => spaceId !== undefined).map(({ n }) => n)
     if (pawns.length === 0) {
         return []
     }
@@ -80,7 +78,7 @@ export class HydratedPlaceVessel
         super(data, PlaceVesselValidator)
     }
 
-    /** R-4.2.2 Free; the pawn stays where it is, now on the vessel. */
+    /** R-4.2.2, R-4.2-H4 Free; the pawn stays where it is, now on the vessel, leaving any it stood on. */
     apply(state: HydratedFeudumGameState, _context?: MachineContext) {
         const reason = HydratedPlaceVessel.reasonRefused(
             state,
@@ -96,11 +94,15 @@ export class HydratedPlaceVessel
         const spaceId: SpaceId | undefined = pawn?.spaceId
         assertExists(pawn, 'R-1.1 The reason has found the pawn')
         assertExists(spaceId, 'R-4.2.2 The reason has found it on the board')
+        const left = pawn.vessel
+        if (left) {
+            abandonVessel(state, spaceId, left)
+        }
         placeVesselUnderPawn(player, pawn, this.vesselType)
-        this.metadata = { spaceId }
+        this.metadata = { spaceId, ...(left ? { left } : {}) }
     }
 
-    /** R-4.2.2, R-4.2-H3 On the seat's own turn, a vessel held, under its pawn on no vessel. */
+    /** R-4.2.2, R-4.2-H3, R-4.2-H4 On the seat's own turn, a vessel held, under its pawn on the board. */
     private static reasonRefused(
         state: HydratedFeudumGameState,
         playerId: string,
@@ -119,9 +121,6 @@ export class HydratedPlaceVessel
             return `You have no ${spaced(vesselType)} in your supply.`
         }
         const pawn = player.pawns.find(({ n }) => n === pawnNumber)
-        if (pawn?.spaceId === undefined) {
-            return "That pawn isn't on the board."
-        }
-        return pawn.vessel === undefined ? undefined : 'That pawn already stands on a vessel.'
+        return pawn?.spaceId === undefined ? "That pawn isn't on the board." : undefined
     }
 }

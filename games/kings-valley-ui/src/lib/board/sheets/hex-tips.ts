@@ -5,392 +5,392 @@ import type { LookSheet } from './sheet.js'
 
 export const sheet: LookSheet = {
     url,
-    width: 10.175,
-    height: 17.035,
+    width: 10.24,
+    height: 15.96,
     looks: {
         'king-dark-0-tip-10': {
             x: -0.565,
             y: -1.085,
             width: 1.02,
             height: 1.25,
-            sheetX: 0.03,
-            sheetY: 11.265
+            sheetX: 2,
+            sheetY: 10.08
         },
         'king-dark-0-tip-5': {
             x: -0.565,
             y: -1.02,
             width: 1.02,
             height: 1.235,
-            sheetX: 2.19,
-            sheetY: 11.265
+            sheetX: 4.16,
+            sheetY: 10.08
         },
         'king-dark-0-tip10': {
             x: -0.565,
             y: -0.875,
             width: 1.02,
             height: 1.13,
-            sheetX: 4,
-            sheetY: 12.575
+            sheetX: 8.92,
+            sheetY: 11.425
         },
         'king-dark-0-tip15': {
             x: -0.56,
             y: -0.82,
             width: 1.015,
             height: 1.08,
-            sheetX: 1.845,
-            sheetY: 13.805
+            sheetX: 5.175,
+            sheetY: 12.71
         },
         'king-dark-0-tip20': {
             x: -0.565,
             y: -0.765,
             width: 1.02,
             height: 1.025,
-            sheetX: 7.84,
-            sheetY: 13.805
+            sheetX: 1.155,
+            sheetY: 13.9
         },
         'king-dark-0-tip5': {
             x: -0.565,
             y: -0.915,
             width: 1.02,
             height: 1.17,
+            sheetX: 2.69,
+            sheetY: 11.425
+        },
+        'king-dark-150-tip-10': {
+            x: -0.395,
+            y: -0.98,
+            width: 1.07,
+            height: 1.145,
+            sheetX: 7.79,
+            sheetY: 11.425
+        },
+        'king-dark-150-tip-5': {
+            x: -0.395,
+            y: -0.9,
+            width: 1.065,
+            height: 1.115,
+            sheetX: 4.05,
+            sheetY: 12.71
+        },
+        'king-dark-150-tip10': {
+            x: -0.395,
+            y: -0.725,
+            width: 1.07,
+            height: 0.98,
+            sheetX: 6.975,
+            sheetY: 13.9
+        },
+        'king-dark-150-tip15': {
+            x: -0.395,
+            y: -0.67,
+            width: 1.07,
+            height: 0.93,
+            sheetX: 3.815,
+            sheetY: 14.99
+        },
+        'king-dark-150-tip20': {
+            x: -0.395,
+            y: -0.615,
+            width: 1.065,
+            height: 0.89,
+            sheetX: 7.89,
+            sheetY: 14.99
+        },
+        'king-dark-150-tip5': {
+            x: -0.395,
+            y: -0.775,
+            width: 1.065,
+            height: 1.03,
             sheetX: 0.03,
-            sheetY: 12.575
-        },
-        'king-dark-120-tip-10': {
-            x: -0.345,
-            y: -0.89,
-            width: 0.95,
-            height: 1.055,
-            sheetX: 5.015,
-            sheetY: 13.805
-        },
-        'king-dark-120-tip-5': {
-            x: -0.35,
-            y: -0.81,
-            width: 0.955,
-            height: 1.025,
-            sheetX: 0.875,
-            sheetY: 14.98
-        },
-        'king-dark-120-tip10': {
-            x: -0.345,
-            y: -0.68,
-            width: 0.95,
-            height: 0.935,
-            sheetX: 2.9,
-            sheetY: 16.065
-        },
-        'king-dark-120-tip15': {
-            x: -0.345,
-            y: -0.65,
-            width: 0.95,
-            height: 0.91,
-            sheetX: 7.755,
-            sheetY: 16.065
-        },
-        'king-dark-120-tip20': {
-            x: -0.35,
-            y: -0.625,
-            width: 0.955,
-            height: 0.935,
-            sheetX: 3.91,
-            sheetY: 16.065
-        },
-        'king-dark-120-tip5': {
-            x: -0.35,
-            y: -0.705,
-            width: 0.955,
-            height: 0.96,
-            sheetX: 6.51,
-            sheetY: 14.98
+            sheetY: 13.9
         },
         'king-dark-180-tip-10': {
             x: -0.455,
             y: -1.085,
             width: 1.02,
             height: 1.25,
-            sheetX: 1.11,
-            sheetY: 11.265
+            sheetX: 3.08,
+            sheetY: 10.08
         },
         'king-dark-180-tip-5': {
             x: -0.455,
             y: -1.02,
             width: 1.015,
             height: 1.235,
-            sheetX: 3.27,
-            sheetY: 11.265
+            sheetX: 5.24,
+            sheetY: 10.08
         },
         'king-dark-180-tip10': {
             x: -0.455,
             y: -0.875,
             width: 1.02,
             height: 1.13,
-            sheetX: 5.08,
-            sheetY: 12.575
+            sheetX: 0.03,
+            sheetY: 12.71
         },
         'king-dark-180-tip15': {
             x: -0.455,
             y: -0.82,
             width: 1.02,
             height: 1.08,
-            sheetX: 2.92,
-            sheetY: 13.805
+            sheetX: 6.25,
+            sheetY: 12.71
         },
         'king-dark-180-tip20': {
             x: -0.455,
             y: -0.765,
             width: 1.015,
             height: 1.025,
-            sheetX: 1.89,
-            sheetY: 14.98
+            sheetX: 3.08,
+            sheetY: 13.9
         },
         'king-dark-180-tip5': {
             x: -0.455,
             y: -0.915,
             width: 1.015,
             height: 1.17,
-            sheetX: 1.11,
-            sheetY: 12.575
+            sheetX: 3.77,
+            sheetY: 11.425
         },
-        'king-dark-240-tip-10': {
-            x: -0.345,
-            y: -1.265,
-            width: 0.95,
-            height: 1.43,
-            sheetX: 1.845,
-            sheetY: 6.955
-        },
-        'king-dark-240-tip-5': {
-            x: -0.35,
-            y: -1.225,
-            width: 0.955,
-            height: 1.44,
-            sheetX: 6.365,
-            sheetY: 5.385
-        },
-        'king-dark-240-tip10': {
-            x: -0.345,
-            y: -1.13,
-            width: 0.95,
+        'king-dark-210-tip-10': {
+            x: -0.395,
+            y: -1.22,
+            width: 1.07,
             height: 1.385,
-            sheetX: 5.895,
-            sheetY: 6.955
+            sheetX: 1.845,
+            sheetY: 7.175
         },
-        'king-dark-240-tip15': {
-            x: -0.345,
-            y: -1.09,
-            width: 0.95,
-            height: 1.35,
-            sheetX: 6.36,
-            sheetY: 8.445
+        'king-dark-210-tip-5': {
+            x: -0.395,
+            y: -1.17,
+            width: 1.065,
+            height: 1.385,
+            sheetX: 2.975,
+            sheetY: 7.175
         },
-        'king-dark-240-tip20': {
-            x: -0.35,
-            y: -1.045,
-            width: 0.955,
-            height: 1.305,
-            sheetX: 3.535,
-            sheetY: 9.865
+        'king-dark-210-tip10': {
+            x: -0.395,
+            y: -1.065,
+            width: 1.07,
+            height: 1.32,
+            sheetX: 5.63,
+            sheetY: 8.665
         },
-        'king-dark-240-tip5': {
-            x: -0.35,
-            y: -1.16,
-            width: 0.955,
-            height: 1.415,
-            sheetX: 3.87,
-            sheetY: 6.955
+        'king-dark-210-tip15': {
+            x: -0.395,
+            y: -1.025,
+            width: 1.07,
+            height: 1.285,
+            sheetX: 8.735,
+            sheetY: 8.665
+        },
+        'king-dark-210-tip20': {
+            x: -0.395,
+            y: -0.975,
+            width: 1.065,
+            height: 1.235,
+            sheetX: 6.315,
+            sheetY: 10.08
+        },
+        'king-dark-210-tip5': {
+            x: -0.395,
+            y: -1.1,
+            width: 1.065,
+            height: 1.355,
+            sheetX: 8.045,
+            sheetY: 7.175
         },
         'king-dark-270-tip-10': {
             x: -0.39,
             y: -1.21,
             width: 0.785,
             height: 1.375,
-            sheetX: 7.92,
-            sheetY: 6.955
+            sheetX: 6.355,
+            sheetY: 7.175
         },
         'king-dark-270-tip-5': {
             x: -0.395,
             y: -1.16,
             width: 0.785,
             height: 1.375,
-            sheetX: 8.765,
-            sheetY: 6.955
+            sheetX: 7.2,
+            sheetY: 7.175
         },
         'king-dark-270-tip10': {
             x: -0.39,
             y: -1.055,
             width: 0.785,
             height: 1.31,
-            sheetX: 2.69,
-            sheetY: 9.865
+            sheetX: 7.89,
+            sheetY: 8.665
         },
         'king-dark-270-tip15': {
             x: -0.39,
             y: -1.01,
             width: 0.785,
             height: 1.27,
-            sheetX: 8.725,
-            sheetY: 9.865
+            sheetX: 1.155,
+            sheetY: 10.08
         },
         'king-dark-270-tip20': {
             x: -0.395,
             y: -0.955,
             width: 0.785,
             height: 1.215,
-            sheetX: 6.16,
-            sheetY: 11.265
+            sheetX: 1.845,
+            sheetY: 11.425
         },
         'king-dark-270-tip5': {
             x: -0.395,
             y: -1.085,
             width: 0.785,
             height: 1.34,
-            sheetX: 0.03,
-            sheetY: 9.865
+            sheetX: 2.97,
+            sheetY: 8.665
         },
-        'king-dark-300-tip-10': {
-            x: -0.605,
-            y: -1.265,
-            width: 0.955,
-            height: 1.43,
-            sheetX: 2.855,
-            sheetY: 6.955
+        'king-dark-30-tip-10': {
+            x: -0.675,
+            y: -0.98,
+            width: 1.07,
+            height: 1.145,
+            sheetX: 6.66,
+            sheetY: 11.425
         },
-        'king-dark-300-tip-5': {
-            x: -0.605,
-            y: -1.225,
-            width: 0.95,
-            height: 1.44,
-            sheetX: 7.38,
-            sheetY: 5.385
+        'king-dark-30-tip-5': {
+            x: -0.675,
+            y: -0.9,
+            width: 1.065,
+            height: 1.115,
+            sheetX: 2.925,
+            sheetY: 12.71
         },
-        'king-dark-300-tip10': {
-            x: -0.605,
-            y: -1.13,
-            width: 0.955,
+        'king-dark-30-tip10': {
+            x: -0.675,
+            y: -0.725,
+            width: 1.07,
+            height: 0.98,
+            sheetX: 5,
+            sheetY: 13.9
+        },
+        'king-dark-30-tip15': {
+            x: -0.67,
+            y: -0.67,
+            width: 1.065,
+            height: 0.93,
+            sheetX: 2.69,
+            sheetY: 14.99
+        },
+        'king-dark-30-tip20': {
+            x: -0.675,
+            y: -0.615,
+            width: 1.07,
+            height: 0.89,
+            sheetX: 6.76,
+            sheetY: 14.99
+        },
+        'king-dark-30-tip5': {
+            x: -0.675,
+            y: -0.775,
+            width: 1.065,
+            height: 1.03,
+            sheetX: 9.145,
+            sheetY: 12.71
+        },
+        'king-dark-330-tip-10': {
+            x: -0.675,
+            y: -1.22,
+            width: 1.07,
             height: 1.385,
-            sheetX: 6.905,
-            sheetY: 6.955
+            sheetX: 4.1,
+            sheetY: 7.175
         },
-        'king-dark-300-tip15': {
-            x: -0.605,
-            y: -1.09,
-            width: 0.955,
-            height: 1.35,
-            sheetX: 7.37,
-            sheetY: 8.445
+        'king-dark-330-tip-5': {
+            x: -0.675,
+            y: -1.17,
+            width: 1.065,
+            height: 1.385,
+            sheetX: 5.23,
+            sheetY: 7.175
         },
-        'king-dark-300-tip20': {
-            x: -0.605,
-            y: -1.045,
-            width: 0.95,
-            height: 1.305,
-            sheetX: 4.55,
-            sheetY: 9.865
+        'king-dark-330-tip10': {
+            x: -0.675,
+            y: -1.065,
+            width: 1.07,
+            height: 1.32,
+            sheetX: 6.76,
+            sheetY: 8.665
         },
-        'king-dark-300-tip5': {
-            x: -0.605,
-            y: -1.16,
-            width: 0.95,
-            height: 1.415,
-            sheetX: 4.885,
-            sheetY: 6.955
+        'king-dark-330-tip15': {
+            x: -0.67,
+            y: -1.025,
+            width: 1.065,
+            height: 1.285,
+            sheetX: 0.03,
+            sheetY: 10.08
         },
-        'king-dark-60-tip-10': {
-            x: -0.605,
-            y: -0.89,
-            width: 0.955,
-            height: 1.055,
-            sheetX: 4,
-            sheetY: 13.805
+        'king-dark-330-tip20': {
+            x: -0.675,
+            y: -0.975,
+            width: 1.07,
+            height: 1.235,
+            sheetX: 7.44,
+            sheetY: 10.08
         },
-        'king-dark-60-tip-5': {
-            x: -0.605,
-            y: -0.81,
-            width: 0.95,
-            height: 1.025,
-            sheetX: 8.92,
-            sheetY: 13.805
-        },
-        'king-dark-60-tip10': {
-            x: -0.605,
-            y: -0.68,
-            width: 0.955,
-            height: 0.935,
-            sheetX: 0.875,
-            sheetY: 16.065
-        },
-        'king-dark-60-tip15': {
-            x: -0.605,
-            y: -0.65,
-            width: 0.955,
-            height: 0.91,
-            sheetX: 6.74,
-            sheetY: 16.065
-        },
-        'king-dark-60-tip20': {
-            x: -0.605,
-            y: -0.625,
-            width: 0.95,
-            height: 0.935,
-            sheetX: 1.89,
-            sheetY: 16.065
-        },
-        'king-dark-60-tip5': {
-            x: -0.605,
-            y: -0.705,
-            width: 0.95,
-            height: 0.96,
-            sheetX: 4.655,
-            sheetY: 14.98
+        'king-dark-330-tip5': {
+            x: -0.675,
+            y: -1.1,
+            width: 1.065,
+            height: 1.355,
+            sheetX: 0.03,
+            sheetY: 8.665
         },
         'king-dark-90-tip-10': {
             x: -0.39,
             y: -0.86,
             width: 0.785,
             height: 1.025,
-            sheetX: 0.03,
-            sheetY: 14.98
+            sheetX: 2.235,
+            sheetY: 13.9
         },
         'king-dark-90-tip-5': {
             x: -0.395,
             y: -0.805,
             width: 0.785,
             height: 1.02,
-            sheetX: 2.965,
-            sheetY: 14.98
+            sheetX: 4.155,
+            sheetY: 13.9
         },
         'king-dark-90-tip10': {
             x: -0.39,
             y: -0.705,
             width: 0.785,
             height: 0.96,
-            sheetX: 5.665,
-            sheetY: 14.98
+            sheetX: 8.105,
+            sheetY: 13.9
         },
         'king-dark-90-tip15': {
             x: -0.39,
             y: -0.695,
             width: 0.785,
             height: 0.955,
-            sheetX: 7.525,
-            sheetY: 14.98
+            sheetX: 8.95,
+            sheetY: 13.9
         },
         'king-dark-90-tip20': {
             x: -0.395,
             y: -0.68,
             width: 0.785,
             height: 0.94,
-            sheetX: 0.03,
-            sheetY: 16.065
+            sheetX: 1.845,
+            sheetY: 14.99
         },
         'king-dark-90-tip5': {
             x: -0.395,
             y: -0.725,
             width: 0.785,
             height: 0.98,
-            sheetX: 3.81,
-            sheetY: 14.98
+            sheetX: 6.13,
+            sheetY: 13.9
         },
         'king-light-0-tip-10': {
             x: -0.345,
@@ -413,23 +413,23 @@ export const sheet: LookSheet = {
             y: -1.495,
             width: 0.77,
             height: 1.75,
-            sheetX: 8.19,
-            sheetY: 0.03
+            sheetX: 1.015,
+            sheetY: 1.945
         },
         'king-light-0-tip15': {
             x: -0.345,
             y: -1.435,
             width: 0.775,
             height: 1.69,
-            sheetX: 4.86,
-            sheetY: 1.945
+            sheetX: 0.03,
+            sheetY: 3.775
         },
         'king-light-0-tip20': {
             x: -0.35,
             y: -1.36,
             width: 0.775,
             height: 1.695,
-            sheetX: 3.195,
+            sheetX: 8.605,
             sheetY: 1.945
         },
         'king-light-0-tip5': {
@@ -437,56 +437,56 @@ export const sheet: LookSheet = {
             y: -1.545,
             width: 0.775,
             height: 1.8,
-            sheetX: 3.36,
+            sheetX: 7.31,
             sheetY: 0.03
         },
-        'king-light-120-tip-10': {
-            x: -0.7,
-            y: -1.415,
-            width: 1.52,
-            height: 1.585,
-            sheetX: 3.195,
-            sheetY: 3.73
+        'king-light-150-tip-10': {
+            x: -0.37,
+            y: -1.57,
+            width: 0.925,
+            height: 1.74,
+            sheetX: 3.67,
+            sheetY: 1.945
         },
-        'king-light-120-tip-5': {
-            x: -0.705,
-            y: -1.305,
-            width: 1.525,
-            height: 1.515,
-            sheetX: 8.17,
-            sheetY: 3.73
+        'king-light-150-tip-5': {
+            x: -0.375,
+            y: -1.51,
+            width: 0.93,
+            height: 1.72,
+            sheetX: 5.64,
+            sheetY: 1.945
         },
-        'king-light-120-tip10': {
-            x: -0.7,
-            y: -1.03,
-            width: 1.52,
-            height: 1.285,
-            sheetX: 7.145,
-            sheetY: 9.865
+        'king-light-150-tip10': {
+            x: -0.37,
+            y: -1.335,
+            width: 0.925,
+            height: 1.59,
+            sheetX: 8.45,
+            sheetY: 3.775
         },
-        'king-light-120-tip15': {
-            x: -0.7,
-            y: -0.945,
-            width: 1.525,
-            height: 1.2,
-            sheetX: 8.59,
-            sheetY: 11.265
+        'king-light-150-tip15': {
+            x: -0.37,
+            y: -1.265,
+            width: 0.925,
+            height: 1.52,
+            sheetX: 4.805,
+            sheetY: 5.525
         },
-        'king-light-120-tip20': {
-            x: -0.705,
-            y: -0.855,
-            width: 1.525,
-            height: 1.115,
-            sheetX: 7.74,
-            sheetY: 12.575
+        'king-light-150-tip20': {
+            x: -0.375,
+            y: -1.185,
+            width: 0.93,
+            height: 1.465,
+            sheetX: 6.775,
+            sheetY: 5.525
         },
-        'king-light-120-tip5': {
-            x: -0.705,
-            y: -1.105,
-            width: 1.525,
-            height: 1.36,
-            sheetX: 1.61,
-            sheetY: 8.445
+        'king-light-150-tip5': {
+            x: -0.375,
+            y: -1.395,
+            width: 0.93,
+            height: 1.65,
+            sheetX: 4.655,
+            sheetY: 3.775
         },
         'king-light-180-tip-10': {
             x: -0.425,
@@ -509,23 +509,23 @@ export const sheet: LookSheet = {
             y: -1.495,
             width: 0.775,
             height: 1.75,
-            sheetX: 9.02,
-            sheetY: 0.03
+            sheetX: 1.845,
+            sheetY: 1.945
         },
         'king-light-180-tip15': {
             x: -0.425,
             y: -1.435,
             width: 0.775,
             height: 1.69,
-            sheetX: 5.695,
-            sheetY: 1.945
+            sheetX: 0.865,
+            sheetY: 3.775
         },
         'king-light-180-tip20': {
             x: -0.425,
             y: -1.36,
             width: 0.77,
             height: 1.695,
-            sheetX: 4.03,
+            sheetX: 9.44,
             sheetY: 1.945
         },
         'king-light-180-tip5': {
@@ -533,96 +533,96 @@ export const sheet: LookSheet = {
             y: -1.545,
             width: 0.77,
             height: 1.8,
-            sheetX: 4.195,
+            sheetX: 8.145,
             sheetY: 0.03
         },
-        'king-light-240-tip-10': {
-            x: -0.7,
-            y: -1.61,
-            width: 1.52,
-            height: 1.78,
-            sheetX: 5.025,
+        'king-light-210-tip-10': {
+            x: -0.37,
+            y: -1.67,
+            width: 0.925,
+            height: 1.84,
+            sheetX: 3.36,
             sheetY: 0.03
         },
-        'king-light-240-tip-5': {
-            x: -0.705,
+        'king-light-210-tip-5': {
+            x: -0.375,
+            y: -1.615,
+            width: 0.93,
+            height: 1.825,
+            sheetX: 5.335,
+            sheetY: 0.03
+        },
+        'king-light-210-tip10': {
+            x: -0.37,
+            y: -1.465,
+            width: 0.925,
+            height: 1.72,
+            sheetX: 6.63,
+            sheetY: 1.945
+        },
+        'king-light-210-tip15': {
+            x: -0.37,
+            y: -1.405,
+            width: 0.925,
+            height: 1.66,
+            sheetX: 1.7,
+            sheetY: 3.775
+        },
+        'king-light-210-tip20': {
+            x: -0.375,
+            y: -1.33,
+            width: 0.93,
+            height: 1.59,
+            sheetX: 0.03,
+            sheetY: 5.525
+        },
+        'king-light-210-tip5': {
+            x: -0.375,
             y: -1.515,
-            width: 1.525,
-            height: 1.725,
-            sheetX: 0.03,
-            sheetY: 1.945
-        },
-        'king-light-240-tip10': {
-            x: -0.7,
-            y: -1.255,
-            width: 1.52,
-            height: 1.51,
-            sheetX: 0.03,
-            sheetY: 5.385
-        },
-        'king-light-240-tip15': {
-            x: -0.7,
-            y: -1.185,
-            width: 1.525,
-            height: 1.44,
-            sheetX: 3.195,
-            sheetY: 5.385
-        },
-        'king-light-240-tip20': {
-            x: -0.705,
-            y: -1.1,
-            width: 1.525,
-            height: 1.36,
-            sheetX: 3.195,
-            sheetY: 8.445
-        },
-        'king-light-240-tip5': {
-            x: -0.705,
-            y: -1.34,
-            width: 1.525,
-            height: 1.595,
-            sheetX: 8.345,
-            sheetY: 1.945
+            width: 0.93,
+            height: 1.77,
+            sheetX: 8.975,
+            sheetY: 0.03
         },
         'king-light-270-tip-10': {
             x: -0.875,
             y: -1.48,
             width: 1.755,
             height: 1.65,
-            sheetX: 6.53,
-            sheetY: 1.945
+            sheetX: 5.645,
+            sheetY: 3.775
         },
         'king-light-270-tip-5': {
             x: -0.88,
             y: -1.375,
             width: 1.755,
             height: 1.585,
-            sheetX: 4.775,
-            sheetY: 3.73
+            sheetX: 2.005,
+            sheetY: 5.525
         },
         'king-light-270-tip10': {
             x: -0.875,
             y: -1.075,
             width: 1.755,
             height: 1.33,
-            sheetX: 0.875,
-            sheetY: 9.865
+            sheetX: 3.815,
+            sheetY: 8.665
         },
         'king-light-270-tip15': {
             x: -0.875,
             y: -0.97,
             width: 1.755,
             height: 1.225,
-            sheetX: 4.345,
-            sheetY: 11.265
+            sheetX: 0.03,
+            sheetY: 11.425
         },
         'king-light-270-tip20': {
             x: -0.88,
             y: -0.855,
             width: 1.755,
             height: 1.115,
-            sheetX: 0.03,
-            sheetY: 13.805
+            sheetX: 1.11,
+            sheetY: 12.71
         },
         'king-light-270-tip5': {
             x: -0.88,
@@ -630,151 +630,151 @@ export const sheet: LookSheet = {
             width: 1.755,
             height: 1.43,
             sheetX: 0.03,
-            sheetY: 6.955
+            sheetY: 7.175
         },
-        'king-light-300-tip-10': {
-            x: -0.82,
-            y: -1.61,
-            width: 1.525,
-            height: 1.78,
-            sheetX: 6.605,
-            sheetY: 0.03
-        },
-        'king-light-300-tip-5': {
-            x: -0.82,
-            y: -1.515,
-            width: 1.52,
-            height: 1.725,
-            sheetX: 1.615,
+        'king-light-30-tip-10': {
+            x: -0.555,
+            y: -1.57,
+            width: 0.93,
+            height: 1.74,
+            sheetX: 2.68,
             sheetY: 1.945
         },
-        'king-light-300-tip10': {
-            x: -0.82,
-            y: -1.255,
-            width: 1.525,
-            height: 1.51,
-            sheetX: 1.61,
-            sheetY: 5.385
+        'king-light-30-tip-5': {
+            x: -0.555,
+            y: -1.51,
+            width: 0.925,
+            height: 1.72,
+            sheetX: 4.655,
+            sheetY: 1.945
         },
-        'king-light-300-tip15': {
-            x: -0.82,
+        'king-light-30-tip10': {
+            x: -0.555,
+            y: -1.335,
+            width: 0.93,
+            height: 1.59,
+            sheetX: 7.46,
+            sheetY: 3.775
+        },
+        'king-light-30-tip15': {
+            x: -0.55,
+            y: -1.265,
+            width: 0.925,
+            height: 1.52,
+            sheetX: 3.82,
+            sheetY: 5.525
+        },
+        'king-light-30-tip20': {
+            x: -0.555,
             y: -1.185,
-            width: 1.525,
-            height: 1.44,
-            sheetX: 4.78,
-            sheetY: 5.385
+            width: 0.925,
+            height: 1.465,
+            sheetX: 5.79,
+            sheetY: 5.525
         },
-        'king-light-300-tip20': {
-            x: -0.82,
-            y: -1.1,
-            width: 1.52,
-            height: 1.36,
-            sheetX: 4.78,
-            sheetY: 8.445
+        'king-light-30-tip5': {
+            x: -0.555,
+            y: -1.395,
+            width: 0.925,
+            height: 1.65,
+            sheetX: 3.67,
+            sheetY: 3.775
         },
-        'king-light-300-tip5': {
-            x: -0.82,
-            y: -1.34,
-            width: 1.52,
-            height: 1.595,
+        'king-light-330-tip-10': {
+            x: -0.555,
+            y: -1.67,
+            width: 0.93,
+            height: 1.84,
+            sheetX: 4.345,
+            sheetY: 0.03
+        },
+        'king-light-330-tip-5': {
+            x: -0.555,
+            y: -1.615,
+            width: 0.925,
+            height: 1.825,
+            sheetX: 6.325,
+            sheetY: 0.03
+        },
+        'king-light-330-tip10': {
+            x: -0.555,
+            y: -1.465,
+            width: 0.93,
+            height: 1.72,
+            sheetX: 7.615,
+            sheetY: 1.945
+        },
+        'king-light-330-tip15': {
+            x: -0.55,
+            y: -1.405,
+            width: 0.925,
+            height: 1.66,
+            sheetX: 2.685,
+            sheetY: 3.775
+        },
+        'king-light-330-tip20': {
+            x: -0.555,
+            y: -1.33,
+            width: 0.925,
+            height: 1.59,
+            sheetX: 1.02,
+            sheetY: 5.525
+        },
+        'king-light-330-tip5': {
+            x: -0.555,
+            y: -1.515,
+            width: 0.925,
+            height: 1.77,
             sheetX: 0.03,
-            sheetY: 3.73
-        },
-        'king-light-60-tip-10': {
-            x: -0.82,
-            y: -1.415,
-            width: 1.525,
-            height: 1.585,
-            sheetX: 1.61,
-            sheetY: 3.73
-        },
-        'king-light-60-tip-5': {
-            x: -0.82,
-            y: -1.305,
-            width: 1.52,
-            height: 1.515,
-            sheetX: 6.59,
-            sheetY: 3.73
-        },
-        'king-light-60-tip10': {
-            x: -0.82,
-            y: -1.03,
-            width: 1.525,
-            height: 1.285,
-            sheetX: 5.56,
-            sheetY: 9.865
-        },
-        'king-light-60-tip15': {
-            x: -0.82,
-            y: -0.945,
-            width: 1.525,
-            height: 1.2,
-            sheetX: 7.005,
-            sheetY: 11.265
-        },
-        'king-light-60-tip20': {
-            x: -0.82,
-            y: -0.855,
-            width: 1.52,
-            height: 1.115,
-            sheetX: 6.16,
-            sheetY: 12.575
-        },
-        'king-light-60-tip5': {
-            x: -0.82,
-            y: -1.105,
-            width: 1.52,
-            height: 1.36,
-            sheetX: 0.03,
-            sheetY: 8.445
+            sheetY: 1.945
         },
         'king-light-90-tip-10': {
             x: -0.875,
             y: -1.26,
             width: 1.755,
             height: 1.43,
-            sheetX: 8.39,
-            sheetY: 5.385
+            sheetX: 7.765,
+            sheetY: 5.525
         },
         'king-light-90-tip-5': {
             x: -0.88,
             y: -1.13,
             width: 1.755,
             height: 1.34,
-            sheetX: 8.385,
-            sheetY: 8.445
+            sheetX: 1.155,
+            sheetY: 8.665
         },
         'king-light-90-tip10': {
             x: -0.875,
             y: -0.775,
             width: 1.755,
             height: 1.03,
-            sheetX: 6.025,
-            sheetY: 13.805
+            sheetX: 7.33,
+            sheetY: 12.71
         },
         'king-light-90-tip15': {
             x: -0.875,
             y: -0.685,
             width: 1.755,
             height: 0.94,
-            sheetX: 8.37,
-            sheetY: 14.98
+            sheetX: 0.03,
+            sheetY: 14.99
         },
         'king-light-90-tip20': {
             x: -0.88,
             y: -0.665,
             width: 1.755,
             height: 0.925,
-            sheetX: 4.925,
-            sheetY: 16.065
+            sheetX: 4.945,
+            sheetY: 14.99
         },
         'king-light-90-tip5': {
             x: -0.88,
             y: -0.89,
             width: 1.755,
             height: 1.145,
-            sheetX: 2.185,
-            sheetY: 12.575
+            sheetX: 4.845,
+            sheetY: 11.425
         }
     }
 }

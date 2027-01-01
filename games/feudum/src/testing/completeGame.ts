@@ -57,7 +57,6 @@ const CardOfAction: Partial<Readonly<Record<string, ActionCardKind>>> = {
     [ActionType.PlayDefend]: 'defend'
 }
 
-/** R-3.3, R-3.1-H1 Even rounds commit a pouch good, so the scripted games keep one hidden. */
 /** R-X.2 Seeded seats: an Action type not yet taken, else what a corpus seat wants, else the walk's play. */
 export class CompleteGameSeats implements WalkPlan {
     private readonly corpus = new CorpusSeats()
@@ -158,6 +157,7 @@ export class CompleteGameSeats implements WalkPlan {
         }
     }
 
+    /** R-3.3, R-3.1-H1 Even rounds commit a pouch good, so the scripted games keep one hidden. */
     private static withPouch(
         state: HydratedFeudumGameState,
         playerId: string,

@@ -15,7 +15,6 @@ import { HydratedCampaignSacrifice } from './campaignSacrifice.js'
 import { LetPeek, LetPeekSubjectKind } from './letPeek.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
-import { OathRuntime } from '../definition/runtime.js'
 import { HydratedOathGameState, type OathProjectedState } from '../model/gameState.js'
 import { CampaignTargetKind, type CampaignTarget } from '../model/campaign.js'
 import { PlayerStatus } from '../model/oathEnums.js'
@@ -426,7 +425,6 @@ describe('R-5.5.5.b-H1 — Hearts and Minds decides the Campaign with no roll, s
         expect(
             proveCommutation({
                 engine,
-                apiActions: OathRuntime.apiActions,
                 game,
                 state: t.state,
                 raced: t.processed,

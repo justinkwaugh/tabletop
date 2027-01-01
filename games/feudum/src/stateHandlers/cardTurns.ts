@@ -11,9 +11,10 @@ import { seatOverLimit } from '../model/atWill.js'
 import type { FollowUp } from '../model/flow.js'
 import { nextOpenFollowUp } from '../model/followUps.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
+import { seatsStoringSulfur } from '../model/sulfurToStore.js'
 import { cardTurnSeat } from '../model/turns.js'
 
-/** R-3.2 The state that decides each follow-up. A new kind is one row here and one in `FollowUp`. */
+/** R-3.2 */
 const FollowUpStates: Readonly<Record<FollowUp['kind'], MachineState>> = {
     'keep-writs': MachineState.KeepingWrits,
     reeve: MachineState.PlacingDisc,
@@ -22,8 +23,11 @@ const FollowUpStates: Readonly<Record<FollowUp['kind'], MachineState>> = {
     'inspect-harvest': MachineState.InspectingHarvest
 }
 
-/** R-3.2, R-3.2-H2, R-4.4.4, R-3.3-H1 */
+/** R-3.2, R-3.2-H2, R-4.10-H2, R-4.4.4, R-3.3-H1 */
 export function stateAfterCardStep(context: MachineContext<HydratedFeudumGameState>): MachineState {
+    if (seatsStoringSulfur(context.gameState).length > 0) {
+        return MachineState.StoringSulfur
+    }
     if (seatOverLimit(context.gameState)) {
         return MachineState.DiscardingWrits
     }

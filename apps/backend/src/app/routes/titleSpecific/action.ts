@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import * as Value from 'typebox/value'
-import { ActionReplayContext, ActionSource } from '@tabletop/common'
+import { ActionReplayContext, ActionSource, SeenPosition } from '@tabletop/common'
 import type { TitleResolver } from '../../lib/titleDefinition.js'
 import { InvalidActionError } from '../../lib/errors.js'
 import { plannedSteps } from '../../lib/plannedSteps.js'
@@ -11,6 +11,7 @@ type ActionRequest = {
     action: unknown
     replayContext?: unknown
     plan?: unknown
+    seen?: unknown
 }
 
 export default async function (title: TitleResolver, fastify: FastifyInstance) {
@@ -69,11 +70,17 @@ export default async function (title: TitleResolver, fastify: FastifyInstance) {
                 })
             }
 
-            const { replayContext, plan } = body
+            const { replayContext, plan, seen } = body
             if (replayContext !== undefined && !Value.Check(ActionReplayContext, replayContext)) {
                 throw new InvalidActionError({
                     actionType: type,
                     problem: 'Invalid replay context'
+                })
+            }
+            if (seen !== undefined && !Value.Check(SeenPosition, seen)) {
+                throw new InvalidActionError({
+                    actionType: type,
+                    problem: 'Invalid seen position'
                 })
             }
             const representation = await fastify.gameService.applyActionToGame({
@@ -81,7 +88,8 @@ export default async function (title: TitleResolver, fastify: FastifyInstance) {
                 action,
                 user,
                 ...(replayContext ? { replayContext } : {}),
-                ...(plan ? { plan: plannedSteps(plan) } : {})
+                ...(plan ? { plan: plannedSteps(plan) } : {}),
+                ...(seen ? { seen } : {})
             })
 
             return {

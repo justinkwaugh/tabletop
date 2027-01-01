@@ -128,3 +128,57 @@ describe('R-5.3 the markup of a flying copy', () => {
         expect(markup).not.toMatch(/data-seal-id|data-bead/)
     })
 })
+
+describe('Contract, Animation plan: the piece that flies is the piece that lands', () => {
+    it('R-4.5, R-4.7 a rank’s marker flies as its wooden marker with its stars, a reeve as its wooden disc', async () => {
+        const table = await atPlayingCards(['move'], { otherCards: ['move'] })
+        host = table.host
+        const from = new HydratedFeudumGameState(structuredClone(table.host.state))
+        const to = new HydratedFeudumGameState(structuredClone(table.host.state))
+        to.guilds.tracks.merchant.master = { playerId: table.seat, reeve: true }
+        to.getPlayerState(table.seat).influenceSupply -= 1
+        const plan = planFlights({ from, to, viewerId: table.seat })
+        const sides = markupOf(plan).split('data-flight-face=').slice(1)
+        const marker = sides.filter((side) => side.startsWith('"marker"'))
+        expect(marker).toHaveLength(1)
+        expect(marker[0]).toContain(`data-rank-stars="${to.statusStars(table.seat, 'merchant')}"`)
+        expect(marker[0]).toContain('data-piece-face')
+        expect(marker[0]).not.toContain('<polygon')
+        const reeve = sides.filter((side) => side.startsWith('"disc"'))
+        expect(reeve).toHaveLength(1)
+        expect(reeve[0]).toContain('data-piece-face')
+        expect(reeve[0]).not.toContain('<circle cx="12"')
+        expect(reeve[0]).toContain('aria-label="Ana\'s reeve"')
+        for (const side of [...marker, ...reeve]) {
+            expect(side).not.toContain('data-piece-shadow')
+        }
+    })
+
+    it('R-4.3.4 a target from an archery butt is drawn as one, then as the marker it is worth', () => {
+        const place = { kind: 'board', point: { x: 0, y: 0 }, size: 24 } as const
+        const markup = markupOf({
+            seconds: 1,
+            flights: [
+                {
+                    id: 'target',
+                    row: 'markers',
+                    face: { kind: 'target' },
+                    from: place,
+                    legs: [
+                        { to: place, at: 0, duration: 1 },
+                        {
+                            to: place,
+                            at: 1,
+                            duration: 1,
+                            turnTo: { kind: 'marker', playerId: 'p1' }
+                        }
+                    ]
+                }
+            ]
+        })
+        const [, first, then] = markup.split('data-flight-side=')
+        expect(first).toContain('data-flight-face="target"')
+        expect(first).toContain('aria-label="archery target"')
+        expect(then).toContain('data-flight-face="marker"')
+    })
+})

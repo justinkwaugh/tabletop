@@ -9,3 +9,7 @@ The client makes the same check before it names an Action. In a game with hidden
 ## Amendment: scoped declarations
 
 A type may also require a `supersessionScope` literal naming one of its own fields, such as `supersessionScope: 'companyId'`. A replacement then supersedes only the same Player's earlier Action of that type with the same value in that field, and the unnamed-duplicate rule applies per value, so a Player keeps one standing declaration per scope instead of one per type. The 18xx Run Instruction declares one per company this way; without a scope, a president instructing two companies could not supersede either, and every toggle would grow the Canonical Action History.
+
+## Amendment: one write
+
+The reversal, the Actions redone after it and the replacement are now stored in one write, and other clients receive one update holding all three. Before, the reversal was stored and broadcast first, so a move that landed in between could leave the Player with neither declaration, and everybody was briefly shown a table without one. When another Action gets in first, the whole replacement is worked out again on the new history.

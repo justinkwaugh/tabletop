@@ -43,6 +43,7 @@ import { HydratedExplore, isExplore } from '../actions/explore.js'
 import { HydratedKeepWrits, isKeepWrits } from '../actions/keepWrits.js'
 import { HydratedFeast, isFeast } from '../actions/feast.js'
 import { HydratedGuildAction, isGuildAction } from '../actions/guildAction.js'
+import { HydratedStoreSulfur, isStoreSulfur } from '../actions/storeSulfur.js'
 import { HydratedTax, isTax } from '../actions/tax.js'
 import { HydratedTendLandscape, isTendLandscape } from '../actions/tendLandscape.js'
 import { HydratedFeudumGameState, type FeudumProjectedState } from '../model/gameState.js'
@@ -163,6 +164,9 @@ export class FeudumHydrator implements GameHydrator<FeudumProjectedState, Hydrat
             }
             case isChooseFavours(data): {
                 return new HydratedChooseFavours(data)
+            }
+            case isStoreSulfur(data): {
+                return new HydratedStoreSulfur(data)
             }
             case isPlaceDisc(data): {
                 return new HydratedPlaceDisc(data)

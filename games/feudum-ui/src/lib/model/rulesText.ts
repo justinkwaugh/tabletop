@@ -1,12 +1,9 @@
 import {
     type ActionCardId,
-    ActionCardKinds,
     type CharterId,
     Charters,
     type GuildId,
-    GuildIds,
     type KingdomCharter,
-    RoyalWrits,
     titled
 } from '@tabletop/feudum'
 import { spaceLabel } from './cardFlows.js'
@@ -21,6 +18,8 @@ export interface RulesNote {
 export interface RulesLine {
     readonly term: string
     readonly text: string
+    /** For a screen reader alone: what the piece itself shows as a picture. */
+    readonly spoken?: string
 }
 
 export type GuildNoteId = `guild.${GuildId}`
@@ -42,7 +41,7 @@ const CardNotes: Readonly<Record<ActionCardId, RulesNote>> = {
             },
             {
                 term: 'Distant Kin',
-                text: 'With an Alchemist pawn on the board, the pawn may enter at any starting space.'
+                text: 'With an Alchemist pawn already on the board, the pawn may enter at any starting space.'
             }
         ]
     },
@@ -51,11 +50,11 @@ const CardNotes: Readonly<Record<ActionCardId, RulesNote>> = {
         lines: [
             {
                 term: 'Action',
-                text: 'You have one step for each of your pawns on the board and each monster you control. Share them out freely, one space per step along routes the piece may use. Afterwards one piece that moved may pilfer a single resource where it stands.'
+                text: 'You have one step for each of your pawns on the board and each monster you control. Share them out freely, one space per step along routes the piece may use. Afterwards one piece that moved may pilfer a single resource where it stands, but not from a farm you rule or a landscape your serf tends.'
             },
             {
                 term: 'Godspeed',
-                text: 'With a Monk pawn on the board, one monk takes one extra step at the end.'
+                text: 'With a Monk pawn on the board, one monk may take one more step at the end, moved or not.'
             },
             Repeatable
         ]
@@ -65,11 +64,11 @@ const CardNotes: Readonly<Record<ActionCardId, RulesNote>> = {
         lines: [
             {
                 term: 'Action',
-                text: 'Put one influence marker on every space where you have a pawn, one per space however many pawns stand there. Monsters add none.'
+                text: 'You may put one influence marker on each space where you have a pawn, one per space however many pawns stand there. Monsters add none.'
             },
             {
                 term: 'Money is Influence',
-                text: 'Where your Merchant pawn stands on a space an opponent rules with a single marker, pay 1 shilling: their marker drops to serf and yours rules on top.'
+                text: 'For one Merchant pawn on a space an opponent rules with a single marker, you may pay 1 shilling: their marker drops to serf and yours rules on top.'
             },
             Repeatable
         ]
@@ -79,7 +78,7 @@ const CardNotes: Readonly<Record<ActionCardId, RulesNote>> = {
         lines: [
             {
                 term: 'Action',
-                text: 'Raise one location you rule a step: an outpost to a farm for a wood, a farm to a town for an iron, a town to a feudum for a king’s seal. Then take a region tile and score it.'
+                text: 'Raise one location you rule a step: an outpost to a farm for a wood, a farm to a town for an iron, a town to a feudum for a king’s seal. Then take that region’s top tile and score it; if its epoch is still to come, take one of a past epoch from another region instead and score nothing.'
             },
             {
                 term: 'Tend Landscape',
@@ -105,7 +104,7 @@ const CardNotes: Readonly<Record<ActionCardId, RulesNote>> = {
         lines: [
             {
                 term: 'Action',
-                text: 'If you rule a farm with fewer than 10 goods, fill it from the haversack and score 1 vp. You draw 5, plus one for each other farm or feudum you rule and the value of each bead you hold, 10 at most. Before drawing you may take favors: a share goes to your own supply instead, and your beads turn seal side up.'
+                text: 'If you rule a farm with fewer than 10 goods, draw goods onto it from the haversack and score 1 vp: 5 goods, plus one for each other farm or feudum you rule and the value of each bead you hold, 10 at most. Before drawing you may take favors: a share goes to your own supply instead, and your beads turn seal side up.'
             },
             {
                 term: 'Inspect the Harvest',
@@ -122,7 +121,7 @@ const CardNotes: Readonly<Record<ActionCardId, RulesNote>> = {
             },
             {
                 term: 'Reinforcements',
-                text: 'With a Knight pawn on the board, also take back one of your influence markers.'
+                text: 'With a Knight pawn on the board, you may also gain one of your influence markers.'
             }
         ]
     },
@@ -131,12 +130,13 @@ const CardNotes: Readonly<Record<ActionCardId, RulesNote>> = {
         lines: [
             {
                 term: 'Action',
-                text: 'Attack an opponent’s pawn, monster or feudum on a space where you have a pawn or monster; outposts, farms and towns are never attacked. It may not be your last card of the round. A win scores 2 vp, or 4 vp for a feudum.'
+                text: 'Attack an opponent’s pawn, monster or feudum on a space where you have a pawn or monster; outposts, farms and towns are never attacked. A win scores 2 vp, or 4 vp for a feudum, and you may take military service.'
             },
             {
                 term: 'Starve the People',
                 text: 'Instead, where your Noble pawn stands, remove an opponent’s subject or serf without a fight and without vp; you may then take military service. The beads on the Farmer Guild’s chickens go back to the supply.'
             },
+            { term: 'Last card', text: 'Neither may be your last card of the round.' },
             NeverRepeated
         ]
     },
@@ -196,7 +196,7 @@ const Charter: RulesLine = {
 /** R-4.4.2, R-4.4-H1, R-4.4-H4, R-7 */
 const MandateNotes: Readonly<Record<string, RulesNote>> = {
     'writ.mandate.1': {
-        title: 'Mandate 1',
+        title: 'Mandate',
         lines: [
             { term: 'Reward', text: '+1 attack, or +2 attack if you turn in a wood.' },
             Weapon,
@@ -204,7 +204,7 @@ const MandateNotes: Readonly<Record<string, RulesNote>> = {
         ]
     },
     'writ.mandate.2': {
-        title: 'Mandate 2',
+        title: 'Mandate',
         lines: [
             {
                 term: 'Reward',
@@ -214,7 +214,7 @@ const MandateNotes: Readonly<Record<string, RulesNote>> = {
         ]
     },
     'writ.mandate.3': {
-        title: 'Mandate 3',
+        title: 'Mandate',
         lines: [
             { term: 'Reward', text: '+1 attack, or +2 attack if you turn in an iron.' },
             Weapon,
@@ -222,7 +222,7 @@ const MandateNotes: Readonly<Record<string, RulesNote>> = {
         ]
     },
     'writ.mandate.4': {
-        title: 'Mandate 4',
+        title: 'Mandate',
         lines: [
             {
                 term: 'Reward',
@@ -232,7 +232,7 @@ const MandateNotes: Readonly<Record<string, RulesNote>> = {
         ]
     },
     'writ.mandate.5': {
-        title: 'Mandate 5',
+        title: 'Mandate',
         lines: [
             {
                 term: 'Reward',
@@ -242,7 +242,7 @@ const MandateNotes: Readonly<Record<string, RulesNote>> = {
         ]
     },
     'writ.mandate.6': {
-        title: 'Mandate 6',
+        title: 'Mandate',
         lines: [
             {
                 term: 'Reward',
@@ -252,7 +252,7 @@ const MandateNotes: Readonly<Record<string, RulesNote>> = {
         ]
     },
     'writ.mandate.7': {
-        title: 'Mandate 7',
+        title: 'Mandate',
         lines: [
             {
                 term: 'Reward',
@@ -262,7 +262,7 @@ const MandateNotes: Readonly<Record<string, RulesNote>> = {
         ]
     },
     'writ.mandate.8': {
-        title: 'Mandate 8',
+        title: 'Mandate',
         lines: [
             {
                 term: 'Reward',
@@ -277,7 +277,6 @@ function kingdomTitle(charter: KingdomCharter): string {
     return `${titled(charter.kingdom)} Kingdom`
 }
 
-/** R-6.2-H1 */
 function kingdomNote(charter: KingdomCharter): RulesNote {
     const counts = charter.vpByLocationsRuled.map((_, index) => index + 1)
     const most = counts.length
@@ -286,14 +285,14 @@ function kingdomNote(charter: KingdomCharter): RulesNote {
         lines: [
             {
                 term: 'Scores',
-                text: `${charter.vpByLocationsRuled.join(' / ')} vp at the end for ruling ${counts.join(' / ')}${most < charter.spaces.length ? ' or more' : ''} of its spaces: ${charter.spaces.map(spaceLabel).join(', ')}. A space may count for more than one charter.`
-            },
-            Charter
+                text: 'Rule the ringed spaces. Scores at the end, with a king’s seal.',
+                spoken: `${charter.vpByLocationsRuled.join(' / ')} vp for ruling ${counts.join(' / ')}${most < charter.spaces.length ? ' or more' : ''} of its spaces: ${charter.spaces.map(spaceLabel).join(', ')}.`
+            }
         ]
     }
 }
 
-/** R-4.4.3, R-6.2-H1, R-6.2-H2 */
+/** R-4.4.3, R-6.2-H1 */
 const CharterNotes = Object.fromEntries(
     Charters.map((charter): [CharterId, RulesNote] => {
         switch (charter.kind) {
@@ -444,21 +443,16 @@ export const RulesNotes: Readonly<Record<string, RulesNote>> = {
     ...GuildNotes
 }
 
-export const NotedIds: readonly string[] = [
-    ...ActionCardKinds.map((kind): ActionCardId => `card.action.${kind}`),
-    ...RoyalWrits.map(({ id }) => id),
-    ...GuildIds.map((guild): GuildNoteId => `guild.${guild}`)
-]
+/** R-1.3 */
+export function guildNoteOf(guild: GuildId): RulesNote | undefined {
+    return RulesNotes[`guild.${guild}`]
+}
 
 export function rulesNoteOf(face: EnlargedFace): RulesNote | undefined {
-    switch (face.kind) {
-        case 'card':
-            return face.faceShown && face.card ? RulesNotes[`card.action.${face.card}`] : undefined
-        case 'writ':
-            return face.faceShown && face.writId ? RulesNotes[face.writId] : undefined
-        case 'guild':
-            return RulesNotes[`guild.${face.guild}`]
-        default:
-            return undefined
+    if (face.kind === 'card' && face.faceShown && face.card) {
+        return RulesNotes[`card.action.${face.card}`]
     }
+    return face.kind === 'writ' && face.faceShown && face.writId
+        ? RulesNotes[face.writId]
+        : undefined
 }

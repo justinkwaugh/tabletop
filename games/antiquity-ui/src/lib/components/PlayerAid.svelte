@@ -1,17 +1,21 @@
 <script lang="ts">
-    import { costSize, mayBuildAgain, type Cost } from '@tabletop/antiquity'
+    import { costSize, mayBuildAgain, productsOf, type Cost } from '@tabletop/antiquity'
     import { modal } from '@tabletop/frontend-components'
     import {
         aidBuilding,
         aidHouses,
+        aidProducers,
         aidSettlements,
-        type AidBuilding
+        type AidBuilding,
+        type AidProducer
     } from '$lib/model/buildingAid.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { BUILDING_WORDS, fewLeft, PALETTE } from '$lib/words/buildingWords.js'
     import { allMustDiffer } from '$lib/words/costWords.js'
+    import { PRODUCER_KIND_WORDS } from '$lib/words/goodWords.js'
     import { SETTLEMENT_WORDS } from '$lib/words/settlementWords.js'
     import CostTag from './CostTag.svelte'
+    import GoodToken from './GoodToken.svelte'
     import HouseCost from './HouseCost.svelte'
     import ListRow from './ListRow.svelte'
     import ListSection from './ListSection.svelte'
@@ -21,6 +25,7 @@
     const session = getGameSession()
 
     const settlements = $derived(aidSettlements(session.gameState, session.aidPlayer))
+    const producers = $derived(aidProducers(session.gameState, session.aidPlayer))
     const houses = $derived(aidHouses(session.aidPlayer))
     const groups = $derived(
         PALETTE.map(({ title, buildings }) => ({
@@ -36,10 +41,18 @@
         const stands = built > 0 && (mayBuildAgain(building) ? `${built} built` : 'Built')
         return [stands, fewLeft(left)].filter((word) => typeof word === 'string')
     }
+
+    function producerStanding({ freeSeedEachRound, left }: AidProducer): string[] {
+        return [freeSeedEachRound && 'One a round free', fewLeft(left)].filter(
+            (word) => typeof word === 'string'
+        )
+    }
 </script>
 
-{#snippet price(cost: Cost, open: boolean, words: string[])}
-    <span class="price" class:done={!open}><CostTag {cost} size={25} /></span>
+{#snippet price(cost: Cost, open: boolean, words: string[], seeded = false)}
+    <span class="price" class:done={!open}
+        >{#if seeded}1 of the good it gives{:else}<CostTag {cost} size={25} />{/if}</span
+    >
     {#each words as word (word)}<span class="standing">{word}</span>{/each}
 {/snippet}
 
@@ -92,6 +105,29 @@
                     {/each}
                     <div class="group countryside">
                         <ListSection title="Countryside" note="Cost" noteAtEnd>
+                            {#each producers as producer (producer.kind)}
+                                {@const words = PRODUCER_KIND_WORDS[producer.kind]}
+                                <ListRow
+                                    name={words.name}
+                                    gist={words.gist}
+                                    off={!producer.mayBuildAnother}
+                                >
+                                    {#snippet shape()}<span class="products"
+                                            >{#each productsOf(producer.kind) as good (good)}<GoodToken
+                                                    {good}
+                                                    size={25}
+                                                />{/each}</span
+                                        >{/snippet}
+                                    {#snippet end()}
+                                        {@render price(
+                                            producer.cost,
+                                            producer.mayBuildAnother,
+                                            producerStanding(producer),
+                                            producer.seeded
+                                        )}
+                                    {/snippet}
+                                </ListRow>
+                            {/each}
                             {#each settlements as { kind, cost, built, mayBuildAnother } (kind)}
                                 {@const words = SETTLEMENT_WORDS[kind]}
                                 <ListRow name={words.name} gist={words.gist} off={!mayBuildAnother}>
@@ -203,6 +239,22 @@
 
     .price :global(.cost) {
         justify-content: flex-end;
+    }
+
+    .products {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 3px;
+        max-width: 84px;
+    }
+
+    .products:has(:global(.good:nth-child(4))) {
+        max-width: 56px;
+    }
+
+    .price {
+        text-wrap: balance;
     }
 
     .done :global(.good) {

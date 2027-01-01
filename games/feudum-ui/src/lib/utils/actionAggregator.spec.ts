@@ -29,6 +29,7 @@ import {
 import { describeAction } from '$lib/model/actionDescription.js'
 import {
     aggregateHistory,
+    entryAt,
     isHistoryGroup,
     linedActions,
     type HistoryEntry,
@@ -90,7 +91,7 @@ function selection(start: number): GameAction[] {
 }
 
 describe('R-1.4 Setup', () => {
-    it('R-1.4 Each seat`s setup Action is its own entry, with nothing to jump to or replay', () => {
+    it('R-1.4 Each seat`s setup Action is its own entry, to open and not to replay', () => {
         const entries = aggregateHistory(
             [
                 act(0, ActionType.ChooseStartingGoods, P1),
@@ -103,7 +104,7 @@ describe('R-1.4 Setup', () => {
         expect(spans(entries)).toEqual(['single 0-0', 'single 1-1', 'single 2-2'])
         for (const group of groupsOf(entries)) {
             expect(group.replays).toBe(false)
-            expect(group.jumpIndex).toBeUndefined()
+            expect(group.jumpIndex).toBe(group.lastIndex)
         }
     })
 
@@ -127,7 +128,7 @@ describe('R-3.1 One entry per hand selection', () => {
         expect(hands.actions.map(({ playerId }) => playerId)).toEqual([P1, P2, P3, undefined])
         expect([hands.firstIndex, hands.lastIndex]).toEqual([7, 10])
         expect(hands.replays).toBe(false)
-        expect(hands.jumpIndex).toBeUndefined()
+        expect(hands.jumpIndex).toBe(hands.lastIndex)
     })
 
     it('R-4.4-H1 An at-will Action played while hands are chosen stays in the selection', () => {
@@ -406,7 +407,10 @@ describe('R-4.10, R-4.11, R-4.12 The end of a round', () => {
             linedActions(group).map((action) =>
                 describeAction(action, { viewerId: P1, nameOf: String, dummyName: String })
             )
-        const gameFedNobody = act(30, ActionType.NourishPawns, undefined, { fed: [] })
+        const gameFedNobody = act(30, ActionType.NourishPawns, undefined, {
+            fed: [],
+            rankChanges: []
+        })
         const seatFed = Object.assign(
             act(31, ActionType.Nourish, P2, { foodFed: [], returned: [] }),
             { wineFed: [1] }
@@ -426,6 +430,9 @@ describe('R-4.10, R-4.11, R-4.12 The end of a round', () => {
             expect(typesIn(group)).toEqual([ActionType.NourishPawns, ActionType.Nourish])
         }
         expect(linesOf(onlyGroup([gameFedNobody]))).toEqual([NobodyFed])
+        // R-4.10-H4
+        const seatsAsked = act(30, ActionType.NourishPawns, undefined, { fed: [] })
+        expect(linesOf(onlyGroup([seatsAsked]))).toEqual(['Pawns to feed'])
     })
 
     it.each([
@@ -514,6 +521,7 @@ describe('R-4.10, R-4.11, R-4.12 The end of a round', () => {
         )
 
         expect(spans(entries)).toEqual(['dawn 30-31', 'single 32-32'])
+        expect(groupsOf(entries).at(-1)?.replays).toBe(true)
     })
 })
 
@@ -597,14 +605,14 @@ describe('R-2.1, R-2.2 Interstitials', () => {
     })
 })
 
-describe('R-2.2 Jump', () => {
-    it('R-2.2 A round jumps to its start, where it began', () => {
+describe('Contract, The moment: the Action an entry opens after', () => {
+    it('R-2.2 A round opens at its start, where it began', () => {
         const entries = aggregateHistory(selection(37), { ...Table, rounds: [round(2, 37)] })
 
         expect(entries.find(({ kind }) => kind === 'round')).toMatchObject({ jumpIndex: 37 })
     })
 
-    it('R-3.2 A turn jumps to its last Action, as it ended', () => {
+    it('R-3.2 A turn opens at its last Action, as it ended', () => {
         const turn = onlyGroup([
             act(10, ActionType.Conquer, P1),
             act(11, ActionType.AnswerAttack, P2),
@@ -614,7 +622,7 @@ describe('R-2.2 Jump', () => {
         expect(turn.jumpIndex).toBe(12)
     })
 
-    it('R-4.12 A dawn jumps to the round`s end it took, as it ended', () => {
+    it('R-4.12 A dawn opens at the round`s end it took, as it ended', () => {
         const dawn = onlyGroup([
             act(30, ActionType.BeginDawn, undefined, { epoch: 'track.epoch.ii' }),
             act(31, ActionType.ReplenishMap),
@@ -630,11 +638,50 @@ describe('R-2.2 Jump', () => {
         ['nourishing', ActionType.NourishPawns],
         ['progress', ActionType.RollProgressDie],
         ['single', ActionType.PlaceStartingPawn]
-    ])('Contract names no jump on %s', (kind, type) => {
+    ])('Contract, Game log and history: %s opens at its last Action too', (kind, type) => {
         const group = onlyGroup([act(10, type, P1, { fed: [], faces: [] })])
 
         expect(group.kind).toBe(kind)
-        expect(group.jumpIndex).toBeUndefined()
+        expect(group.jumpIndex).toBe(10)
+    })
+})
+
+describe('Contract, Game log and history: the entry a step stands in', () => {
+    const at = (entries: readonly HistoryEntry[], index: number) => entryAt(entries, index)?.id
+    const rounds = [round(1, 6)]
+    const upTo = (index: number) =>
+        aggregateHistory(
+            [
+                ...selection(6),
+                act(11, ActionType.Conquer, P1),
+                act(12, ActionType.DiscardWrit, P3),
+                act(13, ActionType.AnswerAttack, P2),
+                act(14, ActionType.AdvanceTurn, undefined, {
+                    outcome: 'next-seat',
+                    turnPlayerId: P2
+                })
+            ].slice(0, index - 5),
+            { ...Table, rounds }
+        )
+
+    it('R-2.2 a round`s start is its ring, and its first hand the hands` entry', () => {
+        expect(at(upTo(6), 6)).toBe('round-1')
+        expect(at(upTo(7), 7)).toBe('hands-7')
+        expect(at(upTo(10), 10)).toBe('hands-7')
+    })
+
+    it('R-4.4-H5 a turn that goes on past another seat`s discard, though the discard stands above it', () => {
+        expect(at(upTo(12), 12)).toBe('single-12')
+        expect(upTo(13).at(-1)?.id).toBe('single-12')
+        expect(at(upTo(13), 13)).toBe('turn-11')
+    })
+
+    it('R-3.2 the turn that has just passed on', () => {
+        expect(at(upTo(14), 14)).toBe('turn-11')
+    })
+
+    it('none before the first Action', () => {
+        expect(at(aggregateHistory([], Table), -1)).toBeUndefined()
     })
 })
 
@@ -882,7 +929,6 @@ describe('R-5-H1 Whole games, from every seat and a spectator', () => {
                         .map(({ index }) => index)
                 )
                 for (const action of held) {
-                    // The very record this seat received: an entry can say no more than it does.
                     expect(received).toContain(action)
                 }
             }
@@ -909,6 +955,17 @@ describe('R-5-H1 Whole games, from every seat and a spectator', () => {
                         cardTurnSeat(before)
                     )
                 }
+            }
+        }
+    )
+
+    it.each(walks.map((walk) => ({ walk, seats: walk.game.players.length })))(
+        '$seats seats: every entry opens at the last Action it holds',
+        ({ walk }) => {
+            const groups = groupsOf(aggregateHistory(processedOf(walk), tableOf(walk)))
+            expect(groups.length).toBeGreaterThan(0)
+            for (const { actions, jumpIndex } of groups) {
+                expect(jumpIndex).toBe(Math.max(...actions.map(indexOf)))
             }
         }
     )
@@ -1023,7 +1080,7 @@ describe('R-5-H1 Whole games, from every seat and a spectator', () => {
             ActionType.AnswerAttack,
             ActionType.CommitAttack
         ])
-        // The last round's dawn is epoch V's; R-4.11.2 opens on I and runs through each.
+        // R-4.11.2
         expect(entries.filter(({ kind }) => kind === 'epoch').map(({ id }) => id)).toEqual([
             'epoch-1',
             'epoch-2',

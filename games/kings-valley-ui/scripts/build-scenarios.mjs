@@ -13,6 +13,7 @@ import {
     KingsValleyInfo,
     KingsValleyRuntime,
     Layout,
+    Lineup,
     MachineState
 } from '@tabletop/kings-valley'
 
@@ -156,8 +157,8 @@ write(
     })
 )
 
-// King's Valley Hex: Alice's king on C1 runs up its slant across C2 to rest in the valley, stopped
-// by the Dragon's soldier on C4. Its other slant runs on to E3.
+// King's Valley Hex: Alice's king in the A1 corner runs along the long line across B2 to rest in
+// the valley, stopped by the Dragon's soldier on D4. Up its file it runs on to A4.
 write(
     'hex-valley',
     'Hex valley',
@@ -165,6 +166,16 @@ write(
         stag: ['C1', 'A1', 'B1', 'D1', 'E1'],
         dragon: ['C5', 'A5', 'B5', 'D5', 'C4'],
         config: { board: Layout.Hex }
+    })
+)
+
+write(
+    'hex-corners',
+    'Hex corners',
+    position({
+        stag: ['A1', 'A3', 'A2', 'B1', 'C1'],
+        dragon: ['E5', 'E3', 'E4', 'D5', 'D4'],
+        config: { board: Layout.Hex, lineup: Lineup.Corners }
     })
 )
 

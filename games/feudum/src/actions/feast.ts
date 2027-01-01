@@ -26,9 +26,12 @@ import type { HydratedFeudumGameState } from '../model/gameState.js'
 import { rankOf } from '../model/guildStatus.js'
 import { feudumGuildOf } from '../model/locationDiscs.js'
 import { GuildIdSchema, SpaceIdSchema } from '../model/stateSchemas.js'
-import { returnGoodToHaversack } from '../model/supply.js'
+import { paymentCover, type PaymentCover, type WildTileSpend } from '../model/payments.js'
+import { reasonSulfurToBarrelRefused, returnGoodToHaversack } from '../model/supply.js'
 import {
     CardPlayFields,
+    CardTileFields,
+    cardTilesSpent,
     cardOf,
     playCard,
     reasonCardPlayRefused,
@@ -44,7 +47,6 @@ export const FeastMetadata = Type.Evaluate(
         Type.Object({
             /** R-3.16.3 The opponent's own function, from their rank. */
             fn: GuildFunctionSchema,
-            /** R-3.16.3, R-3.16-H2 */
             feastPoints: Type.Integer({ minimum: 0 })
         })
     ])
@@ -55,6 +57,7 @@ export const Feast = Type.Evaluate(
     Type.Intersect([
         Type.Omit(GameAction, ['playerId']),
         CardPlayFields,
+        CardTileFields,
         Type.Object({
             type: Type.Literal(ActionType.Feast),
             playerId: Type.String(),
@@ -156,15 +159,19 @@ function reasonOpponentRefused(
         : `That seat is neither master nor journeyman of the ${name} Guild.`
 }
 
-/** R-3.16.1, R-3.16.2, R-3.16.3, R-4.6.1 */
+/** R-3.16.1, R-3.16.2, R-3.16.3, R-4.6.1, R-4.3-H3 Judged once the tiles are spent. */
 export function reasonFeastRefused(
-    state: HydratedFeudumGameState,
+    table: HydratedFeudumGameState,
     playerId: string,
     input: FeastInput
 ): string | undefined {
     const { spaceId, opponentId, guildId, params } = input
+    const refusedPlay = reasonCardPlayRefused(table, playerId, 'guild', input, true)
+    if (refusedPlay) {
+        return refusedPlay
+    }
+    const state = cardTilesSpent(table, playerId, input)
     const refused =
-        reasonCardPlayRefused(state, playerId, 'guild', input) ??
         reasonSpecialRefused(state, playerId, 'guild', spaceId) ??
         reasonPawnRefused(state, playerId, spaceId) ??
         reasonOpponentRefused(state, playerId, input) ??
@@ -189,16 +196,33 @@ export interface FeastOffer {
     readonly bestVp: number
 }
 
-/** R-3.16.2, R-3.16.3 One per space, opponent and guild, however many pieces stand there. */
-export function feastOffers(
+/** R-3.16, R-4.3-H3, R-4.10.2 No sulfur in the barrel: the tiles the Feast may carry to bring one in. */
+export function feastCover(
     state: HydratedFeudumGameState,
+    playerId: string
+): PaymentCover | undefined {
+    const cover = paymentCover(state, playerId, 'sulfur')
+    return cover &&
+        state.getPlayerState(playerId).barrel === 0 &&
+        !reasonSulfurToBarrelRefused(state, playerId, 'sulfur')
+        ? { ...cover, sulfurToBarrel: true }
+        : undefined
+}
+
+/**
+ * R-3.16.2, R-3.16.3, R-4.3-H3 One per space, opponent and guild, however many pieces stand
+ * there; judged once the input's tiles are spent, so a cover's tile opens them.
+ */
+export function feastOffers(
+    table: HydratedFeudumGameState,
     playerId: string,
     input: CardPlayInput = {}
 ): FeastOffer[] {
-    if (
-        reasonCardPlayRefused(state, playerId, 'guild', input) ??
-        reasonSpecialRefused(state, playerId, 'guild')
-    ) {
+    if (reasonCardPlayRefused(table, playerId, 'guild', input, true)) {
+        return []
+    }
+    const state = cardTilesSpent(table, playerId, input)
+    if (reasonSpecialRefused(state, playerId, 'guild')) {
         return []
     }
     const opponents = state.players.filter((player) => player.playerId !== playerId)
@@ -268,6 +292,7 @@ export class HydratedFeast extends HydratableAction<typeof Feast> implements Fea
     declare metadata?: FeastMetadata
     declare asRepeat?: RepeatMode
     declare secondCard?: true
+    declare wildTiles?: WildTileSpend[]
     declare spaceId: SpaceId
     declare opponentId: string
     declare guildId: GuildId
@@ -287,7 +312,7 @@ export class HydratedFeast extends HydratableAction<typeof Feast> implements Fea
         if (!fn) {
             throw Error('That seat has no function to feast on.')
         }
-        playCard(state, this.playerId, 'guild', 'special', this)
+        playCard(state, this.playerId, 'guild', 'special', this, this.wildTiles)
         markGuildUsed(state, this.playerId, this.guildId)
         const player = state.getPlayerState(this.playerId)
         player.barrel -= 1

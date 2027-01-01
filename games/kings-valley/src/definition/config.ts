@@ -6,7 +6,7 @@ import {
     type GameConfig,
     type GameConfigOptions
 } from '@tabletop/common'
-import { Layout, Setup } from '../model/variants.js'
+import { Layout, Lineup, Setup } from '../model/variants.js'
 
 export enum FirstPlayer {
     Random = 'Random',
@@ -18,6 +18,7 @@ export type KingsValleyGameConfig = Type.Static<typeof KingsValleyGameConfig>
 export const KingsValleyGameConfig = Type.Object({
     board: Type.Optional(Type.Enum(Layout)),
     setup: Type.Optional(Type.Enum(Setup)),
+    lineup: Type.Optional(Type.Enum(Lineup)),
     firstPlayer: Type.Optional(Type.Enum(FirstPlayer))
 })
 
@@ -25,17 +26,20 @@ const BOARD_CHOICES = [
     {
         name: 'Classic',
         value: Layout.Classic,
+        excludes: ['lineup'],
         description: 'The original 5×5 board, a king and four soldiers a side.'
     },
     {
         name: 'Labyrinth',
         value: Layout.Labyrinth,
+        excludes: ['lineup'],
         description:
             'A 7×7 board with four fixed pillar stones that stop pieces, a king and six soldiers a side.'
     },
     {
         name: 'Moon Labyrinth',
         value: Layout.MoonLabyrinth,
+        excludes: ['lineup'],
         description:
             'The 7×7 board with four pillar stones that move. Each player has three moon tokens; instead of moving a piece, spend one to push a pillar a step along a row or file.'
     },
@@ -47,17 +51,30 @@ const BOARD_CHOICES = [
     }
 ]
 
+const LINEUP_CHOICES = [
+    {
+        name: 'Row',
+        value: Lineup.Row,
+        description: 'Each side starts along its first row, the king in the middle.'
+    },
+    {
+        name: 'Corners',
+        value: Lineup.Corners,
+        description:
+            'Each king starts in its wide corner, A1 or E5, two soldiers flanking it along each edge.'
+    }
+]
+
 const SETUP_CHOICES = [
     {
         name: 'Standard',
         value: Setup.Standard,
-        description: 'Each king starts in the middle of its own first row.'
+        description: 'Each king starts among its own soldiers.'
     },
     {
         name: 'Retrieve the King',
         value: Setup.RetrieveTheKing,
-        description:
-            "The kings trade places: each starts in the middle of the other side's first row."
+        description: "The kings trade places: each starts where the other side's king would."
     }
 ]
 
@@ -72,6 +89,16 @@ export const KingsValleyGameConfigOptions: GameConfigOptions = [
         default: Layout.Classic,
         options: BOARD_CHOICES,
         alwaysShow: true
+    },
+    {
+        id: 'lineup',
+        type: ConfigOptionType.List,
+        name: 'Lineup',
+        description: LINEUP_CHOICES.map((choice) => `${choice.name}: ${choice.description}`).join(
+            ' '
+        ),
+        default: Lineup.Row,
+        options: LINEUP_CHOICES
     },
     {
         id: 'setup',
@@ -129,6 +156,12 @@ export function layoutFromConfig(config: GameConfig): Layout {
 
 export function setupFromConfig(config: GameConfig): Setup {
     return choiceOf(Setup, config.setup, Setup.Standard, 'setup')
+}
+
+// Only the hex board lines up in its corners.
+export function lineupFromConfig(config: GameConfig): Lineup {
+    if (layoutFromConfig(config) !== Layout.Hex) return Lineup.Row
+    return choiceOf(Lineup, config.lineup, Lineup.Row, 'lineup')
 }
 
 export function firstPlayerFromConfig(config: GameConfig): FirstPlayer {

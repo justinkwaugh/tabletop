@@ -304,8 +304,7 @@ export function projectActionResult<State extends GameState, ProjectedState exte
     if (visibility === undefined) {
         return {
             processedActions: result.processedActions,
-            updatedState: result.updatedState,
-            indexOffset: result.indexOffset
+            updatedState: result.updatedState
         }
     }
 
@@ -330,8 +329,7 @@ export function projectActionResult<State extends GameState, ProjectedState exte
 
     return {
         processedActions: [...projectedCascade.actions],
-        updatedState,
-        indexOffset: result.indexOffset
+        updatedState
     }
 }
 

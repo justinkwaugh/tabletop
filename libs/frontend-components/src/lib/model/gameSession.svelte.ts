@@ -13,6 +13,7 @@ import {
     latestPlayerUndoTarget,
     playerUndoReach,
     playerUndoRestriction,
+    undoRefusal,
     gameCallOf,
     isCallGameAction,
     isCascadedSystemAction,
@@ -39,7 +40,9 @@ import {
     type GameChat,
     type GameChatMessage,
     Visibility,
-    startsInstructedTurn
+    startsInstructedTurn,
+    seenPosition,
+    type SeenPosition
 } from '@tabletop/common'
 import { watch } from 'runed'
 import { toast } from 'svelte-sonner'
@@ -116,7 +119,11 @@ export type ActionTarget<T extends GameState> = Omit<ActionInput<T>, 'action'>
 
 type PlayerStateOf<U extends HydratedGameState> = U['players'][number]
 
-type SentWithAction = { replayContext?: ActionReplayContext; plan?: readonly GameAction[] }
+type SentWithAction = {
+    replayContext?: ActionReplayContext
+    plan?: readonly GameAction[]
+    seen?: SeenPosition
+}
 
 export class GameSession<T extends GameState, U extends HydratedGameState<T> & T> {
     static readonly supportsDeferredHistory = true
@@ -539,6 +546,15 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             start--
         }
         return this.actions.slice(start)
+    }
+
+    private acceptsUndoOf(target: GameAction): boolean {
+        const actions = this.undoableActions({ stopAtReveal: false })
+        const targetPosition = actions.findIndex(({ id }) => id === target.id)
+        const playerId = this.playsEverySeat ? undefined : target.playerId
+        return (
+            targetPosition >= 0 && undoRefusal({ actions, targetPosition, playerId }) === undefined
+        )
     }
 
     // A new object each time Admin mode turns on, so an explicit acting-player choice only lasts
@@ -1449,6 +1465,14 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         await this.applyPreparedAction(() => action)
     }
 
+    private withSimultaneousGroup(action: GameAction): GameAction {
+        const { simultaneousGroupId, hydrator } = this.runtime
+        const { type, playerId } = action
+        if (simultaneousGroupId === undefined || playerId === undefined) return action
+        const state = hydrator.hydrateState(this.actionTarget.state)
+        return { ...action, simultaneousGroupId: simultaneousGroupId(state, { type, playerId }) }
+    }
+
     private acceptsSubmission(allowReplaying = false): boolean {
         const busy = allowReplaying ? this.actionBusy : this.busy
         if (!this.isPlayable || busy) return false
@@ -1482,9 +1506,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             }
         }
         if (!prepared) return
-        let action = prepared
-
         const relevantContext = this.currentModifiableContext
+        let action = this.withSimultaneousGroup(prepared)
         let plan: readonly GameAction[] | undefined
         if (this.ownPlan && relevantContext === this.gameContext && replayContext === undefined) {
             const submission = this.ownPlan.submissionFor(action)
@@ -1497,7 +1520,12 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             replayContext
         )
         const planStart = plan && this.ownPlan?.starting(plan)
-        const sent = { replayContext: replaySubmission.hostContext, plan }
+        const { state, actions } = relevantContext
+        const sent: SentWithAction = {
+            replayContext: replaySubmission.hostContext,
+            plan,
+            seen: seenPosition(state, actions, action)
+        }
         const isRepresentationCurrent = this.representations.captureValidity()
         const requiresAuthoritativeApplication = this.requiresServerAuthoritativeProcessing(
             relevantContext,
@@ -1598,10 +1626,11 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
                     await this.representations.reload()
                     return
                 }
-                this.reconciliation.acceptSubmission(action.id, response, {
+                const isInSync = this.reconciliation.acceptSubmission(action.id, response, {
                     before: priorContext,
                     result: actionResults
                 })
+                if (!isInSync) await this.checkSync()
                 this.announceReconciledRace(action, response.missingActions)
             }
         } catch (e) {
@@ -1664,7 +1693,10 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             console.log(`Sending ${action.type} ${action.id} to server: `, action)
         }
 
-        const response = await this.sendAction(hostContext.game, action)
+        const { game, state, actions } = hostContext
+        const response = await this.sendAction(game, action, {
+            seen: seenPosition(state, actions, action)
+        })
         assertExists(
             response.actions.find((processedAction) => processedAction.id === action.id),
             `Processed action not found for ${action.id}`
@@ -1679,9 +1711,9 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
     private async sendAction(
         game: Game,
         action: GameAction,
-        { replayContext, plan }: SentWithAction = {}
+        { replayContext, plan, seen }: SentWithAction = {}
     ) {
-        const response = await this.api.applyAction(game, action, replayContext, plan)
+        const response = await this.api.applyAction(game, action, replayContext, plan, seen)
         this.replayLists.acceptUpdate(response.replayUpdate)
         this.ownPlan?.accept(response.plan)
         return response
@@ -1741,7 +1773,9 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         sent: SentWithAction
     ): Promise<void> {
         const response = await this.submitToHost(action, context, sent)
-        if (response) this.reconciliation.acceptSubmission(action.id, response)
+        if (response && !this.reconciliation.acceptSubmission(action.id, response)) {
+            await this.checkSync()
+        }
     }
 
     async undo() {
@@ -1863,9 +1897,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         const context = this.currentModifiableContext
         const plan = context === this.gameContext ? this.ownPlan : undefined
         const recorded = plan
-            ? plan.recordedTarget(target, kept, ({ id }) =>
-                  this.playedUndoTargets.some((action) => action.id === id)
-              )
+            ? plan.recordedTarget(target, kept, (start) => this.acceptsUndoOf(start))
             : target
         this.willUndo({
             ...structuredClone($state.snapshot(target)),

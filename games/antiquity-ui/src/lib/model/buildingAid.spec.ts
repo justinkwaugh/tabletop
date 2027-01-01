@@ -1,19 +1,21 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { assertExists } from '@tabletop/common'
 import {
     BUILDINGS,
     BuildingType,
     CITY_COST,
     INN_COST,
+    FISHERY_SUPPLY,
     MAX_CITIES,
+    ProducerKind,
     Saint,
     costSize,
     houseCost,
     plainCost
 } from '@tabletop/antiquity'
 import { scenario } from '../../testing/scenarios.js'
-import { aidBuilding, aidHouses, aidSettlements } from './buildingAid.js'
+import { aidBuilding, aidHouses, aidProducers, aidSettlements } from './buildingAid.js'
 
 const state = scenario('countryside')
 const player = state.players.find(({ cities }) => cities.hasBuilt(BuildingType.Granary))
@@ -61,6 +63,33 @@ describe('the player aid', () => {
             { kind: 'inn', cost: INN_COST, built: 0, mayBuildAnother: true },
             { kind: 'city', cost: CITY_COST, built: 0, mayBuildAnother: true }
         ])
+    })
+
+    it('prices the producers, and closes the fishery once none are left', () => {
+        const table = scenario('countryside')
+        const printed = aidProducers(table, undefined)
+        expect(printed).toMatchObject([
+            { kind: ProducerKind.Woodcutter, cost: { wood: 1 }, seeded: false },
+            { kind: ProducerKind.Farm, cost: {}, seeded: true, freeSeedEachRound: false },
+            { kind: ProducerKind.Mine, cost: { wood: 1 }, seeded: false },
+            { kind: ProducerKind.Fishery, cost: { wood: 1 }, seeded: false, mayBuildAnother: true }
+        ])
+        const fishery = table.countryside.producers.find(
+            ({ kind }) => kind === ProducerKind.Fishery
+        )
+        assertExists(fishery, 'The scenario has a fishery')
+        table.countryside.producers = Array.from({ length: FISHERY_SUPPLY }, () => fishery)
+        const closed = aidProducers(table, undefined).filter((entry) => !entry.mayBuildAnother)
+        expect(closed).toMatchObject([{ kind: ProducerKind.Fishery, left: 0 }])
+    })
+
+    it('says that Biology spares one seed a round, for the farm only', () => {
+        const scholar = scenario('countryside').players[0]
+        vi.spyOn(scholar.cities, 'works').mockImplementation(
+            (type) => type === BuildingType.Biology
+        )
+        const spared = aidProducers(state, scholar).filter((entry) => entry.freeSeedEachRound)
+        expect(spared.map(({ kind }) => kind)).toEqual([ProducerKind.Farm])
     })
 
     it('marks the houses that stand', () => {

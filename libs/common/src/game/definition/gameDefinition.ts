@@ -7,7 +7,7 @@ import type { GameExploration } from './gameExploration.js'
 import type { GamePlanning } from './gamePlanning.js'
 import type { GameInitializer } from './gameInitializer.js'
 import type { MachineStateHandler } from '../engine/machineStateHandler.js'
-import type { GameAction, HydratedAction } from '../engine/gameAction.js'
+import type { GameAction, HydratedAction, PlayerAction } from '../engine/gameAction.js'
 import type { MachineContext } from '../engine/machineContext.js'
 import type { GameStateLogger } from './gameStateLogger.js'
 import type { GameConfigurator } from './gameConfigurator.js'
@@ -39,6 +39,14 @@ export interface GameRuntime<
     playerColors: Color[]
     apiActions: Record<string, Type.TSchema>
     stateHandlers: Record<string, MachineStateHandler<HydratedAction, U>>
+    /**
+     * The Simultaneous Action Group a Player's Action belongs to in `state`, if any (ADR 0014). The
+     * session marks their Actions with it, and the engine refuses one marked with another.
+     */
+    simultaneousGroupId?(
+        state: U,
+        action: Pick<PlayerAction, 'type' | 'playerId'>
+    ): string | undefined
     /**
      * Adds the System Action stopping the declaration whose instructed turn Undo took back, which
      * would otherwise play the restored turn again (ADR 0007). Required of a title recording

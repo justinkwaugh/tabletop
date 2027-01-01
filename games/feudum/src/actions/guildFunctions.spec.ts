@@ -44,7 +44,6 @@ describe('GuildAction: R-3.16.2 a guild not used this round', () => {
         const { table, playerId } = tableAtGuild((state, seat) => {
             setMaster(state, seat, 'farmer')
             threeBinsOpen(state)
-            // What a feast leaves behind.
             state.getPlayerState(seat).guildsUsed = ['farmer']
         })
         expect(() =>

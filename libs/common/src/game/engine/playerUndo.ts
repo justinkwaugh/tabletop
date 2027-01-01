@@ -1,9 +1,13 @@
 import { assertExists } from '../../util/assertions.js'
+import { isInstructedAction, isOutOfTurnDeclaration } from './actionHistory.js'
 import {
-    isInstructedAction,
-    isOutOfTurnDeclaration,
-    isStandingDeclaration
-} from './actionHistory.js'
+    ActionRelation,
+    AfterUndo,
+    RelationRules,
+    relationTo,
+    ruleFor,
+    type RelatedAction
+} from './actionRelations.js'
 import { ActionSource, type GameAction } from './gameAction.js'
 import { CALL_GAME_ACTION_TYPE } from './callGame.js'
 
@@ -13,42 +17,25 @@ export enum PlayerUndoRestriction {
     OtherPlayersActions = 'otherPlayersActions'
 }
 
-type UndoAction = Pick<
-    GameAction,
-    | 'index'
-    | 'type'
-    | 'source'
-    | 'playerId'
-    | 'revealsInfo'
-    | 'simultaneousGroupId'
-    | 'outOfTurn'
-    | 'sequenced'
-    | 'instructedBy'
->
-
-export function isSameSimultaneousGroup(
-    action: Pick<GameAction, 'simultaneousGroupId'>,
-    other: Pick<GameAction, 'simultaneousGroupId'>
-): boolean {
-    return (
-        action.simultaneousGroupId !== undefined &&
-        other.simultaneousGroupId !== undefined &&
-        action.simultaneousGroupId === other.simultaneousGroupId
-    )
+/** Why an Undo is refused whatever has happened since its target. */
+export enum UndoTargetRefusal {
+    AnotherPlayersAction = 'anotherPlayersAction',
+    PartwayThroughTurn = 'partwayThroughTurn',
+    KeepsOtherActions = 'keepsOtherActions'
 }
 
-/** The cascade regenerates a group's System Actions, so those are nobody's. */
-export function isOtherPlayersGroupAction(
-    action: Pick<GameAction, 'source' | 'playerId' | 'simultaneousGroupId'>,
-    target: Pick<GameAction, 'playerId' | 'simultaneousGroupId'>
-): boolean {
-    return (
-        action.source === ActionSource.User &&
-        action.playerId !== undefined &&
-        action.playerId !== target.playerId &&
-        isSameSimultaneousGroup(action, target)
-    )
+export type UndoRefusal = PlayerUndoRestriction | UndoTargetRefusal
+
+export const UndoRefusalReasons: Readonly<Record<UndoRefusal, string>> = {
+    [PlayerUndoRestriction.CalledGame]: 'Cannot undo a game that was called',
+    [PlayerUndoRestriction.RevealsInformation]: 'Cannot undo action that reveals information',
+    [PlayerUndoRestriction.OtherPlayersActions]: "Cannot undo another player's actions",
+    [UndoTargetRefusal.AnotherPlayersAction]: "Cannot undo another player's action",
+    [UndoTargetRefusal.PartwayThroughTurn]: 'Cannot undo to the middle of a turn',
+    [UndoTargetRefusal.KeepsOtherActions]: 'Only later actions of its player can be kept'
 }
+
+type UndoAction = RelatedAction & Pick<GameAction, 'index'>
 
 /**
  * Whether Undo of the first of `actions` plays the one at `position` again. Once information has
@@ -60,12 +47,10 @@ export function isPlayedAgain(
     keptActionIds: ReadonlySet<string> = new Set()
 ): boolean {
     if (position === 0) return false
-    const action = actions[position]
-    if (isStandingDeclaration(actions, position) || keptActionIds.has(action.id)) return true
-    return (
-        isOtherPlayersGroupAction(action, actions[0]) &&
-        !actions.some(({ revealsInfo }) => revealsInfo)
-    )
+    if (keptActionIds.has(actions[position].id)) return true
+    const relation = relationTo(actions[0], actions, position)
+    if (RelationRules[relation].afterUndo !== AfterUndo.PlayedAgain) return false
+    return relation === ActionRelation.Stands || !actions.some(({ revealsInfo }) => revealsInfo)
 }
 
 /** Whether a Player who undoes `target` can keep `action`, a later one of their own. */
@@ -85,17 +70,43 @@ export function playerUndoRestriction(
     target: Pick<GameAction, 'simultaneousGroupId'>,
     playerId: string
 ): PlayerUndoRestriction | undefined {
+    const subject = { playerId, simultaneousGroupId: target.simultaneousGroupId }
     for (const [position, action] of undoneActions.entries()) {
         if (action.type === CALL_GAME_ACTION_TYPE) return PlayerUndoRestriction.CalledGame
         if (action.revealsInfo) return PlayerUndoRestriction.RevealsInformation
-        if (
-            isOtherPlayersUserAction(undoneActions, position, playerId) &&
-            !isSameSimultaneousGroup(action, target)
-        ) {
+        if (ruleFor(subject, undoneActions, position).blocksUndo) {
             return PlayerUndoRestriction.OtherPlayersActions
         }
     }
     return undefined
+}
+
+/** Whether the Undo of `actions[targetPosition]` is refused, by a Player or, without one, for all. */
+export function undoRefusal({
+    actions,
+    targetPosition,
+    playerId,
+    keptActionIds = new Set()
+}: {
+    /** Reaching back as far as `isUndoTargetAt` needs. */
+    actions: readonly GameAction[]
+    targetPosition: number
+    playerId?: string
+    keptActionIds?: ReadonlySet<string>
+}): UndoRefusal | undefined {
+    const target = actions[targetPosition]
+    if (playerId !== undefined && target.playerId !== playerId) {
+        return UndoTargetRefusal.AnotherPlayersAction
+    }
+    if (!isUndoTargetAt(actions, targetPosition)) return UndoTargetRefusal.PartwayThroughTurn
+    const undone = actions.slice(targetPosition)
+    const restriction =
+        playerId === undefined ? undefined : playerUndoRestriction(undone, target, playerId)
+    if (restriction) return restriction
+    const kept = undone.filter(({ id }) => keptActionIds.has(id))
+    return kept.every((action) => canOutliveUndo(action, target))
+        ? undefined
+        : UndoTargetRefusal.KeepsOtherActions
 }
 
 export function latestPlayerUndoTarget<T extends UndoAction>(
@@ -169,8 +180,8 @@ function interruptsTurn(
     for (let earlier = position - 1; earlier >= 0; earlier--) {
         const action = actions[earlier]
         if (isSameInstructedTurn(action, instructed)) return true
-        if (action.source === ActionSource.User && action.playerId !== instructed.playerId)
-            return false
+        const subject = { playerId: instructed.playerId }
+        if (relationTo(subject, actions, earlier) === ActionRelation.After) return false
     }
     return false
 }
@@ -208,11 +219,9 @@ function isOwnUserAction(
     position: number,
     playerId: string
 ): boolean {
-    const action = actions[position]
     return (
-        action?.source === ActionSource.User &&
-        action.playerId === playerId &&
-        !isStandingDeclaration(actions, position)
+        position < actions.length &&
+        relationTo({ playerId }, actions, position) === ActionRelation.Own
     )
 }
 
@@ -232,18 +241,4 @@ export function playerUndoReach(
         remaining = remaining.slice(0, remaining.indexOf(target))
     }
     return reach
-}
-
-function isOtherPlayersUserAction(
-    actions: readonly UndoAction[],
-    position: number,
-    playerId: string
-): boolean {
-    const action = actions[position]
-    return (
-        action.source === ActionSource.User &&
-        !isStandingDeclaration(actions, position) &&
-        action.playerId !== undefined &&
-        action.playerId !== playerId
-    )
 }

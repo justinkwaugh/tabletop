@@ -1,6 +1,7 @@
 import {
     finiteCashOwnedBy,
     homeStationId,
+    inReceivership,
     isHalt,
     trainsOwnedBy,
     type RevenueCenter,
@@ -120,6 +121,10 @@ export const RouteRules1860: RouteRules = {
         }
     },
     leasedTrain,
+    // A receiver runs for the most, and so does every company once nationalised (Companies In
+    // Receivership; Railway Nationalisation; SR-12, SO-7).
+    runCompelled: (state, companyId) =>
+        !!requireState1860(state).nationalisation || inReceivership(state, companyId),
     // A bankrupt company's flipped bases block no runs (Bankrupt Companies).
     passesStations(state, _companyId, center) {
         const title = requireState1860(state)

@@ -208,6 +208,7 @@ export const ApplyActionResponse = Type.Evaluate(
                 actions: Type.Array(GameAction),
                 game: Game,
                 missingActions: Type.Optional(Type.Array(GameAction)),
+                checksum: Type.Optional(Type.Number()),
                 perspective: Type.Optional(Visibility.Perspective),
                 replayUpdate: Type.Optional(PlayerReplayUpdate),
                 plan: Type.Optional(PlayerPlan)

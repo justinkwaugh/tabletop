@@ -5,7 +5,7 @@ import { Terrain } from '../components/terrain.js'
 import { TransporterKind as Kind } from '../components/transporters.js'
 import { ActionType } from '../definition/actions.js'
 import { Position, type Spot } from '../testing/position.js'
-import { unloadOptions } from './carrying.js'
+import { gainsByBoardingEarly, unloadOptions } from './carrying.js'
 import { launchSites, waysOf } from './movement.js'
 import { canStillMove } from './movers.js'
 import { Phase } from './phases.js'
@@ -295,6 +295,66 @@ describe('carried transporters', () => {
         expect(() => unload({ place: '1,0/0' })).toThrow('cannot be unloaded')
         unload({ place: '1,0/0', dock: 0 })
         expect(position.find(raft)).toMatchObject({ place: '1,0/0', dock: 0 })
+    })
+})
+
+describe('boarding before the movement phase', () => {
+    type Berth = [kind: Kind, place: string, dock?: number]
+
+    function gains(rows: Spot['rows'], [passenger, carrier]: [Berth, Berth]) {
+        const position = new Position({ rows, phase: Phase.Production })
+        const [riderId, carrierId] = [passenger, carrier].map(([kind, place, dock]) =>
+            position.transporter('ann', kind, place, dock === undefined ? {} : { dock })
+        )
+        const { state } = position
+        return gainsByBoardingEarly(position.find(riderId), position.find(carrierId), state.land())
+    }
+
+    it('gets a land transporter across a river, and nowhere else', () => {
+        const river: Spot['rows'] = [[0, 'p14']]
+        expect(
+            gains(river, [
+                [Kind.Donkey, '0,0/0'],
+                [Kind.Raft, '0,0/r0']
+            ])
+        ).toBe(true)
+        expect(
+            gains(river, [
+                [Kind.Donkey, '0,0/0'],
+                [Kind.Wagon, '0,0/0']
+            ])
+        ).toBe(false)
+        const coast: Spot['rows'] = [[0, 's p']]
+        expect(
+            gains(coast, [
+                [Kind.Donkey, '1,0/0'],
+                [Kind.Raft, '1,0/0', 3]
+            ])
+        ).toBe(false)
+    })
+
+    it('gets a boat into other water, on a land transporter or another boat', () => {
+        const coasts: Spot['rows'] = [[0, 's p s']]
+        const raft: Berth = [Kind.Raft, '1,0/0', 3]
+        expect(gains(coasts, [raft, [Kind.Donkey, '1,0/0']])).toBe(true)
+        expect(gains(coasts, [raft, [Kind.Rowboat, '1,0/0', 0]])).toBe(true)
+        expect(gains(coasts, [raft, [Kind.Rowboat, '1,0/0', 3]])).toBe(false)
+    })
+
+    it('has a boat sail from the other coast in the same turn', () => {
+        const position = new Position({ rows: [[0, 's p s']], phase: Phase.Production })
+        const carrier = position.transporter('ann', Kind.Rowboat, '1,0/0', { dock: 0 })
+        const raft = position.transporter('ann', Kind.Raft, '1,0/0', { dock: 3 })
+        position.table.act('ann', {
+            type: ActionType.Board,
+            transporterId: raft,
+            carrierId: carrier
+        })
+        position.edit((state) => (state.getPlayerState('ann').phase = Phase.Movement))
+        const at = { place: '1,0/0', dock: 0 }
+        position.table.act('ann', { type: ActionType.Unload, transporterId: raft, at })
+        move(position, raft, '2,0/0')
+        expect(position.find(raft).place).toBe('2,0/0')
     })
 })
 

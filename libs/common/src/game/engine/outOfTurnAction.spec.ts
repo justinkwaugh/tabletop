@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isOutOfTurnDeclaration, isSequencedActionType } from './actionHistory.js'
 import * as Type from 'typebox'
+import type { GameAction } from './gameAction.js'
 import { createNoteGame, note, noteGameRuntime, step, tally, Tally } from './tests/noteGame.js'
 
 describe('Out-of-turn Actions', () => {
@@ -44,7 +45,7 @@ describe('Out-of-turn Actions', () => {
         ).toThrow('not an active player')
     })
 
-    it('accepts an index behind the current count and reports the offset', () => {
+    it('records an Action at the current count and nowhere else', () => {
         const { engine, game, state } = createNoteGame()
         const first = engine.executeCanonicalAction({
             game,
@@ -56,21 +57,15 @@ describe('Out-of-turn Actions', () => {
             state: first.updatedState,
             action: step('s2', game.id, 'p2')
         })
-        const stale = note('n1', game.id, 'p1', 'late', 1)
-        const result = engine.executeCanonicalAction({
-            game,
-            state: second.updatedState,
-            action: stale
-        })
-        expect(result.indexOffset).toBe(1)
-        expect(result.updatedState.actionCount).toBe(3)
-        expect(() =>
-            engine.executeCanonicalAction({
-                game,
-                state: second.updatedState,
-                action: step('s3', game.id, 'p3', 1)
-            })
-        ).toThrow('Action index is not valid')
+        const execute = (action: GameAction) =>
+            engine.executeCanonicalAction({ game, state: second.updatedState, action })
+        expect(execute(note('n1', game.id, 'p1', 'unplaced')).updatedState.actionCount).toBe(3)
+        for (const action of [
+            note('n1', game.id, 'p1', 'late', 1),
+            { ...step('s3', game.id, 'p3', 1), simultaneousGroupId: 'g' }
+        ]) {
+            expect(() => execute(action)).toThrow('Action index is not valid')
+        }
     })
 })
 

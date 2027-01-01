@@ -1,36 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import {
-    dummyRowColour,
-    knightRows,
-    MilitaryServiceTrack,
-    RegionIds,
-    RegionTiles,
-    ScoreTrack
-} from '@tabletop/feudum'
-import { PrintedColours } from '$lib/utils/boardGeometry.js'
-import { influencePools, scoreOnTrack, serviceDiscs, stackView, voyageDiscs } from './boardView.js'
+import { MilitaryServiceTrack, RegionIds, RegionTiles } from '@tabletop/feudum'
+import { serviceDiscs, stackView, voyageDiscs } from './boardView.js'
 import { stateAtCards } from '$lib/testing/sessionSteps.js'
-
-describe('scoreOnTrack (R-1.2.5, R-6)', () => {
-    it('R-1.2.5 stands a score on its own space, with no chip, up to the highest', () => {
-        expect(scoreOnTrack(0)).toEqual({ space: 0 })
-        expect(scoreOnTrack(ScoreTrack.highest)).toEqual({ space: ScoreTrack.highest })
-    })
-
-    it('R-6 wraps at 150 and says so with a "+150" chip', () => {
-        expect(scoreOnTrack(ScoreTrack.spaces)).toEqual({ space: 0, chip: '+150' })
-        expect(scoreOnTrack(163)).toEqual({ space: 13, chip: '+150' })
-    })
-
-    it('R-6 wraps as many times as the score asks', () => {
-        expect(scoreOnTrack(301)).toEqual({ space: 1, chip: '+300' })
-    })
-
-    it('R-6 pins a score under the lowest space to it, the chip giving the score', () => {
-        expect(scoreOnTrack(-4)).toEqual({ space: ScoreTrack.lowest, chip: '-4' })
-    })
-})
 
 describe('the track discs (R-3.7.5, R-4.9-H2)', () => {
     it('R-3.7.5 stands no disc for a seat that has not set out', async () => {
@@ -86,37 +58,5 @@ describe('stackView (R-4.3.1)', () => {
         const state = await stateAtCards()
         state.regionStacks[RegionIds[1]] = []
         expect(stackView(state, RegionIds[1])).toEqual({ region: RegionIds[1], count: 0 })
-    })
-})
-
-describe('influencePools (R-1.4.2, R-1.4-H1)', () => {
-    it('R-1.4-H1 names each seat by its playerId and a dummy row by none, in print order', async () => {
-        const state = await stateAtCards()
-        const pools = influencePools(state)
-        for (const { playerId, color } of state.players) {
-            expect(pools).toContainEqual({
-                colour: color,
-                playerId,
-                count: state.supply.influence[playerId]
-            })
-        }
-        const dummies = knightRows(state).flatMap(({ rowId, row }) =>
-            'dummy' in row.owner ? [rowId] : []
-        )
-        expect(dummies.length).toBeGreaterThan(0)
-        for (const rowId of dummies) {
-            expect(pools).toContainEqual({
-                colour: dummyRowColour(state, rowId),
-                count: state.supply.dummyInfluence[rowId]
-            })
-        }
-        expect(pools.map(({ colour }) => colour)).toEqual(
-            PrintedColours.filter((colour) =>
-                [
-                    ...state.players.map(({ color }) => color),
-                    ...dummies.map((rowId) => dummyRowColour(state, rowId))
-                ].includes(colour)
-            )
-        )
     })
 })

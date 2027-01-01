@@ -431,7 +431,8 @@ describe('R-4.4.4, R-3.2-H2 the writ limit (S52)', () => {
         expect(table.state.machineState).toBe(MachineState.DiscardingWrits)
         expect(table.asked).toBe(second)
         expect(cardTurnSeat(table.hydrated())).toBe(first)
-        expect(table.offered(second)).toEqual([ActionType.DiscardWrit])
+        // R-4.4-H1 The turn has nothing left to decide, so a mandate may go instead of a discard.
+        expect(table.offered(second)).toEqual([ActionType.PlayMandate, ActionType.DiscardWrit])
         expect(table.offered(first)).toEqual([])
 
         const discarded = table.send(second, {

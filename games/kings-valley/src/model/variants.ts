@@ -10,6 +10,14 @@ export enum Layout {
 
 export enum Setup {
     Standard = 'Standard',
-    // Retrieve the King: the kings trade places, each in the middle of the other side's first row.
+    // Retrieve the King: the kings trade places, each starting where the other side's king would.
     RetrieveTheKing = 'RetrieveTheKing'
+}
+
+// Where each side's pieces start on King's Valley Hex; the square boards always start in a row.
+export enum Lineup {
+    // Along the side's first row, the king in its middle.
+    Row = 'Row',
+    // The king in the side's wide corner, A1 or E5, two soldiers flanking it along each edge.
+    Corners = 'Corners'
 }

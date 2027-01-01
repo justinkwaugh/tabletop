@@ -21,49 +21,44 @@ import {
     type VesselType
 } from '@tabletop/feudum'
 
-/** Measured on the print, whose panels lie on their side: a print column is a game row. */
-
-const West: readonly GuildId[] = ['alchemist', 'merchant', 'farmer']
-
-/** R-1.3 The track's printed hexagons: the master's 5 nearest the panel's foot. */
+/**
+ * R-1.3 The middles of the track's printed hexagons, each 35 by 30, measured on the print, whose
+ * panels lie on their side: a print column is a game row. The master's 5 is nearest the foot.
+ */
 const PrintedRanks: Record<GuildId, Record<GuildRank, Point>> = {
     alchemist: {
-        master: { x: 80, y: 108 },
-        journeyman: { x: 80, y: 222 },
-        apprentice: { x: 80, y: 268 }
+        master: { x: 84, y: 110.5 },
+        journeyman: { x: 84, y: 229 },
+        apprentice: { x: 84, y: 266.2 }
     },
     merchant: {
-        master: { x: 83, y: 117 },
-        journeyman: { x: 83, y: 232 },
-        apprentice: { x: 83, y: 275 }
+        master: { x: 84, y: 116.8 },
+        journeyman: { x: 84, y: 235 },
+        apprentice: { x: 84, y: 273 }
     },
     farmer: {
-        master: { x: 83, y: 117 },
-        journeyman: { x: 83, y: 232 },
-        apprentice: { x: 83, y: 275 }
+        master: { x: 84, y: 121 },
+        journeyman: { x: 84, y: 239 },
+        apprentice: { x: 84, y: 277 }
     },
     knight: {
-        master: { x: 418, y: 232 },
-        journeyman: { x: 418, y: 112 },
-        apprentice: { x: 418, y: 75 }
+        master: { x: 414.8, y: 232 },
+        journeyman: { x: 414.8, y: 114.3 },
+        apprentice: { x: 414.8, y: 77 }
     },
     noble: {
-        master: { x: 418, y: 237 },
-        journeyman: { x: 418, y: 115 },
-        apprentice: { x: 418, y: 77 }
+        master: { x: 414.8, y: 236.3 },
+        journeyman: { x: 414.8, y: 118.4 },
+        apprentice: { x: 414.8, y: 80.8 }
     },
     monk: {
-        master: { x: 418, y: 240 },
-        journeyman: { x: 418, y: 118 },
-        apprentice: { x: 418, y: 77 }
+        master: { x: 414.8, y: 242 },
+        journeyman: { x: 414.8, y: 124 },
+        apprentice: { x: 414.8, y: 86.8 }
     }
 }
 
-export function printedReeveOffset(guild: GuildId): Point {
-    return { x: West.includes(guild) ? 40 : -40, y: 0 }
-}
-
-/** R-1.3 The market's printed bins: one column per good, its space 4 at the top and 1 at the foot. */
+/** R-1.3 One column per good, its space 4 at the top and 1 at the foot. */
 const MarketColumnX: Record<Good, number> = {
     saltpeter: 137,
     sulfur: 187,
@@ -109,13 +104,15 @@ export const PrintedVesselSize = 34
 export const PrintedSizes = { cartGood: 26, seal: 40, knightMarker: 32 } as const
 const VesselStep = 34
 
-/** R-4.6.5 The printed inventions, a strip along the panel's foot, in the data's order. */
+/** R-4.6.5 A strip along the panel's foot, in the data's order. */
 const InventionX = [97, 135, 167, 220, 252, 285]
 const InventionY = 318
+/** R-4.6.5 Its vessel or barrel and its recipe. */
+export const PrintedInventionCell = { width: 36, height: 50 } as const
 
 const RowColours: readonly Color[] = [...new Set(KnightRowSections.map(({ colour }) => colour))]
 
-/** R-1.3 The Knight's printed hexagons: a colour's row runs down the panel, its column 1 at the top. */
+/** R-1.3 A colour's row runs down the panel, its column 1 at the top. */
 const KnightColumnY = [18, 60, 97, 137, 175, 212]
 const KnightRowX = (index: number) => 139 + index * 36
 export const PrintedKnightCell = 36
@@ -125,7 +122,7 @@ const MonsterIconPlaces: Record<string, Point> = {
     'guild.knight.monster.sea-serpent': { x: 45, y: 72 }
 }
 
-/** R-5-H1 The noble's printed scrolls, each seal space on its own roll. */
+/** R-5-H1 Each seal space on its own roll. */
 const ScrollPlaces: Record<string, Point> = {
     'guild.noble.scroll.r1c1': { x: 266, y: 63 },
     'guild.noble.scroll.r1c2': { x: 224, y: 63 },
@@ -136,7 +133,7 @@ const ScrollPlaces: Record<string, Point> = {
 }
 export const PrintedScrollBox = { width: 42, height: 46 } as const
 
-/** R-1.4-H3 The printed hens, one bead each, in the data's order. */
+/** R-1.4-H3 One bead each, in the data's order. */
 const ChickenPlaces: readonly Point[] = [
     { x: 370, y: 222 },
     { x: 432, y: 262 },
@@ -144,14 +141,14 @@ const ChickenPlaces: readonly Point[] = [
     { x: 446, y: 322 }
 ]
 
-/** R-4.1 The barn's goods stand in five columns on the farmyard, a column's first token highest. */
+/** R-4.1 A column's first token stands highest. */
 const BarnColumnX = (index: number) => 160 + index * 38
 const BarnTop = 222
 export const PrintedBarnStackStep = 28
 const BarnBoxBottom = 336
 const BarnColumnWidth = 38
 
-/** R-1.4-H3 The printed rosary's beads, from the monk's hand down the string. */
+/** R-1.4-H3 From the monk's hand down the string. */
 const RosaryString: readonly Point[] = [
     { x: 250, y: 87 },
     { x: 202, y: 105 },
@@ -255,23 +252,6 @@ export function printedRosaryBead(index: number): Point {
 }
 
 export const PrintedCounts = {
-    rosary: { x: 175, y: 342 },
-    coffer: { x: 130, y: 104 },
-    purse: { x: 404, y: 42 },
-    barn: { x: 236, y: 190 }
+    rosary: { x: 175, y: 312 },
+    barn: { x: 236, y: 168 }
 } as const
-
-/** Contract, Desk layout: each guild button's face, cropped from its print round this centre. */
-export const PrintedFaces: Record<GuildId, Point> = {
-    alchemist: { x: 241, y: 87.5 },
-    merchant: { x: 236, y: 53.5 },
-    farmer: { x: 236, y: 82.5 },
-    knight: { x: 237.5, y: 279 },
-    noble: { x: 232.5, y: 291.5 },
-    monk: { x: 243, y: 260 }
-}
-export const PrintedFaceRadius = 53
-
-export function printedFaceTurn(guild: GuildId): number {
-    return West.includes(guild) ? 90 : -90
-}

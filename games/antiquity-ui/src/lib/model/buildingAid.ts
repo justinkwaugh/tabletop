@@ -5,10 +5,13 @@ import {
     HOUSE_NUMBERS,
     INN_COST,
     MAX_CITIES,
+    PRODUCER_KINDS,
+    ProducerKind,
     costOf,
     houseCost,
     isLimitedBuilding,
     mayBeFree,
+    producerCost,
     relaxedCost,
     type Cost,
     type HydratedAntiquityGameState,
@@ -29,6 +32,15 @@ export type AidSettlement = {
     cost: Cost
     built: number
     mayBuildAnother: boolean
+}
+
+export type AidProducer = {
+    kind: ProducerKind
+    cost: Cost
+    seeded: boolean
+    freeSeedEachRound: boolean
+    mayBuildAnother: boolean
+    left?: number
 }
 
 export type AidHouse = { house: number; cost: Cost; built: boolean }
@@ -65,6 +77,26 @@ export function aidSettlements(
             mayBuildAnother: cities < MAX_CITIES
         }
     ]
+}
+
+export function aidProducers(
+    state: HydratedAntiquityGameState,
+    player: HydratedAntiquityPlayerState | undefined
+): AidProducer[] {
+    const sparesSeed = player?.cities.works(BuildingType.Biology) ?? false
+    const fisheriesLeft = state.countryside.fisheriesLeft()
+    return PRODUCER_KINDS.map((kind) => {
+        const seeded = kind === ProducerKind.Farm
+        const limited = kind === ProducerKind.Fishery
+        return {
+            kind,
+            cost: producerCost(kind),
+            seeded,
+            freeSeedEachRound: seeded && sparesSeed,
+            mayBuildAnother: !limited || fisheriesLeft > 0,
+            ...(limited ? { left: fisheriesLeft } : {})
+        }
+    })
 }
 
 export function aidHouses(player: HydratedAntiquityPlayerState | undefined): AidHouse[] {

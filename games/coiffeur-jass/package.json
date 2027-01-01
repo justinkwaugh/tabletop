@@ -1,6 +1,6 @@
 {
     "name": "@tabletop/coiffeur-jass",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "type": "module",
     "exports": {
         "import": "./esm/index.js",
@@ -17,6 +17,7 @@
         "lint": "eslint ."
     },
     "dependencies": {
+        "@tabletop/card-games": "workspace:*",
         "@tabletop/common": "workspace:*",
         "typebox": "^1.0.79"
     },

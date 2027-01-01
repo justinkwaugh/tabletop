@@ -136,17 +136,23 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
 
             const index = declared.index
             assertExists(index, 'The declaration was stored')
-            const { updatedGame } = await store.undoActionsFromGame({
-                gameId,
-                actions: [declared, later],
-                redoneActions: [{ ...later, index }],
-                state: state(index + 1),
+            const current = await store.findGameById(gameId, true)
+            assertExists(current, 'The game under test exists')
+            const replacement = { ...declaration('b'), index: index + 1 }
+            const redone = { ...later, index }
+            const { updatedGame } = await store.addActionsToGame({
+                game: current,
+                actions: [replacement],
+                state: state(index + 2),
                 validator: async () => UpdateValidationResult.Proceed,
-                replay: { kind: 'supersede', firstRemovedIndex: index, removedCount: 1 }
+                replacing: { undone: [declared, later], redone: [redone] }
             })
             expect(updatedGame.lastActionAt).toEqual(moved.lastActionAt)
-            expect((await add([declaration('b')])).lastActionAt).toEqual(moved.lastActionAt)
-            expect((await readUncached())?.lastActionAt).toEqual(moved.lastActionAt)
+            const stored = await readUncached()
+            expect(stored?.lastActionAt).toEqual(moved.lastActionAt)
+            assertExists(stored, 'The game under test exists')
+            const actions = await store.findActionsForGame(stored)
+            expect(actions.slice(index).map(({ id }) => id)).toEqual([later.id, replacement.id])
         })
 
         it('moves the last move time when a declaration plays at once', async () => {

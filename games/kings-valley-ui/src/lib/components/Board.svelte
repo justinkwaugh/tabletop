@@ -33,6 +33,7 @@
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEETS, type LookSheet } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
+    import { viewPictures } from '$lib/board/viewPictures.js'
     import {
         BoardAnimator,
         pieceKey,
@@ -42,7 +43,7 @@
         type Particle
     } from '$lib/animators/boardAnimator.svelte.js'
     import { lastTurn } from '$lib/history/lastTurn.js'
-    import { armiesLine, facingOf, headingOf } from '$lib/board/facing.js'
+    import { facingOf, fileLine, headingOf } from '$lib/board/facing.js'
     import LookImage from './LookImage.svelte'
 
     const session = getGameSession()
@@ -61,7 +62,7 @@
     const view = $derived(session.view)
     const board = $derived(session.gameState.board)
     const geometry = $derived(view.geometry)
-    const topLook = $derived(boardTopLook(view, session.boardStyle, LOOK_URLS))
+    const topLook = $derived(boardTopLook(view, session.shownStyle, LOOK_URLS))
     const topUrl = $derived(LOOK_URLS[topLook])
     const topBox = $derived(
         !view.flat && `${topLook}-flat` in LOOK_URLS
@@ -73,11 +74,11 @@
             : view.top
     )
     const shadowUrl = $derived(LOOK_URLS[boardShadowLook(view)])
-    const faceColors = $derived(FACE_COLORS[session.boardStyle])
-    const pillar = $derived(pillarKind(session.boardStyle))
-    const sheet = $derived(LOOK_SHEETS[lookSheetOf(view.shape, view.flat)])
+    const faceColors = $derived(FACE_COLORS[session.shownStyle])
+    const pillar = $derived(pillarKind(session.shownStyle))
+    const sheet = $derived(LOOK_SHEETS[lookSheetOf(view.pieceSet, view.flat)])
     const tipSheet: LookSheet | undefined = $derived(
-        view.flat ? undefined : LOOK_SHEETS[tipSheetOf(view.shape)]
+        view.flat ? undefined : LOOK_SHEETS[tipSheetOf(view.pieceSet)]
     )
     // The board on show and the pieces first, then the board's shadow and the tipped kings at low
     // priority: a king knocked before they are ready only tips sideways.
@@ -86,6 +87,11 @@
             void decodeImage(shadowUrl, 'low')
             if (tipSheet !== undefined) void decodeImage(tipSheet.url, 'low')
         })
+    }
+    // A view switched to is drawn once all its pictures are ready, the last one held till then.
+    const loadWanted: Attachment = () => {
+        for (const url of viewPictures(session.wantedView, session.boardStyle))
+            void decodeImage(url)
     }
     const boardReady = $derived(isDecoded(topUrl) && isDecoded(sheet.url))
 
@@ -189,7 +195,7 @@
             })
         )
     )
-    const armies = $derived(armiesLine(view))
+    const armies = $derived(fileLine(view))
     const studs = $derived(view.shape === CellShape.Hex ? 6 : 4)
     const stops = $derived([...session.slides.keys()])
     const pushSteps = $derived(
@@ -240,15 +246,15 @@
     }
 
     const groundDust = $derived(
-        session.boardStyle === 'trident' ? ['#c8b28a', '#b59c74'] : ['#dcd8cf', '#c4bfb4']
+        session.shownStyle === 'trident' ? ['#c8b28a', '#b59c74'] : ['#dcd8cf', '#c4bfb4']
     )
 
-    const poofDust = $derived(session.boardStyle === 'trident' ? '#d8d2c4' : '#8f8a80')
+    const poofDust = $derived(session.shownStyle === 'trident' ? '#d8d2c4' : '#8f8a80')
 
     function facingOfPiece(piece: Piece): number {
         return (
             animator.turning.get(pieceKey(piece)) ??
-            facingOf(view, board.sideOf(piece.id), animator.moves.get(piece.id))
+            facingOf(view, session.lineup, board.sideOf(piece.id), animator.moves.get(piece.id))
         )
     }
 
@@ -492,6 +498,7 @@
         aria-label="King's Valley board"
         {@attach animator.attach}
         {@attach loadLooks}
+        {@attach loadWanted}
     >
         <defs>
             <!-- Soft shadows as gradients rather than a blur filter: WebKit leaves the pixels of a

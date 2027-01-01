@@ -8,7 +8,8 @@ function action({
     source = ActionSource.User,
     simultaneousGroupId,
     instructedBy,
-    playerId
+    playerId = 'a',
+    outOfTurn
 }: {
     id: string
     index: number
@@ -16,6 +17,7 @@ function action({
     simultaneousGroupId?: string
     instructedBy?: string
     playerId?: string
+    outOfTurn?: true
 }): GameAction {
     return createAction(GameAction, {
         id,
@@ -25,7 +27,8 @@ function action({
         index,
         simultaneousGroupId,
         instructedBy,
-        playerId
+        playerId,
+        outOfTurn
     })
 }
 
@@ -36,6 +39,7 @@ describe('scanUndoActionPrefix', () => {
         expect(
             scanUndoActionPrefix({
                 targetAction,
+                followingAction: targetAction,
                 startIndex: 203,
                 precedingActions: [
                     action({ id: 'system-202', index: 202, source: ActionSource.System }),
@@ -53,6 +57,7 @@ describe('scanUndoActionPrefix', () => {
         expect(
             scanUndoActionPrefix({
                 targetAction,
+                followingAction: targetAction,
                 startIndex: 203,
                 precedingActions: [
                     action({ id: 'bid-202', index: 202, simultaneousGroupId: 'auction' }),
@@ -83,6 +88,7 @@ describe('assertUndoActionStorageSupported', () => {
         expect(
             scanUndoActionPrefix({
                 targetAction,
+                followingAction: targetAction,
                 startIndex: 52,
                 precedingActions: [
                     action({ id: 'own-51', index: 51, playerId: 'b' }),
@@ -92,5 +98,29 @@ describe('assertUndoActionStorageSupported', () => {
                 ]
             })
         ).toEqual({ startIndex: 49, boundaryFound: true })
+    })
+
+    test.each([
+        ['an instructed turn', { source: ActionSource.System, instructedBy: 'x', playerId: 'b' }],
+        ['a group', { simultaneousGroupId: 'auction', playerId: 'b' }]
+    ])('reaches %s back past a declaration that only stands', (_, turn) => {
+        const targetAction = action({ id: 'target', index: 52, ...turn })
+        const scan = (followingAction: GameAction) =>
+            scanUndoActionPrefix({
+                targetAction,
+                followingAction,
+                startIndex: 52,
+                precedingActions: [
+                    action({ id: 'declared-51', index: 51, playerId: 'c', outOfTurn: true }),
+                    action({ id: 'turn-50', index: 50, ...turn }),
+                    action({ id: 'move-49', index: 49, playerId: 'a' })
+                ]
+            })
+
+        const group = targetAction.simultaneousGroupId !== undefined
+        const own = action({ id: 'own-52', index: 52, playerId: 'b' })
+        expect(scan(own)).toEqual({ startIndex: group ? 50 : 49, boundaryFound: true })
+        const cascaded = action({ id: 'acted-52', index: 52, source: ActionSource.System })
+        expect(scan(cascaded)).toEqual({ startIndex: group ? 52 : 51, boundaryFound: true })
     })
 })

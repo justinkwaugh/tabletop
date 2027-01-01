@@ -27,7 +27,6 @@ import { hasEmptyStack } from '../testing/gameEnd.js'
 /** A seed whose game goes through every state and ends on a stack emptied mid-round. */
 const WalkSeed = '00000000000000000000000000000036'
 
-/** R-6.1-H1 */
 const CardPlays: readonly string[] = [
     ActionType.Move,
     ActionType.Migrate,
@@ -54,14 +53,14 @@ const statesAfter = (played: GameWalk): readonly FeudumProjectedState[] =>
     played.steps.flatMap(({ after }) => after)
 
 describe('The machine', () => {
-    it('all 18 states map to a handler and no handler lacks a state', () => {
-        expect(Object.values(MachineState)).toHaveLength(18)
+    it('all 19 states map to a handler and no handler lacks a state', () => {
+        expect(Object.values(MachineState)).toHaveLength(19)
         expect(Object.keys(FeudumStateHandlers).sort()).toEqual(Object.values(MachineState).sort())
     })
 
-    it('all 40 Action types are registered and hydrate', () => {
+    it('all 41 Action types are registered and hydrate', () => {
         const types = Object.values(ActionType)
-        expect(types).toHaveLength(40)
+        expect(types).toHaveLength(41)
         expect(Object.keys(FeudumApiActions).sort()).toEqual([...types].sort())
         const hydrator = new FeudumHydrator()
         for (const type of types) {
@@ -79,8 +78,10 @@ describe('A whole game from the seed, user Actions only', () => {
         ...statesAfter(walk).map(({ machineState }) => machineState)
     ])
 
-    it('visits every machine state', () => {
-        expect([...visited].sort()).toEqual(Object.values(MachineState).sort())
+    it('visits every machine state, but the one `storeSulfur.spec.ts` covers', () => {
+        expect([...visited, MachineState.StoringSulfur].sort()).toEqual(
+            Object.values(MachineState).sort()
+        )
     })
 
     it('R-3.14-H1, R-4.8 the attack ask is answered', () => {

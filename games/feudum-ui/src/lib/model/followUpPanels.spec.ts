@@ -1,39 +1,39 @@
 import { giveSeal, giveTile, holdWrit } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
 import { afterEach, describe, expect, it } from 'vitest'
-import { ActionType, MachineState, placeMarker, playMandateOffers } from '@tabletop/feudum'
+import { ActionType, MachineState, playMandateOffers } from '@tabletop/feudum'
 import { assertExists } from '@tabletop/common'
 import {
-    blockOf,
     linesOf,
     primariesOf,
     primaryLabels,
-    primaryNames,
-    primaryNamed,
-    pressRow,
     pressCard,
     rowLabels,
-    rowNamed,
     rowsOf
 } from '$lib/testing/actionPanelView.js'
-import { askedToDefend, askedToStarve, stagedConquer } from '$lib/testing/askTable.js'
+import { askedToDefend, askedToStarve, type AskTable } from '$lib/testing/askTable.js'
 import {
     atCollecting,
     atNourishing,
     fillBarrel,
     holdFood,
     seatedAtCards,
-    sealMarker,
     threePawns,
     atScarceNourishing
 } from '$lib/testing/followUpTable.js'
 import { settled, type FeudumHost } from '$lib/testing/sessionHarness.js'
-import { emptySpaces, giveGood, returnGoods } from '$lib/testing/turnTable.js'
-import { pawnTarget, spaceTarget, type BoardTarget } from './boardOffer.js'
+import { giveGood, returnGoods } from '$lib/testing/turnTable.js'
+import { pawnTarget } from './boardOffer.js'
 import { tileName } from './tileName.js'
-import { mandateChoiceLabel } from './writLabels.js'
 import type { FeudumGameSession } from './session.svelte.js'
-import { lastByUser } from '$lib/testing/sessionSteps.js'
+import {
+    answerOnBoard,
+    lastByUser,
+    plateCells,
+    pressDraft,
+    pressPlate
+} from '$lib/testing/sessionSteps.js'
+import { halfOf, matOf, pressMat, raiseWrit } from '$lib/testing/matSteps.js'
 
 let host: FeudumHost | undefined
 
@@ -47,64 +47,43 @@ afterEach(() => {
     host = undefined
 })
 
-async function send(session: FeudumGameSession, label: string | RegExp) {
-    await primaryNamed(session.actionPanel, label).send()
-    await settled(session)
-    flushSync()
-}
-
 function noteLines(session: FeudumGameSession) {
     return linesOf(session.actionPanel, 'note')
 }
 
-function lit(row: { choice: { lights?: () => readonly BoardTarget[] } }) {
-    const lights = row.choice.lights
-    assertExists(lights, 'The row lights the board')
-    return lights()
-}
-
 describe('R-3.14.1 S32 to S34 the ask to defend, as drawn', () => {
-    it('S32 the attacker reads the chip and "may answer"; once sent, no Undo and the asked seat alone is active', async () => {
-        const table = hold(await stagedConquer(['defend', 'tax']))
+    it('S32, R-X.2 the press sends the ask; Undo stays until the answer, and the asked seat alone is active', async () => {
+        const table = hold(await askedToDefend(['defend', 'tax']))
         const { session, asked, third } = table
-        const name = session.getPlayerName(table.other)
-        expect(primaryNames(session.actionPanel)[0]).toMatch(
-            new RegExp(`${name} may answer · can't be undone$`)
-        )
-        expect(JSON.stringify([...session.boardOffer.targets.values()])).toMatch(/"\d+ vs \d+"/)
-        await session.sendTurnCard()
-        await settled(session)
-        await settled(asked)
-        await settled(third)
-        expect(session.undoableAction).toBeUndefined()
+        expect(session.undoableAction).toBeDefined()
         expect(session.gameState.activePlayerIds).toEqual([table.other])
         expect(asked.isMyTurn).toBe(true)
         expect(session.isMyTurn).toBe(false)
         expect(third.isMyTurn).toBe(false)
-        expect(linesOf(session.actionPanel, 'waiting')[0]).toBe(`Waiting on ${name}.`)
+        expect(session.bandWaiting).toEqual([table.other])
+        expect(third.bandWaiting).toEqual([table.other])
+        expect(asked.bandWaiting).toBeUndefined()
     })
 
-    it('S33 with Defend: the line first, both buttons, and the flip raises the shared tally', async () => {
+    it('S33 with Defend: no words in the tray, the Defend chip and cross on the board; the flip raises the shared tally', async () => {
         const table = hold(
             await askedToDefend(['defend', 'tax'], (state, seat) => {
                 returnGoods(state, seat)
             })
         )
         const { asked, session, third } = table
-        const ana = asked.getPlayerName(table.seat)
         const view = asked.actionPanel
-        expect(view.blocks[0]).toMatchObject({ kind: 'line', role: 'flow' })
-        expect(linesOf(view, 'flow')[0]).toMatch(
-            new RegExp(`^${ana} conquers your knight at .+: \\d+ vs \\d+$`)
-        )
-        expect(primaryLabels(view)).toEqual([
-            "Flip Defend · +1 defence · +1 vp · can't be undone",
-            "Let it stand · can't be undone"
-        ])
+        expect(linesOf(view, 'flow')).toEqual([])
+        expect(primaryLabels(view)).toEqual([])
+        expect(asked.boardAnswer).toMatchObject({
+            holds: true,
+            chip: { label: 'Flip Defend' },
+            cross: { label: 'Let it stand' }
+        })
         expect(noteLines(asked)).toEqual([])
         expect(lastByUser(table)?.type).toBe(ActionType.Conquer)
-        const before = blockOf(third.actionPanel, 'tally')?.lines.at(-1)?.defence
-        await send(asked, /^Flip Defend/)
+        const before = third.boardFight?.tally.strength.defence.total
+        await answerOnBoard(asked, 'chip')
         await settled(session)
         await settled(third)
         expect(lastByUser(table)).toMatchObject({
@@ -129,34 +108,36 @@ describe('R-3.14.1 S32 to S34 the ask to defend, as drawn', () => {
         )
         const { asked, session, third } = table
         const defence = (seat: FeudumGameSession) => {
-            const value = blockOf(seat.actionPanel, 'tally')?.lines.at(-1)?.defence
-            assertExists(value, 'R-4.8 The tally totals the defence')
+            const value = seat.boardFight?.tally.strength.defence.total
+            assertExists(value, 'R-4.8 The tally at the fight totals the defence')
             return value
         }
         const before = defence(third)
         expect(before).toBeGreaterThan(0)
         expect(defence(asked)).toBe(before)
         expect(defence(session)).toBe(before)
-        await send(asked, /^Flip Defend/)
+        await answerOnBoard(asked, 'chip')
         await settled(session)
         await settled(third)
         expect(session.gameState.machineState).toBe(MachineState.CommittingAttack)
         expect(defence(third)).toBe(before + 1)
         expect(defence(asked)).toBe(before + 1)
         expect(defence(session)).toBe(before + 1)
-        expect(rowLabels(session.actionPanel, 'saltpeter')).toContain('Add saltpeter')
+        expect(session.boardFight?.rows.map(({ key }) => key)).toContain('saltpeter')
     })
 
-    it('S34 without Defend: the same line, no note, one button; only its press answers', async () => {
+    it('S34 without Defend: no note, no button, the cross alone; only its press answers', async () => {
         const table = hold(await askedToDefend(['tax', 'guild']))
         const { asked } = table
         expect(asked.isMyTurn).toBe(true)
         expect(noteLines(asked)).toEqual([])
-        expect(primaryLabels(asked.actionPanel)).toEqual(["Let it stand · can't be undone"])
+        expect(primaryLabels(asked.actionPanel)).toEqual([])
+        expect(asked.boardAnswer).toMatchObject({ holds: false, cross: { label: 'Let it stand' } })
+        expect(asked.boardAnswer?.press).toBeUndefined()
         expect(lastByUser(table)?.type).toBe(ActionType.Conquer)
         await settled(asked)
         expect(lastByUser(table)?.type).toBe(ActionType.Conquer)
-        await send(asked, /^Let it stand/)
+        await answerOnBoard(asked, 'cross')
         expect(lastByUser(table)).toMatchObject({
             type: ActionType.AnswerAttack,
             flipDefend: false,
@@ -166,19 +147,18 @@ describe('R-3.14.1 S32 to S34 the ask to defend, as drawn', () => {
 })
 
 describe('R-3.14.2 S38 the ask to starve, as drawn', () => {
-    it('S38 with Defend and a food: "Royal Immunity · 1 food", and the press cancels the starve', async () => {
+    it('S38 with Defend and a food: no words in the tray; the Royal Immunity chip cancels the starve', async () => {
         const table = hold(await askedToStarve(['defend', 'tax']))
         const { asked, session } = table
-        const ana = asked.getPlayerName(table.seat)
         expect(asked.isMyTurn).toBe(true)
-        expect(linesOf(asked.actionPanel, 'flow')[0]).toMatch(
-            new RegExp(`^${ana} starves your serf at .+\\.$`)
-        )
-        expect(primaryLabels(asked.actionPanel)).toEqual([
-            "Royal Immunity · 1 food · can't be undone",
-            "Let it go · can't be undone"
-        ])
-        await send(asked, /^Royal Immunity/)
+        expect(linesOf(asked.actionPanel, 'flow')).toEqual([])
+        expect(primaryLabels(asked.actionPanel)).toEqual([])
+        expect(asked.boardAnswer).toMatchObject({
+            kind: 'starve',
+            chip: { label: 'Royal Immunity' },
+            cross: { label: 'Let it go' }
+        })
+        await answerOnBoard(asked, 'chip')
         await settled(session)
         expect(lastByUser(table)).toMatchObject({
             type: ActionType.AnswerStarve,
@@ -190,18 +170,89 @@ describe('R-3.14.2 S38 the ask to starve, as drawn', () => {
         expect(JSON.stringify(space)).toMatch(/"(subject)?[iI]mmune":true/)
     })
 
-    it('S38 without Defend: no note and "Let it go" alone; nothing goes for the seat', async () => {
+    it('S38 without Defend: no note, no button, the cross alone; nothing goes for the seat', async () => {
         const table = hold(await askedToStarve(['tax', 'guild']))
         const { asked } = table
         expect(asked.isMyTurn).toBe(true)
         expect(noteLines(asked)).toEqual([])
-        expect(primaryLabels(asked.actionPanel)).toEqual(["Let it go · can't be undone"])
+        expect(primaryLabels(asked.actionPanel)).toEqual([])
+        expect(asked.boardAnswer).toMatchObject({ holds: false, cross: { label: 'Let it go' } })
         expect(lastByUser(table)?.type).toBe(ActionType.StarveThePeople)
-        await send(asked, /^Let it go/)
+        await answerOnBoard(asked, 'cross')
         expect(lastByUser(table)).toMatchObject({
             type: ActionType.AnswerStarve,
             royalImmunity: false
         })
+    })
+})
+
+describe('R-X.2 Undo takes back an attack or a starve until its target answers', () => {
+    async function undoAttack({ session, asked, third }: AskTable) {
+        expect(session.undoableAction).toBeDefined()
+        await session.undo()
+        for (const seat of [session, asked, third]) {
+            await settled(seat)
+        }
+        flushSync()
+    }
+
+    function expectTakenBack(table: AskTable, answered: ActionType) {
+        const { session, asked, third, seat, other } = table
+        const name = session.getPlayerName(other)
+        expect(session.gameState.machineState).toBe(MachineState.PlayingCards)
+        expect(session.gameState.activePlayerIds).toEqual([seat])
+        expect(session.gameState.getPlayerState(seat).hand).toContain('conquer')
+        expect(session.isMyTurn).toBe(true)
+        expect(session.turn.card).toBeUndefined()
+        expect(session.turnPanel?.cards.map(({ kind }) => kind)).toContain('conquer')
+        expect(asked.isMyTurn).toBe(false)
+        expect(asked.boardAnswer).toBeUndefined()
+        expect(primaryLabels(asked.actionPanel)).toEqual([])
+        for (const watcher of [third, asked]) {
+            expect(watcher.bandWaiting).toEqual([seat])
+            expect(linesOf(watcher.actionPanel, 'spoken')).not.toContain(`Waiting on ${name}.`)
+        }
+        expect(lastByUser(table)?.type).not.toBe(answered)
+    }
+
+    it('S32 Conquer: the attacker undoes it; the ask is gone for every seat', async () => {
+        const table = hold(await askedToDefend(['defend', 'tax']))
+        expect(table.third.bandWaiting).toEqual([table.other])
+        await undoAttack(table)
+        expectTakenBack(table, ActionType.AnswerAttack)
+    })
+
+    it("S32 the asked seat's Defend chip on screen at the Undo sends nothing after it", async () => {
+        const table = hold(await askedToDefend(['defend', 'tax']))
+        const flip = table.asked.boardAnswer?.press
+        assertExists(flip, 'The Defend chip stands on the board')
+        await undoAttack(table)
+        const count = table.host.actions.length
+        flip()
+        await settled(table.asked)
+        await settled(table.session)
+        expect(table.host.actions.length).toBe(count)
+        expectTakenBack(table, ActionType.AnswerAttack)
+    })
+
+    it('S38 Starve: the attacker undoes it; the ask is gone for every seat', async () => {
+        const table = hold(await askedToStarve(['defend', 'tax']))
+        await undoAttack(table)
+        expectTakenBack(table, ActionType.AnswerStarve)
+        expect(table.session.gameState.flow.starve).toBeUndefined()
+    })
+
+    it("S38 the asked seat's Royal Immunity chip on screen at the Undo sends nothing after it", async () => {
+        const table = hold(await askedToStarve(['defend', 'tax']))
+        const immunity = table.asked.boardAnswer?.press
+        assertExists(immunity, 'The Royal Immunity chip stands on the board')
+        await undoAttack(table)
+        const count = table.host.actions.length
+        immunity()
+        await settled(table.asked)
+        await settled(table.session)
+        expect(table.host.actions.length).toBe(count)
+        expectTakenBack(table, ActionType.AnswerStarve)
     })
 })
 
@@ -213,35 +264,36 @@ describe('R-4.8 the commit, as drawn', () => {
             })
         )
 
-    it('S36 the attacker reads the tally, the saltpeter stepper as cubes and "Attack n vs m"; others the flow\'s tally', async () => {
+    it("S36 the attacker's extras and sword stand at the fight; the tray keeps none; others the flow's tally", async () => {
         const table = await committing()
         const { asked, session, third } = table
-        await send(asked, /^Let it stand/)
+        await answerOnBoard(asked, 'cross')
         await settled(session)
         await settled(third)
         expect(session.gameState.machineState).toBe(MachineState.CommittingAttack)
         const view = session.actionPanel
-        expect(blockOf(view, 'tally')).toBeDefined()
+        expect(rowsOf(view, 'saltpeter')).toEqual([])
+        expect(primaryLabels(view).filter((label) => label.startsWith('Attack'))).toEqual([])
         // R-4.8.2
-        expect(rowLabels(view, 'saltpeter')).toEqual(['Add saltpeter'])
-        expect(rowsOf(view, 'saltpeter')[0]).toMatchObject({
-            art: { kind: 'good', good: 'saltpeter' },
-            choice: { shown: '+' }
-        })
-        expect(primaryLabels(view)[0]).toMatch(/^Attack \d+ vs \d+: (fails|wins · \+\d+ vp)$/)
-        const attackBefore = blockOf(view, 'tally')?.lines.at(-1)?.attack
-        assertExists(attackBefore, 'R-4.8 The tally totals the attack')
-        await pressRow(rowNamed(view, 'Add saltpeter'))
-        expect(blockOf(session.actionPanel, 'tally')?.lines.at(-1)?.attack).toBe(attackBefore + 1)
-        // docs/user-interactions.md One on: no "−" is drawn; Undo takes it off.
-        expect(rowsOf(session.actionPanel, 'saltpeter').map(({ choice }) => choice.label)).toEqual([
-            'Add saltpeter'
+        const fight = session.boardFight
+        assertExists(fight, 'R-4.8.2 The fight is on the board')
+        expect(fight.send).toMatchObject({ label: 'Attack' })
+        const saltpeter = fight.rows.find(({ key }) => key === 'saltpeter')
+        expect(saltpeter?.chips.map(({ chip }) => chip.art)).toEqual([
+            [
+                { kind: 'good', good: 'saltpeter' },
+                { kind: 'bonus', count: 1 }
+            ]
         ])
-        // Others read the flow, not the attacker's draft.
-        expect(blockOf(third.actionPanel, 'tally')?.lines.at(-1)?.attack).toBe(attackBefore)
-        const ana = third.getPlayerName(table.seat)
-        expect(linesOf(third.actionPanel, 'waiting')[0]).toContain(ana)
-        await send(session, /^Attack/)
+        const attackBefore = fight.tally.strength.attack.total
+        saltpeter?.chips[0]?.press?.()
+        flushSync()
+        expect(session.boardFight?.tally.strength.attack.total).toBe(attackBefore + 1)
+        expect(third.boardFight?.tally.strength.attack.total).toBe(attackBefore)
+        expect(third.boardFight?.send).toBeUndefined()
+        expect(third.bandWaiting).toEqual([table.seat])
+        await session.sendFight()
+        await settled(session)
         expect(lastByUser(table)).toMatchObject({ type: ActionType.CommitAttack, saltpeter: 1 })
     })
 })
@@ -253,7 +305,7 @@ describe('R-4.4 the at-will row, as drawn', () => {
             arrange?.(state, table)
         })
 
-    it('S50 chips under the hand; Writs opens a face with "A: 1 food → 3s"; the press sends; a card hides it', async () => {
+    it('S50 the row draws no writ: mandate 5 lies on the mat, and its half A sends', async () => {
         const table = hold(
             await atWill((state, { seat }) => {
                 holdFood(state, seat, 1)
@@ -261,39 +313,33 @@ describe('R-4.4 the at-will row, as drawn', () => {
             })
         )
         const { session } = table
-        const kinds = session.actionPanel.blocks.map(({ kind }) => kind)
-        expect(kinds.indexOf('rows')).toBeGreaterThan(kinds.indexOf('cards'))
-        expect(rowLabels(session.actionPanel, 'at-will')).toEqual(['Writs 1'])
-        await pressRow(rowNamed(session.actionPanel, 'Writs 1'))
-        const offers = blockOf(session.actionPanel, 'writ-offers')?.offers
-        expect(offers?.map(({ writId }) => writId)).toEqual(['writ.mandate.5'])
-        const row = offers?.[0].rows.find(({ choice }) => choice.label === 'A: 1 food → 3s')
-        assertExists(row, 'Mandate 5 offers A')
-        await pressRow(row)
-        await settled(session)
+        expect(rowLabels(session.actionPanel, 'at-will')).toEqual([])
+        await raiseWrit(session, 'writ.mandate.5')
+        await pressMat(session, halfOf(session, 'writ.mandate.5.alt.1').press)
         expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlayMandate,
             writId: 'writ.mandate.5'
         })
     })
 
-    it('S50 picking a card hides the row and Undo brings it back', async () => {
+    it("S50 picking a card holds the plate's tile; Undo gives it its press back", async () => {
         const table = hold(
             await atWill((state, { seat }) => {
-                holdFood(state, seat, 1)
+                giveTile(state, seat)
                 holdWrit(state, seat, 'writ.mandate.5')
             })
         )
         const { session } = table
-        expect(rowLabels(session.actionPanel, 'at-will')).toEqual(['Writs 1'])
-        await pressCard(session.actionPanel, 'tax')
-        expect(rowLabels(session.actionPanel, 'at-will')).toEqual([])
+        const pressable = () => plateCells(session, 'tile').map(({ choice }) => !!choice?.press)
+        expect(pressable()).toEqual([true])
+        await pressCard(session, 'tax')
+        expect(pressable()).toEqual([false])
         await session.undo()
         flushSync()
-        expect(rowLabels(session.actionPanel, 'at-will')).toEqual(['Writs 1'])
+        expect(pressable()).toEqual([true])
     })
 
-    it('S51 R-4.4.3 a charter held with a seal is drawn with "Discard" alone, no seal', async () => {
+    it('S51 R-4.4.3 a charter held with a seal rises with its pair alone, no seal', async () => {
         const table = hold(
             await atWill((state, { seat }) => {
                 giveSeal(state, seat)
@@ -301,12 +347,12 @@ describe('R-4.4 the at-will row, as drawn', () => {
             })
         )
         const { session } = table
-        await pressRow(rowNamed(session.actionPanel, 'Writs 1'))
-        const offer = blockOf(session.actionPanel, 'writ-offers')?.offers[0]
-        expect(offer?.rows.map(({ choice }) => choice.label)).toEqual(['Discard'])
+        const raised = await raiseWrit(session, 'writ.charter.monster-defeat')
+        expect(raised.halves).toEqual([])
+        expect(raised.under).toBeDefined()
     })
 
-    it('R-4.3.3 Tiles: a tile row opens the goods with art; a good press sends', async () => {
+    it('R-4.3.3 a tile pressed on the plate opens the goods under it, none in the panel; a good press sends', async () => {
         const table = hold(
             await atWill((state, { seat }) => {
                 giveTile(state, seat)
@@ -314,36 +360,27 @@ describe('R-4.4 the at-will row, as drawn', () => {
             })
         )
         const { session } = table
-        await pressRow(rowNamed(session.actionPanel, 'Tiles 2'))
-        const tiles = session.atWillPanel?.tiles
-        assertExists(tiles, 'R-4.3 The tiles row opens')
+        const tiles = plateCells(session, 'tile')
         expect(tiles).toHaveLength(2)
-        const { tileId } = tiles[0]
-        const block = rowsOf(session.actionPanel, `tile:${tileId}`)
-        // R-4.3
-        const heading = session.actionPanel.blocks.find(
-            (one) => one.kind === 'rows' && one.name === `tile:${tileId}`
-        )
-        expect(heading).not.toHaveProperty('heading')
-        const tile = block[0]
-        assertExists(tile, 'The tile is listed')
-        expect(tile.choice).toMatchObject({ label: `Spend ${tileName(tileId)}`, shown: 'Spend' })
-        expect(tile.art).toMatchObject({
+        const [first] = tiles
+        assertExists(first, 'R-4.3 A held tile')
+        expect(first.kind === 'tile' ? first.art : undefined).toMatchObject({
             kind: 'tile',
-            name: tileName(tileId),
-            landscape: session.gameState.tileLandscapes[tileId]
+            landscape: first.kind === 'tile' ? session.gameState.tileLandscapes[first.tileId] : ''
         })
-        await pressRow(tile)
-        const goods = rowsOf(session.actionPanel, 'goods')
-        expect(goods.map(({ art }) => art?.kind)).toContain('good')
-        const food = goods.find(({ choice }) => choice.label.startsWith('food'))
+        expect(first.choice?.label).toBe(
+            first.kind === 'tile' ? `Spend ${tileName(first.tileId)}` : ''
+        )
+        await pressPlate(session, 'tile')
+        const food = session.ownPlate?.goods?.find(({ good }) => good === 'food')
         assertExists(food, 'The haversack offers food')
-        await pressRow(food)
+        expect(rowsOf(session.actionPanel, 'goods')).toEqual([])
+        await pressDraft(session, food)
         await settled(session)
         expect(lastByUser(table)).toMatchObject({ type: ActionType.SpendRegionTile })
     })
 
-    it('R-4.2.2 Vessels: the chip and the vessel rows light the pawns they would offer', async () => {
+    it("R-4.2.2 the plate's vessel lights the pawns it would offer, and its press lights them on the board", async () => {
         const table = hold(
             await atWill((state, { seat }) => {
                 const player = state.getPlayerState(seat)
@@ -354,28 +391,10 @@ describe('R-4.4 the at-will row, as drawn', () => {
         const { session, seat } = table
         const pawn = session.gameState.getPlayerState(seat).pawns.find((row) => row.spaceId)
         assertExists(pawn, 'A pawn stands on the board')
-        const chip = rowNamed(session.actionPanel, 'Vessels 1')
-        expect(lit(chip)).toContain(pawnTarget(seat, pawn.n))
-        await pressRow(chip)
-        const vessel = rowsOf(session.actionPanel, 'vessels')[0]
-        expect(lit(vessel)).toContain(pawnTarget(seat, pawn.n))
-    })
-
-    it('S39 the Immunity chip lights the marker; opened, it reads one step', async () => {
-        const table = hold(
-            await seatedAtCards(['tax', 'move'], (state, { seat, other }) => {
-                const space = emptySpaces(state, 'outpost')[0]
-                placeMarker(state, other, space)
-                placeMarker(state, seat, space)
-                sealMarker(state, space, 'serf')
-                state.recomputeRanks()
-            })
-        )
-        const { session, seat } = table
-        const chip = rowNamed(session.actionPanel, 'Immunity 1')
-        expect(lit(chip).join()).toContain(seat)
-        await pressRow(chip)
-        expect(linesOf(session.actionPanel, 'flow')).toContain('Pick a marker.')
+        const [vessel] = plateCells(session, 'vessel')
+        expect(vessel?.choice?.lights?.()).toContain(pawnTarget(seat, pawn.n))
+        await pressPlate(session, 'vessel')
+        expect(session.boardOffer.targets.get(pawnTarget(seat, pawn.n))?.role).toBe('lit')
     })
 })
 
@@ -395,7 +414,7 @@ describe('R-4.4.4 S52 the writ limit, as drawn', () => {
             })
         )
         const { session } = table
-        await pressCard(session.actionPanel, 'tax')
+        await pressCard(session, 'tax')
         await session.forfeitTurnCard()
         await settled(session)
         flushSync()
@@ -403,62 +422,44 @@ describe('R-4.4.4 S52 the writ limit, as drawn', () => {
         return table
     }
 
-    it('S52 the line, the faces, the primary "Discard" named "face down", and the at-will row stays open', async () => {
+    it('S52 the panel says and holds nothing: a screen reader hears "Discard 1", and each writ on the mat has its tab', async () => {
         const table = await overLimit()
         const { session } = table
         const view = session.actionPanel
-        expect(linesOf(view, 'flow')[0]).toBe('Discard 1')
-        expect(blockOf(view, 'writs')?.rows.length).toBe(4)
-        // R-X.2
+        expect(linesOf(view, 'flow')).toEqual([])
+        expect(linesOf(view, 'spoken')).toContain('Discard 1')
         expect(primaryLabels(view)).toEqual([])
-        expect(rowLabels(view, 'at-will').join()).toContain('Writs')
-        const first = blockOf(view, 'writs')?.rows[0]
-        assertExists(first, 'A writ is offered')
-        await first.press()
-        flushSync()
-        expect(primaryLabels(session.actionPanel)).toEqual(['Discard'])
-        expect(primaryNames(session.actionPanel)).toEqual([
-            "Discard to the deck's bottom · face down"
+        const { writs } = matOf(session)
+        expect(writs.map(({ press, discard }) => [press, discard].every(Boolean))).toEqual([
+            true,
+            true,
+            true,
+            true
         ])
-        await send(session, /^Discard/)
-        expect(lastByUser(table)).toMatchObject({ type: ActionType.DiscardWrit })
+        await pressMat(session, writs[0].discard)
+        expect(lastByUser(table)).toMatchObject({
+            type: ActionType.DiscardWrit,
+            writId: writs[0].writId
+        })
     })
 
     it('R-X.1 the others read who discards, and no faces', async () => {
         const table = await overLimit()
         const other = await table.host.openSeat(table.other)
         await settled(other)
-        expect(linesOf(other.actionPanel, 'waiting')[0]).toContain(other.getPlayerName(table.seat))
-        expect(blockOf(other.actionPanel, 'writs')).toBeUndefined()
+        expect(other.bandWaiting).toEqual([table.seat])
+        expect(linesOf(other.actionPanel, 'spoken')).not.toContain('Discard 1')
+        expect(other.mat).toBeUndefined()
     })
 })
 
 describe('R-4.10 S53 nourish, as drawn', () => {
-    it('S53 the picker: a row per pawn as its cube, place and feeds lighting it, then the send', async () => {
-        const table = hold(await atScarceNourishing())
-        const { session, seat } = table
-        const view = session.actionPanel
-        const picker = blockOf(view, 'nourish-picker')
-        assertExists(picker, 'S53 The seat nourishing has the picker')
-        expect(rowLabels(view).filter((label) => /^(Food|Wine|Unfed)$/.test(label))).toEqual([])
-        expect(picker.pawns.length).toBe(3)
-        const third = picker.pawns[2]
-        expect(third).toMatchObject({ name: 'Farmer', unfed: true, character: 'farmer' })
-        expect(third.paint.fill).toBeTruthy()
-        expect(third.options.map(({ choice }) => choice.label)).toEqual(['Food', 'Wine', 'Unfed'])
-        expect(third.options.every((row) => lit(row).includes(pawnTarget(seat, third.n)))).toBe(
-            true
-        )
-        expect(picker).not.toHaveProperty('summary')
-        expect(picker).not.toHaveProperty('rule')
-        expect(primaryLabels(view)).toEqual(['Feed 2 · leave 1'])
-        expect(picker.send?.tally).toEqual({ fed: 2, food: 1, wine: 1 })
-        expect(lastByUser(table)?.type).not.toBe(ActionType.Nourish)
-        await send(session, /^Feed/)
-        expect(lastByUser(table)).toMatchObject({ type: ActionType.Nourish })
+    it('S53 the pawns ask on the board: no line, no list, no row of the seats and no send', async () => {
+        const { session } = hold(await atScarceNourishing())
+        expect(session.actionPanel.blocks).toEqual([])
     })
 
-    it('R-4.10.2 the asked seat keeps its at-will row', async () => {
+    it("R-4.10.2 the asked seat's tile keeps its press on the plate", async () => {
         const table = hold(
             await atNourishing((state, { seat }) => {
                 threePawns(state, seat)
@@ -467,27 +468,17 @@ describe('R-4.10 S53 nourish, as drawn', () => {
                 giveTile(state, seat)
             })
         )
-        expect(rowLabels(table.session.actionPanel, 'at-will').join()).toContain('Tiles')
+        const { session } = table
+        const [{ pays }] = plateCells(session, 'tile')
+        assertExists(pays?.press, 'The tile takes a press')
+        await session.pressTilePays(pays)
+        // R-4.4-H1
+        const kept = session.ownPlate?.goods?.filter(({ feeds }) => !feeds) ?? []
+        expect(kept.map(({ good }) => good)).toEqual(['saltpeter', 'sulfur', 'iron', 'wood'])
+        expect(kept.every(({ press }) => press !== undefined)).toBe(true)
     })
 
-    it('R-4.3.3 short, with a tile: the picker says a tile feeds 1, beside the tile rows', async () => {
-        const table = hold(
-            await atNourishing((state, { seat }) => {
-                threePawns(state, seat)
-                holdFood(state, seat, 1)
-                giveTile(state, seat)
-            })
-        )
-        const picker = blockOf(table.session.actionPanel, 'nourish-picker')
-        expect(picker?.covers?.line).toBe('A tile feeds 1')
-        // R-4.3.3 The tile brings food, or sulfur to the empty barrel as wine.
-        expect(picker?.covers?.rows.map(({ choice }) => choice.shown)).toEqual([
-            'for food',
-            'for wine'
-        ])
-    })
-
-    it('R-4.10.1 fed in full, the picker has no tile line', async () => {
+    it("R-4.4-H1 the asked seat's tile keeps its press on the plate while the seat is not short", async () => {
         const table = hold(
             await atNourishing((state, { seat }) => {
                 threePawns(state, seat)
@@ -495,25 +486,36 @@ describe('R-4.10 S53 nourish, as drawn', () => {
                 giveTile(state, seat)
             })
         )
-        const picker = blockOf(table.session.actionPanel, 'nourish-picker')
-        expect(picker?.covers).toBeUndefined()
-        expect(primaryLabels(table.session.actionPanel)).toEqual(['Feed 3 · 3 food'])
+        expect(plateCells(table.session, 'tile').map(({ choice }) => !!choice?.press)).toEqual([
+            true
+        ])
     })
+
+    it.each([
+        ['short', 1],
+        ['fed in full', 3]
+    ])(
+        'R-4.3.3, R-4.10.1 %s, a tile has no line of words: it feeds from the plate',
+        async (_, food) => {
+            const table = hold(
+                await atNourishing((state, { seat }) => {
+                    threePawns(state, seat)
+                    holdFood(state, seat, food)
+                    giveTile(state, seat)
+                })
+            )
+            expect(table.session.actionPanel.blocks).toEqual([])
+            const [tile] = plateCells(table.session, 'tile')
+            expect(tile.pays !== undefined).toBe(food === 1)
+        }
+    )
 })
 
 describe('S55 landscapes, as drawn', () => {
-    it('S55 each filled landscape reads "collect n · 1 to the ruler" and lights; the primary counts them', async () => {
-        const table = hold(await atCollecting())
-        const { session, spaces } = table
-        const view = session.actionPanel
-        expect(primaryLabels(view)).toEqual(['Leave'])
-        const first = rowsOf(view, `landscape:${spaces[0]}`)[0]
-        expect(first.choice.label).toMatch(/^collect \d+ · 1 to the ruler$/)
-        expect(lit(first)).toEqual([spaceTarget(spaces[0])])
-        await pressRow(first)
-        expect(primaryLabels(session.actionPanel)).toEqual(['Collect 1'])
-        await send(session, 'Collect 1')
-        expect(lastByUser(table)).toMatchObject({ type: ActionType.CollectLandscapes })
+    it('S55 a seat collecting has no list: its chips stand on the map', async () => {
+        const { session } = hold(await atCollecting())
+        expect(session.collectChips?.groups).toHaveLength(2)
+        expect(session.actionPanel.blocks).toEqual([])
     })
 })
 
@@ -530,7 +532,7 @@ describe('R-X.2 "can\'t be undone" on what is drawn', () => {
         }
     })
 
-    it('R-X.2 a mandate that draws goods stages with the label on the drawn row', async () => {
+    it('R-X.2 a mandate that draws goods sends from its half with no primary, and Undo stops before it', async () => {
         const table = hold(
             await seatedAtCards(['tax', 'move', 'guild'], (state, { seat }) => {
                 returnGoods(state, seat)
@@ -547,16 +549,14 @@ describe('R-X.2 "can\'t be undone" on what is drawn', () => {
             (offer) => offer.revealsInfo && !offer.refused
         )
         assertExists(revealing, 'R-4.4-H4 Goods from the supply show what they are')
-        await pressRow(rowNamed(session.actionPanel, /^Writs/))
-        const offer = blockOf(session.actionPanel, 'writ-offers')?.offers.find(
-            ({ writId }) => writId === revealing.writId
-        )
-        const label = mandateChoiceLabel(revealing, session.gameState.supply)
-        const row = offer?.rows.find(({ choice }) => choice.label === label)
-        assertExists(row, 'The mandate lists the alternative')
+        assertExists(revealing.rewardGuild, 'Mandate 6 pays by a guild')
+        await raiseWrit(session, revealing.writId)
         const count = table.host.actions.length
-        await pressRow(row)
-        expect(table.host.actions).toHaveLength(count)
-        expect(primaryLabels(session.actionPanel).join()).toMatch(/can't be undone$/)
+        await pressMat(session, halfOf(session, revealing.rewardGuild).press)
+        await settled(session)
+        expect(table.host.actions).toHaveLength(count + 1)
+        expect(lastByUser(table)).toMatchObject({ type: ActionType.PlayMandate, revealsInfo: true })
+        expect(primaryLabels(session.actionPanel).join()).not.toMatch(/can't be undone/)
+        expect(session.undoableAction).toBeUndefined()
     })
 })

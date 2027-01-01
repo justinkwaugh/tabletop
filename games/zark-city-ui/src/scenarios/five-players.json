@@ -1,0 +1,367 @@
+{
+ "game": {
+  "id": "scenario-five-players",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "zark-city",
+  "deleted": false,
+  "name": "Five players",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "player-1",
+    "name": "Alice",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "player-2",
+    "name": "Bob",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "player-3",
+    "name": "Cleo",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "player-4",
+    "name": "Dan",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "player-5",
+    "name": "Eve",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 1078774217,
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "createdAt": "2026-12-29T02:14:16.330Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-29T02:14:16.330Z",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "AL-AH6YMPYRvGr2ORXQMJ",
+  "gameId": "scenario-five-players",
+  "seed": 1078774217,
+  "prng": {
+   "seed": 1078774217,
+   "invocations": 4
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "8e8b5eb05886d3452d51ebbf2828589643da94f9d7f67a01c965959d1431dacc",
+   "invocations": 64
+  },
+  "masterSeed": "8b3e1d2b4a69788796a5b4c3d2e1f003",
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "player-1",
+    "color": "red"
+   },
+   {
+    "playerId": "player-4",
+    "color": "yellow"
+   },
+   {
+    "playerId": "player-2",
+    "color": "green"
+   },
+   {
+    "playerId": "player-3",
+    "color": "blue"
+   },
+   {
+    "playerId": "player-5",
+    "color": "purple"
+   }
+  ],
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "player-1",
+     "start": 0
+    }
+   ],
+   "turnOrder": [
+    "player-1",
+    "player-4",
+    "player-2",
+    "player-3",
+    "player-5"
+   ],
+   "turnCounts": {
+    "player-1": 0,
+    "player-2": 0,
+    "player-3": 0,
+    "player-4": 0,
+    "player-5": 0
+   },
+   "seriesKeeps": "latest"
+  },
+  "machineState": "ChoosingOption",
+  "factions": [
+   {
+    "id": 0,
+    "playerId": "player-1",
+    "hand": [
+     5,
+     51,
+     26,
+     58,
+     23
+    ],
+    "handCount": 5
+   },
+   {
+    "id": 1,
+    "playerId": "player-4",
+    "hand": [
+     40,
+     24,
+     35
+    ],
+    "handCount": 3
+   },
+   {
+    "id": 2,
+    "playerId": "player-2",
+    "hand": [
+     41,
+     37
+    ],
+    "handCount": 2
+   },
+   {
+    "id": 3,
+    "playerId": "player-3",
+    "hand": [
+     42,
+     12,
+     53,
+     14
+    ],
+    "handCount": 4
+   },
+   {
+    "id": 4,
+    "playerId": "player-5",
+    "hand": [
+     43,
+     28
+    ],
+    "handCount": 2
+   }
+  ],
+  "board": {
+   "territories": [
+    {
+     "x": 0,
+     "y": 0,
+     "cardId": 55
+    },
+    {
+     "x": 1,
+     "y": 0,
+     "cardId": 32
+    },
+    {
+     "x": 0,
+     "y": 1,
+     "cardId": 8
+    },
+    {
+     "x": 1,
+     "y": 1,
+     "cardId": 31
+    },
+    {
+     "x": 2,
+     "y": 1,
+     "cardId": 4
+    },
+    {
+     "x": 3,
+     "y": 1,
+     "cardId": 34
+    },
+    {
+     "x": 0,
+     "y": 2,
+     "cardId": 7
+    },
+    {
+     "x": 1,
+     "y": 2,
+     "cardId": 21
+    },
+    {
+     "x": 2,
+     "y": 2,
+     "cardId": 44
+    },
+    {
+     "x": 0,
+     "y": 3,
+     "cardId": 6
+    },
+    {
+     "x": 1,
+     "y": 3,
+     "cardId": 20
+    },
+    {
+     "x": 2,
+     "y": 3,
+     "cardId": 60
+    },
+    {
+     "x": 3,
+     "y": 3,
+     "cardId": 2
+    },
+    {
+     "x": 0,
+     "y": 4,
+     "cardId": 46
+    },
+    {
+     "x": 1,
+     "y": 4,
+     "cardId": 56
+    },
+    {
+     "x": 2,
+     "y": 4,
+     "cardId": 16
+    },
+    {
+     "x": 1,
+     "y": 5,
+     "cardId": 27
+    }
+   ],
+   "pyramids": [
+    {
+     "id": 0,
+     "x": 0,
+     "y": 2
+    },
+    {
+     "id": 3,
+     "x": 0,
+     "y": 1
+    },
+    {
+     "id": 6,
+     "x": 1,
+     "y": 1
+    },
+    {
+     "id": 9,
+     "x": 1,
+     "y": 1
+    },
+    {
+     "id": 12,
+     "x": 2,
+     "y": 1
+    },
+    {
+     "id": 10,
+     "x": 0,
+     "y": 1
+    },
+    {
+     "id": 18,
+     "x": 2,
+     "y": 3
+    },
+    {
+     "id": 24,
+     "x": 2,
+     "y": 2
+    },
+    {
+     "id": 30,
+     "x": 1,
+     "y": 4
+    },
+    {
+     "id": 27,
+     "x": 2,
+     "y": 4
+    },
+    {
+     "id": 36,
+     "x": 2,
+     "y": 4
+    },
+    {
+     "id": 42,
+     "x": 1,
+     "y": 3
+    }
+   ]
+  },
+  "deck": {
+   "items": [
+    0,
+    1,
+    3,
+    9,
+    10,
+    11,
+    13,
+    15,
+    17,
+    18,
+    19,
+    22,
+    25,
+    29,
+    30,
+    33,
+    36,
+    38,
+    39,
+    45,
+    47,
+    48,
+    49,
+    50,
+    52,
+    54,
+    57,
+    59,
+    61,
+    62,
+    63,
+    64
+   ],
+   "remaining": 32
+  },
+  "discard": []
+ },
+ "actions": []
+}

@@ -9,7 +9,7 @@ import { Definition } from '../definition.js'
 import { KingsValleyRuntime } from '../runtime.js'
 import { KingsValleyInfo } from '../info.js'
 import type { FirstPlayer } from '../config.js'
-import type { Layout, Setup } from '../../model/variants.js'
+import type { Layout, Lineup, Setup } from '../../model/variants.js'
 import { MachineState } from '../states.js'
 import { ActionType } from '../actions.js'
 import { isMovePiece } from '../../actions/movePiece.js'
@@ -19,7 +19,12 @@ export const engine = new GameEngine(KingsValleyRuntime)
 
 export const MASTER_SEED = '0123456789abcdef0123456789abcdef'
 
-export type KingsValleyConfig = { board?: Layout; setup?: Setup; firstPlayer?: FirstPlayer }
+export type KingsValleyConfig = {
+    board?: Layout
+    setup?: Setup
+    lineup?: Lineup
+    firstPlayer?: FirstPlayer
+}
 
 export function createGame(
     config: KingsValleyConfig = {},

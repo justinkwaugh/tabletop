@@ -487,14 +487,18 @@ describe('the values still provisional read the registry', () => {
         ])
         expect(GuildSetupSpaces.farmer.chickenSpaces).toEqual([setupBeadSpace])
     })
+})
 
-    it("R-4.6-H3 each guild's charity is the purse or the coffer", () => {
-        for (const guild of GuildRows) {
-            expect(guild.charity, guild.id).toBe(ProvisionalGuilds.charity.placeholder[guild.guild])
-        }
-        expect(new Set(GuildRows.map((guild) => guild.charity))).toEqual(
-            new Set([FarmerPurse.id, MonkCoffer.id])
-        )
+describe("R-4.6.2, R-4.6-H3 the apprentice's share goes to the opposite side of the board", () => {
+    it("the West guilds pay the church coffer; the East guilds the farmer's purse", () => {
+        expect(Object.fromEntries(GuildRows.map((guild) => [guild.guild, guild.charity]))).toEqual({
+            farmer: MonkCoffer.id,
+            merchant: MonkCoffer.id,
+            alchemist: MonkCoffer.id,
+            knight: FarmerPurse.id,
+            noble: FarmerPurse.id,
+            monk: FarmerPurse.id
+        })
     })
 })
 

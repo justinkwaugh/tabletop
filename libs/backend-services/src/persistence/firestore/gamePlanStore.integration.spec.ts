@@ -85,7 +85,6 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
                 state: restored,
                 validator: async () => UpdateValidationResult.Proceed,
                 replay: {
-                    kind: 'rollback',
                     capture: undoneReplayEntries({
                         kind: 'undo',
                         undone: [action],

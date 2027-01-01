@@ -11,7 +11,7 @@ import {
 } from '../data/writs.js'
 import { ActionType } from '../definition/actions.js'
 import { markRevealsInfo } from '../definition/revealing.js'
-import { reasonNoAtWillWindow, atWillWindow } from '../model/atWill.js'
+import { mandateWindow, reasonNoMandateWindow } from '../model/atWill.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
 import { RankChange, statusStars } from '../model/guildStatus.js'
 import { drawGoods } from '../model/haversack.js'
@@ -34,6 +34,7 @@ import {
     WritIdSchema
 } from '../model/stateSchemas.js'
 import { payShillingsFromSupply, takeInfluenceMarkers } from '../model/supply.js'
+import { askToStoreSulfur } from '../model/sulfurToStore.js'
 import { putWritsUnderInView } from '../model/writDeck.js'
 import { writRegistry, type MandateAlternativeEffect } from '../writs/writRegistry.js'
 import { spaced } from '../model/words.js'
@@ -51,7 +52,6 @@ export const MandateReceived = Type.Union([
 
 export type PlayMandateMetadata = Type.Static<typeof PlayMandateMetadata>
 export const PlayMandateMetadata = Type.Object({
-    /** R-4.4.2, R-5.1 */
     slot: ComponentCount,
     received: MandateReceived,
     /** R-4.5-H1, R-4.5-H3 None while nourishing: the recompute that ends it records them. */
@@ -68,7 +68,6 @@ export const PlayMandate = Type.Evaluate(
             metadata: Type.Optional(PlayMandateMetadata),
             /** R-4.4.2 Public: a played writ is shown. */
             writId: WritIdSchema,
-            /** R-4.4.2 */
             alternative: Type.Optional(MandateAlternativeIdSchema),
             /** R-4.4.2 Instead of an alternative: the guild whose reward a guild-status mandate takes. */
             rewardGuild: Type.Optional(GuildIdSchema),
@@ -153,7 +152,7 @@ export function reasonPlayMandateRefused(
     playerId: string,
     { writId, alternative, rewardGuild, vessel, wildTiles = [] }: PlayMandateInput
 ): string | undefined {
-    const closed = reasonNoAtWillWindow(state, playerId)
+    const closed = reasonNoMandateWindow(state, playerId)
     if (closed) {
         return closed
     }
@@ -177,7 +176,6 @@ export interface PlayMandateOffer {
     readonly vessel?: VesselType
     readonly turnedIn: readonly Good[]
     readonly reward: TakenReward
-    /** R-X.2 */
     readonly revealsInfo: boolean
     /** R-4.3.3 The seat's goods fall short and its tiles can bring the rest. */
     readonly wildTileNeeded: boolean
@@ -217,7 +215,7 @@ export function playMandateOffers(
     state: HydratedFeudumGameState,
     playerId: string
 ): PlayMandateOffer[] {
-    if (!atWillWindow(state, playerId)) {
+    if (!mandateWindow(state, playerId)) {
         return []
     }
     return (state.getPlayerState(playerId).writs ?? []).flatMap((writId) =>
@@ -297,6 +295,7 @@ export class HydratedPlayMandate
                 for (const good of goods) {
                     player.goods[good] += 1
                 }
+                askToStoreSulfur(state, playerId, goods.filter((good) => good === 'sulfur').length)
                 markRevealsInfo(this, goods.length > 0)
                 return { kind: 'goods', goods }
             }

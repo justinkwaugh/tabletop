@@ -131,9 +131,18 @@ A Primary Game Context whose Canonical Action History agrees with the host.
 **Out-of-Sync Game Context**:
 A Primary Game Context whose Action history requires repair before it agrees with the host.
 
+**Action Relation**:
+What one recorded Action is to a Player's own Action, such as a move of the same Simultaneous Action Group or a declaration that still only stands. Undo, Redo and late Actions all follow from it by one table ([ADR 0014](../../adr/0014-actions-relate-by-one-table.md)).
+
+**Late Action**:
+A User Action that reaches the host after others were recorded behind the position its Player chose it on.
+
 **Commutation Proof**:
-A host replay that lets a late User Action be recorded after the Processed Actions it raced when a Sequenced Out-of-Turn Action is involved on either side. It requires every raced Action to belong to another Player and none to reveal information, and each Action's System Action cascade and the final Game State to match in either order, compared by content without regard to Action counts, the Action History Checksum, Action positions, or System Action Identities.
+A host replay that lets a late User Action be recorded after the Processed Actions it raced, where only their order could stand in its way: always when a Sequenced Out-of-Turn Action is involved on either side, and for other Actions that do not simply land ([ADR 0014](../../adr/0014-actions-relate-by-one-table.md)). It requires every raced Action to belong to another Player and none to reveal information, and each Action's System Action cascade and the final Game State to match in either order, compared by content without regard to Action counts, the Action History Checksum, Action positions, or System Action Identities.
 _Avoid_: Rebase, Merge
+
+**Seen Position**:
+The place in the Canonical Action History a Player chose an Action on, which their client sends along with it. The host takes the Action only while that place is still part of the history, so an Action never lands on a position that took its place after an Undo its Player had not heard of. The place counts as the same while the Action still follows the same move: replacing a declaration only renumbers the history, and what the others do within an Action's own Simultaneous Action Group changes nothing for it. A declaration names none, for it stands either way.
 
 **Last Move**:
 The latest Action in a Game Instance's Canonical Action History that moved play on: any Action other than an out-of-turn declaration that still only stands, such as a waiting Player's Autopass or Autobuy. A declaration that acts at once is a move. The games list shows its time as "Last action", and a Stalled Game counts from it (`Game.lastActionAt`, `lastActionPlayerId`).

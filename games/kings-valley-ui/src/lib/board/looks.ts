@@ -4,20 +4,35 @@ import type { BoardView } from './view.js'
 
 export type PieceKind = 'king' | 'soldier'
 
-// Degrees anticlockwise from facing right; 270 faces the viewer.
-const SHAPE_HEADINGS: Record<CellShape, readonly number[]> = {
-    [CellShape.Square]: [0, 45, 90, 135, 180, 225, 270, 315],
-    [CellShape.Hex]: [0, 60, 90, 120, 180, 240, 270, 300]
+// The headings a board's pieces are drawn at: along its lines, side on, and to and from the
+// viewer. The hex board's lines lie a twelfth of a turn apart across and stood up, so each way has
+// its own. Degrees anticlockwise from facing right; 270 faces the viewer.
+export type PieceSet = 'square' | 'hex' | 'hex-upright'
+
+const HEADINGS: Record<PieceSet, readonly number[]> = {
+    square: [0, 45, 90, 135, 180, 225, 270, 315],
+    hex: [0, 30, 90, 150, 180, 210, 270, 330],
+    'hex-upright': [0, 60, 90, 120, 180, 240, 270, 300]
 }
+export const PIECE_SETS = Object.keys(HEADINGS) as PieceSet[]
 export const FACING_VIEWER = 270
 
-export function headingsOf(shape: CellShape): readonly number[] {
-    return SHAPE_HEADINGS[shape]
+export function pieceSetOf(shape: CellShape, upright: boolean): PieceSet {
+    if (shape === CellShape.Square) return 'square'
+    return upright ? 'hex-upright' : 'hex'
 }
 
-export function nearestHeading(degrees: number, shape: CellShape): number {
+export function shapeOfSet(set: PieceSet): CellShape {
+    return set === 'square' ? CellShape.Square : CellShape.Hex
+}
+
+export function headingsOf(set: PieceSet): readonly number[] {
+    return HEADINGS[set]
+}
+
+export function nearestHeading(degrees: number, set: PieceSet): number {
     const gap = (heading: number) => Math.abs(((degrees - heading + 540) % 360) - 180)
-    return headingsOf(shape).reduce((best, heading) => (gap(heading) < gap(best) ? heading : best))
+    return headingsOf(set).reduce((best, heading) => (gap(heading) < gap(best) ? heading : best))
 }
 
 export function pieceLook(side: Side, place: number, flat: boolean, heading: number): string {
@@ -28,18 +43,18 @@ export function pieceLook(side: Side, place: number, flat: boolean, heading: num
 // Degrees towards the viewer, away negative; drawn standing only, on a sheet of their own.
 export const KNOCK_TIPS = [-10, -5, 5, 10, 15, 20] as const
 
-export function tipSheetOf(shape: CellShape): string {
-    return `${lookSheetOf(shape, false)}-tips`
+export function tipSheetOf(set: PieceSet): string {
+    return `${lookSheetOf(set, false)}-tips`
 }
 
 export function tippedLook(side: Side, heading: number, tip: number): string {
     return `${pieceLook(side, 0, false, heading)}-tip${tip}`
 }
 
-// The looks are split over a sheet for each shape of board, standing or lying flat, so that a
+// The looks are split over a sheet for each set of headings, standing or lying flat, so that a
 // phone holds in memory only those of the board on show.
-export function lookSheetOf(shape: CellShape, flat: boolean): string {
-    return `${shape === CellShape.Hex ? 'hex' : 'square'}${flat ? '-flat' : ''}`
+export function lookSheetOf(set: PieceSet, flat: boolean): string {
+    return `${set}${flat ? '-flat' : ''}`
 }
 
 export type PillarKind = 'boulder' | 'column' | 'thicket'

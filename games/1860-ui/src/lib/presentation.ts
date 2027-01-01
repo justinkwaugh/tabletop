@@ -8,6 +8,7 @@ import {
     Map1860,
     MarketPoolId,
     MarketZoneColors1860,
+    RouteRules1860,
     TitleRules1860,
     canStart,
     company1860,
@@ -146,7 +147,7 @@ export const Presentation1860: TitlePresentation<State1860> = {
     runSubsidyName: 'halt subsidy',
     // Before British Rail forms a director need not run for the most; a receiver must (Running
     // Trains; Companies In Receivership; Railway Nationalisation).
-    manualRoutes: (state, companyId) => !state.nationalisation && !inReceivership(state, companyId),
+    manualRoutes: (state, companyId) => !RouteRules1860.runCompelled?.(state, companyId),
     // A director may call at more halts for the treasury and earn less revenue (Running Trains):
     // each level calls at more of them, at the least revenue it costs.
     subsidyLevels: { heading: 'Halts', count: (subsidy) => subsidy / HaltSubsidy },

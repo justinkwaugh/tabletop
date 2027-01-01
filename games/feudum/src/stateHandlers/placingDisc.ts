@@ -4,7 +4,7 @@ import {
     type MachineStateHandler,
     MachineContext
 } from '@tabletop/common'
-import { HydratedPlaceDisc, isPlaceDisc } from '../actions/placeDisc.js'
+import { HydratedPlaceDisc, isPlaceDisc, PlaceDisc, placeDiscOffer } from '../actions/placeDisc.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { currentFollowUp, followUpSeat } from '../model/followUps.js'
@@ -33,10 +33,19 @@ export class PlacingDiscStateHandler implements MachineStateHandler<
             : []
     }
 
+    /**
+     * R-3.7-H1 Once the disc is on the voyage track, its step is a System `PlaceDisc` in the
+     * cascade of the press that reached it, so one Undo takes back both, unless the step draws.
+     */
     enter(context: MachineContext<HydratedFeudumGameState>) {
         const state = context.gameState
         assertExists(currentFollowUp(state), 'R-4.7 A follow-up is being decided')
-        state.activePlayerIds = [followUpSeat(state)]
+        const seat = followUpSeat(state)
+        state.activePlayerIds = [seat]
+        const offer = placeDiscOffer(state, seat)
+        if (offer?.disc === 'voyage' && offer.advances) {
+            context.addSystemAction(PlaceDisc, { playerId: seat, place: true })
+        }
     }
 
     onAction(

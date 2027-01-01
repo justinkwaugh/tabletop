@@ -12,6 +12,7 @@ import {
     type GameAction,
     type GameDefinition,
     type GameState,
+    type SeenPosition,
     type User,
     movesPlay
 } from '@tabletop/common'
@@ -47,7 +48,7 @@ import {
     playerReplayState,
     replayPlanForActions,
     replayPlanForEdit,
-    replayPlanForSupersede,
+    replayPlanForReplacement,
     replayPlanForUndo,
     validHolder,
     type ReplayLedgerChange,
@@ -205,6 +206,7 @@ export function createSyntheticHost(
                 const { startIndex } = scanUndoActionPrefix({
                     targetAction: target,
                     precedingActions: actions.slice(0, target.index).toReversed(),
+                    followingAction: target,
                     startIndex: target.index
                 })
                 return {
@@ -222,7 +224,8 @@ export function createSyntheticHost(
             state: newState,
             validator,
             replayContext,
-            plans
+            plans,
+            replacing
         }) => {
             const gameUpdates = {}
             const relatedActions: GameAction[] = []
@@ -237,19 +240,24 @@ export function createSyntheticHost(
             expect(result).toBe(UpdateValidationResult.Proceed)
             const priorState = state
             const change = changePlans(plans, newState)
-            const replayPlan = replayPlanForActions({
+            const ledgerInput = {
                 metadata: replayMetadata,
                 seats: replaySeats(),
                 actions: plans ? plans.keeper.withoutHostPlanning(added) : added,
                 context: replayContext,
+                midTurnStepIds: plans?.midTurnStepIds,
                 gameEnded: newState.result !== undefined,
                 moment: { actionCount: newState.actionCount, now: new Date() }
-            })
+            }
+            const replayPlan = replacing
+                ? replayPlanForReplacement({ ...ledgerInput, replacing })
+                : replayPlanForActions(ledgerInput)
             const replayUpdates = commitReplayChange(
                 replayPlan?.finish(readReplayDocuments(replayPlan.reads))
             )
             commitPlanChange(change)
-            actions.push(...structuredClone(added))
+            actions.length -= replacing?.undone.length ?? 0
+            actions.push(...structuredClone([...(replacing?.redone ?? []), ...added]))
             state = structuredClone(newState)
             Object.assign(game, gameUpdates, { updatedAt: nextWriteTime() })
             if (movesPlay(added)) game.lastActionAt = game.updatedAt
@@ -283,22 +291,13 @@ export function createSyntheticHost(
             const change = changePlans(plans, newState)
             const moment = { actionCount: newState.actionCount, now: new Date() }
             const replayPlan =
-                replay?.kind === 'supersede'
-                    ? replayPlanForSupersede({
-                          metadata: replayMetadata,
-                          seats: replaySeats(),
-                          firstRemovedIndex: replay.firstRemovedIndex,
-                          removedCount: replay.removedCount,
-                          moment
-                      })
-                    : replay &&
-                      replayPlanForUndo({
-                          metadata: replayMetadata,
-                          seats: replaySeats(),
-                          capture: replay.capture,
-                          rollback: replay.rollback,
-                          moment
-                      })
+                replay &&
+                replayPlanForUndo({
+                    metadata: replayMetadata,
+                    seats: replaySeats(),
+                    ...replay,
+                    moment
+                })
             const replayUpdates = commitReplayChange(
                 replayPlan?.finish(readReplayDocuments(replayPlan.reads))
             )
@@ -312,7 +311,7 @@ export function createSyntheticHost(
             actions.splice(0, actions.length, ...retained, ...redone)
             state = structuredClone(newState)
             Object.assign(game, gameUpdates, { updatedAt: nextWriteTime() })
-            if (replay?.kind !== 'supersede') game.lastActionAt = game.updatedAt
+            game.lastActionAt = game.updatedAt
             return {
                 undoneActions: structuredClone(undone),
                 updatedGame: { ...game, ...gameUpdates, state: structuredClone(state) },
@@ -468,12 +467,13 @@ export function createSyntheticHost(
         index,
         ...options
     })
-    const apply = (action: GameAction, replayContext?: ActionReplayContext) =>
+    const apply = (action: GameAction, replayContext?: ActionReplayContext, seen?: SeenPosition) =>
         service.applyActionToGame({
             definition,
             action,
             user: syntheticUser(action.playerId!),
-            replayContext
+            replayContext,
+            seen
         })
     const undo = (
         actionId: string,

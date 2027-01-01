@@ -400,11 +400,12 @@ export class BoardAnimator implements MoveInterrupter {
                 const turn = turnBetween(
                     facingOf(
                         view,
+                        this.session.lineup,
                         from.board.sideOf(action.pieceId),
                         this.moves.get(action.pieceId)
                     ),
                     headingOf(view, run.from, run.to),
-                    view.shape
+                    view.pieceSet
                 )
                 const turned = this.turn(run.key, turn, timeline, touched)
                 const passing = from.board.isKing(action.pieceId)
@@ -1106,7 +1107,7 @@ export class BoardAnimator implements MoveInterrupter {
         const standing = BoardAnimator.crestOf(
             view,
             board.sideOf(other.id),
-            facingOf(view, board.sideOf(other.id), this.moves.get(other.id))
+            facingOf(view, this.session.lineup, board.sideOf(other.id), this.moves.get(other.id))
         )
         const way = { x: end.x - start.x, y: end.y - start.y }
         const length = Math.hypot(way.x, way.y)
@@ -1448,7 +1449,7 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     private static crestOf(view: BoardView, side: Side, heading: number): Crest {
-        const looks = LOOK_SHEETS[lookSheetOf(view.shape, false)].looks
+        const looks = LOOK_SHEETS[lookSheetOf(view.pieceSet, false)].looks
         const away = looks[pieceLook(side, 0, false, 90)]
         const sideOn = looks[pieceLook(side, 0, false, 0)]
         const radians = (heading * Math.PI) / 180

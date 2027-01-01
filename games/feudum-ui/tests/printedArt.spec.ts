@@ -6,11 +6,15 @@ import { GuildById, GuildIds, MarketSpaces } from '@tabletop/feudum'
 import {
     boxOf,
     createGame,
+    openBenchTable,
+    openFeast,
+    openOnGrown,
+    pickGuildOnBoard,
+    playFromHand,
     playToHands,
-    pressGuildArea,
-    settled,
-    openBenchTable
+    settled
 } from './helpers.js'
+import { boardsPrinted, NoPrint } from './printedBoards.js'
 
 /** With no printed files the drawn board is proved by the other specs, and these skip. */
 
@@ -36,22 +40,9 @@ function inside(point: Point, { x, y, width, height }: BoundingBox) {
 
 async function openFunction(page: Page, scene: string, guild: string, fn: RegExp) {
     await openBenchTable(page, scene)
-    await page
-        .locator('[data-action-panel]')
-        .getByRole('button', { name: /^Guild/ })
-        .first()
-        .click()
-    await settled(page)
-    if ((await page.locator('[data-board-popup]').count()) === 0) {
-        await pressGuildArea(page, guild)
-    }
-    await page.locator('[data-board-popup] button').filter({ hasText: fn }).first().click()
-    await settled(page)
-}
-
-/** A desk draws no guild area at rest, so the folder, not the page, says if panels are printed. */
-function printed(): boolean {
-    return existsSync(new URL('../src/lib/art/supplied/board.guild.merchant.webp', import.meta.url))
+    await playFromHand(page, /^Guild/)
+    await pickGuildOnBoard(page, guild)
+    await openOnGrown(page, fn)
 }
 
 test('R-3.1 each printed card fills its face, its art inside the drawn print, and at standard size carries no name plate over it', async ({
@@ -61,30 +52,61 @@ test('R-3.1 each printed card fills its face, its art inside the drawn print, an
     await createGame(page)
     await playToHands(page)
     await settled(page)
-    const rows = page.locator('[data-action-panel] [data-cards] [data-row]')
-    await expect(rows).toHaveCount(11)
-    const prints = rows.locator('svg[role="img"] > g[data-print]')
+    // Each card is turned, so a face is measured in its own drawing's units, which its turn does
+    // not change.
+    const cards = page.locator('[data-bottom-hand] [data-hand-card]')
+    await expect(cards).toHaveCount(11)
+    const prints = cards.locator('svg[role="img"] > g[data-print]')
     test.skip(
         (await prints.count()) === 0,
         'no card art in the folder, or a seat colour the print lacks'
     )
     for (let index = 0; index < 11; index++) {
-        const row = rows.nth(index)
-        const face = row.locator('svg[role="img"]').first()
-        const faceBox = await boxOf(face)
+        const card = cards.nth(index)
+        const face = card.locator('svg[role="img"]').first()
+        const drawn = await face.evaluate((svg) => {
+            if (!(svg instanceof SVGSVGElement)) {
+                throw new Error('a card face is an svg')
+            }
+            const local = (element: Element) => {
+                if (!(element instanceof SVGGraphicsElement)) {
+                    throw new Error('a drawn part is an svg graphic')
+                }
+                const box = element.getBBox()
+                const [face, part] = [svg.getScreenCTM(), element.getScreenCTM()]
+                if (!face || !part) {
+                    throw new Error('a drawn card is laid out')
+                }
+                const toFace = face.inverse().multiply(part)
+                const corner = (x: number, y: number) => new DOMPoint(x, y).matrixTransform(toFace)
+                const one = corner(box.x, box.y)
+                const two = corner(box.x + box.width, box.y + box.height)
+                return { x: one.x, y: one.y, width: two.x - one.x, height: two.y - one.y }
+            }
+            const band = svg.querySelector('[data-print-band]')
+            const art = svg.querySelector('g[data-print] > image')
+            if (!band || !art) {
+                throw new Error('a printed face draws its band and art')
+            }
+            return {
+                view: { width: svg.viewBox.baseVal.width, height: svg.viewBox.baseVal.height },
+                width: svg.width.baseVal.value,
+                band: local(band),
+                art: local(art)
+            }
+        })
+        const { view, band, art } = drawn
         // 580 x 938 is the print's proportion.
-        const band = await boxOf(face.locator('[data-print-band]'))
-        expect(Math.abs(band.height - faceBox.height)).toBeLessThanOrEqual(1)
-        expect(Math.abs(band.width - (faceBox.height * 580) / 938)).toBeLessThanOrEqual(1)
-        expect(Math.abs(centre(band).x - centre(faceBox).x)).toBeLessThanOrEqual(1)
-        const art = await boxOf(face.locator('g[data-print] > image'))
+        expect(Math.abs(band.height - view.height)).toBeLessThanOrEqual(1)
+        expect(Math.abs(band.width - (view.height * 580) / 938)).toBeLessThanOrEqual(1)
+        expect(Math.abs(band.x + band.width / 2 - view.width / 2)).toBeLessThanOrEqual(1)
         expect(art.x).toBeGreaterThanOrEqual(band.x - 1)
         expect(art.x + art.width).toBeLessThanOrEqual(band.x + band.width + 1)
-        expect(faceBox.width, `card ${index + 1}`).toBeGreaterThanOrEqual(60)
+        expect(drawn.width, `card ${index + 1}`).toBeGreaterThanOrEqual(60)
         await expect(face.locator('> rect'), `card ${index + 1}`).toHaveCount(0)
-        const name = await row.getAttribute('data-row')
-        assertExists(name, 'A hand row carries its label')
-        await expect(face).toHaveAccessibleName(new RegExp(`'s ${name.split(':')[0]} card$`))
+        const kind = await card.getAttribute('data-hand-card')
+        assertExists(kind, 'A hand card carries its kind')
+        await expect(face).toHaveAccessibleName(new RegExp(`'s ${kind}.* card$`, 'i'))
     }
 })
 
@@ -92,55 +114,46 @@ test('S71 markers and discs are drawn shapes; a reeve’s print stands centred o
     page
 }) => {
     await openBenchTable(page, 'merchantPush')
-    const holders = ['[data-board-surface]', '[data-guild-view]']
-    const within = (inner: string) => page.locator(holders.map((h) => `${h} ${inner}`).join(', '))
-    const reeves = within('svg[role="img"] > image[href*="piece.reeve"]')
+    const within = (inner: string) => page.locator(`[data-board-surface] ${inner}`)
+    const reeves = within('[role="img"][aria-label$="reeve"] image[href*="piece.reeve"]')
     const seen = { marker: 0, disc: 0, reeve: 0 }
     const check = async () => {
         await expect(within('image[href*="piece.marker"], image[href*="piece.disc"]')).toHaveCount(
             0
         )
-        seen.marker += await within('svg[aria-label$="influence marker"] > polygon').count()
+        seen.marker += await within(
+            '[role="img"][aria-label*="influence marker"] [data-piece-face]'
+        ).count()
         seen.disc += await within('svg[aria-label$="player disc"] > circle').count()
         for (let index = 0; index < (await reeves.count()); index++) {
             const image = reeves.nth(index)
-            const token = image.locator('xpath=..')
+            const token = image.locator('xpath=..').locator('[data-piece-face]')
             const at = centre(await boxOf(image))
             const middle = centre(await boxOf(token))
             expect(Math.abs(at.x - middle.x)).toBeLessThanOrEqual(1)
             expect(Math.abs(at.y - middle.y)).toBeLessThanOrEqual(1)
-            await expect(token).toHaveAttribute('aria-label', /^.+'s reeve$/)
+            await expect(image.locator('xpath=ancestor::*[@role="img"][1]')).toHaveAttribute(
+                'aria-label',
+                /^.+'s reeve$/
+            )
             seen.reeve++
         }
     }
-    const sides = page.locator('[data-guild-side]')
-    if ((await sides.count()) === 0) {
-        await check()
-    }
-    for (const side of await sides.all()) {
-        await side.click()
-        await settled(page)
-        await check()
-    }
+    await check()
     expect(seen.marker).toBeGreaterThan(0)
     expect(seen.disc).toBeGreaterThan(0)
     const supplied = await page.locator('[data-board-surface] image[href*="board.map"]').count()
     expect(seen.reeve > 0).toBe(supplied > 0)
 })
 
-test('R-1.3 each printed panel fills its guild area; a desk draws no ring print', async ({
+test('R-1.3 each printed panel fills its guild board on the table; the table draws no ring print', async ({
     page
 }) => {
     await openBenchTable(page, 'guildPick')
-    test.skip(!printed(), 'no printed board in the folder')
+    test.skip(!boardsPrinted(), NoPrint)
     const surface = page.locator('[data-board-surface]')
     for (const guild of GuildIds) {
-        const side = ['alchemist', 'merchant', 'farmer'].includes(guild) ? 'west' : 'east'
-        if ((await page.locator(`[data-guild-view="${side}"]`).count()) === 0) {
-            await page.locator(`[data-guild-side="${side}"]`).click()
-            await settled(page)
-        }
-        const frame = panelImage(page.locator('[data-guild-view]'), guild)
+        const frame = panelImage(surface, guild)
         await expect(frame.locator('> image')).toBeVisible()
         expectSameBox(await boxOf(frame.locator('> image')), await boxOf(frame))
     }
@@ -148,44 +161,30 @@ test('R-1.3 each printed panel fills its guild area; a desk draws no ring print'
     await expect(ring.locator('image')).toHaveCount(0)
 })
 
-test('R-1.3 on a phone the printed ring fills the whole board', async ({ page }) => {
+test('R-1.3 on a phone the table draws no ring and loads no ring print', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
     await openBenchTable(page, 'guildPick')
-    test.skip(!printed(), 'no printed board in the folder')
-    const ring = page.locator('[data-board-surface] svg[aria-label="The board\'s edge"]')
-    const pieces = await ring.locator('[data-ring-piece]').evaluateAll((all) =>
-        all.map((piece) => {
-            const { left, top, right, bottom } = piece.getBoundingClientRect()
-            return { left, top, right, bottom }
-        })
-    )
-    expect(pieces.length).toBeGreaterThan(0)
-    const x = Math.min(...pieces.map((piece) => piece.left))
-    const y = Math.min(...pieces.map((piece) => piece.top))
-    const union = {
-        x,
-        y,
-        width: Math.max(...pieces.map((piece) => piece.right)) - x,
-        height: Math.max(...pieces.map((piece) => piece.bottom)) - y
-    }
-    expectSameBox(union, await boxOf(ring))
+    const surface = page.locator('[data-board-surface]')
+    await expect(surface.locator('[data-ring-piece]')).toHaveCount(0)
+    await expect(surface.locator('svg[aria-label="The board\'s edge"] image')).toHaveCount(0)
 })
 
-test('R-4.6.2 on the printed market in the trade picker, each good stands in the bin its ring marks', async ({
+test('R-4.6.2 on the printed market grown for a trade, each lit good stands on its own space', async ({
     page
 }) => {
     await openFunction(page, 'merchantTrade', 'merchant', /^\s*Trade/)
-    test.skip(!printed(), 'no printed board in the folder')
-    const area = page.locator('[data-upright-guild="merchant"]')
+    test.skip(!boardsPrinted(), NoPrint)
+    const area = page.locator('[data-guild-grown="merchant"]')
     const panel = await boxOf(panelImage(area, 'merchant').locator('> image'))
     let seen = 0
-    for (const { id, good } of MarketSpaces) {
-        const piece = area.locator(`[data-world="good:${id}"]`)
-        if ((await piece.count()) === 0) {
+    for (const { id } of MarketSpaces) {
+        const spot = area.locator(`[data-trade-piece="good:${id}"]`)
+        if ((await spot.count()) === 0) {
             continue
         }
-        const ring = await boxOf(area.locator(`[data-bench-place="good:${good}"]`))
+        const ring = await boxOf(spot)
         expect(inside(centre(ring), panel)).toBe(true)
+        const piece = area.locator(`[data-world="good:${id}"]`)
         expect(inside(centre(await boxOf(piece.first())), ring), id).toBe(true)
         seen++
     }
@@ -195,11 +194,11 @@ test('R-4.6.2 on the printed market in the trade picker, each good stands in the
 test('R-4.6.3 on the printed Knight panel, each row’s markers stand in its press', async ({
     page
 }) => {
-    await openFunction(page, 'knightPush', 'knight', /^\s*Push/)
-    test.skip(!printed(), 'no printed board in the folder')
-    const area = page.locator('[data-bench-area="knight"]')
+    await openFeast(page, 'feastKnightPush', 'knight')
+    test.skip(!boardsPrinted(), NoPrint)
+    const area = page.locator('[data-guild-grown="knight"]')
     const panel = await boxOf(panelImage(area, 'knight').locator('> image'))
-    const rows = area.locator('[data-bench-place^="row:"]')
+    const rows = area.locator('[data-pair-piece^="row:"]')
     const presses: BoundingBox[] = []
     for (let index = 0; index < (await rows.count()); index++) {
         const press = await boxOf(rows.nth(index))
@@ -214,12 +213,12 @@ test('R-4.6.3 on the printed Knight panel, each row’s markers stand in its pre
     }
 })
 
-test('R-4.6.3 on the printed rosary in the trade picker, every bead lies on the panel', async ({
+test('R-4.6.3 on the printed rosary of the grown Monk board, every bead lies on the panel', async ({
     page
 }) => {
     await openFunction(page, 'monkTrade', 'monk', /^\s*Trade/)
-    test.skip(!printed(), 'no printed board in the folder')
-    const area = page.locator('[data-upright-guild="monk"]')
+    test.skip(!boardsPrinted(), NoPrint)
+    const area = page.locator('[data-guild-grown="monk"]')
     const panel = await boxOf(panelImage(area, 'monk').locator('> image'))
     const beads = area.locator('[data-world^="bead:"]')
     expect(await beads.count()).toBeGreaterThan(0)

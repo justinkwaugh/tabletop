@@ -16,7 +16,7 @@ import { tableAtPlayingCards, type Table } from '../testing/table.js'
 import { isBeginDawn } from './beginDawn.js'
 import { placeDiscOffer } from './placeDisc.js'
 import { isScoreGame } from './scoreGame.js'
-import type { Epoch } from '../data/tracks.js'
+import { MilitaryServiceTrack, type Epoch } from '../data/tracks.js'
 
 function offered(table: Table, covered = 0): string {
     const playerId = table.asked
@@ -215,10 +215,28 @@ describe('R-4.9.2, R-4.9-H2 disloyalty at a dawn', () => {
         }
     )
 
+    it.each(Dawns)(
+        'R-4.9.2 at dawn $epoch with $covered covered, the row names the first space uncovered and due',
+        ({ epoch, covered, vp }) => {
+            const { processed, order } = playToDawn(epoch, (state, [vassal]) => {
+                ruleFeudum(state, vassal)
+                coverService(state, vassal, covered)
+            })
+
+            const [row] = rowsOf(processed).filter((entry) => entry.playerId === order[0])
+            expect(row.disloyaltySpace).toBe(vp < 0 ? MilitaryServiceTrack[covered].id : undefined)
+        }
+    )
+
     it('R-4.9.2 a seat ruling no feudum loses nothing, its spaces uncovered', () => {
         const { processed } = playToDawn(5)
 
         expect(rowsOf(processed).map((row) => row.disloyaltyVp)).toEqual([0, 0, 0])
+        expect(rowsOf(processed).map((row) => row.disloyaltySpace)).toEqual([
+            undefined,
+            undefined,
+            undefined
+        ])
     })
 
     it("R-4.9-H2 another seat's discs cover nothing for the vassal", () => {

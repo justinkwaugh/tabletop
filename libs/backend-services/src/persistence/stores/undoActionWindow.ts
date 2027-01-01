@@ -1,4 +1,10 @@
-import { ActionSource, isInstructedAction, type GameAction } from '@tabletop/common'
+import {
+    ActionRelation,
+    isInstructedAction,
+    relationTo,
+    type GameAction,
+    type RelationSubject
+} from '@tabletop/common'
 
 export type UndoActionPrefixScan = {
     startIndex: number
@@ -20,26 +26,35 @@ export function undoScansPrefix(targetAction: GameAction): boolean {
 export function scanUndoActionPrefix({
     targetAction,
     precedingActions,
+    followingAction,
     startIndex
 }: {
     targetAction: GameAction
+    /** Newest first. */
     precedingActions: GameAction[]
+    /** The Action recorded right after the newest of them. */
+    followingAction: GameAction
     startIndex: number
 }): UndoActionPrefixScan {
     if (!undoScansPrefix(targetAction)) {
         return { startIndex, boundaryFound: true }
     }
-    if (isInstructedAction(targetAction))
-        return scanToAnotherPlayersAction(targetAction, precedingActions, startIndex)
+    const chronological = [...precedingActions.toReversed(), followingAction]
+    const relationsTo = (subject: RelationSubject) => (position: number) =>
+        relationTo(subject, chronological, precedingActions.length - 1 - position)
+    if (isInstructedAction(targetAction)) {
+        const { playerId } = targetAction
+        return scanToAnotherPlayersAction(precedingActions, relationsTo({ playerId }), startIndex)
+    }
 
+    const relation = relationsTo(targetAction)
     let nextStartIndex = startIndex
-    for (const action of precedingActions) {
-        if (action.source !== ActionSource.User) {
-            continue
-        }
-        if (action.simultaneousGroupId !== targetAction.simultaneousGroupId) {
+    for (const [position, action] of precedingActions.entries()) {
+        const related = relation(position)
+        if (related === ActionRelation.After || related === ActionRelation.Own) {
             return { startIndex: nextStartIndex, boundaryFound: true }
         }
+        if (related !== ActionRelation.Beside && related !== ActionRelation.OwnBeside) continue
         if (action.index === undefined) {
             throw new Error(`Undo action ${action.id} has no index`)
         }
@@ -51,17 +66,17 @@ export function scanUndoActionPrefix({
 
 /** A move of its Player's own may interrupt the turn, so the turn may start before that move. */
 function scanToAnotherPlayersAction(
-    targetAction: GameAction,
     precedingActions: GameAction[],
+    relation: (position: number) => ActionRelation,
     startIndex: number
 ): UndoActionPrefixScan {
     let nextStartIndex = startIndex
-    for (const action of precedingActions) {
+    for (const [position, action] of precedingActions.entries()) {
         if (action.index === undefined) {
             throw new Error(`Undo action ${action.id} has no index`)
         }
         nextStartIndex = action.index
-        if (action.source === ActionSource.User && action.playerId !== targetAction.playerId) {
+        if (relation(position) === ActionRelation.After) {
             return { startIndex: nextStartIndex, boundaryFound: true }
         }
     }

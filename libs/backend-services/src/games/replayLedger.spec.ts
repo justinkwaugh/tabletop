@@ -14,7 +14,7 @@ import type {
 import {
     replayPlanForActions,
     replayPlanForEdit,
-    replayPlanForSupersede,
+    replayPlanForReplacement,
     replayPlanForUndo
 } from './replayLedger.js'
 
@@ -343,18 +343,24 @@ describe('replayPlanForUndo', () => {
     })
 })
 
-describe('replayPlanForSupersede', () => {
+describe('replayPlanForReplacement', () => {
+    const declared = user('n1', 'b', { index: 3, outOfTurn: true })
+    const replaced = {
+        seats,
+        moment,
+        gameEnded: false,
+        actions: [user('n2', 'b', { outOfTurn: true })],
+        replacing: {
+            undone: [declared, user('c1', 'c', { index: 4 })],
+            redone: [user('c1', 'c', { index: 3 })]
+        }
+    }
+
     it('moves an anchor on the holder without a revision or a document write', () => {
         const metadata = metadataOf({
             a: holder('a', { replay: { anchorActionIndex: 6 } })
         })
-        const plan = replayPlanForSupersede({
-            metadata,
-            seats,
-            firstRemovedIndex: 3,
-            removedCount: 1,
-            moment
-        })
+        const plan = replayPlanForReplacement({ ...replaced, metadata })
         const change = plan?.finish(new Map())
 
         expect(plan?.reads).toEqual([])
@@ -370,15 +376,25 @@ describe('replayPlanForSupersede', () => {
     it('plans nothing when every anchor is at or below the replacement', () => {
         const metadata = metadataOf({ a: holder('a', { replay: { anchorActionIndex: 3 } }) })
 
-        expect(
-            replayPlanForSupersede({
-                metadata,
-                seats,
-                firstRemovedIndex: 3,
-                removedCount: 1,
-                moment
-            })
-        ).toBeUndefined()
+        expect(replayPlanForReplacement({ ...replaced, metadata })).toBeUndefined()
+    })
+
+    it('moves one Player’s anchor and ends another’s Redo in the same change', () => {
+        const metadata = metadataOf({
+            a: holder('a', { replay: { anchorActionIndex: 6 } }),
+            c: holder('c', { redo: { anchorActionIndex: 6 } })
+        })
+        const actions = [...replaced.actions, user('s1', 'a')]
+        const change = replayPlanForReplacement({ ...replaced, actions, metadata })?.finish(
+            new Map()
+        )
+
+        expect(change?.metadata.epoch).toBe(5)
+        expect(change?.metadata.holders).toMatchObject({
+            a: { revision: 4, replay: { anchorActionIndex: 5 } }
+        })
+        expect(change?.metadata.holders.c).toBeUndefined()
+        expect(change?.updates.map(({ playerId }) => playerId)).toEqual(['c'])
     })
 })
 

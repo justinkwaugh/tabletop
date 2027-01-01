@@ -43,7 +43,7 @@ describe('Seat panel on a session (S57, S58)', () => {
 
         expect(session.gameState.getPlayerState(table.other).hand).toBeUndefined()
         expect(session.seatPanel(table.other)).toEqual(canonical)
-        expect(session.seatPanel(table.other).cards.handBacks).toBe(2)
+        expect(session.seatPanel(table.other).cards.handCount).toBe(2)
     })
 
     it("R-3.1, R-5.1 the owner's panel counts their hand, which their desk shows", async () => {
@@ -52,10 +52,8 @@ describe('Seat panel on a session (S57, S58)', () => {
         const session = await host.openSeat(table.seat)
 
         expect(session.seatPanel(table.seat).cards).toMatchObject({
-            handBacks: 0,
             handFaces: [],
-            handCount: 2,
-            handOnDesk: true
+            handCount: 2
         })
     })
 
@@ -65,11 +63,7 @@ describe('Seat panel on a session (S57, S58)', () => {
         const session = await host.openSeat(table.other)
 
         expect(session.turnPanel).toBeUndefined()
-        expect(session.seatPanel(table.other).cards).toMatchObject({
-            handBacks: 0,
-            handCount: 2,
-            handOnDesk: false
-        })
+        expect(session.seatPanel(table.other).cards.handCount).toBe(2)
         expect(session.seatPanel(table.other).cards.handFaces.map(({ kind }) => kind)).toEqual([
             'conquer',
             'guild'
@@ -86,7 +80,7 @@ describe('Seat panel on a session (S57, S58)', () => {
 
         const { cards, writs } = session.seatPanel(table.other)
 
-        expect(cards.handBacks).toBe(0)
+        expect(cards.handCount).toBe(2)
         expect(cards.handFaces.map(({ kind }) => kind)).toEqual(['conquer', 'guild'])
         expect(writs.deckNote).toBeUndefined()
     })
@@ -97,10 +91,10 @@ describe('Seat panel on a session (S57, S58)', () => {
         const mine = await table.openSeat(first)
         const theirs = await table.openSeat(second)
 
-        mine.choosePouch('saltpeter')
+        mine.pressSulfur()
         flushSync()
 
-        expect(mine.seatPanel(first).pouch).toEqual({ status: 'drafted', good: 'saltpeter' })
+        expect(mine.seatPanel(first).pouch).toEqual({ status: 'drafted', good: 'sulfur' })
         expect(mine.seatPanel(second).pouch).toEqual({ status: 'choosing' })
         expect(theirs.seatPanel(first).pouch).toEqual({ status: 'choosing' })
     })

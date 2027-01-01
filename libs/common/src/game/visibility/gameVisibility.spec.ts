@@ -128,7 +128,6 @@ describe('game visibility', () => {
         const result = {
             processedActions: [action, systemAction],
             updatedState: after,
-            indexOffset: 2,
             actionCascade: {
                 before,
                 transitions: [
@@ -203,7 +202,6 @@ describe('game visibility', () => {
         expect(restoredToMiddle).toEqual(visibleMiddle)
         expect(restoredToBefore).toEqual(visibleBefore)
         expect(visibleResult.updatedState).toEqual(visibleAfter)
-        expect(visibleResult.indexOffset).toBe(2)
         expect(visibleResult).not.toHaveProperty('actionCascade')
         expect(JSON.stringify(visibleResult)).not.toContain('canonical-user-action-secret')
         expect(JSON.stringify(visibleResult)).not.toContain('canonical-system-action-secret')
@@ -559,7 +557,6 @@ describe('game visibility', () => {
         const result = {
             processedActions: [action],
             updatedState: after,
-            indexOffset: 0,
             actionCascade: {
                 before,
                 transitions: [{ action, after }]
@@ -573,8 +570,7 @@ describe('game visibility', () => {
 
         expect(legacyResult).toEqual({
             processedActions: [action],
-            updatedState: after,
-            indexOffset: 0
+            updatedState: after
         })
         expect(legacyResult.processedActions).toBe(result.processedActions)
         expect(legacyResult.updatedState).toBe(result.updatedState)

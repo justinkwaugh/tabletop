@@ -70,11 +70,16 @@ export type PlayerReplayRead = {
     revision: number
 }
 
-export type ReplayReversal =
-    | { kind: 'rollback'; capture: UndoneReplayCapture; rollback: ReplayRollback }
-    | { kind: 'supersede'; firstRemovedIndex: number; removedCount: number }
+export type ReplayReversal = { capture: UndoneReplayCapture; rollback: ReplayRollback }
 
-export type PlanCommit = { readonly keeper: PlanKeeper; readonly writes: PlanWrites }
+/** A stretch at the end of the history, and what of it is played again. */
+export type ReplacedActions = { readonly undone: GameAction[]; readonly redone: GameAction[] }
+
+export type PlanCommit = {
+    readonly keeper: PlanKeeper
+    readonly writes: PlanWrites
+    readonly midTurnStepIds?: ReadonlySet<string>
+}
 
 export interface GameDataReader {
     readonly game: Game
@@ -173,6 +178,8 @@ export interface GameStore {
         validator?: ActionUpdateValidator
         replayContext?: ActionReplayContext
         plans?: PlanCommit
+        /** Taken out of the history in the same write. */
+        replacing?: ReplacedActions
     }): Promise<{
         storedActions: GameAction[]
         updatedGame: Game

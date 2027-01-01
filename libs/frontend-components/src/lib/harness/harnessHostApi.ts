@@ -9,9 +9,8 @@ import {
     ReplayNotificationAction,
     startedPlans,
     withoutHostPlanning,
-    canOutliveUndo,
-    isSameSimultaneousGroup,
-    isUndoTargetAt,
+    undoRefusal,
+    UndoRefusalReasons,
     reverseActions,
     UndoAuthority,
     assert,
@@ -141,7 +140,8 @@ export class HarnessHostApi extends DummyRemoteApiService {
     private async record(
         { game, actions }: StoredGame,
         result: ActionCascadeResult,
-        replayContext?: ActionReplayContext
+        replayContext?: ActionReplayContext,
+        midTurnStepIds?: ReadonlySet<string>
     ) {
         const now = new Date()
         for (const processed of result.processedActions) processed.createdAt = now
@@ -162,7 +162,8 @@ export class HarnessHostApi extends DummyRemoteApiService {
         this.host.lists.afterAction(
             withoutHostPlanning(this.runtime.planning, result.processedActions),
             result.updatedState,
-            replayContext
+            replayContext,
+            midTurnStepIds
         )
         await this.host.gameService.saveGameLocally({
             game: updatedGame,
@@ -172,6 +173,7 @@ export class HarnessHostApi extends DummyRemoteApiService {
         return {
             game: updatedGame,
             actions: projected.processedActions,
+            checksum: result.updatedState.actionChecksum,
             perspective: this.perspective
         }
     }
@@ -228,7 +230,7 @@ export class HarnessHostApi extends DummyRemoteApiService {
             (playerId) => plans.of(playerId).steps
         )
         if (!played) return
-        const data = await this.record(stored, played.result)
+        const data = await this.record(stored, played.result, undefined, played.midTurnStepIds)
         for (const [playerId, steps] of played.left) plans.write(playerId, steps)
         this.notify({
             type: NotificationCategory.Game,
@@ -268,29 +270,16 @@ export class HarnessHostApi extends DummyRemoteApiService {
         const targetIndex = actions.findIndex((action) => action.id === actionId)
         const target = actions[targetIndex]
         assertExists(target, 'Undo action is unavailable')
-        assert(isUndoTargetAt(actions, targetIndex), 'Undo cannot start partway through a turn')
         const suffix = actions.slice(targetIndex)
-        if (!this.hostView) {
-            assert(
-                this.perspective.kind === 'player' && target.playerId === this.perspective.playerId,
-                'Cannot undo another player’s action'
-            )
-            assert(!suffix.some((action) => action.revealsInfo), 'Cannot undo revealed information')
-            assert(
-                suffix.every(
-                    (action) =>
-                        action.source === ActionSource.System ||
-                        action.playerId === target.playerId ||
-                        isSameSimultaneousGroup(action, target)
-                ),
-                'Cannot undo across another player’s turn'
-            )
-        }
-        const kept = suffix.filter(({ id }) => keptActionIds.includes(id))
-        assert(
-            kept.every((action) => canOutliveUndo(action, target)),
-            'Undo can only keep later Actions of its own Player'
-        )
+        assert(this.hostView || seat !== undefined, 'Only a Player has Actions to undo')
+        const kept = new Set(keptActionIds)
+        const refusal = undoRefusal({
+            actions,
+            targetPosition: targetIndex,
+            playerId: seat,
+            keptActionIds: kept
+        })
+        if (refusal) throw Error(UndoRefusalReasons[refusal])
         const {
             state: restored,
             redoneActions,
@@ -301,7 +290,7 @@ export class HarnessHostApi extends DummyRemoteApiService {
             state,
             actions: suffix,
             authority: this.hostView ? UndoAuthority.Table : UndoAuthority.Player,
-            keptActionIds: new Set(kept.map(({ id }) => id)),
+            keptActionIds: kept,
             planOf: (playerId) => this.host.plans.of(playerId).steps
         })
         const retained = [...actions.slice(0, targetIndex), ...redoneActions]

@@ -23,6 +23,7 @@
         ],
         "config": {
             "board": "Hex",
+            "lineup": "Row",
             "setup": "Standard",
             "firstPlayer": "Random"
         },
@@ -30,10 +31,10 @@
         "winningPlayerIds": [],
         "seed": 3367980177,
         "activePlayerIds": ["player-1"],
-        "createdAt": "2026-12-12T18:48:07.413Z",
+        "createdAt": "2026-12-29T06:47:19.000Z",
         "storage": "remote",
         "category": "standard",
-        "startedAt": "2026-12-12T18:48:07.413Z",
+        "startedAt": "2026-12-29T06:47:19.000Z",
         "progress": {
             "fraction": 0,
             "label": "0 moves played"
@@ -41,7 +42,7 @@
     },
     "state": {
         "systemVersion": 3,
-        "id": "VRcAqvJe0t2BJFAd7YQxB",
+        "id": "hfhfhcLEJUHg0Ilzt0SWS",
         "gameId": "scenario-hex-valley",
         "seed": 3367980177,
         "prng": {

@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSyntheticHost as createHost, recordTurnReminders } from './tests/syntheticHost.js'
 import { DEFERRED_TURN_REMINDER_INDEX, FIRST_TURN_REMINDER_INDEX } from './turnReminders.js'
-import { DisallowedActionError, DisallowedUndoError, RacedActionError } from './errors.js'
+import { assertExists, GameNotificationAction, NotificationCategory } from '@tabletop/common'
+import {
+    DisallowedActionError,
+    DisallowedUndoError,
+    GameUpdateCollisionError,
+    RacedActionError
+} from './errors.js'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -14,16 +20,18 @@ describe('Out-of-turn Actions on the host', () => {
         expect(host.summary()).toEqual(['0:s1', '1:n1'])
         expect(host.state().activePlayerIds).toEqual(['p2'])
 
-        const undo = vi.mocked(host.store.undoActionsFromGame)
+        const write = vi.mocked(host.store.addActionsToGame)
+        write.mockClear()
         await expect(host.apply(host.note('dup', 'p3', 'unnamed', 2))).rejects.toBeInstanceOf(
             DisallowedActionError
         )
         await expect(host.apply(host.note('stale', 'p3', 'stale', 2, 's1'))).rejects.toBeInstanceOf(
             DisallowedActionError
         )
-        expect(undo).not.toHaveBeenCalled()
+        expect(write).not.toHaveBeenCalled()
         const replaced = await host.apply(host.note('n2', 'p3', 'second', 2, 'n1'))
-        expect(undo).toHaveBeenCalledTimes(1)
+        expect(write).toHaveBeenCalledTimes(1)
+        expect(vi.mocked(host.store.undoActionsFromGame)).not.toHaveBeenCalled()
         expect(host.summary()).toEqual(['0:s1', '1:n2'])
         expect(replaced.actions.map((action) => action.index)).toEqual([1])
         expect(Reflect.get(host.state(), 'notes')).toEqual({ p3: 'second' })
@@ -59,10 +67,79 @@ describe('Out-of-turn Actions on the host', () => {
         await host.apply(host.step('s2', 'p2'))
         expect(host.summary()).toEqual(['0:s1', '1:n1', '2:s2'])
         await host.apply(host.note('n2', 'p3', 'second', 3, 'n1'))
-        expect(vi.mocked(host.store.undoActionsFromGame)).toHaveBeenCalledTimes(1)
         expect(host.summary()).toEqual(['0:s1', '1:s2', '2:n2'])
         expect(Reflect.get(host.state(), 'notes')).toEqual({ p3: 'second' })
         expect(host.state().activePlayerIds).toEqual(['p3'])
+    })
+
+    it('shows everybody the old and the new declaration change places at once', async () => {
+        const host = createHost()
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.note('n1', 'p3', 'first'))
+        await host.apply(host.step('s2', 'p2'))
+        const send = vi.mocked(host.notifications.sendNotification)
+        send.mockClear()
+        await host.apply(host.note('n2', 'p3', 'second', 3, 'n1'))
+        const sent = send.mock.calls.flatMap(([{ notification }]) =>
+            notification.type === NotificationCategory.Game ? [notification] : []
+        )
+        const shown = sent.filter(({ action }) => action !== GameNotificationAction.Update)
+        expect(shown.length).toBeGreaterThan(0)
+        for (const { action, data } of shown) {
+            expect(action).toBe(GameNotificationAction.UndoAction)
+            expect(data).toMatchObject({
+                checksum: host.state().actionChecksum,
+                undoneActionId: 'n1',
+                redoneActions: [
+                    { id: 's2', index: 1 },
+                    { id: 'n2', index: 2 }
+                ],
+                canonicalReplay: { actionIds: ['s2', 'n2'] }
+            })
+        }
+    })
+
+    it('keeps the old declaration until the new one is in place', async () => {
+        const host = createHost()
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.note('n1', 'p3', 'first'))
+        const seen: string[][] = []
+        const write = vi.mocked(host.store.addActionsToGame)
+        write.mockImplementationOnce(async () => {
+            seen.push(host.summary())
+            await host.apply(host.step('s2', 'p2'))
+            seen.push(host.summary())
+            throw new GameUpdateCollisionError({ id: host.game.id })
+        })
+        await host.apply(host.note('n2', 'p3', 'second', 2, 'n1'))
+        expect(seen).toEqual([
+            ['0:s1', '1:n1'],
+            ['0:s1', '1:n1', '2:s2']
+        ])
+        expect(host.summary()).toEqual(['0:s1', '1:s2', '2:n2'])
+        expect(Reflect.get(host.state(), 'notes')).toEqual({ p3: 'second' })
+    })
+
+    it('works the replacement out again when moves land while it reads the history', async () => {
+        const host = createHost({ activeSeats: 3 })
+        await host.apply(host.note('n1', 'p3', 'first'))
+        const replacement = host.note('n2', 'p3', 'second', 1, 'n1')
+        const read = vi.mocked(host.store.readGameData)
+        const history = read.getMockImplementation()
+        assertExists(history, 'The synthetic host reads its history here')
+        read.mockImplementationOnce(async (gameId, reader) => {
+            await host.apply(host.draw('d1', 'p1'))
+            await host.apply(host.bid('b1', 'p2', 6))
+            return history(gameId, reader)
+        })
+        await host.apply(replacement)
+        expect(host.actions().map(({ type }) => type)).toEqual([
+            'draw',
+            'openAuction',
+            'bid',
+            'note'
+        ])
+        expect(Reflect.get(host.state(), 'notes')).toEqual({ p3: 'second' })
     })
 
     it('appends an unnamed declaration once another Action follows the standing one', async () => {
@@ -200,13 +277,21 @@ describe('Sequenced Out-of-Turn Actions on the host', () => {
         expect(host.summary()).toEqual(['0:s1'])
     })
 
-    it('keeps rejecting stale turn-taking races that involve no sequenced Action', async () => {
+    it('rejects a turn-taking Action that needed the one it raced', async () => {
         const host = createHost()
         await host.apply(host.step('s1', 'p1'))
         const late = host.step('s2', 'p2')
         late.index = 0
-        await expect(host.apply(late)).rejects.toThrow('Action index is not valid')
+        await expect(host.apply(late)).rejects.toBeInstanceOf(RacedActionError)
         expect(host.summary()).toEqual(['0:s1'])
+    })
+
+    it('says another acted first when the rules no longer allow what may land', async () => {
+        const host = createHost({ activeSeats: 3 })
+        const late = host.bid('b1', 'p2', 5, 'bids')
+        await expect(host.apply(late)).rejects.not.toBeInstanceOf(RacedActionError)
+        await host.apply(host.note('n1', 'p3', 'hello'))
+        await expect(host.apply(late)).rejects.toBeInstanceOf(RacedActionError)
     })
 
     it('blocks another Player’s Undo and is undone only by its own Player', async () => {

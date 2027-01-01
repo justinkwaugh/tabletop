@@ -9,7 +9,8 @@ import { MachineState } from '../definition/states.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
 import { moveConcealedSeal } from '../model/seals.js'
 import { collectTopTile } from '../model/regionStacks.js'
-import { holdWrit } from './combat.js'
+import { drawWritsToKeep, queueFollowUp } from '../model/followUps.js'
+import { Battlefield, holdWrit } from './combat.js'
 import { endCardTurn, type Table, tableAtHandSelection, tableAtPlayingCards } from './table.js'
 
 /** R-4.4-H5 The fields every `DiscardWrit` carries. */
@@ -43,7 +44,6 @@ export function returnAllGoods(state: HydratedFeudumGameState, playerId: string)
     }
 }
 
-/** R-4.3.3 */
 export function giveTile(state: HydratedFeudumGameState, playerId: string): TileId {
     const region = RegionIds.find((id) => state.regionStacks[id].length > 0)
     assertExists(region, 'R-4.3.1 A stack has a tile')
@@ -93,6 +93,58 @@ export function tableInWindow(
             state.flow.nourish = { pending: [...state.turnManager.turnOrder] }
         }
         return WindowStates[name]
+    })
+    return { table, playerId }
+}
+
+/** R-4.4-H1 The turn seat's moments between its card and the card's end. */
+export type MidCardName =
+    'keeping a draw' | 'placing a disc' | 'inspecting a harvest' | 'committing an attack'
+
+export const MidCardStates: Readonly<Record<MidCardName, MachineState>> = {
+    'keeping a draw': MachineState.KeepingWrits,
+    'placing a disc': MachineState.PlacingDisc,
+    'inspecting a harvest': MachineState.InspectingHarvest,
+    'committing an attack': MachineState.CommittingAttack
+}
+
+/** R-4.4-H1 A table with the turn seat part-way through its card; `edit` runs first. */
+export function tableMidCard(
+    name: MidCardName,
+    edit: (state: HydratedFeudumGameState, playerId: string) => void = () => {}
+): { table: Table; playerId: string } {
+    const { table, playerId } = tableInWindow('before a card', edit)
+    table.moveTo((state) => {
+        switch (name) {
+            case 'keeping a draw':
+                drawWritsToKeep(state, { draw: 2, keep: 1 }, 'pull')
+                break
+            case 'placing a disc':
+                // R-3.7.5 The first placement: a later step is taken unasked (R-3.7-H1).
+                queueFollowUp(state, { kind: 'voyage' })
+                break
+            case 'inspecting a harvest':
+                state.supply.haversack.iron -= 1
+                state.flow.harvest = {
+                    spaceId: Battlefield,
+                    drawn: { saltpeter: 0, sulfur: 0, iron: 1, wood: 0, food: 0 },
+                    favours: 1
+                }
+                queueFollowUp(state, { kind: 'inspect-harvest' })
+                break
+            case 'committing an attack': {
+                const defenderId = state.turnManager.turnOrder.find((seat) => seat !== playerId)
+                assertExists(defenderId, 'The table seats another player')
+                state.flow.combat = {
+                    defenderId,
+                    spaceId: Battlefield,
+                    target: { kind: 'feudum' },
+                    defendFlipped: false
+                }
+                break
+            }
+        }
+        return MidCardStates[name]
     })
     return { table, playerId }
 }

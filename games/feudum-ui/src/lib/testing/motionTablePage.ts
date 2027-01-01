@@ -22,13 +22,13 @@ import {
     moveConcealedSeal,
     returnGoodToHaversack,
     ScrollSpaces,
+    type GuildId,
     type SpaceId
 } from '@tabletop/feudum'
 import GameTable from '$lib/components/GameTable.svelte'
 import { pawnTarget, roleOf, spaceTarget } from '$lib/model/boardOffer.js'
 import type { FeudumGameSession } from '$lib/model/session.svelte.js'
 import { isHistoryGroup } from '$lib/utils/actionAggregator.js'
-import type { GuildSide } from '$lib/model/boardFocus.svelte.js'
 import { playOutRound } from './roundEndTable.js'
 import { settled, type FeudumHost } from './sessionHarness.js'
 import { atPlayingCards, giveGood } from './turnTable.js'
@@ -116,7 +116,6 @@ async function show(session: FeudumGameSession) {
     return stray
 }
 
-/** Contract, Game log and history: the one entry of this kind, replayed through the log as a press would. */
 function replayOf(session: FeudumGameSession, kind: 'turn' | 'dawn') {
     const group = session.historyLog.entries
         .filter(isHistoryGroup)
@@ -128,7 +127,7 @@ function replayOf(session: FeudumGameSession, kind: 'turn' | 'dawn') {
 const RoadStart: SpaceId = 'space.desert.3'
 const RoadEnd: SpaceId = 'space.desert.1'
 
-/** R-3.7.1 One pawn of the seat on a road, the Move card in hand: `walk` sends it, watched. */
+/** R-3.7.1 */
 export async function openWalkTable() {
     const { host, seat } = await atPlayingCards(['move'], { otherCards: ['move'] })
     host.edit((state) => {
@@ -158,15 +157,15 @@ export async function openWalkTable() {
             await session.pressTurnTarget(pawnTarget(seat, 1))
             flushSync()
         }
-        await session.pressTurnTarget(spaceTarget(RoadEnd))
-        flushSync()
-        return session.movePanel?.primary?.label ?? ''
+        return roleOf(session.boardOffer, spaceTarget(RoadEnd))
     }
     Object.assign(window, {
         feudumSession: session,
         motionTable: {
             pressed,
-            walk: () => framesOf(session, piece, () => session.sendTurnCard()),
+            // R-X.2 The hand's last card sends on the seat's own last press: the road's end.
+            walk: () =>
+                framesOf(session, piece, () => session.pressTurnTarget(spaceTarget(RoadEnd))),
             tableText: () => document.querySelector('[data-game-ui]')?.textContent ?? '',
             logLine: () => {
                 const moved = session.actions.findLast(({ type }) => type === ActionType.Move)
@@ -177,7 +176,7 @@ export async function openWalkTable() {
     })
 }
 
-/** S64 R-3.7.1, R-3.7.4 A Move and its pilfer, played: `replay` shows them again, watched. */
+/** R-3.7.1, R-3.7.4 */
 export async function openPilferTable() {
     const { host, seat } = await atPlayingCards(['move'], { otherCards: ['move'] })
     host.edit((state) => {
@@ -244,7 +243,7 @@ function pawnPointOf(piece: string): Omit<PawnFrame, 'at'> | undefined {
     return { x: point.x, y: point.y, drawn }
 }
 
-/** S64 R-3.3-H1, R-3.7.1 A Migrate, then a Move on along the road, replayed frame by frame. */
+/** R-3.3-H1, R-3.7.1 */
 export async function openMigrateMoveTable() {
     const { host, seat } = await atPlayingCards(['migrate', 'move'], { pouchGood: 'sulfur' })
     host.edit((state) => {
@@ -310,7 +309,7 @@ export async function openMigrateMoveTable() {
     })
 }
 
-/** S64 R-4.12 A round played into epoch II, a seat master of a guild so the dawn scores it. */
+/** R-4.12 */
 export async function openDawnTable() {
     const { session, seat } = await playOutRound(2, (state, { seat: master }) => {
         setMaster(state, master, GuildIds[0])
@@ -327,7 +326,7 @@ export async function openDawnTable() {
     })
 }
 
-/** R-4.11, R-4.12 Every seat forfeits the last card, so the round's System Actions come, watched. */
+/** R-4.11, R-4.12 */
 export async function openRoundEndTable() {
     const { host, seat } = await atPlayingCards(['move'], { otherCards: ['move'] })
     host.edit((state) => {
@@ -377,15 +376,16 @@ function centreOf(element: Element): Omit<PaintedPiece, 'id'> {
 function piecesPainted(prefix: string): PaintedPiece[] {
     const selector = `[data-motion^="${prefix}"]`
     const upright = [
-        ...document.querySelectorAll(`[data-open-guild] [data-upright-area] ${selector}`)
+        ...document.querySelectorAll(`[data-guild-read] [data-upright-area] ${selector}`)
     ]
     const shown = new Set(upright.map((piece) => piece.getAttribute('data-motion')))
     const drawn = [...document.querySelectorAll(selector)].filter(
         (piece) => !shown.has(piece.getAttribute('data-motion'))
     )
+    // A rank's marker carries its star count under it: the piece is where its token stands.
     return [...upright, ...drawn].map((piece) => ({
         id: piece.getAttribute('data-motion') ?? '',
-        ...centreOf(piece)
+        ...centreOf(piece.querySelector('svg') ?? piece)
     }))
 }
 
@@ -411,30 +411,40 @@ function movingPainted(row: 'goods' | 'seals' | 'markers'): PaintedPiece[] {
     return [...tokens, ...copies]
 }
 
-function frameOrigin(frame: string): Point {
+interface FrameBox extends Readonly<Point> {
+    readonly width: number
+}
+
+function frameBox(frame: string): FrameBox {
     const box = document.querySelector(frame)?.getBoundingClientRect()
-    return { x: box?.x ?? 0, y: box?.y ?? 0 }
+    return { x: box?.x ?? 0, y: box?.y ?? 0, width: box?.width ?? 0 }
 }
 
-function fromOrigin(pieces: readonly PaintedPiece[], origin: Point): PaintedPiece[] {
-    return pieces.map((piece) => ({ ...piece, x: piece.x - origin.x, y: piece.y - origin.y }))
+/** On the frame's own scale, as it stands at `end`: a view that pans or zooms moves no piece. */
+function within(pieces: readonly PaintedPiece[], box: FrameBox, end: FrameBox): PaintedPiece[] {
+    const scale = box.width > 0 && end.width > 0 ? end.width / box.width : 1
+    return pieces.map((piece) => ({
+        ...piece,
+        x: (piece.x - box.x) * scale,
+        y: (piece.y - box.y) * scale
+    }))
 }
 
-/** Contract, Animation plan: the seat's last turn again, through the log, watched frame by frame. */
 async function watchTurn(
     session: FeudumGameSession,
     row: 'goods' | 'seals' | 'markers',
     pieces: string,
     frame = '[data-board-surface]'
 ): Promise<WatchedReplay> {
-    const frames: PaintedFrame[] = []
+    const painted: (PaintedFrame & { readonly box: FrameBox })[] = []
     const start = performance.now()
     let running = true
     const sample = () => {
         if (running) {
-            frames.push({
+            painted.push({
                 at: performance.now() - start,
-                seen: fromOrigin(movingPainted(row), frameOrigin(frame))
+                seen: movingPainted(row),
+                box: frameBox(frame)
             })
             requestAnimationFrame(sample)
         }
@@ -445,7 +455,11 @@ async function watchTurn(
     await new Promise(requestAnimationFrame)
     await new Promise(requestAnimationFrame)
     running = false
-    return { frames, pieces: fromOrigin(piecesPainted(pieces), frameOrigin(frame)) }
+    const end = frameBox(frame)
+    return {
+        frames: painted.map(({ at, seen, box }) => ({ at, seen: within(seen, box, end) })),
+        pieces: within(piecesPainted(pieces), end, end)
+    }
 }
 
 /** R-4.7 Each push or pull offers the seat a reeve; it keeps its discs. */
@@ -465,8 +479,8 @@ async function playDecliningReeves(
     }
 }
 
-/** R-3.15, R-4.6.4, R-4.6.5 A Farmer push, then Repeat as the journeyman's Alchemist pull, replayed. */
-export async function openGuildRepeatTable(side?: GuildSide) {
+/** R-3.15, R-4.6.4, R-4.6.5 A Farmer push, then the journeyman's Alchemist pull. */
+export async function openGuildRepeatTable(read?: GuildId) {
     const { host, seat, other } = await atPlayingCards(['guild', 'repeat'], {
         pouchGood: 'sulfur'
     })
@@ -509,8 +523,8 @@ export async function openGuildRepeatTable(side?: GuildSide) {
             asRepeat: 'repeat'
         }
     ])
-    if (side) {
-        session.layers.toggleGuildSide(side)
+    if (read) {
+        session.layers.readGuild(read)
         flushSync()
     }
     const carted = `good:${AlchemistCartSpaces.filter((space) => space.good === good).at(-2)?.id}`
@@ -522,14 +536,23 @@ export async function openGuildRepeatTable(side?: GuildSide) {
                     session,
                     'goods',
                     carted,
-                    side ? '[data-open-guild="alchemist"] [data-upright-area]' : undefined
-                )
+                    read ? '[data-guild-read="alchemist"] [data-upright-area]' : undefined
+                ),
+            replayAfterPutBack: async () => {
+                session.layers.putGuildBack()
+                flushSync()
+                const shrinking = document.querySelector('[data-table-layer="guild-read"]') !== null
+                const read = session.flightAnimator.readsApart().length
+                const reading = session.boardAnimator.readsArea('alchemist')
+                const watched = await watchTurn(session, 'goods', carted)
+                return { ...watched, shrinking, apart: read, reading }
+            }
         }
     })
 }
 
-/** R-3.15, R-4.6.4 A Monk pull, then Repeat as its Farmer pull laying a bead on a chicken, replayed. */
-export async function openBeadRepeatTable(side?: GuildSide) {
+/** R-3.15, R-4.6.4 A Monk pull, then its Farmer pull laying a bead on a chicken. */
+export async function openBeadRepeatTable(read?: GuildId) {
     const { host, seat } = await atPlayingCards(['guild', 'repeat'], {
         pouchGood: 'sulfur'
     })
@@ -577,8 +600,8 @@ export async function openBeadRepeatTable(side?: GuildSide) {
             asRepeat: 'repeat'
         }
     ])
-    if (side) {
-        session.layers.toggleGuildSide(side)
+    if (read) {
+        session.layers.readGuild(read)
         flushSync()
     }
     Object.assign(window, {
@@ -589,14 +612,14 @@ export async function openBeadRepeatTable(side?: GuildSide) {
                     session,
                     'seals',
                     'bead:',
-                    side ? '[data-open-guild="monk"] [data-upright-area]' : undefined
+                    read ? '[data-guild-read="monk"] [data-upright-area]' : undefined
                 )
         }
     })
 }
 
-/** R-3.15, R-4.5.3 Two Migrates, the second by Déjà Vu, taking the seat from journeyman to master. */
-export async function openRankRepeatTable(side?: GuildSide) {
+/** R-3.15, R-4.5.3 Two Migrates, the second by Déjà Vu, take the seat from journeyman to master. */
+export async function openRankRepeatTable(read?: GuildId) {
     const { host, seat, other } = await atPlayingCards(['migrate', 'repeat'], {
         pouchGood: 'sulfur'
     })
@@ -633,8 +656,8 @@ export async function openRankRepeatTable(side?: GuildSide) {
     if (first === second) {
         throw new Error(`R-4.5.3 The second farmer moves the marker from ${first}`)
     }
-    if (side) {
-        session.layers.toggleGuildSide(side)
+    if (read) {
+        session.layers.readGuild(read)
         flushSync()
     }
     Object.assign(window, {
@@ -645,7 +668,7 @@ export async function openRankRepeatTable(side?: GuildSide) {
                     session,
                     'markers',
                     `rank:${second}`,
-                    side ? '[data-open-guild="farmer"] [data-upright-area]' : undefined
+                    read ? '[data-guild-read="farmer"] [data-upright-area]' : undefined
                 )
         }
     })

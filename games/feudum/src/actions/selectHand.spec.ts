@@ -196,15 +196,13 @@ describe('FinaliseHand', () => {
         expect(table.state.flow.selection).toBeUndefined()
     })
 
-    it('R-3.1-H1 two seats finalising from the same state both go through, as one simultaneous group', () => {
+    it('R-3.1-H1 two seats finalise one after the other, as one simultaneous group', () => {
         const table = tableAtHandSelection(3)
         const [first, second] = table.order
-        const index = table.state.actionCount
         const simultaneousGroupId = handSelectionGroup(table.hydrated())
-        const hand = { type: ActionType.FinaliseHand, revealsInfo: true, cards: FOUR, index }
+        const hand = { type: ActionType.FinaliseHand, revealsInfo: true, cards: FOUR }
 
         table.send(first, { ...hand, simultaneousGroupId })
-        expect(() => table.send(second, hand)).toThrow(/Action index is not valid/)
         table.send(second, { ...hand, simultaneousGroupId })
 
         expect(table.state.flow.selection?.finalised).toEqual([first, second])

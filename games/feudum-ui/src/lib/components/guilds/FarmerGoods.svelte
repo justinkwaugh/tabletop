@@ -13,37 +13,33 @@
     import GoodToken from '$lib/components/pieces/GoodToken.svelte'
     import SealFace from '$lib/components/pieces/SealFace.svelte'
     import Enlargeable from '$lib/components/table/Enlargeable.svelte'
-    import ShillingToken from '$lib/components/pieces/ShillingToken.svelte'
     import { goodStacks } from '$lib/model/mapView.js'
     import { sealFaceShown } from '$lib/model/perspective.js'
     import {
+        BarnCountOffset,
         BarnBox,
+        DrawnBarnCount,
         GuildSizes,
         barnTokenAt,
         guildPrinted,
         guildSlot
     } from '$lib/utils/boardGeometry.js'
     import { PrintedCounts } from '$lib/utils/printedGuilds.js'
-    import StateNote from './StateNote.svelte'
+    import ParchmentTag from './ParchmentTag.svelte'
+    import ShillingTag from './ShillingTag.svelte'
     import { ChickenPath } from '$lib/utils/trackShape.js'
 
-    /** R-1.3 The barn; R-1.4-H3 the chickens, each a bead or nothing; R-4.6.2 the purse. */
+    /** R-1.3, R-1.4-H3, R-4.6.2 */
     let { state }: { state: HydratedFeudumGameState } = $props()
 
     let farmer = $derived(state.guilds.farmer)
     let purse = $derived(guildSlot(FarmerPurse.id))
     let printed = $derived(guildPrinted('farmer'))
+    let stored = $derived(goodsTotal(farmer.barn))
+    let count = $derived(printed ? PrintedCounts.barn : DrawnBarnCount)
 </script>
 
-{#if printed}
-    <StateNote
-        x={PrintedCounts.barn.x}
-        y={PrintedCounts.barn.y}
-        text="{goodsTotal(farmer.barn)} of {FarmerBarn.capacity}"
-        size={18}
-        data-barn={goodsTotal(farmer.barn)}
-    />
-{:else}
+{#if !printed}
     <rect
         x={BarnBox.x}
         y={BarnBox.y}
@@ -54,16 +50,21 @@
         stroke="var(--feudum-ink)"
     ></rect>
     <Level at={{ x: BarnBox.x + 12, y: BarnBox.y + 26 }}
-        ><text
-            x={BarnBox.x + 12}
-            y={BarnBox.y + 26}
-            font-size="18"
-            fill="var(--feudum-ink)"
-            data-barn={goodsTotal(farmer.barn)}
-            >Barn · {goodsTotal(farmer.barn)} of {FarmerBarn.capacity}</text
+        ><text x={BarnBox.x + 12} y={BarnBox.y + 26} font-size="18" fill="var(--feudum-ink)"
+            >Barn</text
         ></Level
     >
 {/if}
+<Level at={count}>
+    <g transform="translate({count.x} {count.y})">
+        <ParchmentTag
+            label="{stored} of {FarmerBarn.capacity} goods in the barn"
+            count={stored}
+            full={stored >= FarmerBarn.capacity}
+            data-barn={stored}
+        />
+    </g>
+</Level>
 {#each goodStacks(farmer.barn) as stack (stack.good)}
     {#each Array.from({ length: stack.tokens }, (_, index) => index) as index (index)}
         <BoardPiece
@@ -77,7 +78,7 @@
                 y={-GuildSizes.good / 2}
             />
             {#if stack.count}
-                <CountChip count={stack.count} x={14} y={-14} />
+                <CountChip count={stack.count} {...BarnCountOffset} />
             {/if}
         </BoardPiece>
     {/each}
@@ -137,29 +138,10 @@
     >
 {/if}
 <BoardPiece at={purse} piece="purse">
-    <ShillingToken
-        value={1}
-        size={GuildSizes.shilling}
-        x={-GuildSizes.shilling / 2}
-        y={-GuildSizes.shilling / 2}
-    />
-</BoardPiece>
-{#if printed}
-    <StateNote
-        x={PrintedCounts.purse.x}
-        y={PrintedCounts.purse.y}
-        text="{farmer.purse}s"
+    <ShillingTag
+        shillings={farmer.purse}
+        where="Farmer's purse"
+        from={printed ? 'right' : 'left'}
         data-purse={farmer.purse}
     />
-{:else}
-    <Level at={{ x: purse.x + 30, y: purse.y + 8 }}
-        ><text
-            x={purse.x + 30}
-            y={purse.y + 8}
-            font-size="24"
-            font-weight="700"
-            fill="var(--feudum-ink)"
-            data-purse={farmer.purse}>{farmer.purse}s</text
-        ></Level
-    >
-{/if}
+</BoardPiece>

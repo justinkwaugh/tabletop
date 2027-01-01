@@ -164,6 +164,9 @@ _Avoid_: Auto-run, Program
 **Instructed Run**:
 The best run of a company holding a Run Instruction, as found by a client's exhaustive route solve and carried by the Action whose effects could change it. The runtime applies it without solving; a client that cannot prove a run records that instead.
 
+**Compelled Run**:
+A company's best run where the rules demand it and leave nobody a decision, as in receivership. A client finds it and the Action that leads to the turn carries it, as with an Instructed Run, but no president declares it. Game State holds the runs the last User Action brought. A president's standing Run Instruction comes first. Without a legal Compelled Run the company waits for its director or receiver to run it.
+
 **Pass**:
 A decision to take no stock action on a turn, contributing to round completion
 under the title's rules.

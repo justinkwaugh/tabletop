@@ -11,7 +11,13 @@ import {
 import { isRedactedAction } from '../visibility/actionProjector.js'
 import { isInstructedAction } from './actionHistory.js'
 import { ActionSource, withoutActionPatches, type GameAction } from './gameAction.js'
-import { playerUndoRestriction } from './playerUndo.js'
+import {
+    ActionRelation,
+    redoStandsThrough,
+    relationTo,
+    type RelatedAction,
+    type RelationSubject
+} from './actionRelations.js'
 
 export const REPLAY_EXPIRY_ACTIONS = 200
 export const REPLAY_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000
@@ -27,6 +33,13 @@ export type UndoneReplayCapture = {
 export type ReplayRollback = {
     firstRemovedIndex: number
     postUndoIndex: number
+    /** Where it is not known, a Redo ends with any rollback below it. */
+    takenBack?: TakenBackActions
+}
+
+export type TakenBackActions = {
+    undone: readonly (RelatedAction & Pick<GameAction, 'id'>)[]
+    reappliedIds: ReadonlySet<string>
 }
 
 export type ReplayHolding = {
@@ -156,6 +169,23 @@ export function replayQueueAfterRollback<A extends ReplayAnchor>(
         : { ...queue, anchorActionIndex: postUndoIndex }
 }
 
+/**
+ * A Redo outlives a rollback below its anchor where all that it took back would not have ended the
+ * Redo by being played: what others undid within its own Simultaneous Action Group.
+ */
+export function redoAfterRollback<A extends ReplayAnchor>(
+    redo: A,
+    subject: RelationSubject,
+    { firstRemovedIndex, postUndoIndex, takenBack }: ReplayRollback
+): A | undefined {
+    if (replayBranchSurvivesRollback(redo.anchorActionIndex, firstRemovedIndex)) return redo
+    if (!takenBack) return undefined
+    const { undone, reappliedIds } = takenBack
+    return redoStandsThrough(undone, subject, reappliedIds)
+        ? { ...redo, anchorActionIndex: postUndoIndex }
+        : undefined
+}
+
 export function mergeReplayOnUndo(
     existing: PlayerReplay | undefined,
     {
@@ -164,15 +194,17 @@ export function mergeReplayOnUndo(
         ...rollback
     }: ReplayRollback & { mode: ReplayUndoMode; newlyUndone: readonly PlayerReplayEntry[] }
 ): PlayerReplay | undefined {
-    const { firstRemovedIndex, postUndoIndex } = rollback
+    const { postUndoIndex } = rollback
     const priorReplay = existing?.replay
     const queue = priorReplay && replayQueueAfterRollback(priorReplay, rollback)
 
     if (newlyUndone.length === 0) {
         const redo = existing?.redo
-        const redoStands =
-            redo && replayBranchSurvivesRollback(redo.anchorActionIndex, firstRemovedIndex)
-        return compactReplay({ redo: redoStands ? redo : undefined, replay: queue })
+        const next = redo?.remaining.at(0)?.recorded
+        return compactReplay({
+            redo: redo && next && redoAfterRollback(redo, next, rollback),
+            replay: queue
+        })
     }
 
     const chain = branchAt([...newlyUndone, ...(existing?.redo?.remaining ?? [])], postUndoIndex)
@@ -184,13 +216,15 @@ export function mergeReplayOnUndo(
     return { replay: branchAt([...chain.remaining, ...tail], postUndoIndex) }
 }
 
+export type RemovedActions = { firstRemovedIndex: number; removedCount: number }
+
 /**
  * Where an anchor sits after a declaration below it was replaced (ADR 0008). The declaration's run
  * is removed and every later run is regenerated unchanged, so later indexes move down by its length.
  */
 export function remapReplayAnchor<A extends ReplayAnchor>(
     anchored: A,
-    { firstRemovedIndex, removedCount }: { firstRemovedIndex: number; removedCount: number }
+    { firstRemovedIndex, removedCount }: RemovedActions
 ): A {
     if (replayBranchSurvivesRollback(anchored.anchorActionIndex, firstRemovedIndex)) return anchored
     return { ...anchored, anchorActionIndex: anchored.anchorActionIndex - removedCount }
@@ -211,12 +245,22 @@ export function replayActionEffect(
     {
         playerId,
         actions,
-        context
-    }: { playerId: string; actions: readonly GameAction[]; context?: ActionReplayContext }
+        context,
+        midTurnStepIds
+    }: {
+        playerId: string
+        actions: readonly GameAction[]
+        context?: ActionReplayContext
+        midTurnStepIds?: ReadonlySet<string>
+    }
 ): ReplayActionEffect {
     if (!holding.hasRedo && !holding.hasReplay) return { kind: 'none' }
+    const redo = { playerId, simultaneousGroupId: holding.redoGroupId, midTurnStepIds }
     const acted = actions.some(
-        (action) => action.source === ActionSource.User && action.playerId === playerId
+        (action, position) =>
+            action.source === ActionSource.User &&
+            action.playerId === playerId &&
+            relationTo(redo, actions, position) !== ActionRelation.Planned
     )
     if (holding.hasRedo) {
         const instructionPlayed = actions.some(
@@ -226,12 +270,7 @@ export function replayActionEffect(
             return { kind: 'endRedo' }
         }
         if (!acted) {
-            const restriction = playerUndoRestriction(
-                actions,
-                { simultaneousGroupId: holding.redoGroupId },
-                playerId
-            )
-            return restriction ? { kind: 'endRedo' } : { kind: 'none' }
+            return { kind: redoStandsThrough(actions, redo) ? 'none' : 'endRedo' }
         }
         if (context?.kind === 'redo') {
             return { kind: 'consumeRedo', undoneActionId: context.undoneActionId }

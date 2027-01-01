@@ -1334,12 +1334,12 @@ describe('R-8.2-H1 — the offered Exiles answer as one simultaneous group', () 
         return run(wonTable(table, USURPER), vow(DANA, OathType.Protection)).final
     }
 
-    it('an answer sent against the state before another Exile’s answer is still taken', () => {
+    it('an answer is taken after another Exile’s', () => {
         const offered = offeredToThree()
         const game = testGame(offered.players.map((player) => player.playerId))
         const at = offered.actionCount
         const first = engine.run(grouped(ANN, true, at), offered, game).updatedState
-        const second = engine.run(grouped(BEA, false, at), first, game)
+        const second = engine.run(grouped(BEA, false, at + 1), first, game)
         expect(second.updatedState.activePlayerIds).toEqual([CY])
         expect(second.updatedState.chronicle?.citizenship?.offers).toEqual([
             { playerId: ANN, accepted: true },
