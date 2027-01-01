@@ -10,6 +10,7 @@ import {
     createGame,
     decisionButton,
     expectChatReadable,
+    expectLastDividendTickets,
     expectShareCircles,
     expectTwoSharesOfOne,
     expectMapStill,
@@ -1182,6 +1183,43 @@ test.describe('on a 375 px phone', () => {
         page
     }) => {
         await expectRailroadsPane(page)
+    })
+
+    test('once an Expansion is over, its summary shows the total cost and the railroad card’s dividend before and after, nothing scrolling sideways', async ({
+        page
+    }) => {
+        await openScenario(page, 'Expansion')
+        const railroadId = await session(page, (s) => s.gameState.expansion?.railroadId)
+        const dividend = table(page)
+            .locator(`[data-railroad="${railroadId}"] .stat`)
+            .filter({ hasText: 'Dividend' })
+            .locator('b')
+        const before = await dividend.innerText()
+        const end = actionArea(page).getByRole('button', { name: 'End expansion' })
+        await tapPick(page, end)
+        await expect.poll(() => session(page, (s) => s.gameState.expansion?.built.length)).toBe(1)
+        await press(page, end)
+        await viewAsWaitingSeat(page)
+        const after = await dividend.innerText()
+        const view = actionArea(page).locator('.waiting-view')
+        await expect(view.locator('.total')).toHaveText(/^Total cost \$\d+$/)
+        await expect(view.locator('.dividend')).toHaveText(
+            `Dividend ${before === after ? `${after}, no change` : `${before} → ${after}`}`
+        )
+        await expectNoSidewaysScroll(page)
+    })
+
+    test('a finished game’s Players tab shows what the last dividends paid each player, every card whole on screen', async ({
+        page
+    }) => {
+        await openScenario(page, 'Game end track built')
+        await table(page).getByRole('tab', { name: 'Players' }).click()
+        await expectLastDividendTickets(page)
+        for (const ticket of await table(page).locator('[data-player]').all()) {
+            await ticket.scrollIntoViewIfNeeded()
+            await expect(ticket).toBeInViewport({ ratio: 1 })
+            expect(await ticket.evaluate((card) => card.scrollWidth - card.clientWidth)).toBe(0)
+        }
     })
 
     test('the panel and the map both show, with nothing scrolling sideways', async ({ page }) => {

@@ -37,14 +37,14 @@
             <span class="railroad">{RAILROAD_STYLE[line.railroadId].short}</span>
             <span class="leader"></span>
             <span class="amount">
-                {ticket.final ? shareCount(line.shares) : `+$${line.amount}`}
+                {ticket.dividends ? `+$${line.amount}` : shareCount(line.shares)}
             </span>
         </div>
     {/each}
-    {#if !ticket.final}
+    {#if ticket.dividends}
         <div class="total">
-            <span>Next dividend</span>
-            <span>{ticket.nextDividend === undefined ? '–' : `+$${ticket.nextDividend}`}</span>
+            <span>{ticket.dividends === 'last' ? 'Last dividend' : 'Next dividend'}</span>
+            <span>{ticket.total === undefined ? '–' : `+$${ticket.total}`}</span>
         </div>
     {/if}
 </div>

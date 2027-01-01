@@ -4,10 +4,12 @@ import {
     DECISION_STEPS_TO_END,
     Decision,
     EndCondition,
+    HydratedWabashGameState,
     MachineState,
     ShareAuctionKind,
     WabashGameStateValidator,
     WabashRuntime,
+    generalDividendPerShare,
     isPayGeneralDividends,
     occupants,
     offerableRailroads,
@@ -15,6 +17,9 @@ import {
     RAILROAD_IDS,
     type WabashGameState
 } from '@tabletop/wabash-cannonball'
+import { expansionSummary } from '$lib/utils/expansionSummary.js'
+import { entryActions, historyEntries } from '$lib/utils/history.js'
+import { ticketView } from '$lib/utils/tickets.js'
 
 type ScenarioFile = { game: Game; state: WabashGameState; actions: GameAction[] }
 
@@ -141,6 +146,41 @@ describe('the scenarios the harness offers', () => {
         }
     )
 
+    it.each(scenarios)(
+        '%s: each Expansion shows the dividend the railroad’s card showed before and after it',
+        (_name, { state, actions }) => {
+            const game = actions.toSorted((a, b) => (a.index ?? 0) - (b.index ?? 0))
+            // The dividend of every railroad after each count of actions, by taking them back.
+            let past = structuredClone(state)
+            const dividends = new Map<number, Record<string, number>>()
+            const note = (count: number) => {
+                const board = new HydratedWabashGameState(structuredClone(past))
+                dividends.set(
+                    count,
+                    Object.fromEntries(
+                        board.railroads.map(({ id }) => [id, generalDividendPerShare(board, id)])
+                    )
+                )
+            }
+            note(game.length)
+            for (const [index, action] of [...game.entries()].toReversed()) {
+                past = engine.undoProcessedAction({ action: withDates(action), state: past })
+                note(index)
+            }
+            for (const entry of historyEntries(game)) {
+                const turn = entryActions(entry)
+                const { railroadId, builds, running, dividend } = expansionSummary(turn, game)
+                if (railroadId === undefined || running || builds.length === 0) continue
+                const first = game.findIndex((action) => action.id === builds.at(0)?.id)
+                const last = game.findIndex((action) => action.id === builds.at(-1)?.id)
+                expect(dividend).toEqual({
+                    before: dividends.get(first)?.[railroadId],
+                    after: dividends.get(last + 1)?.[railroadId]
+                })
+            }
+        }
+    )
+
     it('refuses a position placed by hand', () => {
         const [, file] = scenarios[0] ?? []
         if (!file) throw Error('No scenario')
@@ -200,4 +240,20 @@ describe('the scenarios the harness offers', () => {
             expect(lastDividends(ended.actions)?.endConditions, name).toContain(condition)
         }
     })
+
+    it.each(scenarios.filter(([name]) => name.startsWith('game-end')))(
+        '%s: each ticket shows what the recorded last General Dividends paid its player',
+        (_name, file) => {
+            const payouts = lastDividends(file.actions)?.payouts ?? []
+            const state = new HydratedWabashGameState(structuredClone(file.state))
+            expect(payouts.length).toBeGreaterThan(0)
+            for (const { playerId } of state.players) {
+                expect(ticketView(state, playerId).lines).toEqual(
+                    payouts
+                        .filter((payout) => payout.playerId === playerId)
+                        .map(({ railroadId, shares, amount }) => ({ railroadId, shares, amount }))
+                )
+            }
+        }
+    )
 })

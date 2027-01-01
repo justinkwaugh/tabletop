@@ -1,20 +1,30 @@
 <script lang="ts">
     import type { GameAction } from '@tabletop/common'
     import { actionResults } from '$lib/utils/describeAction.js'
-    import { expansionHeadline, expansionSummary } from '$lib/utils/expansionSummary.js'
+    import {
+        dividendLine,
+        expansionHeadline,
+        expansionSummary
+    } from '$lib/utils/expansionSummary.js'
     import { waitingItems } from '$lib/utils/waitingStep.js'
     import ActionLines from './ActionLines.svelte'
     import Description from './Description.svelte'
     import RailroadBadge from './RailroadBadge.svelte'
 
-    // An Expansion as the history and the waiting view write it. `summariseBids` writes each run of
-    // bids that followed (the Wabash's auction) as one line, as the waiting view does.
+    // An Expansion as the history and the waiting view write it, from its turn's actions and the
+    // whole game's, in order. `summariseBids` writes each run of bids that followed (the Wabash's
+    // auction) as one line, as the waiting view does.
     let {
         actions,
+        game,
         summariseBids = false
-    }: { actions: readonly GameAction[]; summariseBids?: boolean } = $props()
+    }: {
+        actions: readonly GameAction[]
+        game: readonly GameAction[]
+        summariseBids?: boolean
+    } = $props()
 
-    const summary = $derived(expansionSummary(actions))
+    const summary = $derived(expansionSummary(actions, game))
 </script>
 
 {#if summary.railroadId}
@@ -32,8 +42,14 @@
             {/each}
             {#if !summary.running}
                 <li class="total">
-                    <span>Total</span>
+                    <span>Total cost</span>
                     <span class="cost">${summary.total}</span>
+                </li>
+            {/if}
+            {#if summary.dividend}
+                <li class="dividend">
+                    <span>Dividend</span>
+                    <span class="cost">{dividendLine(summary.dividend)}</span>
                 </li>
             {/if}
         </ul>
@@ -70,7 +86,8 @@
         font-size: 0.93em;
     }
 
-    /* Each space with its cost in a column at the right, the total under a rule. */
+    /* Each space with its cost in a column at the right, the total under a rule, then the
+       railroad's dividend before and after. */
     .builds {
         margin: 2px 0 4px;
         padding: 0 0 0 10px;
@@ -92,6 +109,10 @@
         margin-top: 2px;
         padding-top: 2px;
         border-top: 1px solid var(--wc-line);
+    }
+
+    .builds .total,
+    .builds .dividend {
         font-weight: 650;
     }
 </style>

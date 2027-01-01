@@ -6,6 +6,7 @@ import {
     chooseDecision,
     continueButton,
     decisionButton,
+    expectLastDividendTickets,
     expectNoAnimation,
     expectNoRulesText,
     failOnPageErrors,
@@ -298,7 +299,9 @@ test('pressing a Decision while a payout shows continues from it and stages the 
 })
 
 for (const scenario of SCENARIOS.filter((name) => name.startsWith('Game end'))) {
-    test(`${scenario} names the winner and ranks every player`, async ({ page }) => {
+    test(`${scenario} names the winner, ranks every player and shows the last dividends on each ticket`, async ({
+        page
+    }) => {
         await openScenario(page, scenario)
         await expect(header(page)).toHaveText(/End of game/i)
         await expect(actionArea(page).locator('h2')).toHaveText(/ wins$| share the win$/)
@@ -306,6 +309,7 @@ for (const scenario of SCENARIOS.filter((name) => name.startsWith('Game end'))) 
             actionArea(page).getByRole('list', { name: 'Final cash' }).locator('li')
         ).toHaveCount(4)
         await expect(table(page).getByText('Final cash').first()).toBeVisible()
+        await expectLastDividendTickets(page)
     })
 }
 

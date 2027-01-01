@@ -11,9 +11,8 @@
 
     // The last step (a turn in progress shows all of it) in short: an Expansion as the history
     // writes it, and each run of bids as one line; then who is being waited on.
-    const step = $derived(
-        lastStep(gameSession.actions.toSorted((a, b) => (a.index ?? 0) - (b.index ?? 0)))
-    )
+    const game = $derived(gameSession.actions.toSorted((a, b) => (a.index ?? 0) - (b.index ?? 0)))
+    const step = $derived(lastStep(game))
     const line = $derived(
         waitingLine(gameSession.gameState, (playerId) => gameSession.getPlayerName(playerId))
     )
@@ -23,7 +22,7 @@
     {#if step.length > 0}
         <div class="last">
             {#if isExpansionStep(step)}
-                <ExpansionLines actions={step} summariseBids />
+                <ExpansionLines actions={step} {game} summariseBids />
             {:else}
                 {#each waitingItems(step) as item (item.kind === 'bids' ? item.key : item.action.id)}
                     {#if item.kind === 'bids'}

@@ -16,9 +16,8 @@
     const gameSession = getGameSession()
 
     // Oldest first, as play went; the list opens at its end, on the latest turn.
-    const entries = $derived(
-        historyEntries(gameSession.actions.toSorted((a, b) => (a.index ?? 0) - (b.index ?? 0)))
-    )
+    const game = $derived(gameSession.actions.toSorted((a, b) => (a.index ?? 0) - (b.index ?? 0)))
+    const entries = $derived(historyEntries(game))
     // The action behind the state on screen, published with that state.
     const shownActionId = $derived(
         gameSession.isViewingHistory ? gameSession.currentAction?.id : undefined
@@ -109,7 +108,7 @@
             </div>
             <div class="lines">
                 {#if entry.kind === 'turn' && entry.decision === Decision.Expansion}
-                    <ExpansionLines actions={entryActions(entry)} />
+                    <ExpansionLines actions={entryActions(entry)} {game} />
                 {:else}
                     <ActionLines
                         actions={entryActions(entry)}
