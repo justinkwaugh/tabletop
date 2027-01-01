@@ -1,5 +1,4 @@
 import type { Attachment } from 'svelte/attachments'
-import type { TalonPlace } from '$lib/utils/talonView.js'
 
 export type Center = { x: number; y: number; width: number }
 
@@ -27,17 +26,14 @@ export function register(elements: Map<string, HTMLElement>, key: string): Attac
 
 const Board = 'board'
 const MyHand = 'myHand'
-const TalonStack = 'talonStack'
-const Talon = 'talon'
 
 // Where cards are on the table, for the animators to fly them from and to. Each element registers
-// itself while it is mounted.
+// itself while it is mounted. A title with more places, such as a talon, extends this.
 export class CardPlaces {
-    // Face-up cards a player holds: my hand's slots and the cards of an open (ouvert) hand.
+    // Face-up cards a player holds: my hand's slots and the cards of an open hand.
     private held = new Map<string, HTMLElement>()
     private seats = new Map<string, HTMLElement>()
-    private trickPiles = new Map<string, HTMLElement>()
-    private talonCards = new Map<string, HTMLElement>()
+    private wonPiles = new Map<string, HTMLElement>()
     private singles = new Map<string, HTMLElement>()
 
     heldCard(cardId: string): Attachment<HTMLElement> {
@@ -48,13 +44,9 @@ export class CardPlaces {
         return register(this.seats, playerId)
     }
 
-    // Where a seat counts the tricks it has won, which won tricks go to.
-    trickPile(playerId: string): Attachment<HTMLElement> {
-        return register(this.trickPiles, playerId)
-    }
-
-    talonCard(cardId: string): Attachment<HTMLElement> {
-        return register(this.talonCards, cardId)
+    // Where a seat counts what it has won, which won tricks go to.
+    wonPile(playerId: string): Attachment<HTMLElement> {
+        return register(this.wonPiles, playerId)
     }
 
     board(): Attachment<HTMLElement> {
@@ -65,15 +57,6 @@ export class CardPlaces {
         return register(this.singles, MyHand)
     }
 
-    // Where the talon is drawn in each of its places, present even while it is elsewhere.
-    talonSlot(place: TalonPlace): Attachment<HTMLElement> {
-        return register(this.singles, `${Talon}:${place}`)
-    }
-
-    talonStack(): Attachment<HTMLElement> {
-        return register(this.singles, TalonStack)
-    }
-
     heldElement(cardId: string): HTMLElement | undefined {
         return this.held.get(cardId)
     }
@@ -82,8 +65,8 @@ export class CardPlaces {
         return this.seats.get(playerId)
     }
 
-    trickPileOf(playerId: string): HTMLElement | undefined {
-        return this.trickPiles.get(playerId)
+    wonPileOf(playerId: string): HTMLElement | undefined {
+        return this.wonPiles.get(playerId)
     }
 
     // The last of the card backs a seat shows, the one a card leaves from or lands on.
@@ -91,13 +74,10 @@ export class CardPlaces {
         return this.backsOf(playerId).at(-1)
     }
 
+    // As CardBacks draws them.
     backsOf(playerId: string): HTMLElement[] {
         const seat = this.seats.get(playerId)
         return seat ? [...seat.querySelectorAll<HTMLElement>('.backs > .back')] : []
-    }
-
-    talonCardOf(cardId: string): HTMLElement | undefined {
-        return this.talonCards.get(cardId)
     }
 
     boardElement(): HTMLElement | undefined {
@@ -106,13 +86,5 @@ export class CardPlaces {
 
     myHandElement(): HTMLElement | undefined {
         return this.singles.get(MyHand)
-    }
-
-    talonSlotElement(place: TalonPlace): HTMLElement | undefined {
-        return this.singles.get(`${Talon}:${place}`)
-    }
-
-    talonStackElement(): HTMLElement | undefined {
-        return this.singles.get(TalonStack)
     }
 }

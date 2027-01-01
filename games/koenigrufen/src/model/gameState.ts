@@ -92,7 +92,7 @@ import {
     TricksPerHand
 } from './tricks.js'
 
-const PacketSize = 6
+export const PacketSize = 6
 const Talon = new Zone({ cards: 'talon' })
 
 export type DeclaredContract = Type.Static<typeof DeclaredContract>

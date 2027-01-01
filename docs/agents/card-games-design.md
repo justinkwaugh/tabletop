@@ -58,6 +58,9 @@ hidden-information policies) where its semantics actually match.
   everyone but their owner all occur (catalog §3.16, §3.19–3.20).
 - Sides must stay derivable from public facts plus each player's own hand; the
   platform has no team-knowledge policy.
+- During play the table never adds up a player's points. A won trick may show what it
+  gains (its points, or one trick where tricks are counted); a won pile shows its number
+  of cards or tricks. The title says which, and it may change with the contract.
 - Contract catalogs, scoring formulas, bonus tables, special-card powers, and
   announcement catalogs stay title-owned. Titles compose the shared modules.
 

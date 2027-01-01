@@ -3,6 +3,15 @@ import { prefersReducedMotion } from 'svelte/motion'
 import type { GameAction } from '@tabletop/common'
 import type { AnimationContext } from '@tabletop/frontend-components'
 import {
+    centerOf,
+    scaleOf,
+    type CardFlights,
+    type CardSpot,
+    type Center,
+    type Flight,
+    type Timeline
+} from '@tabletop/card-games-ui'
+import {
     isChooseTalonHalf,
     isDealHand,
     isGiveTalonCard,
@@ -18,8 +27,7 @@ import {
     TalonPlace,
     type TalonView
 } from '$lib/utils/talonView.js'
-import { centerOf, scaleOf, type CardPlaces, type Center } from './cardPlaces.js'
-import { layoutWidthOf, type CardFlights, type CardSpot, type Flight } from './flights.js'
+import type { TablePlaces } from './tablePlaces.js'
 
 const REVEAL = {
     // Each card slides out of the stack to its place in a half, then turns face up.
@@ -38,8 +46,6 @@ const ShownCardWidth = 86
 // Undo and state-only history: every card straight to its new place at once, within the 200ms
 // budget.
 const DIRECT = 0.2
-
-type Timeline = AnimationContext['actionTimeline']
 
 type TalonPresenter = {
     // Presence only: shows the talon as `view` before the state swap.
@@ -71,7 +77,7 @@ function faceUpCards(view: TalonView): string[] {
 // where the step leaves it.
 export class TalonAnimator {
     constructor(
-        private places: CardPlaces,
+        private places: TablePlaces,
         private flights: CardFlights,
         private presenter: TalonPresenter
     ) {}
@@ -163,7 +169,7 @@ export class TalonAnimator {
                 {
                     key: `give-${given.cardId}`,
                     cardId: given.cardId,
-                    from: { element: top, cardWidth: layoutWidthOf(top) },
+                    from: { element: top, cardWidth: this.flights.layoutWidthOf(top) },
                     via: {
                         spot: { element: board, cardWidth: ShownCardWidth * scaleOf(board) },
                         hold: GIVE.hold
@@ -190,7 +196,7 @@ export class TalonAnimator {
 
     // A player's capture pile, at the size of its card, or their seat while it draws none.
     private pileSpot(playerId: string): CardSpot | undefined {
-        const pile = this.places.trickPileOf(playerId)
+        const pile = this.places.wonPileOf(playerId)
         if (pile) {
             return { element: pile, cardWidth: centerOf(pile).width }
         }
@@ -217,7 +223,7 @@ export class TalonAnimator {
                 flights.push({
                     key: `direct-give-${cardId}`,
                     cardId,
-                    from: { element: top, cardWidth: layoutWidthOf(top) },
+                    from: { element: top, cardWidth: this.flights.layoutWidthOf(top) },
                     to: pile,
                     at: 0,
                     duration: DIRECT
@@ -289,7 +295,7 @@ export class TalonAnimator {
                       {
                           key,
                           ...(cardId === undefined ? {} : { cardId }),
-                          from: { element, cardWidth: layoutWidthOf(element) },
+                          from: { element, cardWidth: this.flights.layoutWidthOf(element) },
                           to: landing,
                           at: index * timing.stagger,
                           duration: timing.flight
@@ -466,7 +472,10 @@ export class TalonAnimator {
                                 {
                                     key: `direct-${cardId}`,
                                     cardId,
-                                    from: { element, cardWidth: layoutWidthOf(element) },
+                                    from: {
+                                        element,
+                                        cardWidth: this.flights.layoutWidthOf(element)
+                                    },
                                     to: { element: slot },
                                     at: 0,
                                     duration: DIRECT
@@ -538,7 +547,7 @@ export class TalonAnimator {
             flights.push({
                 key: `direct-layaway-${cardId}`,
                 cardId,
-                from: { element: held, cardWidth: layoutWidthOf(held) },
+                from: { element: held, cardWidth: this.flights.layoutWidthOf(held) },
                 to: { element: seat },
                 at: 0,
                 duration: DIRECT
@@ -594,7 +603,7 @@ export class TalonAnimator {
             flights.push({
                 key: `layaway-${cardId}`,
                 cardId,
-                from: { element: held, cardWidth: layoutWidthOf(held) },
+                from: { element: held, cardWidth: this.flights.layoutWidthOf(held) },
                 to: { element: seat },
                 at,
                 duration: LAY_AWAY.flight

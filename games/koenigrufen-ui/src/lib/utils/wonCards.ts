@@ -1,5 +1,6 @@
-import { TalonSize } from '@tabletop/koenigrufen'
-import { trickOnTable, type TrickTable } from './trickMotion.js'
+import type { TrickTable } from '@tabletop/card-games'
+import { trickOnTable, type WonCount } from '@tabletop/card-games-ui'
+import { Goal, TalonSize, type CompletedTrick } from '@tabletop/koenigrufen'
 import {
     defenderCollector,
     talonGoesToDefenders,
@@ -8,12 +9,31 @@ import {
 } from './talonView.js'
 
 export type WonCardsTable = Omit<TalonTable, 'tricks'> &
-    TrickTable & {
+    Omit<TrickTable, 'tricks'> & {
+        tricks: CompletedTrick[]
         getPlayerState(playerId: string): {
             readonly discardCount: number
             readonly shownDiscards: readonly string[]
         }
     }
+
+// What a seat shows beside its pile: its tricks in the contracts decided by tricks, otherwise the
+// cards in it.
+export function wonPile(table: WonCardsTable, playerId: string, keep = true): WonCount {
+    if (table.contract && table.contractDefinition().goal === Goal.TakeTricks) {
+        const count = clearedTricks(table, keep).filter(
+            (trick) => trick.winnerId === playerId
+        ).length
+        return { count, unit: 'trick', stacked: count > 1 }
+    }
+    const count = wonCardCount(table, playerId, keep)
+    return { count, unit: 'card', stacked: count > table.turnManager.turnOrder.length }
+}
+
+function clearedTricks(table: WonCardsTable, keep: boolean): CompletedTrick[] {
+    const onTable = trickOnTable(table, keep)
+    return table.tricks.filter((trick) => trick !== onTable)
+}
 
 // The cards lying face down in a player's capture pile: won tricks with any talon card given for
 // them (the last trick once it has left the table), the declarer's cards laid away face down, and

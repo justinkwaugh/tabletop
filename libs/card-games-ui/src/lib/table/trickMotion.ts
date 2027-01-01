@@ -1,19 +1,11 @@
-import type { CompletedTrick, HydratedKoenigrufenGameState, TrickPlay } from '@tabletop/koenigrufen'
-
-export type WonTrick = { plays: TrickPlay[]; winnerId: string }
+import type { CardContribution, CompletedTrick, TrickTable } from '@tabletop/card-games'
 
 export type ShownTrick = {
     // The trick in play.
-    plays: TrickPlay[]
-    // The last trick won. It stays on the table, its losing cards grey, until a card is led to
-    // the next trick; then its winner takes it.
-    won?: WonTrick
-}
-
-// The part of a state the trick motion reads: the trick in play and the tricks won so far.
-export type TrickTable = {
-    readonly trick?: HydratedKoenigrufenGameState['trick']
-    readonly tricks: readonly CompletedTrick[]
+    plays: CardContribution[]
+    // The last trick won. It stays on the table, its winner marked, until a card is led to the
+    // next trick; then its winner takes it.
+    won?: CompletedTrick
 }
 
 // The won trick still lying on the table: the last one, until a card is led to the next, for a
@@ -23,8 +15,9 @@ export function trickOnTable(state: TrickTable, keep = true): CompletedTrick | u
     return !keep || state.trick?.plays.length ? undefined : state.tricks.at(-1)
 }
 
-function wonTrick(trick: CompletedTrick): WonTrick {
-    return { plays: trick.plays, winnerId: trick.winnerId }
+// Without anything the title keeps beside it.
+function wonTrick({ plays, winnerId }: CompletedTrick): CompletedTrick {
+    return { plays, winnerId }
 }
 
 export function shownTrickOf(state: TrickTable, keep = true): ShownTrick {
@@ -34,20 +27,20 @@ export function shownTrickOf(state: TrickTable, keep = true): ShownTrick {
 }
 
 // Every card on the table, the won trick's first.
-export function cardsOnTable(trick: ShownTrick): TrickPlay[] {
+export function cardsOnTable(trick: ShownTrick): CardContribution[] {
     return [...(trick.won?.plays ?? []), ...trick.plays]
 }
 
 export type TrickMotion = {
     // Cards on the table after the change that were not before, including a won trick's last.
-    arriving: TrickPlay[]
+    arriving: CardContribution[]
     // The trick the change completed; it stays on the table.
-    completed?: WonTrick
+    completed?: CompletedTrick
     // The won trick the change took off the table, to its winner's pile.
-    taken?: WonTrick
+    taken?: CompletedTrick
     // The trick the change completed, cleared to its winner's pile once it has been seen, for a
     // player who does not keep tricks on the table.
-    cleared?: WonTrick
+    cleared?: CompletedTrick
     // What the table shows while the change plays out: the trick it ends on, with a trick taken
     // or cleared still there until it has gone.
     shown: ShownTrick
@@ -81,15 +74,19 @@ export function trickMotion(from: TrickTable, to: TrickTable, keep = true): Tric
 
 // A card's move in a direct step (Undo, history, a correction): to or from the table, from or to
 // its winner's pile when the step takes a won trick back or gives it.
-export type TrickMove = { play: TrickPlay; pileOf?: string }
+export type TrickMove = { play: CardContribution; pileOf?: string }
+
+// A card a direct step puts in its trick's winner's pile, from the table or from its player's hand.
+export type PiledCard = { play: CardContribution; winnerId: string; fromTable: boolean }
 
 export type DirectTrickStep = {
     // Cards that land on the table.
     arriving: TrickMove[]
     // Cards that go back to their players' hands, from the table or from a pile.
     leaving: TrickMove[]
-    // The won trick the step took off the table, to its winner's pile.
-    taken?: WonTrick
+    // Cards that go to their winner's pile: a won trick the step takes off the table, and a trick
+    // it completes, which it clears at once for a player who does not keep tricks.
+    piled: PiledCard[]
     shown: ShownTrick
 }
 
@@ -104,18 +101,15 @@ function piledCards(state: TrickTable, keep: boolean): Map<string, string> {
 }
 
 // What a step that is not a played card moves. A card comes onto the table from its hand, or from
-// its winner's pile when the step takes a won trick back; cards leave it for their hands, or, a won
-// trick the step gives, for its winner's pile.
+// its winner's pile when the step takes a won trick back; cards leave it for their hands, or for
+// their winner's pile when the step gives a won trick. The table shows the state the step ends on.
 export function directTrickStep(from: TrickTable, to: TrickTable, keep = true): DirectTrickStep {
-    const motion = trickMotion(from, to, keep)
-    const { taken } = motion
-    // A step clears a trick it completes at once.
-    const shown = keep ? motion.shown : shownTrickOf(to, keep)
     const before = cardsOnTable(shownTrickOf(from, keep))
-    const after = cardsOnTable(shownTrickOf(to, keep))
+    const shown = shownTrickOf(to, keep)
+    const after = cardsOnTable(shown)
     const piledBefore = piledCards(from, keep)
     const piledAfter = piledCards(to, keep)
-    const move = (play: TrickPlay): TrickMove => {
+    const move = (play: CardContribution): TrickMove => {
         const pile = piledBefore.get(play.cardId)
         return pile === undefined ? { play } : { play, pileOf: pile }
     }
@@ -124,12 +118,21 @@ export function directTrickStep(from: TrickTable, to: TrickTable, keep = true): 
     const unpiled = from.tricks
         .flatMap((trick) => trick.plays)
         .filter((play) => piledBefore.has(play.cardId) && !piledAfter.has(play.cardId))
+    const piled = to.tricks.flatMap((trick) =>
+        trick.plays
+            .filter((play) => piledAfter.has(play.cardId) && !piledBefore.has(play.cardId))
+            .map((play) => ({
+                play,
+                winnerId: trick.winnerId,
+                fromTable: beforeIds.has(play.cardId)
+            }))
+    )
     return {
         arriving: after.filter((play) => !beforeIds.has(play.cardId)).map(move),
         leaving: [...before, ...unpiled]
             .filter((play) => !afterIds.has(play.cardId) && !piledAfter.has(play.cardId))
             .map(move),
-        ...(taken ? { taken } : {}),
+        piled,
         shown
     }
 }

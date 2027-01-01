@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Contract, contractDefinition, MachineState } from '@tabletop/koenigrufen'
-import { wonCardCount, type WonCardsTable } from './wonCards.js'
+import { wonCardCount, wonPile, type WonCardsTable } from './wonCards.js'
 
 const order = ['a', 'b', 'c', 'd']
 
@@ -128,5 +128,45 @@ describe('cards won', () => {
         const tricks = [trickWonBy('a'), trickWonBy('a')]
         const onTable = { leaderId: 'a', plays: [] }
         expect(wonCardCount(table({ trick: onTable, tricks }), 'a', false)).toBe(8)
+    })
+})
+
+describe('the pile beside a seat', () => {
+    const tricks = [trickWonBy('a'), trickWonBy('b'), trickWonBy('a')]
+
+    it('counts cards where card points decide the contract', () => {
+        expect(wonPile(table({ tricks }), 'a')).toEqual({ count: 8, unit: 'card', stacked: true })
+        expect(wonPile(table({ tricks }), 'b')).toEqual({ count: 4, unit: 'card', stacked: false })
+    })
+
+    it.each([
+        Contract.Piccolo,
+        Contract.Zwiccolo,
+        Contract.Bettel,
+        Contract.PiccoloOuvert,
+        Contract.BettelOuvert
+    ])('counts tricks in %s', (contract) => {
+        const won = table({ contract, tricks })
+        expect(wonPile(won, 'a')).toEqual({ count: 2, unit: 'trick', stacked: true })
+        expect(wonPile(won, 'b')).toEqual({ count: 1, unit: 'trick', stacked: false })
+        expect(wonPile(won, 'd')).toEqual({ count: 0, unit: 'trick', stacked: false })
+    })
+
+    it('leaves out a trick still on the table', () => {
+        const won = table({
+            contract: Contract.Piccolo,
+            tricks,
+            trick: { leaderId: 'a', plays: [] }
+        })
+        expect(wonPile(won, 'a').count).toBe(1)
+        expect(wonPile(won, 'a', false).count).toBe(2)
+    })
+
+    it('counts cards before there is a contract', () => {
+        expect(wonPile({ ...table({}), contract: undefined }, 'a')).toEqual({
+            count: 0,
+            unit: 'card',
+            stacked: false
+        })
     })
 })
