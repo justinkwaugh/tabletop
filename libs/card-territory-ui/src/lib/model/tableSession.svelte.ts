@@ -133,8 +133,14 @@ type Stage = { playerId: string; factionId: number; cardIds: readonly number[]; 
 // A title's colour, as its own state has it.
 export type FactionOf<U extends TableState> = U['factions'][number]
 
-type LiftValues = { lifted: number }
-const LiftOrder = ['lifted'] as const satisfies readonly (keyof LiftValues)[]
+type LiftValues = { lifted: number; bid: number }
+const LiftOrder = ['lifted', 'bid'] as const satisfies readonly (keyof LiftValues)[]
+
+const BID_KEEPING_KINDS: ReadonlySet<PresentedTransition['kind']> = new Set([
+    'other-action',
+    'reconciliation',
+    'undo'
+])
 
 // A choice made in stages, kept for the viewer who made it: another viewer at the same table,
 // as in hotseat, starts with nothing chosen.
@@ -351,6 +357,8 @@ export abstract class CardTableSession<
         super.beforeNewState(transition)
         if (this.keptStage) this.staged = { ...this.keptStage }
         this.keptStage = undefined
+        if (this.keptBid !== undefined) this.liftBid(this.keptBid)
+        this.keptBid = undefined
         if (transition.kind !== 'undo') this.restaging = undefined
         this.publishing = true
         void tick().then(() => (this.publishing = false))
@@ -359,6 +367,8 @@ export abstract class CardTableSession<
     override keepsLocalSelections({ kind }: PresentedTransition): boolean {
         const incoming = this.incomingGameState
         this.keptStage = incoming && this.stageFor(kind, incoming)
+        // Others bid at the same time: theirs arriving, or taken back, leaves the card lifted.
+        this.keptBid = BID_KEEPING_KINDS.has(kind) ? this.liftedBid : undefined
         return false
     }
 
@@ -589,6 +599,27 @@ export abstract class CardTableSession<
         return false
     }
 
+    // The card lifted out of the hand to bid, while the viewer's bid is waited on.
+    get liftedBid(): number | undefined {
+        const cardId = getStagedSelectionValue<LiftValues, 'bid'>(this.lift.current, 'bid')
+        const bidder = this.myFactions.find(
+            (faction) => cardId !== undefined && faction.hand?.includes(cardId)
+        )
+        return bidder && this.awaitsBid(bidder.id) ? cardId : undefined
+    }
+    private keptBid: number | undefined
+
+    private liftBid(cardId: number) {
+        this.lift.set(setStagedSelectionValue({}, LiftOrder, 'bid', cardId, 'manual'))
+    }
+
+    // Whether a card may be bid: the first tap only lifts it, in place of another lifted.
+    protected liftedToBid(cardId: number): boolean {
+        if (this.liftedBid === cardId) return true
+        this.liftBid(cardId)
+        return false
+    }
+
     protected putDownLift() {
         this.lift.set({})
     }
@@ -683,6 +714,11 @@ export abstract class CardTableSession<
     // The cards that may be taken back off the top of the discard pile, the top one first, while a
     // power offers them: the hand shows them over the pile.
     get takeBacks(): readonly TakeBackOption[] {
+        return []
+    }
+    // Every card of the deck the game is played with, for a title whose cards have pictures to
+    // fetch.
+    get deckInPlay(): readonly number[] {
         return []
     }
     abstract readonly picks: readonly number[]

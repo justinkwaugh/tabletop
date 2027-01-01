@@ -20,6 +20,7 @@
     import TurnPanel from './TurnPanel.svelte'
     import { cardRules } from '../board/cardRules.js'
     import { coinLook } from '../board/coinLook.svelte.js'
+    import { fetchDeckArt, readyArt } from '../board/artImages.js'
     import { fetchAllLooks } from '../board/lookImages.js'
     import { asPyramidColor } from '../board/placement.js'
     import { getTableSession } from '../model/tableContext.svelte.js'
@@ -59,6 +60,23 @@
             )
             fetchAllLooks(session.view, new Set(colors))
         })
+    // The whole deck's art, whose next card nobody may know, and every hand the viewer may see
+    // made ready to paint, as a hotseat's next hand comes on screen all at once.
+    const preloadArt: Attachment = () => {
+        if (session.plainFaces) return
+        const deck = session.deckInPlay
+        const hands = readyArt(session.gameState.factions.flatMap((faction) => faction.hand ?? []))
+        if (!hands) return fetchDeckArt(deck)
+        let stop: (() => void) | undefined
+        let detached = false
+        void hands.then(() => {
+            if (!detached) stop = fetchDeckArt(deck)
+        })
+        return () => {
+            detached = true
+            stop?.()
+        }
+    }
 
     // A tap anywhere on the board's area that is not on something to tap, on the board or the
     // wasteland round it or the table beyond, lets go of what is chosen. A drag to pan the board
@@ -552,6 +570,7 @@
                 role="presentation"
                 onclick={tapOff}
                 {@attach preload}
+                {@attach preloadArt}
             >
                 <ScalingWrapper
                     bind:expanded

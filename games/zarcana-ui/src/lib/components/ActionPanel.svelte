@@ -119,11 +119,13 @@
     {:else if !session.acting}
         <PromptWords text={session.waitingLine} />
     {:else if session.canBid}
-        <!-- Choosing the card is the bid. -->
+        {@const lifted = session.liftedBid}
         <span
-            ><PromptWords
-                text={state.mandatoryBids ? session.bidPrompt : `${session.bidPrompt},`}
-            />
+            >{#if lifted !== undefined}{@render button('Bid', () => session.bid(lifted))}
+                <strong class="name">{cardName(lifted)}</strong
+                >{#if !state.mandatoryBids},{/if}{:else}<PromptWords
+                    text={state.mandatoryBids ? session.bidPrompt : `${session.bidPrompt},`}
+                />{/if}
             {#if !state.mandatoryBids}<span class="piece"
                     >or {@render button('Hold back', () => session.bid(), true)}</span
                 >{/if}</span

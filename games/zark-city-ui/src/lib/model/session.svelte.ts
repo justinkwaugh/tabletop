@@ -202,12 +202,11 @@ export class ZarkCityGameSession extends CardTableSession<
 
     tapHandCard(cardId: number) {
         if (!this.pickable(cardId)) return
-        this.putDownLift()
-        // Choosing the card is the bid.
         if (this.canBid) {
-            this.bid(cardId)
+            if (this.liftedToBid(cardId)) this.bid(cardId)
             return
         }
+        this.putDownLift()
         const picks = this.picks.includes(cardId)
             ? this.picks.filter((pick) => pick !== cardId)
             : isNumberCard(cardId) && !this.canDiscard

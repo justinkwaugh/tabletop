@@ -758,6 +758,7 @@
                                         chosen={!out &&
                                             ((acting &&
                                                 (session.picks.includes(cardId) ||
+                                                    session.liftedBid === cardId ||
                                                     session.pickedCard === cardId)) ||
                                                 (dragged?.cardId === cardId &&
                                                     dragged.up &&
@@ -774,6 +775,7 @@
                                             !isHiddenCard(cardId) &&
                                             (session.cardsInPlay.length === 0 ||
                                                 session.offeredHand.has(cardId))}
+                                        lifted={!out && acting && session.liftedBid === cardId}
                                         letter={out || !acting
                                             ? undefined
                                             : session.cardLetter(cardId)}

@@ -253,6 +253,14 @@
         transform: translateY(var(--ct-lift-rise, -30%)) scale(var(--ct-lift-scale, 1.12));
     }
 
+    /* A card lifted by a tap to be chosen by another takes that tap wherever it shows. */
+    @media (hover: none) {
+        .liftable.chosen.lifted .hit {
+            z-index: 7;
+            transform: translateY(var(--ct-lift-rise, -30%)) scale(var(--ct-lift-scale, 1.12));
+        }
+    }
+
     @media (hover: hover) {
         .liftable:has(.hit:hover) .face svg {
             --shadow-turn: 0deg;

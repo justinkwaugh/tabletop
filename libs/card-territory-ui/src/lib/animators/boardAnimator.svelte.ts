@@ -10,6 +10,7 @@ import type {
     TransitionStep
 } from '@tabletop/frontend-components'
 import type { GameAction, HydratedGameState, Point } from '@tabletop/common'
+import { readyArt } from '../board/artImages.js'
 import { piledCards } from '../board/pile.js'
 import { neighbours, PyramidSize, type Space } from '@tabletop/card-territory'
 import type { TableState } from '../model/tableSession.svelte.js'
@@ -25,6 +26,7 @@ import { turningCard } from './cardTurn.js'
 import { coinsStirred, type CardChange, type PieceSlide } from './coinsStirred.js'
 import { paintPyramid } from './paintPyramid.js'
 import { reshuffles } from './reshuffle.js'
+import { PILE_SHOWN } from './handMotion.svelte.js'
 import { poseOf, put, setPose } from './svgPose.js'
 import { TEMPO } from './tempo.js'
 import { BoardFit } from '../board/boardFit.js'
@@ -74,6 +76,8 @@ const LEAN = 0.3 * TEMPO
 const UNDER = 0.26 * TEMPO
 const LAND = 0.24 * TEMPO
 const BOUNCE = 6
+// How long a change waits, in milliseconds, for the art of the cards it brings on.
+const ART_WAIT = 500
 // A card turned over: it slips out, turns in the air this high over the table, and slips back.
 const SLIP = 0.36 * TEMPO
 const OVER = 0.6 * TEMPO
@@ -217,6 +221,19 @@ export class BoardAnimator {
         }
     }
 
+    // The table stays as it is until the cards about to show can be painted, so none flies blank,
+    // but no longer than ART_WAIT.
+    private awaitedArt(to: U): Promise<unknown> | undefined {
+        if (this.session.plainFaces) return undefined
+        const ready = readyArt([
+            ...to.factions.flatMap((faction) => faction.hand ?? []),
+            ...this.session.boardOf(to).territories.map(({ cardId }) => cardId),
+            ...to.discard.slice(-PILE_SHOWN)
+        ])
+        if (!ready) return undefined
+        return Promise.race([ready, new Promise((resolve) => setTimeout(resolve, ART_WAIT))])
+    }
+
     private async present({
         kind,
         from,
@@ -236,6 +253,11 @@ export class BoardAnimator {
             !this.session.hurrying
         if (this.session.hurrying) finishOnceStarted(animationContext)
         if (!animated) return
+        const art = this.awaitedArt(to)
+        if (art) {
+            await art
+            if (!this.container || this.session.hurrying) return
+        }
         const layout = this.session.layout
         const view = this.session.view
         // As shown, before and after: the pyramids a change leaves on a space stay about where
