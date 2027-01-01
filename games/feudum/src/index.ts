@@ -1,6 +1,7 @@
 export * from './actions/cardPlay.js'
 export * from './actions/chooseFavours.js'
 export * from './actions/chooseStartingGoods.js'
+export * from './actions/storeSulfur.js'
 export * from './actions/finaliseHand.js'
 export * from './actions/startRound.js'
 export * from './actions/revealPouches.js'

@@ -124,6 +124,15 @@ export const FlowState = Type.Object({
     landscapes: Type.Optional(
         Type.Object({ pending: Type.Array(Type.String()), askedAt: Type.Optional(Type.Integer()) })
     ),
+    /** R-4.10-H2 Sulfur in these seats' supplies that each has yet to store, in turn order. */
+    sulfurToStore: Type.Optional(
+        Type.Array(
+            Type.Object(
+                { playerId: Type.String(), amount: ComponentCount },
+                { additionalProperties: false }
+            )
+        )
+    ),
     /** R-4.11-H1 Set at step 4 of the round. */
     epochTriggered: Type.Optional(TriggeredEpoch)
 })

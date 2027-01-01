@@ -7,11 +7,15 @@ import {
 } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { nourishGroup } from '../actions/nourish.js'
-import type { FeudumProjectedState } from '../model/gameState.js'
 import { giveTile, tableInWindow } from '../testing/atWill.js'
 import { answer, conquer, PawnOf, tableAtCombat } from '../testing/combat.js'
 import { setPawns } from '../testing/guilds.js'
-import { positionOf, ReversibleTable, submittedAgain } from '../testing/reversal.js'
+import {
+    positionOf,
+    ReversibleTable,
+    submittedAgain,
+    withAnswersSorted
+} from '../testing/reversal.js'
 import type { Table } from '../testing/table.js'
 import { walkGame, type WalkStep } from '../testing/walk.js'
 import { ActionType } from './actions.js'
@@ -47,27 +51,6 @@ function answered(steps: readonly WalkStep[]): ReversibleTable {
 
 function reversible({ game, state, processed }: Table, since = 0): ReversibleTable {
     return new ReversibleTable({ game, state, played: processed.slice(since) })
-}
-
-/**
- * R-4.12.3 Each serf's Collect is its own turn, so the turns the answers took stand in the order
- * they came.
- */
-function withAnswersSorted(state: FeudumProjectedState, { index: from }: GameAction): unknown {
-    assertExists(from, 'An Action in the history has an index')
-    const { series } = state.turnManager
-    const answers = series.filter(({ start }) => start >= from)
-    return [
-        answers.map(({ start, end }) => ({ start, end })),
-        answers.map(({ playerId }) => playerId).toSorted(),
-        positionOf({
-            ...state,
-            turnManager: {
-                ...state.turnManager,
-                series: series.filter(({ start }) => start < from)
-            }
-        })
-    ]
 }
 
 const AnsweredAtOnce = [

@@ -15,6 +15,7 @@ import {
     tendedLandscapes
 } from '../model/landscapes.js'
 import { landscapeTender } from '../model/locationControl.js'
+import { dropAskIfBarrelFull } from '../model/sulfurToStore.js'
 import { LandscapeKindSchema, SpaceIdSchema, SulfurToBarrelCount } from '../model/stateSchemas.js'
 import { barrelRoom, putSulfurInBarrel, reasonSulfurCountToBarrelRefused } from '../model/supply.js'
 import { sum } from '../model/collections.js'
@@ -200,6 +201,7 @@ export class HydratedCollectLandscapes
         const collections = this.spaceIds.map((spaceId) => collectOne(state, spaceId))
         if (this.sulfurToBarrel) {
             putSulfurInBarrel(state, this.playerId, this.sulfurToBarrel)
+            dropAskIfBarrelFull(state, this.playerId)
         }
         this.metadata = { collections, rankChanges: state.recomputeRanks(this.playerId) }
 

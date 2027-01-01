@@ -34,6 +34,7 @@ import {
     WritIdSchema
 } from '../model/stateSchemas.js'
 import { payShillingsFromSupply, takeInfluenceMarkers } from '../model/supply.js'
+import { askToStoreSulfur } from '../model/sulfurToStore.js'
 import { putWritsUnderInView } from '../model/writDeck.js'
 import { writRegistry, type MandateAlternativeEffect } from '../writs/writRegistry.js'
 import { spaced } from '../model/words.js'
@@ -294,6 +295,7 @@ export class HydratedPlayMandate
                 for (const good of goods) {
                     player.goods[good] += 1
                 }
+                askToStoreSulfur(state, playerId, goods.filter((good) => good === 'sulfur').length)
                 markRevealsInfo(this, goods.length > 0)
                 return { kind: 'goods', goods }
             }

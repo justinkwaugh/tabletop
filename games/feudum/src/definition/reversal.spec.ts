@@ -7,6 +7,7 @@ import {
 } from '@tabletop/common'
 import { Value } from 'typebox/value'
 import { describe, expect, it } from 'vitest'
+import { isCollectLandscapes } from '../actions/collectLandscapes.js'
 import { HydratedFeudumGameState, type FeudumProjectedState } from '../model/gameState.js'
 import { giveTile, tableInWindow } from '../testing/atWill.js'
 import { Battlefield } from '../testing/combat.js'
@@ -23,7 +24,7 @@ import {
     viewOf,
     writsNamedIn
 } from '../testing/protected.js'
-import { deedOf, positionOf, ReversibleTable } from '../testing/reversal.js'
+import { deedOf, positionOf, ReversibleTable, withAnswersSorted } from '../testing/reversal.js'
 import { sealUnder, tableAtStarve } from '../testing/starve.js'
 import { giveCardTurn, type Table } from '../testing/table.js'
 import type { GameWalk, WalkStep } from '../testing/walk.js'
@@ -74,7 +75,11 @@ function namesShown(state: FeudumProjectedState, seat: string, tabled: Pick<Game
 }
 
 function undoAndRedo(table: ReversibleTable, target: GameAction, seat: string, where: string) {
-    const before = positionOf(table.state)
+    const positionNow = () =>
+        isCollectLandscapes(target)
+            ? withAnswersSorted(table.state, target)
+            : positionOf(table.state)
+    const before = positionNow()
     const seen = namesShown(table.state, seat, table)
     const { undone, redone } = table.undo(target)
     seen.push(...namesShown(table.state, seat, table))
@@ -85,7 +90,7 @@ function undoAndRedo(table: ReversibleTable, target: GameAction, seat: string, w
         findings.listedForOthers.push(where)
     }
     const again = table.redo(seat)
-    if (!Value.Equal(positionOf(table.state), before)) {
+    if (!Value.Equal(positionNow(), before)) {
         findings.otherPosition.push(where)
     }
     if (redone.length === 0 && !Value.Equal(again.map(deedOf), undone.map(deedOf))) {

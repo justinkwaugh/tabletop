@@ -9,6 +9,7 @@ export enum MachineState {
     PlacingDisc = 'PlacingDisc',
     KeepingWrits = 'KeepingWrits',
     InspectingHarvest = 'InspectingHarvest',
+    StoringSulfur = 'StoringSulfur',
     DiscardingWrits = 'DiscardingWrits',
     Nourishing = 'Nourishing',
     CollectingLandscapes = 'CollectingLandscapes',

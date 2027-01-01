@@ -12,6 +12,7 @@ import { queueFollowUp } from '../model/followUps.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
 import { drawGoods } from '../model/haversack.js'
 import { beadToSeal } from '../model/seals.js'
+import { askToStoreSulfur } from '../model/sulfurToStore.js'
 import { ComponentCount, GoodCounts, SpaceIdSchema } from '../model/stateSchemas.js'
 import {
     CardPlayFields,
@@ -232,6 +233,7 @@ export class HydratedHarvest extends HydratableAction<typeof Harvest> implements
             drawnCounts,
             owed > 0 ? favours : undefined
         )
+        askToStoreSulfur(state, this.playerId, favours?.sulfur ?? 0)
         this.metadata = {
             total,
             drawn: drawnCounts,

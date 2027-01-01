@@ -91,6 +91,30 @@ export function positionOf(state: FeudumProjectedState): unknown {
     return asStored(position)
 }
 
+/**
+ * R-4.12.3 Each serf's Collect is its own turn, so the turns the answers took stand in the order
+ * they came.
+ */
+export function withAnswersSorted(
+    state: FeudumProjectedState,
+    { index: from }: GameAction
+): unknown {
+    assertExists(from, 'An Action in the history has an index')
+    const { series } = state.turnManager
+    const answers = series.filter(({ start }) => start >= from)
+    return [
+        answers.map(({ start, end }) => ({ start, end })),
+        answers.map(({ playerId }) => playerId).toSorted(),
+        positionOf({
+            ...state,
+            turnManager: {
+                ...state.turnManager,
+                series: series.filter(({ start }) => start < from)
+            }
+        })
+    ]
+}
+
 /** What an Action did and said, less its id, its clock and its patches. */
 export function deedOf(action: GameAction): unknown {
     const { id: _id, createdAt: _at, undoPatch: _undo, forwardPatch: _forward, ...deed } = action

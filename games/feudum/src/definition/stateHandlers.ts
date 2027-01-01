@@ -20,6 +20,7 @@ import { ReplenishingStateHandler } from '../stateHandlers/replenishing.js'
 import { SelectingHandsStateHandler } from '../stateHandlers/selectingHands.js'
 import { withDiscardAnyTime } from '../stateHandlers/anyTime.js'
 import { withAtWill } from '../stateHandlers/atWill.js'
+import { StoringSulfurStateHandler, withSulfurStoredFirst } from '../stateHandlers/storingSulfur.js'
 import { stateAfterCardStep } from '../stateHandlers/cardTurns.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
 
@@ -40,18 +41,16 @@ export const FeudumStateHandlers: Record<MachineState, FeudumStateHandler> =
     everyStateTakingDiscards({
         [MachineState.ChoosingStartingGoods]: new ChoosingStartingGoodsStateHandler(),
         [MachineState.PlacingStartingPawn]: new PlacingStartingPawnStateHandler(),
-        [MachineState.SelectingHands]: new SelectingHandsStateHandler(),
-        [MachineState.PlayingCards]: new PlayingCardsStateHandler(),
+        [MachineState.SelectingHands]: withSulfurStoredFirst(new SelectingHandsStateHandler()),
+        [MachineState.PlayingCards]: withSulfurStoredFirst(new PlayingCardsStateHandler()),
         [MachineState.AwaitingDefence]: new AwaitingDefenceStateHandler(),
         // R-4.4-H1 A mandate off the asked seat's turn; the answer still follows.
-        [MachineState.AwaitingImmunity]: withAtWill(
-            new AwaitingImmunityStateHandler(),
-            () => MachineState.AwaitingImmunity
+        [MachineState.AwaitingImmunity]: withSulfurStoredFirst(
+            withAtWill(new AwaitingImmunityStateHandler(), () => MachineState.AwaitingImmunity)
         ),
         // R-4.4-H1 Part-way through its own card the turn seat acts at will; the card goes on.
-        [MachineState.CommittingAttack]: withAtWill(
-            new CommittingAttackStateHandler(),
-            () => MachineState.CommittingAttack
+        [MachineState.CommittingAttack]: withSulfurStoredFirst(
+            withAtWill(new CommittingAttackStateHandler(), () => MachineState.CommittingAttack)
         ),
         [MachineState.PlacingDisc]: withAtWill(new PlacingDiscStateHandler(), stateAfterCardStep),
         [MachineState.InspectingHarvest]: withAtWill(
@@ -59,8 +58,9 @@ export const FeudumStateHandlers: Record<MachineState, FeudumStateHandler> =
             stateAfterCardStep
         ),
         [MachineState.KeepingWrits]: withAtWill(new KeepingWritsStateHandler(), stateAfterCardStep),
+        [MachineState.StoringSulfur]: new StoringSulfurStateHandler(),
         [MachineState.DiscardingWrits]: new DiscardingWritsStateHandler(),
-        [MachineState.Nourishing]: new NourishingStateHandler(),
+        [MachineState.Nourishing]: withSulfurStoredFirst(new NourishingStateHandler()),
         [MachineState.CollectingLandscapes]: new CollectingLandscapesStateHandler(),
         [MachineState.ProgressRoll]: new ProgressRollStateHandler(),
         [MachineState.Dawn]: new DawnStateHandler(),

@@ -9,6 +9,7 @@ import {
     type StartingPositionAssignment
 } from '@tabletop/common'
 import { answerAttackOffer } from '../actions/answerAttack.js'
+import { storeSulfurOffer } from '../actions/storeSulfur.js'
 import { chooseFavoursOffer, type ChooseFavoursOffer } from '../actions/chooseFavours.js'
 import { collectGroup, collectLandscapesOffer } from '../actions/collectLandscapes.js'
 import { attackerMayAdd } from '../actions/combat.js'
@@ -412,7 +413,21 @@ function favoursFrom({ drawn, favours }: ChooseFavoursOffer): GoodCounts {
     return taken
 }
 
+/** R-4.10-H2 Half to the barrel, so a game sees both. */
+function storeSulfurOf(state: HydratedFeudumGameState, playerId: string): WalkMove {
+    const offer = storeSulfurOffer(state, playerId)
+    assertExists(offer, 'R-4.10-H2 The seat has sulfur to store')
+    return {
+        type: ActionType.StoreSulfur,
+        playerId,
+        toBarrel: Math.min(Math.ceil(offer.gained / 2), offer.mostToBarrel)
+    }
+}
+
 function moveOf(state: HydratedFeudumGameState, playerId: string, progress: Progress): WalkMove {
+    if (storeSulfurOffer(state, playerId)) {
+        return storeSulfurOf(state, playerId)
+    }
     switch (state.machineState) {
         case MachineState.ChoosingStartingGoods: {
             return state.turnManager.turnOrder[0] === playerId

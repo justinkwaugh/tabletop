@@ -3,6 +3,7 @@ import { ActionSource, GameEngine, type Game } from '@tabletop/common'
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { describe, expect, it, vi } from 'vitest'
+import { ActionType } from '../definition/actions.js'
 import { FeudumRuntime } from '../definition/runtime.js'
 import { MachineState } from '../definition/states.js'
 import { FeudumGameStateValidator, type FeudumGameState } from '../model/gameState.js'
@@ -15,7 +16,11 @@ import { withoutRowId } from '../testing/walk.js'
  */
 const engine = new GameEngine(FeudumRuntime)
 
-const Input = Type.Object({ type: Type.String(), playerId: Type.String() })
+const Input = Type.Object({
+    type: Type.String(),
+    playerId: Type.String(),
+    toBarrel: Type.Optional(Type.Number())
+})
 type Input = Type.Static<typeof Input>
 
 const CorpusRecord = Type.Object({
@@ -111,24 +116,35 @@ async function digestOf(state: FeudumGameState): Promise<string> {
         .digest('hex')
 }
 
+/**
+ * R-4.10-H2 The earlier engine asked nobody and kept a drawn sulfur in the supply. In corpus-4-3 and
+ * corpus-5-1 these answers move the Action counts and nothing else, so their `final` counts them.
+ */
+function keptInSupply(from: FeudumGameState): Input[] {
+    return (from.flow.sulfurToStore ?? []).map(({ playerId }) => ({
+        type: ActionType.StoreSulfur,
+        playerId,
+        toBarrel: 0
+    }))
+}
+
 function play(game: Game, from: FeudumGameState, inputs: readonly Input[]): FeudumGameState {
-    return inputs.reduce(
-        (state, input, index) =>
-            storedState(
-                engine.executeCanonicalAction({
-                    game,
-                    state,
-                    // A recorded id, where the record kept one, stands over the made-up one.
-                    action: {
-                        id: `r${index}`,
-                        gameId: game.id,
-                        source: ActionSource.User,
-                        ...input
-                    }
-                }).updatedState
-            ),
-        from
-    )
+    const send = (state: FeudumGameState, id: string, input: Input) =>
+        storedState(
+            engine.executeCanonicalAction({
+                game,
+                state,
+                // A recorded id, where the record kept one, stands over the made-up one.
+                action: { id, gameId: game.id, source: ActionSource.User, ...input }
+            }).updatedState
+        )
+    return inputs.reduce((state, input, index) => {
+        const after = send(state, `r${index}`, input)
+        return keptInSupply(after).reduce(
+            (asked, answer) => send(asked, `r${index}-${answer.playerId}`, answer),
+            after
+        )
+    }, from)
 }
 
 function started(game: Game, seed: string): FeudumGameState {

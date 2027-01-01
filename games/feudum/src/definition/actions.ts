@@ -24,6 +24,7 @@ export enum ActionType {
     AnswerStarve = 'AnswerStarve',
     ReclaimImmunitySeal = 'ReclaimImmunitySeal',
     ChooseFavours = 'ChooseFavours',
+    StoreSulfur = 'StoreSulfur',
     PlayMandate = 'PlayMandate',
     SpendRegionTile = 'SpendRegionTile',
     PlaceVessel = 'PlaceVessel',

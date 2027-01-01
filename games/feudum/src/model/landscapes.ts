@@ -12,6 +12,7 @@ import type { HydratedFeudumGameState } from './gameState.js'
 import { landscapeTender } from './locationControl.js'
 import type { LandscapeState } from './mapState.js'
 import { ComponentCount } from './stateSchemas.js'
+import { askToStoreSulfur } from './sulfurToStore.js'
 import { takeGoodFromHaversack, takeShillingsFromSupply, targetToMarker } from './supply.js'
 
 /** R-1.4-H2 A landscape in play has shown its back. */
@@ -112,7 +113,7 @@ export function sulfurKeptAt(state: HydratedFeudumGameState, spaceId: SpaceId): 
         : 0
 }
 
-/** R-4.3.4, R-4.10-H2 The caller moves what the serf named for its barrel. */
+/** R-4.3.4, R-4.10-H2 The caller moves what the serf named for its barrel; the ruler is asked. */
 export function collectLandscape(
     state: HydratedFeudumGameState,
     spaceId: SpaceId
@@ -140,5 +141,8 @@ export function collectLandscape(
     }
     deliver(state, tender, resource, kept)
     deliver(state, rulerId, resource, paid)
+    if (resource === 'sulfur') {
+        askToStoreSulfur(state, rulerId, paid)
+    }
     return { kept, paid, rulerId }
 }
