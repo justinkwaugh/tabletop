@@ -9,14 +9,14 @@ import {
     whenVoid,
     type PlayRule
 } from './legalPlay.js'
-import { rankingBy, winningPlay, type Ranking } from './ranking.js'
+import { rankingBy, winningContribution, type Ranking } from './ranking.js'
 
 // Rules of real games, each as a title would write it with the library.
 
 const plays = (...cardIds: string[]) =>
     cardIds.map((cardId, index) => ({ playerId: `p${index}`, cardId }))
 const winner = (ranking: Ranking, ...cardIds: string[]) =>
-    winningPlay(plays(...cardIds), ranking).cardId
+    winningContribution(plays(...cardIds), ranking).cardId
 
 const suitOf = (cardId: string) => cardId.split('-')[0]
 const rankOf = (cardId: string) => cardId.split('-')[1]
@@ -105,19 +105,31 @@ describe('Belote', () => {
         const unlessPartnerWins =
             (rule: PlayRule): PlayRule =>
             (allowed, situation) =>
-                winningPlay(situation.plays, ranking).playerId === partnerId
+                winningContribution(situation.plays, ranking).playerId === partnerId
                     ? allowed
                     : rule(allowed, situation)
         return [
             followSuit,
             whenVoid(unlessPartnerWins(ifAble(isTrump))),
-            (allowed, situation) =>
-                (isTrump(situation.plays[0].cardId) ? overtrump : unlessPartnerWins(overtrump))(
-                    allowed,
-                    situation
-                )
+            (allowed, situation) => {
+                const [led] = situation.plays
+                if (led === undefined) {
+                    return allowed
+                }
+                const rule = isTrump(led.cardId) ? overtrump : unlessPartnerWins(overtrump)
+                return rule(allowed, situation)
+            }
         ]
     }
+
+    it('lets a player lead anything', () => {
+        for (const hand of [
+            ['hearts-J', 'hearts-7', 'clubs-A'],
+            ['hearts-J', 'hearts-7']
+        ]) {
+            expect(legalCards({ hand, plays: [], ranking }, rulesFor('p0'))).toEqual(hand)
+        }
+    })
 
     it('makes a player without the suit trump, and overtrump, an opponent', () => {
         const hand = ['hearts-J', 'hearts-7', 'clubs-A']
@@ -161,7 +173,7 @@ describe('Jass', () => {
         if (played.length === 0 || isTrump(played[0].cardId) || hand.every(isTrump)) {
             return allowed
         }
-        const best = winningPlay(played, ranking).cardId
+        const best = winningContribution(played, ranking).cardId
         const canFollow = hand.some((cardId) => follows(cardId, situation))
         return allowed.filter((cardId) =>
             isTrump(cardId)
@@ -223,16 +235,11 @@ describe('Euchre', () => {
 
 describe('Tarot', () => {
     const Excuse = 'excuse'
-    const usual = rankingBy({
+    const ranking = rankingBy({
         suitOf: (cardId) => (cardId === Excuse ? undefined : suitOf(cardId)),
         strength: (cardId) => Number(rankOf(cardId)),
         trump: 'trump'
     })
-    const ranking: Ranking = {
-        ...usual,
-        beats: (challenger, best) =>
-            challenger !== Excuse && (best === Excuse || usual.beats(challenger, best))
-    }
     const alsoTheExcuse =
         (...rules: PlayRule[]): PlayRule =>
         (allowed, situation) => {
@@ -267,8 +274,22 @@ describe('Tarot', () => {
 describe('games that break the usual rules', () => {
     const strength = (cardId: string) => Number(rankOf(cardId))
 
+    it('can have cards outside every suit, which lose to any other (Wizard)', () => {
+        const isJester = (cardId: string) => cardId.startsWith('jester')
+        const withTrump = (trump?: string) =>
+            rankingBy({
+                suitOf: (cardId) => (isJester(cardId) ? undefined : suitOf(cardId)),
+                strength: (cardId) => (isJester(cardId) ? 0 : strength(cardId)),
+                trump
+            })
+        expect(winner(withTrump(), 'jester-1', 'red-5', 'red-9', 'blue-12')).toBe('red-9')
+        expect(winner(withTrump('blue'), 'jester-1', 'red-9', 'blue-2')).toBe('blue-2')
+        expect(winner(withTrump(), 'red-1', 'jester-1')).toBe('red-1')
+        expect(winner(withTrump(), 'jester-1', 'jester-2')).toBe('jester-1')
+    })
+
     it('can forbid following, and leave no legal play (Potato Man)', () => {
-        const colourNotYetPlayed: PlayRule = (allowed, { plays: played, ranking }) =>
+        const colorNotYetPlayed: PlayRule = (allowed, { plays: played, ranking }) =>
             allowed.filter(
                 (cardId) =>
                     !played.some((play) => ranking.suitOf(play.cardId) === ranking.suitOf(cardId))
@@ -276,7 +297,7 @@ describe('games that break the usual rules', () => {
         const legal = (hand: string[]) =>
             legalCards(
                 { hand, plays: plays('red-1', 'blue-4'), ranking: rankingBy({ suitOf, strength }) },
-                [colourNotYetPlayed]
+                [colorNotYetPlayed]
             )
         expect(legal(['red-3', 'green-2'])).toEqual(['green-2'])
         expect(legal(['red-3', 'blue-1'])).toEqual([])
@@ -299,7 +320,7 @@ describe('games that break the usual rules', () => {
     })
 
     it('has no winner before a card is played', () => {
-        expect(() => winningPlay([], rankingBy({ suitOf, strength }))).toThrow(
+        expect(() => winningContribution([], rankingBy({ suitOf, strength }))).toThrow(
             'An empty trick has no winner'
         )
     })

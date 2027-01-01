@@ -5,10 +5,10 @@ import type {
     MachineStateHandler
 } from '@tabletop/common'
 import type * as Type from 'typebox'
-import { trickJustWon, type CompletedTrick, type TrickTable } from './trick.js'
+import { trickJustWon, type Contribution, type TrickTable } from './trick.js'
 
 export type TrickPlayState = HydratedGameState &
-    TrickTable & {
+    TrickTable<Contribution> & {
         nextToPlay(): string
         beginTurn(playerId: string): void
         finishTurn(): void
@@ -23,7 +23,10 @@ export class TrickPlayHandler<State extends TrickPlayState> implements MachineSt
 > {
     constructor(
         private readonly schema: Type.TObject<{ type: Type.TLiteral<string> }>,
-        private readonly next: (context: MachineContext<State>, won?: CompletedTrick) => string
+        private readonly next: (
+            context: MachineContext<State>,
+            won?: State['tricks'][number]
+        ) => string
     ) {}
 
     isValidAction(action: HydratedAction): boolean {

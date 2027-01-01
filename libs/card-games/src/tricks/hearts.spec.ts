@@ -19,10 +19,10 @@ import { describe, expect, it } from 'vitest'
 import { Deck } from '../cards/deck.js'
 import { dealPackets, packetForEach } from '../dealing/dealSchedule.js'
 import { followSuit, ifAble, legalCards, onLead, whenVoid } from './legalPlay.js'
-import { rankingBy, winningPlay } from './ranking.js'
+import { rankingBy, winningContribution } from './ranking.js'
 import {
     addToTrick,
-    cardPlaySchema,
+    cardContributionSchema,
     cardsInTricks,
     completedTrickSchema,
     currentTrick,
@@ -55,7 +55,7 @@ const NoTrumps = rankingBy({
     strength: (cardId) => Ranks.indexOf(Pack.card(cardId).rank)
 })
 
-const Play = cardPlaySchema(Pack.cardIdSchema)
+const Play = cardContributionSchema(Pack.cardIdSchema)
 const HeartsState = Type.Object({
     ...GameState.properties,
     hands: Type.Record(Type.String(), Type.Array(Pack.cardIdSchema)),
@@ -142,7 +142,7 @@ class Hearts extends HydratableGameState<typeof HeartsState, PlayerState> {
             { playerId, cardId },
             {
                 size: this.players.length,
-                winnerOf: (plays) => winningPlay(plays, NoTrumps).playerId
+                winnerOf: (plays) => winningContribution(plays, NoTrumps).playerId
             }
         )
         if (won !== undefined && !this.isHandOver()) {
@@ -237,7 +237,7 @@ function playOut(game: Hearts, random: RandomFunction): Turn[] {
             hand: [...game.hands[playerId]],
             cardId,
             led: game.trick?.plays[0]?.cardId,
-            broken: cardsInTricks(game.tricks).some(isHeart)
+            broken: turns.some((turn) => isHeart(turn.cardId))
         })
         const action = new HydratedPlayACard({
             id: 'play',
@@ -270,11 +270,11 @@ describe('Hearts on the library', () => {
     const allTurns = hands.flatMap(({ turns }) => turns)
 
     it('plays every card once, in thirteen tricks', () => {
-        for (const { game } of hands) {
+        for (const { game, turns } of hands) {
             expect(game.machineState).toBe('Scoring')
             expect(game.tricks).toHaveLength(HandSize)
-            expect(new Set(cardsInTricks(game.tricks)).size).toBe(Pack.cards.length)
-            expect(cardsInTricks(game.tricks)[0]).toBe(FirstLead)
+            expect(new Set(turns.map(({ cardId }) => cardId)).size).toBe(Pack.cards.length)
+            expect(turns[0].cardId).toBe(FirstLead)
         }
     })
 
@@ -315,8 +315,8 @@ describe('Hearts on the library', () => {
     })
 
     it('keeps points out of the first trick', () => {
-        for (const { game } of hands) {
-            expect(cardsInTricks(game.tricks.slice(0, 1)).map(pointsOf)).toEqual([0, 0, 0, 0])
+        for (const { turns } of hands) {
+            expect(turns.slice(0, 4).map(({ cardId }) => pointsOf(cardId))).toEqual([0, 0, 0, 0])
         }
     })
 

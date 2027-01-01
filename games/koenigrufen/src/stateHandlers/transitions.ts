@@ -1,10 +1,10 @@
 import type { MachineContext } from '@tabletop/common'
-import type { CompletedTrick } from '@tabletop/card-games'
 import { trischakenTalonByTrick } from '../definition/config.js'
 import { Partnership } from '../components/contracts.js'
 import { hasAnnouncementRound } from '../model/announcements.js'
 import { MachineState } from '../definition/states.js'
 import type { HydratedKoenigrufenGameState } from '../model/gameState.js'
+import type { CompletedTrick } from '../model/tricks.js'
 
 export function afterContract(state: HydratedKoenigrufenGameState): MachineState {
     return state.contractDefinition().partnership === Partnership.CallKing

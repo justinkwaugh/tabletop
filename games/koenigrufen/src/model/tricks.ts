@@ -1,6 +1,6 @@
 import {
     beatIfAble,
-    cardPlaySchema,
+    cardContributionSchema,
     completedTrickSchema,
     followSuit,
     ifAble,
@@ -9,7 +9,7 @@ import {
     rankingBy,
     trickSchema,
     whenVoid,
-    winningPlay,
+    winningContribution,
     type PlayRule,
     type Ranking
 } from '@tabletop/card-games'
@@ -18,7 +18,7 @@ import { card, CardIdSchema, isTrull, isTrump, Pagat, trumpId } from '../compone
 import { Goal, type ContractDefinition } from '../components/contracts.js'
 
 export type TrickPlay = Type.Static<typeof TrickPlay>
-export const TrickPlay = cardPlaySchema(CardIdSchema)
+export const TrickPlay = cardContributionSchema(CardIdSchema)
 
 export type Trick = Type.Static<typeof Trick>
 export const Trick = trickSchema(TrickPlay)
@@ -100,7 +100,7 @@ export function trickWinner(
     trumpsWin: boolean,
     emperorTrick = false
 ): string {
-    const winner = winningPlay(plays, rankingWhere(trumpsWin))
+    const winner = winningContribution(plays, rankingWhere(trumpsWin))
     if (emperorTrick && isTrump(winner.cardId)) {
         const pagat = plays.find((play) => play.cardId === PagatId)
         if (pagat !== undefined && isEmperorTrick(plays)) {

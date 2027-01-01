@@ -1,9 +1,9 @@
-import { ledSuit, winningPlay, type Ranking } from './ranking.js'
-import type { CardPlay } from './trick.js'
+import { ledSuit, winningContribution, type Ranking } from './ranking.js'
+import type { CardContribution } from './trick.js'
 
 export type PlaySituation = {
     readonly hand: readonly string[]
-    readonly plays: readonly CardPlay[]
+    readonly plays: readonly CardContribution[]
     readonly ranking: Ranking
 }
 
@@ -46,7 +46,7 @@ export function whenVoid(rule: PlayRule): PlayRule {
 
 export const beatIfAble: PlayRule = ifAble(
     (cardId, { plays, ranking }) =>
-        plays.length > 0 && ranking.beats(cardId, winningPlay(plays, ranking).cardId)
+        plays.length > 0 && ranking.beats(cardId, winningContribution(plays, ranking).cardId)
 )
 
 export function follows(

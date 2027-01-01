@@ -1,5 +1,5 @@
 import { assertExists } from '@tabletop/common'
-import type { CardPlay } from './trick.js'
+import type { CardContribution } from './trick.js'
 
 // How Cards compare at one moment of a Round. A title builds it anew from its Ranking Context
 // whenever that changes, even between two Tricks or two Contributions.
@@ -11,7 +11,7 @@ export type Ranking = {
 }
 
 // The usual comparison: the stronger Card of one suit, and any Trump over any other suit. Of two
-// equally strong Cards the first stays ahead.
+// equally strong Cards the first stays ahead. A Card outside every suit loses to any Card of a suit.
 export function rankingBy({
     suitOf,
     strength,
@@ -25,17 +25,19 @@ export function rankingBy({
         suitOf,
         beats: (challenger, best) => {
             const suit = suitOf(challenger)
-            return suit === suitOf(best)
-                ? strength(challenger) > strength(best)
-                : suit !== undefined && suit === trump
+            const bestSuit = suitOf(best)
+            if (suit === bestSuit) {
+                return strength(challenger) > strength(best)
+            }
+            return suit !== undefined && (bestSuit === undefined || suit === trump)
         }
     }
 }
 
-export function winningPlay<Play extends CardPlay>(
-    plays: readonly Play[],
+export function winningContribution<Added extends CardContribution>(
+    plays: readonly Added[],
     { beats }: Pick<Ranking, 'beats'>
-): Play {
+): Added {
     const [led, ...rest] = plays
     assertExists(led, 'An empty trick has no winner')
     return rest.reduce((best, play) => (beats(play.cardId, best.cardId) ? play : best), led)
@@ -43,7 +45,7 @@ export function winningPlay<Play extends CardPlay>(
 
 // The suit to follow: that of the first Card that has one.
 export function ledSuit(
-    plays: readonly CardPlay[],
+    plays: readonly CardContribution[],
     { suitOf }: Pick<Ranking, 'suitOf'>
 ): string | undefined {
     return plays.map(({ cardId }) => suitOf(cardId)).find((suit) => suit !== undefined)

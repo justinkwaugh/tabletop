@@ -103,9 +103,10 @@ state the title names. Naming the same state again repeats the move, as a redeal
 ## Trick play
 
 A title keeps the Trick in play and the completed ones in its state as `trick` and `tricks`,
-with schemas made for its own cards. `cardPlaySchema` is one Card per Contribution; a title
-whose Contributions hold several Cards or a declared value gives `trickSchema` and
-`completedTrickSchema` a schema of its own.
+with schemas made for its own cards. `cardContributionSchema` is one Card per Contribution; a
+title whose Contributions hold several Cards or a declared value gives `trickSchema` and
+`completedTrickSchema` a schema of its own. The records and `TrickPlayHandler` take either;
+legal play, `winningContribution` and `cardsInTricks` are for one Card each.
 
 A `Ranking` says which Effective Suit each Card has and which Card beats which. It is made
 from the Ranking Context whenever it is needed, so it may change between two Tricks:
@@ -118,8 +119,9 @@ const ranking = rankingBy({
 })
 ```
 
-Of two equal Cards the first wins. For another tie rule, or a card with powers of its own,
-wrap `beats`.
+Of two equal Cards the first wins. A Card for which `suitOf` gives nothing, such as a Jester
+or the Excuse, loses to any Card of a suit, even when it leads. For another tie rule, or a card
+with powers of its own, wrap `beats`.
 
 Legal play is a list of rules, each narrowing what the ones before it left of the Hand:
 
@@ -161,7 +163,10 @@ can visit a state of its own before the next lead:
 ```
 
 Every Trick so far has one winner and a size known from its lead. Ranked places, a Trick
-nobody wins and one that closes early wait for a title that needs them.
+nobody wins and one that closes early wait for a title that needs them. So does a Card that
+frees the whole Trick when led, as a Wizard does: `ledSuit` takes the suit of the first Card
+that has one, so `followSuit` would bind the players after it, and the title needs a rule of
+its own.
 
 ## Development
 

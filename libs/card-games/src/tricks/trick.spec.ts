@@ -3,7 +3,7 @@ import { Compile } from 'typebox/compile'
 import { describe, expect, it } from 'vitest'
 import {
     addToTrick,
-    cardPlaySchema,
+    cardContributionSchema,
     cardsInTricks,
     completedTrickSchema,
     currentTrick,
@@ -12,7 +12,7 @@ import {
     trickJustWon,
     tricksWonBy,
     trickSchema,
-    type CardPlay,
+    type CardContribution,
     type TrickTable
 } from './trick.js'
 
@@ -110,9 +110,9 @@ describe('what a title may put in a trick', () => {
     })
 
     it('is checked by the schemas', () => {
-        const Play = cardPlaySchema(Type.String({ pattern: '^[xyz]$' }))
+        const Play = cardContributionSchema(Type.String({ pattern: '^[xyz]$' }))
         const Trick = Compile(trickSchema(Play))
-        const plays: CardPlay[] = [{ playerId: 'a', cardId: 'x' }]
+        const plays: CardContribution[] = [{ playerId: 'a', cardId: 'x' }]
         expect(Trick.Check({ leaderId: 'a', plays })).toBe(true)
         expect(Trick.Check({ leaderId: 'a', plays: [{ playerId: 'a', cardId: 'q' }] })).toBe(false)
     })
