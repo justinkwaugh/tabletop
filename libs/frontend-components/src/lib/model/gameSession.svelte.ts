@@ -548,7 +548,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         return this.actions.slice(start)
     }
 
-    private canUndo(target: GameAction): boolean {
+    private acceptsUndoOf(target: GameAction): boolean {
         const actions = this.undoableActions({ stopAtReveal: false })
         const targetPosition = actions.findIndex(({ id }) => id === target.id)
         const playerId = this.playsEverySeat ? undefined : target.playerId
@@ -1897,7 +1897,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         const context = this.currentModifiableContext
         const plan = context === this.gameContext ? this.ownPlan : undefined
         const recorded = plan
-            ? plan.recordedTarget(target, kept, (start) => this.canUndo(start))
+            ? plan.recordedTarget(target, kept, (start) => this.acceptsUndoOf(start))
             : target
         this.willUndo({
             ...structuredClone($state.snapshot(target)),
