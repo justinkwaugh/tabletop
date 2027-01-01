@@ -287,6 +287,70 @@ test.describe('with motion', () => {
         await expect(lifted).toHaveCount(0)
     })
 
+    test('a bid sent is held out over the hand until it is laid', async ({ page }) => {
+        await openScenario(page, 'Opening bids')
+        await page.getByRole('button', { name: 'Options' }).click()
+        await page.getByText('Protected mode').click()
+        const view = page.getByLabel('Protected view')
+        const see = async (seat: number) => {
+            await view.selectOption({ index: seat })
+            await expect(page.locator('.panel')).toContainText(/Blind bid|You bid/)
+        }
+        const out = page.locator('.fan .slot.out button.hit')
+        const bid = async () => {
+            // A press goes unheard while the view changes.
+            await expect(async () => {
+                await page.locator('.fan .choosable button.hit').first().dispatchEvent('click')
+                await page
+                    .locator('.panel')
+                    .getByRole('button', { name: 'Bid', exact: true })
+                    .click({ timeout: 1000 })
+            }).toPass()
+        }
+        await see(0)
+        await expect(out).toHaveCount(0)
+        await bid()
+        await expect(out).toHaveCount(1)
+        const name = await out.getAttribute('aria-label')
+        await expect(page.locator('.panel')).toContainText(`You bid ${name}`)
+        // Another player sees nothing of it, nor does a spectator.
+        await see(1)
+        await expect(out).toHaveCount(0)
+        await view.selectOption('spectator')
+        await expect(page.getByLabel(/, \d+ cards in hand$/)).toBeVisible()
+        await expect(out).toHaveCount(0)
+        await see(0)
+        await expect(out).toHaveAccessibleName(name ?? '')
+        await page.getByRole('button', { name: 'Undo' }).first().click()
+        await expect(out).toHaveCount(0)
+        await bid()
+        await expect(out).toHaveCount(1)
+        for (const seat of [1, 2]) {
+            await see(seat)
+            await bid()
+        }
+        // Shown, the first player's is laid at once; each other's stays out until it is laid, and is
+        // marked while that is to be done.
+        const chosen = page.locator('.fan .slot.out .chosen .card-ring')
+        const turnTo = async () => {
+            for (const seat of [0, 1, 2]) {
+                await view.selectOption({ index: seat })
+                await expect(page.locator('.panel')).not.toContainText('You bid')
+                await expect(page.locator('.flyer')).toHaveCount(0)
+                if ((await chosen.count()) > 0) return seat
+            }
+            return undefined
+        }
+        for (const left of [1, 0]) {
+            expect(await turnTo()).toBeDefined()
+            await expect(page.locator('.panel')).toContainText('lay your starting card')
+            const opening = page.locator('[aria-label^="Space "][aria-disabled="false"]')
+            await opening.first().dispatchEvent('click')
+            await expect(out).toHaveCount(0)
+            if (left === 0) expect(await turnTo()).toBeUndefined()
+        }
+    })
+
     test('a starting card laid replays from the history', async ({ page }) => {
         await openScenario(page, 'Opening bids')
         // The first press lifts the card, the second bids it, and the next player's hand follows. A

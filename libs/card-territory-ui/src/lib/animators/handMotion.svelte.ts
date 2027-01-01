@@ -28,6 +28,7 @@ export interface HandMotionHost<U extends TableState> {
     readonly cardFlights: CardFlights
     inPlayOf(state: U, actions: readonly GameAction[]): InPlay
     shownDiscardOf(state: U, inPlay: InPlay): number[]
+    heldOutOf(state: U, factionId: number): number | undefined
     boardCardIds(state: U): readonly number[]
     tradeIn(action: GameAction): { factionId: number; withId: number } | undefined
     spentCards(action: GameAction): readonly number[]
@@ -362,12 +363,16 @@ export class HandMotion<U extends TableState = TableState> {
         const was = placesOf(this.session, from, fromActions, factionId)
         const will = placesOf(this.session, to, toActions, factionId)
         const partner = partnerOf(this.session, from, to, action, factionId)
-        // A card played from the hand rises out of it, or, taken back, sinks into it, quicker than
-        // the rest of the fan settles.
+        // A card played from the hand or held out over it rises out of it, or, taken back, sinks into it, quicker
+        // than the rest of the fan settles.
         const held = (state: U) =>
             new Set(factionId === undefined ? [] : heldCards(state.faction(factionId)))
         const heldBefore = held(from)
         const heldAfter = held(to)
+        const heldOut = (state: U) =>
+            factionId === undefined ? undefined : this.session.heldOutOf(state, factionId)
+        const outBefore = heldOut(from)
+        const outAfter = heldOut(to)
         const moves: Move[] = []
         const spent = action ? this.session.spentCards(action) : []
         const takesBack = action !== undefined && this.session.takesDiscards(action)
@@ -385,7 +390,9 @@ export class HandMotion<U extends TableState = TableState> {
                     ? undefined
                     : before.get(cardId)
             if (seen && was.get(cardId) === place && seen.place === place) {
-                const rises = heldBefore.has(cardId) !== heldAfter.has(cardId)
+                const rises =
+                    heldBefore.has(cardId) !== heldAfter.has(cardId) ||
+                    (cardId === outBefore) !== (cardId === outAfter)
                 moves.push({ kind: 'ease', cardId, was: seen, rises })
             } else if (seen) {
                 moves.push({ kind: 'fly', cardId, key: `hand-${cardId}`, was: seen })

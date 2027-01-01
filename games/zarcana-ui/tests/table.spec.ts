@@ -301,6 +301,7 @@ test('royalty is wild on the board, and Death destroys a larger pyramid at once'
 
     await openScenario(page, 'Major 13 death')
     await page.locator('[aria-label="Space 0, 0"]').click({ force: true })
+    await expect(panel).toContainText('choose a minion')
     await page.locator('[aria-label="Pyramid 5"]').dispatchEvent('click')
     await panel.getByRole('button', { name: 'Destroy it' }).click()
     await page.getByText('History', { exact: true }).click()
@@ -909,4 +910,26 @@ test('on a phone a hand past six rises no higher, and its piles stay on screen',
     const ten = await reach(10)
     expect(ten.rise).toBeLessThan(six.rise + 2)
     expect(ten.spill).toBeLessThanOrEqual(0)
+})
+
+test('while waiting, the panel tells all the last turn did', async ({ page }) => {
+    await openScenario(page, 'Major 08 strength')
+    const panel = page.locator('.panel')
+    const offered = (what: string) =>
+        page.locator(`[aria-label^="${what} "][aria-disabled="false"]`).first()
+    await page.locator('[aria-label="Space 0, 0"]').dispatchEvent('click')
+    for (let add = 0; add < 2; add++) {
+        await expect(panel).toContainText('choose a minion')
+        await offered('Pyramid').dispatchEvent('click')
+        await expect(panel).toContainText('or add one')
+        await offered('Space').dispatchEvent('click')
+        await panel.getByRole('button', { name: /small/i }).dispatchEvent('click')
+    }
+    await expect(panel).toContainText('Play or activate a card')
+    await page.getByRole('button', { name: 'Options', exact: true }).click()
+    await page.getByText('Protected mode').click()
+    await page.getByLabel('Protected view').selectOption({ index: 0 })
+    await expect(panel).toContainText(
+        /^Alice activated Strength, then added a small .*, then added a small /
+    )
 })

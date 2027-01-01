@@ -81,7 +81,12 @@ import { faceDownKey } from '$lib/board/cardFaces.js'
 import { devilShow, powerShowOf } from '$lib/board/powerShow.js'
 import { winnersOf } from '$lib/board/winners.js'
 import { inPlayOf } from './inPlay.js'
-import { bidsShownBy, describeAction, describeMove } from '$lib/history/describe.js'
+import {
+    bidsShownBy,
+    describeAction,
+    describeMove,
+    describeTurnStep
+} from '$lib/history/describe.js'
 import { zarcanaHistory } from '$lib/history/historyEntries.js'
 import { actionCoins } from '$lib/history/useCoins.js'
 import { saysTheSame, territoryName, type UseChoice, useChoice } from './useChoices.js'
@@ -189,6 +194,10 @@ export class ZarcanaGameSession extends CardTableSession<
 
     protected describeAction(action: GameAction): string | undefined {
         return describeAction(action, this.describer)
+    }
+
+    protected describeTurnStep(action: GameAction, turn: readonly GameAction[]) {
+        return describeTurnStep(action, turn, this.describer)
     }
 
     get historyRules(): HistoryRules {

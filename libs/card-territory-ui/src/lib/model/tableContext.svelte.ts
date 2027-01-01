@@ -64,6 +64,8 @@ type TableMembers =
     | 'isMyTurn'
     | 'isViewingHistory'
     | 'lastTurns'
+    | 'heldOutOf'
+    | 'layingHeldOut'
     | 'layout'
     | 'layouts'
     | 'lookedThrough'

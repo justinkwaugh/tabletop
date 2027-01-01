@@ -533,8 +533,12 @@
                     bgClass="rounded-lg bg-(--ct-panel) shadow-(--ct-panel-shadow)"
                 />
             </div>
+            <!-- The tab's scroller clips at its edge, so it reaches past the cards in it, leaving room for
+                 their rings and glows; on a phone, whose column starts at the screen's edge, they stand
+                 in from it. -->
             <DefaultTabs
                 bind:selectedTab={sideTab}
+                contentClass="-mx-2 -mt-2 px-2 pt-2 pb-0 max-sm:px-2.5 h-full overflow-auto dark:bg-transparent"
                 activeTabClass="py-1 px-3 max-sm:[&_svg]:hidden bg-(--ct-panel) shadow-(--ct-panel-shadow) ring-1 ring-(--ct-panel-edge) border-2 border-transparent rounded-lg text-(--ct-ink)"
                 inactiveTabClass="text-(--ct-table-ink) py-1 px-3 max-sm:[&_svg]:hidden rounded-lg border-2 border-transparent hover:border-[rgb(214_181_104/0.25)]"
             >
