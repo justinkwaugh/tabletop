@@ -79,4 +79,5 @@ Cards are drawn from the top; when the pile is empty the discards are shuffled i
 
 - Once the draw pile has been made again from the discards, a player may spend their turn calling the end. If no card is left anywhere to draw, the end may be called too (our reading, so the game can always end).
 - Every other player then takes one more turn in order, and the caller takes the last turn of all.
+- If the last territory is destroyed, the game ends at once as a draw between all the players (the user's choice, 2027-01-01; the rules do not say). With no card on the table no pyramid can come back to it, so nobody could score again, and with nothing left to discard the draw pile might never be made again for the end to be called.
 - Face-down cards are turned up. Each player scores the face-up territories they alone occupy: the top card's value. The highest score wins; players tied for it share a draw (the user's choice).

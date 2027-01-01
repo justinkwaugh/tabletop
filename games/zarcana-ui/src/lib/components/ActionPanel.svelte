@@ -113,8 +113,11 @@
 
 <PromptPanel>
     {#if session.ended}
-        <GameEnd>
-            {#snippet detail()}Final scores: {scores}{/snippet}
+        {@const wipedOut = state.hasNoTerritories()}
+        <GameEnd headline={wipedOut ? 'Everyone is lost to the void' : undefined}>
+            {#snippet detail()}{wipedOut
+                    ? 'No territories are left, so the game is a draw'
+                    : `Final scores: ${scores}`}{/snippet}
         </GameEnd>
     {:else if !session.acting}
         <PromptWords text={session.waitingLine} />

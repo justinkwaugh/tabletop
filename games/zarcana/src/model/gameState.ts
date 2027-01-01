@@ -358,6 +358,10 @@ export class HydratedZarcanaGameState
 
     // ---- Scoring ----
 
+    hasNoTerritories(): boolean {
+        return this.board.territories.length === 0
+    }
+
     // The territories a colour alone occupies, by the face-up card on top. A face-down card is
     // worth nothing until the end turns it up.
     scoreOf(factionId: number): number {
