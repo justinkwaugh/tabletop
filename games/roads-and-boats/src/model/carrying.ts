@@ -1,4 +1,4 @@
-import { TransporterKind } from '../components/transporters.js'
+import { TransporterKind, isBoat } from '../components/transporters.js'
 import { isHandsFree, meet } from './access.js'
 import type { HydratedRoadsAndBoatsGameState } from './gameState.js'
 import type { Land } from './land.js'
@@ -33,6 +33,16 @@ export function boardProblem(
         return 'Neither may carry anything else'
     }
     return meet(state, passenger, carrier, land) ? undefined : 'They do not meet'
+}
+
+// Unloading opens the movement phase, so whoever boarded earlier can begin it in other water or
+// across the river. Any other boarding can wait, and would only keep two donkeys from breeding.
+export function gainsByBoardingEarly(
+    passenger: Transporter,
+    carrier: Transporter,
+    land: Land
+): boolean {
+    return isBoat(passenger.kind) ? !samePosition(passenger, carrier) : land.isRiver(carrier.place)
 }
 
 export function board(state: State, passenger: Transporter, carrier: Transporter) {

@@ -9,6 +9,7 @@ Undo, Redo, a late Action, an Undo Vote and the development harness all ask the 
 | **Stands**: a declaration that has not acted                        | yes                              | no             | played again          | stands        |
 | **Beside**: another Player's move of the same group                 | yes                              | no             | played again          | stands        |
 | **Own beside**: the Player's own other move of that group           | yes, unless a Result passed too  | no             | undone too            | moves on      |
+| **Planned**: one of those that the host plays out of a plan         | yes                              | no             | undone too            | stands        |
 | **Own**: any other move of the Player's                             | no: the proof never passes it    | no             | undone too            | moves on      |
 | **After**: any other Player's move, a sequenced one included        | if the order makes no difference | yes            | –                     | ends          |
 | **Instructed**: a move the rules played on the Player's instruction | if the order makes no difference | no             | worked out again      | ends          |
@@ -16,6 +17,8 @@ Undo, Redo, a late Action, an Undo Vote and the development harness all ask the 
 | **Result**: any other System Action, part of the Action before it   | yes                              | no             | worked out again      | stands        |
 
 An Action that reveals information, or a called game, bars a Player's Undo and ends a Redo whatever its relation. "Moves on" means the Player has taken the step themselves, or that what is left becomes their Replay. A Player can keep later Actions of their own through an Undo, as plans do.
+
+A planned move was chosen before, so it is no choice against the Redo. Only the host that is recording it can tell it from Own beside, which it is from then on, and one that finishes the turn or a part of it is Own beside from the start, for what was undone belongs before that.
 
 ## A late Action
 

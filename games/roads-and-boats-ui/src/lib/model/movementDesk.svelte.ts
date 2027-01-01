@@ -15,6 +15,7 @@ import {
     countIn,
     faresFor,
     flockPlaces,
+    gainsByBoardingEarly,
     geeseThatMustFollow,
     groundOfBerths,
     groundOfTrip,
@@ -396,7 +397,12 @@ export class MovementDesk {
         const { gameState, land } = session
         if (!hand || !session.canAct(ActionType.Board)) return []
         const boats = session.flood.open ? session.flood.boatsFor(hand) : session.cargo.crew
-        return boats.filter((carrier) => boardProblem(gameState, hand, carrier, land) === undefined)
+        const isProducing = session.working === Phase.Production
+        return boats.filter(
+            (carrier) =>
+                boardProblem(gameState, hand, carrier, land) === undefined &&
+                (!isProducing || gainsByBoardingEarly(hand, carrier, land))
+        )
     })
 
     async board(carrier: Transporter) {

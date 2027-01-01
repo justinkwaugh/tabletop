@@ -210,6 +210,8 @@ export type PlansPlayed<T extends GameState = GameState> = {
     readonly result: ActionCascadeResult<T>
     /** Nothing for those whose moves have put an end to their planning. */
     readonly left: ReadonlyMap<string, readonly GameAction[]>
+    /** The planned Actions among them, without those that finished a turn or a part of it. */
+    readonly midTurnStepIds: ReadonlySet<string>
 }
 
 export function playPlans<T extends GameState, U extends HydratedGameState<T>>(
@@ -219,6 +221,7 @@ export function playPlans<T extends GameState, U extends HydratedGameState<T>>(
 ): PlansPlayed<T> | undefined {
     const { planning } = engine.runtime
     const left = new Map<string, readonly GameAction[]>()
+    const midTurnStepIds = new Set<string>()
     const transitions: CanonicalActionTransition<T>[] = []
     let state = before
     const goOn = (playerId: string): boolean => {
@@ -235,6 +238,9 @@ export function playPlans<T extends GameState, U extends HydratedGameState<T>>(
         })
         assert(transitions.length < MAX_MOVES_AT_ONCE, 'The plans never come to an end')
         transitions.push(...actionCascade.transitions)
+        if (planning?.planningRole(action) === undefined && !planning?.finishes(action)) {
+            midTurnStepIds.add(action.id)
+        }
         const isOver = planning?.standing(updatedState, playerId) === undefined
         left.set(playerId, isOver ? [] : rest)
         state = updatedState
@@ -254,7 +260,8 @@ export function playPlans<T extends GameState, U extends HydratedGameState<T>>(
             updatedState: state,
             actionCascade: { before, transitions }
         },
-        left
+        left,
+        midTurnStepIds
     }
 }
 

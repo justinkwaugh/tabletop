@@ -3591,12 +3591,12 @@ export class GameService {
         const definition = this.getRequiredTitle(game)
         const played = measureSync('engine.playPlans', () => data.keeper.play(data.position))
         if (!played) return
-        const { result: actionResult, writes } = played
+        const { result: actionResult, writes, midTurnStepIds } = played
         const recorded = await this.recordActions({
             definition,
             game,
             actionResult,
-            plans: this.planCommit(definition, () => writes),
+            plans: { keeper: data.keeper, writes, midTurnStepIds },
             validate: (existingGame) => {
                 if (!this.mayPlayPlans(existingGame)) {
                     throw new GameUpdateCollisionError({ id: gameId })

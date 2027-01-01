@@ -50,12 +50,13 @@ export class HarnessReplayLists {
     afterAction(
         processed: readonly GameAction[],
         after: { actionCount: number },
-        context?: ActionReplayContext
+        context?: ActionReplayContext,
+        midTurnStepIds?: ReadonlySet<string>
     ) {
         const actingId = processed.at(0)?.playerId
         this.change([...this.held.keys()], (playerId, replay) => {
             const own = playerId === actingId ? context : undefined
-            const effect = { playerId, actions: processed, context: own }
+            const effect = { playerId, actions: processed, context: own, midTurnStepIds }
             return (
                 replay &&
                 applyReplayActionEffect(

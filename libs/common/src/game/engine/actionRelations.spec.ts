@@ -33,6 +33,7 @@ const examples: Record<ActionRelation, RelatedAction[]> = {
     ],
     [ActionRelation.Beside]: [user({ playerId: 'b', simultaneousGroupId: 'g' })],
     [ActionRelation.OwnBeside]: [user(mine)],
+    [ActionRelation.Planned]: [user(mine)],
     [ActionRelation.Own]: [
         user({ playerId: 'a' }),
         user({ playerId: 'a', simultaneousGroupId: 'h' }),
@@ -55,10 +56,12 @@ const examples: Record<ActionRelation, RelatedAction[]> = {
 const cases = Object.values(ActionRelation).flatMap((relation) =>
     examples[relation].map((action) => ({ relation, action }))
 )
+const seenFrom = (relation: ActionRelation) =>
+    relation === ActionRelation.Planned ? { ...mine, midTurnStepIds: new Set(['1']) } : mine
 
 describe('Action Relations', () => {
     it.each(cases)('sees %j as itself', ({ relation, action }) => {
-        expect(relationTo(mine, history(action), 1)).toBe(relation)
+        expect(relationTo(seenFrom(relation), history(action), 1)).toBe(relation)
     })
 
     it('takes a declaration that acted for a move of its Player', () => {
@@ -78,7 +81,9 @@ describe('Action Relations', () => {
         expect(isPlayedAgain(actions, 1)).toBe(
             relation === ActionRelation.Stands || relation === ActionRelation.Beside
         )
-        expect(redoStandsThrough(actions.slice(1), mine)).toBe(rule.redo === RedoRule.Stands)
+        expect(redoStandsThrough(actions.slice(1), seenFrom(relation))).toBe(
+            rule.redo === RedoRule.Stands
+        )
     })
 
     it.each(cases)('ends Undo and Redo at a reveal or a called game for %j', ({ action }) => {

@@ -25,6 +25,8 @@ export class HostedPlan {
     private kept: PlayerPlan | undefined = $state.raw()
     private changes = $state.raw<readonly PlanChange[]>([])
     private lastEdit: Promise<void> = Promise.resolve()
+    // A change whose answer never came may have been made all the same.
+    private isInDoubt = false
 
     constructor(
         private readonly session: HostedPlanSession,
@@ -45,8 +47,20 @@ export class HostedPlan {
         return this.changes.length > 0
     }
 
+    /** Whether `steps` is what the host has, as far as anybody can tell. */
+    get isSettled(): boolean {
+        return !this.isChanging && !this.isInDoubt
+    }
+
+    /** For a request that changes the plan as well, and that came to nothing here. */
+    doubt() {
+        this.isInDoubt = true
+    }
+
     accept(plan: PlayerPlan | undefined) {
-        if (!plan || (this.kept && plan.revision <= this.kept.revision)) return
+        if (!plan || (this.kept && plan.revision < this.kept.revision)) return
+        this.isInDoubt = false
+        if (plan.revision === this.kept?.revision) return
         this.kept = plan
         this.session.onAnswer()
     }
@@ -84,10 +98,12 @@ export class HostedPlan {
                     steps: change(this.keptSteps)
                 })
                 this.kept = plan
+                this.isInDoubt = false
                 if (!conflict) return
             }
             throw Error('The plan kept changing')
         } catch (error) {
+            this.isInDoubt = true
             console.error('Unable to change the plan:', error)
             if (!this.session.isDisposed()) toast.error('Unable to change your plan')
         } finally {

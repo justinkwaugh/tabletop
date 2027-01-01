@@ -10,6 +10,8 @@ export enum ActionRelation {
     Beside = 'beside',
     /** The Player's own other Action of that group. */
     OwnBeside = 'ownBeside',
+    /** One of those that the host played out of a plan, as it records it. */
+    Planned = 'planned',
     Own = 'own',
     /** Any other Player's Action. */
     After = 'after',
@@ -67,6 +69,12 @@ export const RelationRules: Readonly<Record<ActionRelation, RelationRule>> = {
         afterUndo: AfterUndo.Undone,
         redo: RedoRule.MovesOn
     },
+    [ActionRelation.Planned]: {
+        late: LateActionRule.Lands,
+        blocksUndo: false,
+        afterUndo: AfterUndo.Undone,
+        redo: RedoRule.Stands
+    },
     [ActionRelation.Own]: {
         late: LateActionRule.LandsIfOrderIsIrrelevant,
         blocksUndo: false,
@@ -109,10 +117,14 @@ export type RelatedAction = Pick<
     | 'outOfTurn'
     | 'sequenced'
     | 'instructedBy'
->
+> &
+    Partial<Pick<GameAction, 'id'>>
 
 /** The Action, or the Player, others are seen from. */
-export type RelationSubject = Pick<GameAction, 'playerId' | 'simultaneousGroupId'>
+export type RelationSubject = Pick<GameAction, 'playerId' | 'simultaneousGroupId'> & {
+    /** Known only while they are being recorded (`PlansPlayed.midTurnStepIds`). */
+    readonly midTurnStepIds?: ReadonlySet<string>
+}
 
 export function isSameSimultaneousGroup(
     action: Pick<GameAction, 'simultaneousGroupId'>,
@@ -152,7 +164,9 @@ export function relationTo(
     }
     if (isStandingDeclaration(actions, position)) return ActionRelation.Stands
     if (isSameSimultaneousGroup(action, subject)) {
-        return isOwn ? ActionRelation.OwnBeside : ActionRelation.Beside
+        if (!isOwn) return ActionRelation.Beside
+        const isPlanned = action.id !== undefined && subject.midTurnStepIds?.has(action.id)
+        return isPlanned ? ActionRelation.Planned : ActionRelation.OwnBeside
     }
     return isOwn ? ActionRelation.Own : ActionRelation.After
 }
