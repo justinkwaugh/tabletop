@@ -128,19 +128,21 @@ need from the layers).
 | ---------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Foundations            | 0, C1–C3, V1     | Cards, zones, seats, deals and draws in the library; Königrufen running on them; the hand component on show                           |
 | Trick play             | C4, V2           | Königrufen's play and trick animation on the library; Doppelkopf's trick rules pass as library fixtures                               |
-| Hearts                 | X1 (with C5, C8) | Hearts built from the libraries as soon as C4 exists, testing exchanges and results while they are designed                           |
+| Second live game       | X5               | Coiffeur Jass's trick play on the library, checked against the released game                                                          |
+| Hearts                 | X1 (with C5, C8) | Hearts played out in the library's tests, testing exchanges and results while they are designed                                       |
 | Hand procedures        | C5–C9, V3        | Exchanges, bidding and announcements, sides, results, online-play features and score sheets; Königrufen released on the libraries     |
-| Trumps and bids        | X2               | Oh Hell or Spades: trumps and bidding for tricks                                                                                      |
+| Trumps and bids        | X2               | Oh Hell or Spades in the library's tests: trumps and bidding for tricks                                                               |
 | Easier new card games  | X3               | A guide and skill for the next card game                                                                                              |
 | Second consumer adopts | X4               | Doppelkopf on the libraries                                                                                                           |
 | Climbing (when wanted) | L1–L3            | A climbing title on a climbing procedure, then wilds, bombs and out-of-turn interruptions; Tichu as the reference target if permitted |
 
 Begin with slice 0. C1–C3 and V1 are independent enough to run in parallel once 0
-is done. **Hearts (X1) starts as soon as C4 and V2 exist**, so it exercises C5–C8
-while they are designed rather than after: its passing drives C5, its penalty
-scoring and match target drive C8, and it is the first title whose code shows what
-the libraries still lack. Then **Oh Hell or Spades (X2)** tests trumps and bidding
-for tricks (C6, C8). Königrufen adopts each logic slice in its own branch commits,
+is done. **Coiffeur Jass (X5) is the second live game on the libraries**, starting
+with trick play right after C4: its card order changes with the contract and during a hand,
+and players may trump instead of following. **Hearts (X1) starts with C4**, as a test in the
+library rather than a title, so it exercises C5–C8 while they are designed rather than
+after: its passing drives C5, and its penalty scoring and match target drive C8. Then
+**Oh Hell or Spades (X2)** tests trumps and bidding for tricks (C6, C8) in the same way. Königrufen adopts each logic slice in its own branch commits,
 and releases once after C9 and V3 (one major release if a stored-game conversion is
 needed), or earlier if a slice fixes a player-visible problem. If a new title still
 needs to copy code from Königrufen, the libraries are missing something.
@@ -333,9 +335,9 @@ the same. Leave room for exchanges during play and whole hands changing owner
 (drafting, Luz) [F §3.16].
 
 **Acceptance:** Königrufen's talon reveal, half choice, pickup and lay-away run on
-the library with unchanged Actions. Hearts (X1) passes on the library in the dev
-harness's Protected mode: no player sees another's passed cards before resolution,
-and each sees only the cards they received.
+the library with unchanged Actions. Hearts (X1) passes on the library: in each player's
+projected state nobody sees another's passed cards before resolution, and each then sees
+only the cards they received.
 
 **Depends on:** C2, C3.
 
@@ -422,7 +424,7 @@ player shows their hand and claims the rest, the others accept or play continues
 (Bridge, Skat).
 
 **Acceptance:** the preference is stored per player and honoured in the harness;
-Hearts plays out a settled hand; a claim fixture ends a hand and reveals the
+Hearts (X1) plays out a settled hand; a claim fixture ends a hand and reveals the
 claimer's cards as an Undo barrier.
 
 **Depends on:** C4, C8.
@@ -478,37 +480,35 @@ Königrufen is released on the libraries (logic and UI).
 
 **Depends on:** C8, V2.
 
-## X1. Hearts, built as soon as the trick core exists
+## X1. Hearts, as a test of the library
 
-**Outcome:** a new title on the libraries early enough to shape C5–C8.
+**Outcome:** a game that owes nothing to Königrufen shapes C5–C8, without becoming a title.
+The maintainer doesn't want Hearts on the site and named it only as an example, so it has
+no package, table or release.
 
-**Work:** implement **Hearts**, a traditional, public-domain trick-taking game,
-starting as soon as C4 and V2 exist: simultaneous passing with a rotating direction,
-no trump, individual play, penalty scoring, shooting the moon and a match target.
-Its moves carry Hearts' own names. Where C5 or C8 isn't ready, Hearts writes the
-piece on the base layer first and moves onto the procedure when it lands; that move
-is the test of the procedure. It is already a worked case in the
-[hidden-information scenarios](../../docs/hidden-information-scenarios.md). Record
-which title code had to be written and which library gaps appeared.
+**Work:** write the rules of **Hearts** as a spec in `libs/card-games` that plays whole
+hands: simultaneous passing with a rotating direction, no trump, individual play,
+penalty scoring, shooting the moon and, with C8, a match target. C4 brings the first version,
+which writes its passing and scoring itself; each moves onto the library with C5 and
+C8, and that move is the test of the procedure. Record which library gaps appeared.
 
-**Acceptance:** the title is complete with hidden-information registration,
-harness scenarios and a visual contract. Its own code holds rule data, procedures
-and presentation only, with no copied library mechanism. Its passing runs on C5 and
-its scoring on C8. Gaps found are fixed in the libraries or recorded as intentional
-limits.
+**Acceptance:** random legal hands play to the end and satisfy Hearts' rules, checked
+independently of the library's own functions. Its passing runs on C5 and its scoring
+on C8. Gaps found are fixed in the libraries or recorded as intentional limits. The
+harness checks of hidden passing that C5 needs use Königrufen, or Doppelkopf's Armut.
 
-**Depends on:** C4, V2 to start; C5 and C8 to finish.
+**Depends on:** C4 to start; C5 and C8 to finish.
 
 ## X2. Oh Hell or Spades: trumps and bidding for tricks
 
-**Outcome:** the trick procedure with trumps, and bidding for tricks, proven by a
-title.
+**Outcome:** the trick procedure with trumps, and bidding for tricks, proven by a second
+game in the library's tests, as Hearts is. It becomes a title only if one is wanted on
+the site.
 
-**Work:** implement **Oh Hell** (changing hand sizes, a turned trump, exact bids with
+**Work:** write the rules of **Oh Hell** (changing hand sizes, a turned trump, exact bids with
 the hook rule) or **Spades** (fixed trump, partnership bids, Nil, Blind Nil, bags),
 both traditional. Either exercises C6's bidding for tricks and C8's bid against tricks;
-Spades adds sides (C7) and the unseen-hand reveal of Blind Nil. Seat badges show
-"tricks won / bid" (V2).
+Spades adds sides (C7) and the unseen-hand reveal of Blind Nil.
 
 **Acceptance:** as X1, with bids, targets and their scoring on the libraries.
 
@@ -523,12 +523,12 @@ Spades adds sides (C7) and the unseen-hand reveal of Blind Nil. Seat badges show
 a deal schedule, choosing between the ready-made procedures and the base layer alone,
 naming the title's moves, composing play rules, registering visibility, wiring the
 hand and table components, adding harness scenarios, and the design-note step. Base
-its examples on X1 and X2.
+its examples on Königrufen, Coiffeur Jass and the games in the library's tests.
 
 **Acceptance:** someone following only the guide can scaffold a dealt, playable
 table for a new trick-taking title.
 
-**Depends on:** X1, X2.
+**Depends on:** X1, X2, X5.
 
 ## X4. Doppelkopf adopts the libraries
 
@@ -540,6 +540,21 @@ table for a new trick-taking title.
 round-trip check passes, or the change is released as a major version.
 
 **Depends on:** the library slices it adopts.
+
+## X5. Coiffeur Jass adopts the libraries
+
+**Outcome:** a released game by another author runs on the libraries, beside Königrufen.
+Its author designed it with shared logic in mind and agrees.
+
+**Work:** replace its copies of library mechanisms, starting with trick play as soon as C4
+is merged: a ranking read from the declaration and the trick's number, Jass's trumping
+instead of following, no undertrumping, and the Puur never forced out. Deck, Zones, dealing
+and the later slices follow, and its hand moves onto V1's components.
+
+**Acceptance:** its specs pass unchanged, and its stored state and Actions are the same for
+recorded games.
+
+**Depends on:** C4 to start; the library slices it adopts.
 
 ## Climbing slices (when a climbing title is wanted)
 
@@ -625,15 +640,15 @@ extend C4 only if a Sheng Ji title is planned.
 
 1. _Settled in C1:_ card IDs are readable `suit-rank[-copy]` strings in each title's own
    words, so Königrufen's and Doppelkopf's stored IDs stay as they are.
-2. Should the ranking context be built once per hand and updated by declarations
-   (Schweinchen), or recomputed per play?
+2. _Settled in C4:_ the ranking is made from the title's state whenever it is needed, so
+   declarations (Schweinchen) and changes between tricks need no update step.
 3. Is last-trick review a rule in logic or a presentation policy in the UI? The
    catalog shows it varies by title [F §3.16].
 4. Does the bidding driver earn its cost (C6), given that Königrufen, Skat, Bridge
    and Tarot each have different priority and closing rules?
 5. Which simultaneous-Action facilities does C5 need beyond what Doppelkopf's
    reservations already use? (Passing needs no new visibility policy [F §3.16].)
-6. X2: Oh Hell or Spades? (X1 is Hearts, settled with the maintainer.)
+6. X2: Oh Hell or Spades? (Neither they nor Hearts need releasing, settled with the maintainer.)
 7. Should Common gain a built-in "everyone but the owner" visibility policy (Hanabi,
    Luz), so Actions reading such hands can run optimistically? A shared-code decision
    for the maintainer; nothing in the plan depends on it [F §3.16].
