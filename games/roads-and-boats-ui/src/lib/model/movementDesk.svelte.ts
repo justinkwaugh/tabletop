@@ -397,11 +397,11 @@ export class MovementDesk {
         const { gameState, land } = session
         if (!hand || !session.canAct(ActionType.Board)) return []
         const boats = session.flood.open ? session.flood.boatsFor(hand) : session.cargo.crew
-        const isEarly = session.working === Phase.Production
+        const isProducing = session.working === Phase.Production
         return boats.filter(
             (carrier) =>
                 boardProblem(gameState, hand, carrier, land) === undefined &&
-                (!isEarly || gainsByBoardingEarly(hand, carrier, land))
+                (!isProducing || gainsByBoardingEarly(hand, carrier, land))
         )
     })
 

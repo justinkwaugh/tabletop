@@ -35,14 +35,14 @@ export function boardProblem(
     return meet(state, passenger, carrier, land) ? undefined : 'They do not meet'
 }
 
-// Before the movement phase this helps only a boat that is put in other water, or one that gets
-// across a river. Anywhere else it can wait, and a pair of donkeys could no longer breed.
+// Unloading opens the movement phase, so whoever boarded earlier can begin it in other water or
+// across the river. Any other boarding can wait, and would only keep two donkeys from breeding.
 export function gainsByBoardingEarly(
     passenger: Transporter,
     carrier: Transporter,
     land: Land
 ): boolean {
-    return isBoat(passenger.kind) ? !isBoat(carrier.kind) : land.isRiver(carrier.place)
+    return isBoat(passenger.kind) ? !samePosition(passenger, carrier) : land.isRiver(carrier.place)
 }
 
 export function board(state: State, passenger: Transporter, carrier: Transporter) {
