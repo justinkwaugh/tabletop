@@ -1,33 +1,31 @@
-import * as Type from 'typebox'
-import { assert } from '@tabletop/common'
 import {
-    card,
-    CardIdSchema,
-    isTrull,
-    isTrump,
-    Pagat,
-    suitOf,
-    trumpId,
-    type Card
-} from '../components/cards.js'
+    beatIfAble,
+    cardContributionSchema,
+    completedTrickSchema,
+    followSuit,
+    ifAble,
+    legalCards,
+    onLead,
+    rankingBy,
+    trickSchema,
+    whenVoid,
+    winningContribution,
+    type PlayRule,
+    type Ranking
+} from '@tabletop/card-games'
+import * as Type from 'typebox'
+import { card, CardIdSchema, isTrull, isTrump, Pagat, trumpId } from '../components/cards.js'
 import { Goal, type ContractDefinition } from '../components/contracts.js'
 
 export type TrickPlay = Type.Static<typeof TrickPlay>
-export const TrickPlay = Type.Object({
-    playerId: Type.String(),
-    cardId: CardIdSchema
-})
+export const TrickPlay = cardContributionSchema(CardIdSchema)
 
 export type Trick = Type.Static<typeof Trick>
-export const Trick = Type.Object({
-    leaderId: Type.String(),
-    plays: Type.Array(TrickPlay)
-})
+export const Trick = trickSchema(TrickPlay)
 
 export type CompletedTrick = Type.Static<typeof CompletedTrick>
 export const CompletedTrick = Type.Object({
-    plays: Type.Array(TrickPlay),
-    winnerId: Type.String(),
+    ...completedTrickSchema(TrickPlay).properties,
     // Trischaken with the talon by trick: the talon card shown and given to the winner.
     talonCardId: Type.Optional(CardIdSchema)
 })
@@ -57,55 +55,41 @@ export function playRules(definition: ContractDefinition, trumpWhenVoid = true):
     }
 }
 
+const PagatId = trumpId(Pagat)
+const isSuitCard = (cardId: string) => !isTrump(cardId)
+
+const keepPagatForLast: PlayRule = (allowed, situation) =>
+    situation.hand.some((cardId) => isTrump(cardId) && cardId !== PagatId)
+        ? ifAble((cardId) => cardId !== PagatId)(allowed, situation)
+        : allowed
+
 // Follow suit; without the suit led, play a trump; only then anything. The contract's rules then
 // narrow that.
 export function legalPlays(
     hand: readonly string[],
     plays: readonly TrickPlay[],
-    rules: PlayRules = OrdinaryPlay
+    { trumpsWin, trumpWhenVoid, mustBeat }: PlayRules = OrdinaryPlay
 ): string[] {
-    const options = rules.mustBeat
-        ? withoutEarlyPagat(hand, followingOptions(hand, plays, rules))
-        : followingOptions(hand, plays, rules)
-    const led = plays[0]
-    if (!rules.mustBeat || led === undefined) {
-        return options
-    }
-    const best = card(winningPlay(plays, rules.trumpsWin).cardId)
-    const beating = options.filter((cardId) =>
-        beats(card(cardId), best, card(led.cardId), rules.trumpsWin)
-    )
-    return beating.length > 0 ? beating : options
+    const holdsTrumpsBack = !trumpsWin && !trumpWhenVoid
+    return legalCards({ hand, plays, ranking: rankingWhere(trumpsWin) }, [
+        ...(trumpsWin ? [] : [onLead(ifAble(isSuitCard))]),
+        followSuit,
+        whenVoid(ifAble(holdsTrumpsBack ? isSuitCard : isTrump)),
+        ...(mustBeat ? [keepPagatForLast, beatIfAble] : [])
+    ])
 }
 
-function followingOptions(
-    hand: readonly string[],
-    plays: readonly TrickPlay[],
-    rules: PlayRules
-): string[] {
-    const suitCards = hand.filter((cardId) => !isTrump(cardId))
-    const led = plays[0]
-    if (led === undefined) {
-        return !rules.trumpsWin && suitCards.length > 0 ? suitCards : [...hand]
-    }
-    const ledSuit = suitOf(led.cardId)
-    const following = hand.filter((cardId) => suitOf(cardId) === ledSuit)
-    if (following.length > 0) {
-        return following
-    }
-    if (!rules.trumpsWin && !rules.trumpWhenVoid) {
-        return suitCards.length > 0 ? suitCards : [...hand]
-    }
-    const trumps = hand.filter(isTrump)
-    return trumps.length > 0 ? trumps : [...hand]
-}
+const TrumpSuit = 'trump'
 
-const PagatId = trumpId(Pagat)
-
-function withoutEarlyPagat(hand: readonly string[], options: string[]): string[] {
-    const otherTrumps = hand.some((cardId) => isTrump(cardId) && cardId !== PagatId)
-    const rest = options.filter((cardId) => cardId !== PagatId)
-    return otherTrumps && rest.length > 0 ? rest : options
+function rankingWhere(trumpsWin: boolean): Ranking {
+    return rankingBy({
+        suitOf: (cardId) => card(cardId).suit,
+        strength: (cardId) => {
+            const found = card(cardId)
+            return found.kind === 'trump' ? found.number : found.strength
+        },
+        trump: trumpsWin ? TrumpSuit : undefined
+    })
 }
 
 // The highest trump wins; without trumps, or where trumps do not win, the highest card of the suit
@@ -116,7 +100,7 @@ export function trickWinner(
     trumpsWin: boolean,
     emperorTrick = false
 ): string {
-    const winner = winningPlay(plays, trumpsWin)
+    const winner = winningContribution(plays, rankingWhere(trumpsWin))
     if (emperorTrick && isTrump(winner.cardId)) {
         const pagat = plays.find((play) => play.cardId === PagatId)
         if (pagat !== undefined && isEmperorTrick(plays)) {
@@ -137,30 +121,4 @@ export function wonByEmperorTrick({ plays, winnerId }: CompletedTrick): boolean 
         isEmperorTrick(plays) &&
         plays.some((play) => play.cardId === PagatId && play.playerId === winnerId)
     )
-}
-
-function winningPlay(plays: readonly TrickPlay[], trumpsWin: boolean): TrickPlay {
-    const led = plays[0]
-    assert(led !== undefined, 'An empty trick has no winner')
-    const ledCard = card(led.cardId)
-    let winner = led
-    for (const play of plays.slice(1)) {
-        if (beats(card(play.cardId), card(winner.cardId), ledCard, trumpsWin)) {
-            winner = play
-        }
-    }
-    return winner
-}
-
-function beats(challenger: Card, best: Card, led: Card, trumpsWin: boolean): boolean {
-    if (challenger.kind === 'trump') {
-        if (best.kind === 'trump') {
-            return challenger.number > best.number
-        }
-        return trumpsWin || led.kind === 'trump'
-    }
-    if (best.kind === 'trump') {
-        return false
-    }
-    return challenger.suit === best.suit && challenger.strength > best.strength
 }
