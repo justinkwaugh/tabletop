@@ -9,7 +9,7 @@ import {
     type MachineContext,
     type MachineStateHandler
 } from '@tabletop/common'
-import { RunTrains, isRunTrains, type HydratedRunTrains } from './runTrains.js'
+import { RunTrains, isForcedRun, isRunTrains, type HydratedRunTrains } from './runTrains.js'
 import { RouteEvaluation, type RouteRules } from './routeEvaluation.js'
 import type { TrainRunningState } from './route.js'
 import { actionMayOperate, automaticStepCredit } from '../finance/receivership.js'
@@ -32,10 +32,7 @@ export class RunningTrainsHandler implements MachineStateHandler<HydratedRunTrai
             !isRunTrains(action) ||
             (action.source !== ActionSource.User &&
                 !(
-                    action.source === ActionSource.System &&
-                    ((action.routes.length === 0 &&
-                        new RouteEvaluation(state, this.rules).cannotRun(action.companyId)) ||
-                        isCompelledRun(state, this.rules, action))
+                    action.source === ActionSource.System && isForcedRun(state, this.rules, action)
                 )) ||
             !actionMayOperate(state, action, action.companyId)
         )

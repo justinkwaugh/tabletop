@@ -39,7 +39,8 @@ type RunPosition<State> = {
 
 /**
  * Each round solves the earliest stale position. A run attached for a position cannot change an
- * earlier one, since each company spends its runs in order, so no position is solved twice.
+ * earlier one, since each company spends its runs in order, so no position is solved twice, except
+ * that a run found ahead is solved again where its routes have changed by its turn.
  */
 export async function withInstructedRuns<State>(
     action: GameAction,
@@ -70,16 +71,23 @@ export async function withInstructedRuns<State>(
         assert(earlier.length === ordinal, 'Every earlier position used a run')
         const run = await context.solve(state, companyId, stale.key)
         attachments.set(companyId, [...earlier, run])
-        // Each cascade takes as long as all its turns, so the runs it will wait for next are found
-        // together; every one is checked against the position it is then made from.
-        if (context.awaited(state) === companyId)
-            for (const next of context.ahead(state))
-                if (!attachments.has(next))
-                    attachments.set(next, [
-                        await context.solve(state, next, context.key(state, next))
-                    ])
+        if (context.awaited(state) === companyId) await solveAhead(state, attachments, context)
         cascade = context.simulate(attachedTo(action, attachments))
     }
+}
+
+/**
+ * Each cascade takes as long as all its turns, so the runs it will wait for next are found
+ * together. Each is checked against the position it is then made from.
+ */
+async function solveAhead<State>(
+    state: State,
+    attachments: Map<string, InstructedRun[]>,
+    { ahead, key, solve }: Pick<RunRefreshContext<State>, 'ahead' | 'key' | 'solve'>
+): Promise<void> {
+    for (const companyId of ahead(state))
+        if (!attachments.has(companyId))
+            attachments.set(companyId, [await solve(state, companyId, key(state, companyId))])
 }
 
 function firstStale<State>(

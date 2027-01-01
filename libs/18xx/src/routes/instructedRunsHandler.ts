@@ -54,11 +54,13 @@ export class InstructedRunsHandler<S extends State> implements MachineStateHandl
         )
     }
 
-    /** The Action's own cascade may be what compels the run, so any operating company's may come. */
+    /**
+     * The Action's own cascade may float the company or compel its run, so a run may come for any.
+     */
     private mayBeCompelled(companyId: string, state: S): boolean {
         return (
             !!this.rules?.routeRules.runCompelled &&
-            this.rules.operatingRules.companyOrder(state).includes(companyId)
+            state.companies.some((company) => company.id === companyId)
         )
     }
 

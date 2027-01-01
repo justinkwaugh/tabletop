@@ -179,24 +179,35 @@ export function isInstructedPayout(
 
 type CompelledRunRules = Pick<RouteRules, 'runCompelled'>
 
-/** Whether the rules make the company's run for it, no president's instruction standing first. */
+/**
+ * Whether the rules make the company's run for it. A Run Instruction comes first: it makes the
+ * run, or stops, and one whose player no longer presides is removed.
+ */
 function runIsCompelled(
     state: TrainRunningState & RunInstructionState,
     rules: CompelledRunRules,
     companyId: string
 ): boolean {
-    const standing = standingRunInstructionFor(state, companyId)
-    const instructed =
-        !!standing && controllingOwner(state, companyId)?.playerId === standing.playerId
-    return !instructed && !!rules.runCompelled?.(state, companyId)
+    const declared = declaredRunInstructionFor(state, companyId)
+    const settled =
+        !declared ||
+        (!!declared.stopReason &&
+            controllingOwner(state, companyId)?.playerId === declared.playerId)
+    return settled && !!rules.runCompelled?.(state, companyId)
 }
 
-/** The next run the last User Action brought for the company, proved or not. */
+function broughtRunsFor(
+    state: RunInstructionState,
+    companyId: string
+): InstructedRunAttachment | undefined {
+    return state.compelledRuns?.find((brought) => brought.companyId === companyId)
+}
+
 export function nextBroughtRun(
     state: RunInstructionState,
     companyId: string
 ): InstructedRun | undefined {
-    return state.compelledRuns?.find((brought) => brought.companyId === companyId)?.runs[0]
+    return broughtRunsFor(state, companyId)?.runs[0]
 }
 
 export function nextCompelledRun(
@@ -242,10 +253,7 @@ export function awaitedCompelledRun(
 
 /** The last run stays for a later turn whose client attached none. */
 export function consumeInstructedRun(state: RunInstructionState, companyId: string): void {
-    const holders = [
-        declaredRunInstructionFor(state, companyId),
-        state.compelledRuns?.find((brought) => brought.companyId === companyId)
-    ]
+    const holders = [declaredRunInstructionFor(state, companyId), broughtRunsFor(state, companyId)]
     for (const holder of holders)
         if (holder && holder.runs.length > 1) holder.runs = holder.runs.slice(1)
 }
@@ -256,6 +264,13 @@ export function keepBroughtRuns(
 ): void {
     if (attachments.length > 0) state.compelledRuns = structuredClone([...attachments])
     else delete state.compelledRuns
+}
+
+export function dropBroughtRuns(state: RunInstructionState, companyId: string): void {
+    keepBroughtRuns(
+        state,
+        state.compelledRuns?.filter((brought) => brought.companyId !== companyId)
+    )
 }
 
 export function attachInstructedRuns(

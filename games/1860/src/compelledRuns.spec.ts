@@ -2,11 +2,13 @@ import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
+import { assertExists, latestPlayerUndoTarget } from '@tabletop/common'
 import {
     atRunningStep,
     inReceivership,
     trainRoutesOf,
-    type InstructedRunAttachment
+    type InstructedRunAttachment,
+    type StandingRunInstruction
 } from '@tabletop/18xx'
 import { Autorouter } from '@tabletop/18xx-autorouter'
 import { MarketPoolId } from './names.js'
@@ -56,6 +58,25 @@ function putInReceivership(state: State1860, companyId: string): void {
             : certificate
     )
     expect(inReceivership(state, companyId)).toBe(true)
+}
+
+/** An instruction p1 has standing for the IWNJ. */
+function instructIwnj(state: State1860): void {
+    const routes = bestRoutes(state, 'IWNJ')
+    const standing: StandingRunInstruction = {
+        companyId: 'IWNJ',
+        playerId: 'p1',
+        payout: 'pay',
+        declaredTrainIds: routes.map((route) => route.trainId),
+        declaredRevenue: 0,
+        runs: [{ routes, key: 'best' }]
+    }
+    state.runInstructions = [standing]
+}
+
+function nationalise(state: State1860): void {
+    state.southernStockRound = true
+    state.nationalisation = { closedCompanyIds: [], dividends: {} }
 }
 
 /** The IOW runs and ends its turn, the Action that ends it bringing the given runs. */
@@ -125,14 +146,58 @@ describe('runs nobody decides', () => {
     })
 
     it('runs every company once British Rail has formed, crediting its director', () => {
-        const game = iowRunning((state) => {
-            state.southernStockRound = true
-            state.nationalisation = { closedCompanyIds: [], dividends: {} }
-        })
+        const game = iowRunning(nationalise)
         finishIow(game, [bestRun(game.state, 'IWNJ')])
         const run = game.actions.find(
             (action) => action.type === 'RunTrains' && action.source === 'system'
         )
         expect(run).toMatchObject({ companyId: 'IWNJ', playerId: 'p1' })
+    })
+
+    it('takes an Action bringing a run for a company that does not operate yet', () => {
+        const game = iowRunning(nationalise)
+        expect(game.state.operatingSet?.companyOrder).not.toContain('VYSC')
+        const unused = { companyId: 'VYSC', runs: [{ routes: [], key: 'floats later' }] }
+        finishIow(game, [bestRun(game.state, 'IWNJ'), unused])
+        expect(playedFor(game, 'IWNJ')).toContain('system:RunTrains')
+    })
+
+    it('ends the instruction of a director who has lost the company before it runs', () => {
+        const game = iowRunning((state) => {
+            instructIwnj(state)
+            putInReceivership(state, 'IWNJ')
+        })
+        finishIow(game, [bestRun(game.state, 'IWNJ')])
+        expect(playedFor(game, 'IWNJ')).toContain('system:RunTrains')
+        expect(game.state.runInstructions).toBeUndefined()
+    })
+
+    it('leaves the run to the director who undoes the turn an instruction played', () => {
+        const game = iowRunning((state) => {
+            nationalise(state)
+            instructIwnj(state)
+        })
+        finishIow(game, [bestRun(game.state, 'IWNJ')])
+        const target = latestPlayerUndoTarget(game.actions, 'p1')
+        assertExists(target, 'p1 may undo the turn the IWNJ played')
+        let undone = game.state
+        for (const action of game.actions.slice(game.actions.indexOf(target)).toReversed())
+            undone = game.engine.undoProcessedAction({ state: undone, action })
+        const [stop] = game.engine.actionsAfterUndo({
+            undone: target,
+            state: undone,
+            game: game.game,
+            reapplied: []
+        })
+
+        const { updatedState } = game.engine.executeCanonicalAction({
+            game: game.game,
+            state: undone,
+            action: stop
+        })
+
+        expect(updatedState.machineState).toBe('RunningTrains')
+        expect(updatedState.routeStep?.companyId).toBe('IWNJ')
+        expect(updatedState.activePlayerIds).toEqual(['p1'])
     })
 })
