@@ -7,9 +7,9 @@ import {
 } from '@tabletop/common'
 import type { ActionTarget } from '@tabletop/frontend-components'
 import {
+    RouteEvaluation,
     atRunningStep,
     isSetRunInstruction,
-    trainIdsOwnedBy,
     trainRoutesOf,
     type EighteenXXState,
     type HydratedEighteenXXState,
@@ -78,10 +78,11 @@ export class InstructedRunSolver<
         companyId: string,
         key: string
     ): Promise<InstructedRun> {
-        if (!trainIdsOwnedBy(state, { kind: 'company', companyId }).length)
+        const running = atRunningStep(state, companyId)
+        if (!new RouteEvaluation(running, this.routeRules).runnableTrains(companyId).length)
             return { routes: [], key }
         const { result } = await this.#queue.solve({
-            state: atRunningStep(state, companyId),
+            state: running,
             companyId,
             timeLimitMs: InstructedRunTimeLimitMs
         })
