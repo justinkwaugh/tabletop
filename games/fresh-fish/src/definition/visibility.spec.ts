@@ -364,7 +364,6 @@ describe('Fresh Fish visibility', () => {
         const result = {
             processedActions: [action],
             updatedState: after,
-            indexOffset: 0,
             actionCascade: { before, transitions: [{ action, after }] }
         }
         const actorPerspective: Visibility.Perspective = { kind: 'player', playerId: 'p3' }
@@ -446,9 +445,6 @@ describe('Fresh Fish visibility', () => {
         expect(actorResult.updatedState.tileBag.items).toEqual([])
         expect(opponentResult.updatedState.tileBag.items).toEqual([])
         expect(spectatorResult.updatedState.tileBag.items).toEqual([])
-        expect(actorResult.indexOffset).toBe(0)
-        expect(opponentResult.indexOffset).toBe(0)
-        expect(spectatorResult.indexOffset).toBe(0)
         expect(actorResult).not.toHaveProperty('actionCascade')
         expect(opponentResult).not.toHaveProperty('actionCascade')
         expect(spectatorResult).not.toHaveProperty('actionCascade')

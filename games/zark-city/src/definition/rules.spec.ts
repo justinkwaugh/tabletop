@@ -73,14 +73,11 @@ describe('bidding for turn order', () => {
         return { game, state }
     }
 
-    it('takes bids sent at the same moment, in one simultaneous group', () => {
+    it('takes every bid in one simultaneous group', () => {
         const { game, state: start } = bidding([[card(Hearts, 9)], [card(Stars, 5)]])
-        const first = { type: ActionType.Bid, cardId: card(Hearts, 9), index: start.actionCount }
-        const second = { type: ActionType.Bid, cardId: card(Stars, 5), index: start.actionCount }
-        const group = { simultaneousGroupId: 'bids' }
-        const state = act(game, start, { ...first, ...group }, 0)
-        fails(() => act(game, state, second, 1))
-        expect(act(game, state, { ...second, ...group }, 1).machineState).not.toBe(
+        const bid = { type: ActionType.Bid, simultaneousGroupId: 'bids' }
+        const state = act(game, start, { ...bid, cardId: card(Hearts, 9) }, 0)
+        expect(act(game, state, { ...bid, cardId: card(Stars, 5) }, 1).machineState).not.toBe(
             MachineState.Bidding
         )
     })

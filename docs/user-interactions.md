@@ -96,12 +96,13 @@ The undone Actions are kept in two lists, a linear Redo and a Replay queue, by o
 
 Each press redoes one Action, in the order the Actions were made, so Redo after several Undo presses or after Restart turn walks forward one Action per press. Only the player's own User Actions are remembered (those of every seat, in a session that plays them all): the Undo's System Actions come back in the cascade, Actions the host reapplied itself (another player's Action in the same simultaneous group, a standing declaration) were never lost, and an undone instructed turn leaves nothing to redo, since Resume plays its instruction again.
 
-Redo is offered while nothing recorded since the Undo would have blocked that Undo, the rule `playerUndoRestriction` already gives Undo:
+Redo is offered while nothing recorded since the Undo would have blocked that Undo, by the table in [ADR 0014](adr/0014-actions-relate-by-one-table.md):
 
 - It survives another player's Action in the same simultaneous group as the Action to redo, and another player's standing Out-of-Turn declaration, including one that replaces a declaration recorded before the Undo.
 - It ends with any other User Action of another player (a sequenced Out-of-Turn Action, a declaration that has acted), with an Action that reveals information, with the player's own Instructed Action, and when the game ends, a called game included.
 - It ends when the player commits any Action that is not a Redo, an Out-of-Turn declaration included. A Redo of several Actions then becomes the Replay queue.
-- It ends when the history the Undo left is itself undone by someone else, as by a passed undo vote. A further Undo of the player's own chains onto it instead.
+- It survives another player's Undo of an Action in that same group, or of a declaration that only stands.
+- It ends when anything else in the history the Undo left is undone by someone else, as by a passed undo vote. A further Undo of the player's own chains onto it instead.
 
 Redo ends for good: it stays gone even if the Action that ended it is undone. A title neither opts in to these rules nor clears anything.
 

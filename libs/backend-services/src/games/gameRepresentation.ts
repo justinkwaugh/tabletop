@@ -481,7 +481,6 @@ export function createActionResultsRepresentationForPerspective({
     const storedResult: ActionCascadeResult = {
         processedActions: storedTransitions.map((transition) => transition.action),
         updatedState: result.updatedState,
-        indexOffset: result.indexOffset,
         actionCascade: {
             before: result.actionCascade.before,
             transitions: storedTransitions

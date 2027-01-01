@@ -602,16 +602,14 @@ describe('R-4.10-H4 every asked seat feeds at once', () => {
         expect(played[1]).toEqual(played[0])
     })
 
-    it("R-4.10-H4 a seat sending from a state another seat has since moved on is still taken, in the round's group", () => {
+    it("R-4.10-H4 a seat feeds after another, in the round's group", () => {
         const { table, order } = twoAsked()
         const [first, second] = order
-        const index = table.state.actionCount
         const simultaneousGroupId = nourishGroup(table.hydrated())
         const round = table.hydrated().roundManager.currentRound?.number
-        const answer = { ...Nourish, unfed: [1], index }
+        const answer = { ...Nourish, unfed: [1] }
 
         table.send(second, { ...answer, simultaneousGroupId })
-        expect(() => table.send(first, answer)).toThrow(/Action index is not valid/)
         table.send(first, { ...answer, simultaneousGroupId })
 
         expect(table.hydrated().flow.nourish).toBeUndefined()

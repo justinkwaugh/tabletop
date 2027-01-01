@@ -23,7 +23,6 @@ import { createPatch } from './statePatch.js'
 import {
     isInstructedAction,
     isOutOfTurnActionType,
-    isOutOfTurnDeclaration,
     isSequencedActionType
 } from './actionHistory.js'
 import { Game, GameStatus } from '../model/game.js'
@@ -48,7 +47,6 @@ import { calculateActionChecksum } from '../../util/checksum.js'
 export type ActionResult<T extends GameState = GameState> = {
     processedActions: GameAction[]
     updatedState: T
-    indexOffset: number
 }
 
 export interface CanonicalActionTransition<T extends GameState = GameState> {
@@ -313,7 +311,6 @@ export class GameEngine<
         return {
             processedActions: execution.processedActions,
             updatedState: execution.updatedState,
-            indexOffset: execution.indexOffset,
             actionCascade: {
                 before: execution.before,
                 transitions: execution.transitions
@@ -356,8 +353,7 @@ export class GameEngine<
 
         return {
             processedActions: execution.processedActions,
-            updatedState: execution.updatedState,
-            indexOffset: execution.indexOffset
+            updatedState: execution.updatedState
         }
     }
 
@@ -478,16 +474,7 @@ export class GameEngine<
         const markerRejection = this.markerRejection(action)
         if (markerRejection) throw markerRejection
 
-        const indexOffset =
-            action.index !== undefined && action.index !== hydratedState.actionCount
-                ? hydratedState.actionCount - action.index
-                : 0
-
-        if (indexOffset !== 0 && !action.simultaneousGroupId && !isOutOfTurnDeclaration(action)) {
-            throw Error(
-                `Action index is not valid, expected ${hydratedState.actionCount}, got ${action.index}`
-            )
-        }
+        this.assertNextIndex(action, state)
 
         while (
             machineContext.getPendingActions().length > 0 &&
@@ -546,17 +533,13 @@ export class GameEngine<
         return {
             processedActions,
             updatedState,
-            indexOffset,
             before,
             transitions
         }
     }
 
     private executeCallGame(action: GameAction, state: T, canonical: boolean): RuntimeExecution<T> {
-        assert(
-            action.index === undefined || action.index === state.actionCount,
-            `Action index is not valid, expected ${state.actionCount}, got ${action.index}`
-        )
+        this.assertNextIndex(action, state)
         const recorded = structuredClone(action)
         recorded.index = state.actionCount
         recorded.createdAt ??= new Date()
@@ -568,10 +551,16 @@ export class GameEngine<
         return {
             processedActions: [recorded],
             updatedState,
-            indexOffset: 0,
             before: state,
             transitions: [{ action: recorded, after: updatedState }]
         }
+    }
+
+    private assertNextIndex({ index }: GameAction, { actionCount }: T): void {
+        assert(
+            index === undefined || index === actionCount,
+            `Action index is not valid, expected ${actionCount}, got ${index}`
+        )
     }
 
     private guardStateForPerspective(

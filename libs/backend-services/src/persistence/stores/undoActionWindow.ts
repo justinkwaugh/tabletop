@@ -1,8 +1,9 @@
 import {
-    ActionSource,
+    ActionRelation,
     isInstructedAction,
-    isStandingDeclaration,
-    type GameAction
+    relationTo,
+    type GameAction,
+    type RelationSubject
 } from '@tabletop/common'
 
 export type UndoActionPrefixScan = {
@@ -39,19 +40,21 @@ export function scanUndoActionPrefix({
         return { startIndex, boundaryFound: true }
     }
     const chronological = [...precedingActions.toReversed(), followingAction]
-    const onlyStands = (position: number) =>
-        isStandingDeclaration(chronological, precedingActions.length - 1 - position)
-    if (isInstructedAction(targetAction))
-        return scanToAnotherPlayersAction(targetAction, precedingActions, onlyStands, startIndex)
+    const relationsTo = (subject: RelationSubject) => (position: number) =>
+        relationTo(subject, chronological, precedingActions.length - 1 - position)
+    if (isInstructedAction(targetAction)) {
+        const { playerId } = targetAction
+        return scanToAnotherPlayersAction(precedingActions, relationsTo({ playerId }), startIndex)
+    }
 
+    const relation = relationsTo(targetAction)
     let nextStartIndex = startIndex
     for (const [position, action] of precedingActions.entries()) {
-        if (action.source !== ActionSource.User || onlyStands(position)) {
-            continue
-        }
-        if (action.simultaneousGroupId !== targetAction.simultaneousGroupId) {
+        const related = relation(position)
+        if (related === ActionRelation.After || related === ActionRelation.Own) {
             return { startIndex: nextStartIndex, boundaryFound: true }
         }
+        if (related !== ActionRelation.Beside && related !== ActionRelation.OwnBeside) continue
         if (action.index === undefined) {
             throw new Error(`Undo action ${action.id} has no index`)
         }
@@ -63,9 +66,8 @@ export function scanUndoActionPrefix({
 
 /** A move of its Player's own may interrupt the turn, so the turn may start before that move. */
 function scanToAnotherPlayersAction(
-    targetAction: GameAction,
     precedingActions: GameAction[],
-    onlyStands: (position: number) => boolean,
+    relation: (position: number) => ActionRelation,
     startIndex: number
 ): UndoActionPrefixScan {
     let nextStartIndex = startIndex
@@ -74,9 +76,7 @@ function scanToAnotherPlayersAction(
             throw new Error(`Undo action ${action.id} has no index`)
         }
         nextStartIndex = action.index
-        const isOthers =
-            action.source === ActionSource.User && action.playerId !== targetAction.playerId
-        if (isOthers && !onlyStands(position)) {
+        if (relation(position) === ActionRelation.After) {
             return { startIndex: nextStartIndex, boundaryFound: true }
         }
     }

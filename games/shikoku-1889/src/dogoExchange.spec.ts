@@ -27,7 +27,6 @@ it('reconciles a Dôgo exchange racing a stock pass, but not one that takes the 
         })
         return proveCommutation({
             engine,
-            apiActions: Shikoku1889Scenarios.runtime.apiActions,
             game,
             state: recorded.updatedState,
             raced: recorded.processedActions,

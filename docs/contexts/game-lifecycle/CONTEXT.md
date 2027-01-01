@@ -131,8 +131,14 @@ A Primary Game Context whose Canonical Action History agrees with the host.
 **Out-of-Sync Game Context**:
 A Primary Game Context whose Action history requires repair before it agrees with the host.
 
+**Action Relation**:
+What one recorded Action is to a Player's own Action, such as a move of the same Simultaneous Action Group or a declaration that still only stands. Undo, Redo and late Actions all follow from it by one table ([ADR 0014](../../adr/0014-actions-relate-by-one-table.md)).
+
+**Late Action**:
+A User Action that reaches the host after others were recorded behind the position its Player chose it on.
+
 **Commutation Proof**:
-A host replay that lets a late User Action be recorded after the Processed Actions it raced when a Sequenced Out-of-Turn Action is involved on either side. It requires every raced Action to belong to another Player and none to reveal information, and each Action's System Action cascade and the final Game State to match in either order, compared by content without regard to Action counts, the Action History Checksum, Action positions, or System Action Identities.
+A host replay that lets a late User Action be recorded after the Processed Actions it raced, where only their order could stand in its way: always when a Sequenced Out-of-Turn Action is involved on either side, and for other Actions that do not simply land ([ADR 0014](../../adr/0014-actions-relate-by-one-table.md)). It requires every raced Action to belong to another Player and none to reveal information, and each Action's System Action cascade and the final Game State to match in either order, compared by content without regard to Action counts, the Action History Checksum, Action positions, or System Action Identities.
 _Avoid_: Rebase, Merge
 
 **Seen Position**:

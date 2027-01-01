@@ -7,7 +7,8 @@ import { unprocessed } from './actionReplay.js'
 import { ActionSource, type GameAction } from './gameAction.js'
 import type { GameEngine } from './gameEngine.js'
 import { nextPlanMove } from './plannedActions.js'
-import { isOtherPlayersGroupAction, isPlayedAgain } from './playerUndo.js'
+import { isOtherPlayersGroupAction } from './actionRelations.js'
+import { isPlayedAgain } from './playerUndo.js'
 
 export enum UndoAuthority {
     /** A Player on their own, who may not cost anybody else a move. */

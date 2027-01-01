@@ -252,7 +252,6 @@ export function playPlans<T extends GameState, U extends HydratedGameState<T>>(
         result: {
             processedActions: transitions.map(({ action }) => action),
             updatedState: state,
-            indexOffset: 0,
             actionCascade: { before, transitions }
         },
         left

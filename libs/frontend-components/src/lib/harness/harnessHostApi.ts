@@ -9,9 +9,8 @@ import {
     ReplayNotificationAction,
     startedPlans,
     withoutHostPlanning,
-    canOutliveUndo,
-    isSameSimultaneousGroup,
-    isUndoTargetAt,
+    undoRefusal,
+    UndoRefusalReasons,
     reverseActions,
     UndoAuthority,
     assert,
@@ -269,29 +268,16 @@ export class HarnessHostApi extends DummyRemoteApiService {
         const targetIndex = actions.findIndex((action) => action.id === actionId)
         const target = actions[targetIndex]
         assertExists(target, 'Undo action is unavailable')
-        assert(isUndoTargetAt(actions, targetIndex), 'Undo cannot start partway through a turn')
         const suffix = actions.slice(targetIndex)
-        if (!this.hostView) {
-            assert(
-                this.perspective.kind === 'player' && target.playerId === this.perspective.playerId,
-                'Cannot undo another player’s action'
-            )
-            assert(!suffix.some((action) => action.revealsInfo), 'Cannot undo revealed information')
-            assert(
-                suffix.every(
-                    (action) =>
-                        action.source === ActionSource.System ||
-                        action.playerId === target.playerId ||
-                        isSameSimultaneousGroup(action, target)
-                ),
-                'Cannot undo across another player’s turn'
-            )
-        }
-        const kept = suffix.filter(({ id }) => keptActionIds.includes(id))
-        assert(
-            kept.every((action) => canOutliveUndo(action, target)),
-            'Undo can only keep later Actions of its own Player'
-        )
+        assert(this.hostView || seat !== undefined, 'Only a Player has Actions to undo')
+        const kept = new Set(keptActionIds)
+        const refusal = undoRefusal({
+            actions,
+            targetPosition: targetIndex,
+            playerId: seat,
+            keptActionIds: kept
+        })
+        if (refusal) throw Error(UndoRefusalReasons[refusal])
         const {
             state: restored,
             redoneActions,
@@ -302,7 +288,7 @@ export class HarnessHostApi extends DummyRemoteApiService {
             state,
             actions: suffix,
             authority: this.hostView ? UndoAuthority.Table : UndoAuthority.Player,
-            keptActionIds: new Set(kept.map(({ id }) => id)),
+            keptActionIds: kept,
             planOf: (playerId) => this.host.plans.of(playerId).steps
         })
         const retained = [...actions.slice(0, targetIndex), ...redoneActions]

@@ -8,7 +8,7 @@ function action({
     source = ActionSource.User,
     simultaneousGroupId,
     instructedBy,
-    playerId,
+    playerId = 'a',
     outOfTurn
 }: {
     id: string

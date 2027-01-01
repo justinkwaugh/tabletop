@@ -12,7 +12,6 @@ import { testGame } from '../testing/game.js'
 import { openTurn } from '../testing/fixture.js'
 import type { OathProjectedState } from '../model/gameState.js'
 import { ForgoFreeAction } from './forgoFreeAction.js'
-import { OathRuntime } from '../definition/runtime.js'
 import { Campaign } from './campaign.js'
 import { CampaignSacrifice } from './campaignSacrifice.js'
 import { CampaignResolveVictory } from './campaignResolveVictory.js'
@@ -264,7 +263,6 @@ describe('A let-peek is ordered and undone like any other player action', () => 
         expect(
             proveCommutation({
                 engine,
-                apiActions: OathRuntime.apiActions,
                 game,
                 state: raced.updatedState,
                 raced: raced.processedActions,

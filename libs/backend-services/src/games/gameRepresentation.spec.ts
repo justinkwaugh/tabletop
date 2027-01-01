@@ -162,7 +162,6 @@ describe('unprotected Games under a visibility-aware publication', () => {
             result: {
                 processedActions: actions,
                 updatedState: after,
-                indexOffset: 0,
                 actionCascade: { before, transitions: [{ action, after }] }
             },
             storedActions: actions,
@@ -234,7 +233,6 @@ describe('incompatible historical schemas', () => {
             result: {
                 processedActions: [],
                 updatedState: after,
-                indexOffset: 0,
                 actionCascade: { before: after, transitions: [] }
             },
             priorState: after,
@@ -628,7 +626,6 @@ describe('createActionResultsRepresentation', () => {
             result: {
                 processedActions: [action],
                 updatedState: after,
-                indexOffset: 0,
                 actionCascade: {
                     before,
                     transitions: [{ action, after }]
@@ -682,7 +679,6 @@ describe('createActionResultsRepresentation', () => {
             result: {
                 processedActions: [action],
                 updatedState: after,
-                indexOffset: 0,
                 actionCascade: {
                     before,
                     transitions: [{ action, after }]
@@ -706,7 +702,6 @@ describe('createActionResultsRepresentation', () => {
             result: {
                 processedActions: [],
                 updatedState: after,
-                indexOffset: 0,
                 actionCascade: {
                     before: after,
                     transitions: []
@@ -736,7 +731,6 @@ describe('createActionResultsRepresentation', () => {
             result: {
                 processedActions: [action],
                 updatedState: after,
-                indexOffset: 0,
                 actionCascade: {
                     before,
                     transitions: [{ action, after }]
@@ -770,7 +764,6 @@ describe('createActionResultsRepresentation', () => {
             result: {
                 processedActions: [action],
                 updatedState: after,
-                indexOffset: 0,
                 actionCascade: {
                     before,
                     transitions: [{ action, after }]
@@ -915,7 +908,6 @@ describe('configuration policies without a replay runtime', () => {
                 result: {
                     processedActions: actions,
                     updatedState: canonicalAfter,
-                    indexOffset: 0,
                     actionCascade: {
                         before: canonicalBefore,
                         transitions: [{ action, after: canonicalAfter }]

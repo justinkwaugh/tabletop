@@ -180,7 +180,7 @@ describe('randomness and Action identity reconstruction', () => {
         const first = {
             ...scenario.prepareDeck,
             id: 'first',
-            index: 1,
+            index: scenario.before.actionCount,
             simultaneousGroupId: 'round'
         }
         const second = { ...first, id: 'second' }
@@ -195,11 +195,10 @@ describe('randomness and Action identity reconstruction', () => {
             game: scenario.game
         })
         const acceptedFirst = engine.executeAction({
-            action: first,
+            action: { ...first, index: acceptedSecond.updatedState.actionCount },
             state: acceptedSecond.updatedState,
             game: scenario.game
         })
-        expect(acceptedFirst.indexOffset).not.toBe(0)
         let state = local.updatedState
         for (const action of local.processedActions.toReversed()) {
             state = engine.undoProcessedAction({ action, state })

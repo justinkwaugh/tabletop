@@ -58,14 +58,13 @@ describe('feeding the parrotfish at setup', () => {
         expect(session.state.activePlayerIds).toEqual([first])
     })
 
-    it('accepts a feed submitted before another player’s was recorded', () => {
+    it('takes every feed in one simultaneous group', () => {
         const session = startSession()
         const [first, second] = session.state.turnManager.turnOrder
         session.feedParrotfish(first, dealtColorOf(session, first))
 
         session.act(second, ActionType.FeedParrotfish, {
             color: dealtColorOf(session, second),
-            index: 0,
             simultaneousGroupId: ParrotfishFeedingGroupId
         })
 

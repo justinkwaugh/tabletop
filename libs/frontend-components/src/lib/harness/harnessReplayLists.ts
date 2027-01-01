@@ -77,12 +77,14 @@ export class HarnessReplayLists {
         postUndoIndex: number
     }) {
         const capture = undoneReplayEntries({ kind: 'undo', undone, ...captured })
+        const takenBack = { undone, reappliedIds: captured.reappliedIds }
         this.change([...this.held.keys(), ...capture.entriesByPlayer.keys()], (playerId, replay) =>
             mergeReplayOnUndo(replay, {
                 mode: capture.mode,
                 newlyUndone: capture.entriesByPlayer.get(playerId) ?? [],
                 firstRemovedIndex,
-                postUndoIndex
+                postUndoIndex,
+                takenBack
             })
         )
     }

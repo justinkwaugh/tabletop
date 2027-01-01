@@ -339,16 +339,19 @@ export class RacedActionError extends BaseError {
     constructor({
         gameId,
         actionId,
-        reason
+        reason,
+        cause
     }: {
         gameId: string
         actionId: string
         reason: string
+        cause?: Error
     }) {
         super({
             name: GameServiceError.RacedAction,
             message: `Action ${actionId} cannot be applied to game ${gameId} because it raced Actions it does not commute with: ${reason}`,
-            metadata: { gameId, actionId, reason }
+            metadata: { gameId, actionId, reason },
+            cause
         })
     }
 }

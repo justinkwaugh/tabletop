@@ -1,13 +1,9 @@
 import { Type, type Static } from 'typebox'
 import { calculateActionChecksum } from '../../util/checksum.js'
 import type { GameState } from '../model/gameState.js'
-import {
-    isInstructedAction,
-    isOutOfTurnDeclaration,
-    isStandingDeclaration
-} from './actionHistory.js'
+import { isInstructedAction, isOutOfTurnDeclaration } from './actionHistory.js'
+import { LateActionRule, ruleFor } from './actionRelations.js'
 import { ActionSource, type GameAction } from './gameAction.js'
-import { isSameSimultaneousGroup } from './playerUndo.js'
 
 /** The position a Player chose an Action on, by which the host knows whether it is still there. */
 export type SeenPosition = Static<typeof SeenPosition>
@@ -68,8 +64,7 @@ function whatItFollows(
     const position = actions.findLastIndex(
         (other, position) =>
             other.source === ActionSource.User &&
-            !isStandingDeclaration(actions, position) &&
-            !isSameSimultaneousGroup(other, action)
+            ruleFor(action, actions, position).late !== LateActionRule.Lands
     )
     const afterMoveId = actions[position]?.id
     const instructedSince = actions.slice(position + 1).filter(isInstructedAction).length

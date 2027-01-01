@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GameAction } from './gameAction.js'
 import { proveCommutation } from './commutation.js'
-import { createNoteGame, noteGameRuntime, step, tally } from './tests/noteGame.js'
+import { createNoteGame, step, tally } from './tests/noteGame.js'
 
 function raceAfterStep(late: GameAction) {
     const { engine, game, state } = createNoteGame()
@@ -12,7 +12,6 @@ function raceAfterStep(late: GameAction) {
     })
     return proveCommutation({
         engine,
-        apiActions: noteGameRuntime.apiActions,
         game,
         state: recorded.updatedState,
         raced: recorded.processedActions,
@@ -42,7 +41,6 @@ describe('Commutation Proof', () => {
         expect(
             proveCommutation({
                 engine,
-                apiActions: noteGameRuntime.apiActions,
                 game,
                 state: recorded.updatedState,
                 raced: recorded.processedActions,
@@ -51,7 +49,7 @@ describe('Commutation Proof', () => {
         ).toEqual({ kind: 'commutes' })
     })
 
-    it('requires a sequenced Action on one side', () => {
+    it('rejects an Action that was only allowed after the one it raced', () => {
         const { engine, game, state } = createNoteGame()
         const recorded = engine.executeCanonicalAction({
             game,
@@ -61,13 +59,12 @@ describe('Commutation Proof', () => {
         expect(
             proveCommutation({
                 engine,
-                apiActions: noteGameRuntime.apiActions,
                 game,
                 state: recorded.updatedState,
                 raced: recorded.processedActions,
                 late: step('s2', game.id, 'p2', 0)
             })
-        ).toMatchObject({ kind: 'invalid', reason: 'no sequenced out-of-turn Action is involved' })
+        ).toMatchObject({ kind: 'invalid' })
     })
 
     it('rejects a race against the same Player’s own earlier Action', () => {
