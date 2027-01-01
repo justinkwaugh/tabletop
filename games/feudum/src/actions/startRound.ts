@@ -9,7 +9,6 @@ import { ComponentCount, PawnNumberSchema } from '../model/stateSchemas.js'
 
 export type StartRoundMetadata = Type.Static<typeof StartRoundMetadata>
 export const StartRoundMetadata = Type.Object({
-    /** R-2.2 */
     round: ComponentCount,
     /** R-4.10.2 The pawns wine fed last round, drunk for this one. */
     drunk: Type.Array(Type.Object({ playerId: Type.String(), n: PawnNumberSchema }))

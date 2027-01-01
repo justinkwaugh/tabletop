@@ -1,5 +1,4 @@
 import {
-    GuildById,
     GuildIds,
     rankOf,
     ranksInPlay,
@@ -9,19 +8,17 @@ import {
 } from '@tabletop/feudum'
 import { seatOrder } from './seatPanel.js'
 
-/** Contract, Guild standings: no rank is recomputed; the track holds the places (R-4.5-H1). */
+/** R-4.5-H1 No rank is recomputed: the track holds the places. */
 
 export interface StandingHolder {
     readonly playerId: string
     readonly name: string
     readonly stars: number
-    readonly reeve: boolean
 }
 
 export interface StandingPlace {
     readonly rank: GuildRank
     readonly holder: StandingHolder | undefined
-    readonly label: string
 }
 
 /** R-4.5.2 With no marker in supply a seat cannot join; with one, it is outranked off the track. */
@@ -37,69 +34,53 @@ export interface StandingOther {
 
 export interface StandingRow {
     readonly guild: GuildId
-    readonly name: string
+    /** R-4.5.3 From the top, an apprentice only at four or five seats. */
     readonly places: readonly StandingPlace[]
     readonly others: readonly StandingOther[]
-    readonly othersLabel: string
 }
 
-export interface GuildStandingsView {
-    /** R-4.5.3 An apprentice only at four or five seats. */
-    readonly ranks: readonly GuildRank[]
-    readonly rows: readonly StandingRow[]
-}
-
-function starsSaid(stars: number): string {
+export function starsSaid(stars: number): string {
     return `${stars} ${stars === 1 ? 'star' : 'stars'}`
+}
+
+/** R-4.5.2, R-4.5.3 */
+export function placelessIn(
+    state: HydratedFeudumGameState,
+    guild: GuildId,
+    nameOf: (playerId: string) => string
+): readonly StandingOther[] {
+    const track = state.guilds.tracks[guild]
+    return seatOrder(state).flatMap((playerId): StandingOther[] => {
+        const stars = state.statusStars(playerId, guild)
+        if (stars === 0 || rankOf(track, playerId) !== undefined) {
+            return []
+        }
+        const name = nameOf(playerId)
+        const reason: PlacelessReason =
+            state.getPlayerState(playerId).influenceSupply > 0 ? 'outranked' : 'no marker'
+        return [{ playerId, name, stars, reason, label: `${name}, ${starsSaid(stars)}, ${reason}` }]
+    })
 }
 
 export function guildStandingsOf(
     state: HydratedFeudumGameState,
     nameOf: (playerId: string) => string
-): GuildStandingsView {
-    const seats = seatOrder(state)
-    const ranks = ranksInPlay(seats.length)
-    const rows = GuildIds.map((guild): StandingRow => {
+): readonly StandingRow[] {
+    const ranks = ranksInPlay(state.players.length)
+    return GuildIds.map((guild): StandingRow => {
         const track = state.guilds.tracks[guild]
-        const guildName = GuildById[guild].name
         const places = ranks.map((rank): StandingPlace => {
             const held = track[rank]
             if (!held) {
-                return { rank, holder: undefined, label: `${guildName} ${rank}: vacant` }
+                return { rank, holder: undefined }
             }
             const holder = {
                 playerId: held.playerId,
                 name: nameOf(held.playerId),
-                stars: state.statusStars(held.playerId, guild),
-                reeve: held.reeve
+                stars: state.statusStars(held.playerId, guild)
             }
-            const reeve = holder.reeve ? ', reeve' : ''
-            return {
-                rank,
-                holder,
-                label: `${guildName} ${rank}: ${holder.name}, ${starsSaid(holder.stars)}${reeve}`
-            }
+            return { rank, holder }
         })
-        const others = seats.flatMap((playerId): StandingOther[] => {
-            const stars = state.statusStars(playerId, guild)
-            if (stars === 0 || rankOf(track, playerId) !== undefined) {
-                return []
-            }
-            const name = nameOf(playerId)
-            const reason: PlacelessReason =
-                state.getPlayerState(playerId).influenceSupply > 0 ? 'outranked' : 'no marker'
-            return [
-                { playerId, name, stars, reason, label: `${name}, ${starsSaid(stars)}, ${reason}` }
-            ]
-        })
-        const othersSaid = others.map(({ label }) => label).join('; ') || 'none'
-        return {
-            guild,
-            name: guildName,
-            places,
-            others,
-            othersLabel: `${guildName}, no place: ${othersSaid}`
-        }
+        return { guild, places, others: placelessIn(state, guild, nameOf) }
     })
-    return { ranks, rows }
 }

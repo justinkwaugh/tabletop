@@ -1,7 +1,6 @@
 import type { BoundingBox, Point } from '@tabletop/common'
 import {
     AlchemistCartSpaces,
-    GuildById,
     Goods,
     KnightRowIds,
     knightRows,
@@ -13,7 +12,6 @@ import {
     type HydratedFeudumGameState,
     type KnightRowId,
     type MonsterId,
-    sum,
     type VesselType
 } from '@tabletop/feudum'
 import {
@@ -40,7 +38,7 @@ export type GhostPiece =
     | { readonly kind: 'vessel'; readonly vessel: VesselType }
     | { readonly kind: 'seal' }
     | { readonly kind: 'monster'; readonly monster: MonsterId }
-    /** R-4.6.3, R-4.6.6 A Knight row's marker: the seat's own paint, or its colour's. */
+    /** R-4.6.3, R-4.6.6 */
     | { readonly kind: 'marker'; readonly row: KnightRowId }
 
 export interface PlacedGhost {
@@ -135,7 +133,7 @@ function itemBox(
 const isInvention = ({ id }: BenchItem) => id.startsWith('invention:')
 
 function isButton(item: BenchItem): boolean {
-    return isInvention(item) || item.id === 'row:seat'
+    return isInvention(item)
 }
 
 function pieceOf(
@@ -249,7 +247,7 @@ function placeGhost(
     return guild ? { guild, ghosts: one(guildSlot(at)) } : { ghosts: one() }
 }
 
-/** R-4.6.1 The offer decides; this only places. */
+/** R-4.6.1 */
 export function benchViewOf(
     bench: BenchOffer,
     state: HydratedFeudumGameState,
@@ -280,51 +278,5 @@ export function benchViewOf(
         tray: placings.flatMap(({ guild, ghosts }) =>
             guild && bench.areas.includes(guild) ? [] : ghosts
         )
-    }
-}
-
-export interface StagedMove {
-    readonly item: string
-    readonly piece?: GhostPiece
-    readonly text: string
-    readonly words: string
-}
-
-export interface StagedMoves {
-    readonly lines: readonly StagedMove[]
-    readonly tally?: string
-}
-
-/** R-4.6 Where a thing lands is the preview's, through the ghosts. */
-export function stagedMoves(view: BenchView, bench: BenchOffer): StagedMoves | undefined {
-    if (bench.staged.length === 0) {
-        return undefined
-    }
-    const from = GuildById[bench.areas[0] ?? bench.guild].name
-    const landing = (item: string) => {
-        const area = view.areas.find((one) => one.ghosts.some((ghost) => ghost.item === item))
-        const ghost =
-            area?.ghosts.find((one) => one.item === item) ??
-            view.tray.find((one) => one.item === item)
-        return { to: area ? GuildById[area.guild].name : undefined, piece: ghost?.piece }
-    }
-    const moved = sum(bench.staged.map(({ count }) => count))
-    return {
-        lines: bench.staged.map(({ item, label, count }) => {
-            const { to, piece } = landing(item)
-            const what = piece?.kind === 'good' ? `${count} ${piece.good}` : `${count} ${label}`
-            const drawn = piece && (item.startsWith('good:') || item.startsWith('row:'))
-            const shown = drawn ? `${count}` : what
-            return {
-                item,
-                ...(piece ? { piece } : {}),
-                text: to && to !== from ? `${shown} · ${from} → ${to}` : `${shown} · ${from}`,
-                words:
-                    to && to !== from
-                        ? `${what} from the ${from} to the ${to}`
-                        : `${what} on the ${from}`
-            }
-        }),
-        ...(bench.most === undefined ? {} : { tally: `${moved} of ${bench.most} moved` })
     }
 }

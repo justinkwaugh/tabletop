@@ -3,18 +3,20 @@ import type { GameSession } from '@tabletop/frontend-components'
 import {
     type ActionCardKind,
     ActionType,
+    attackerMayAdd,
+    beadValue,
+    type BeadValue,
     type CardPlayInput,
+    cardTilesSpent,
     type Character,
-    type CombatStrength,
     Conquer,
-    type ConquerOffer,
     conquerOffers,
     discChoices,
     type DiscId,
     Explore,
     exploreOffer,
     type FeudumProjectedState,
-    Goods,
+    type GoodPrice,
     goodsShort,
     GuildById,
     type GuildId,
@@ -23,15 +25,15 @@ import {
     harvestOffers,
     type HydratedFeudumGameState,
     Improve,
+    type Landscape,
     type ImproveOffer,
-    improveOffers,
     Influence,
     influenceOffers,
+    influencePreview,
+    type Good,
     type LocationKind,
     Migrate,
     MigrateFood,
-    migrateOffers,
-    nextMarkerRole,
     type PawnNumber,
     PlayDefend,
     reasonConquerRefused,
@@ -46,6 +48,7 @@ import {
     reasonTendLandscapeRefused,
     type RegionId,
     regionOf,
+    Spaces,
     reinforcementsOffered,
     type SpaceId,
     StartingSpaceIds,
@@ -54,68 +57,100 @@ import {
     StarveThePeople,
     Tax,
     TendLandscape,
-    tendLandscapeOffers,
     tendLandscapePreview,
     type TileId,
     titled,
     type VesselType,
     writDeckCount
 } from '@tabletop/feudum'
+import { SpaceCentres } from '$lib/utils/spaceCentres.js'
 import {
-    feudumTarget,
+    combatTarget,
     markerTarget,
-    monsterTarget,
     pawnTarget,
     spaceTarget,
     stackTarget,
     type BoardTarget,
+    type ChipArt,
     type ChipNote,
-    type PickTarget
+    type LandscapePlan,
+    type MarkerPlan
 } from './boardOffer.js'
-import type { CardAction, PrintedCost, TurnContext } from './cardModes.js'
+import {
+    cardModes,
+    improvable,
+    migratable,
+    tendable,
+    type CardAction,
+    type PrintedCost,
+    type TurnContext
+} from './cardModes.js'
 import type { SendPreview } from './confirmingSend.js'
-import { dieLabel, rankedDie, type DieArt } from './guildDie.js'
-import { coverAfterPress, coverNeeds, coverSpends } from './tileCover.js'
+import { costOfPrice, type CostPiece } from './costTab.js'
+import { rankedDie, type DieArt } from './guildDie.js'
+import { fightTallyOf, NoExtras, type FightTally } from './fightTally.js'
+import { conquerTabs, StarveTab } from './fightTabs.js'
+import type { HarvestSplit } from './harvestDeal.js'
+import { coverNeeds, coverSpends, shortGoods, type CoveredPayment } from './tileCover.js'
 import { tileArt, tileName, type TileArt } from './tileName.js'
 
+/** R-3.8 Each press stacks the whole choice on one stage, as a stage set clears every later one. */
+export interface InfluenceChoice {
+    /** R-3.8-H1, R-1.1 */
+    readonly spaces?: readonly SpaceId[]
+    /** R-3.8.3 */
+    readonly money?: SpaceId
+    /** R-3.8.3 */
+    readonly moneyOut?: true
+}
+
 export type TurnDraftValues = {
-    card: ActionCardKind
-    /** R-3.3 Declared with the first card, kept by every later press. */
+    /** R-3.3 */
     secondCard: true
+    /** R-3.3 */
+    raised: ActionCardKind
+    card: ActionCardKind
     /** R-3.15 */
     replay: ActionCardKind
+    /** R-3.15.2 */
+    dejaVu: true
+    /** R-4.3-H3 */
+    dejaVuTile: TileId
     mode: CardAction
     pawn: PawnNumber
     tile: TileId
-    /** R-1.1 Markers short: the spaces picked, stacked. */
-    spaces: readonly SpaceId[]
+    /** R-3.8, R-3.8.3, R-1.1 */
+    influence: InfluenceChoice
     space: SpaceId
     target: BoardTarget
-    /** R-3.8.3 */
-    money: SpaceId
+    /** R-4.4-H1 */
+    cover: readonly TileId[]
     character: Character
     guild: GuildId
     disc: DiscId
-    /** R-4.3-H1 The earlier stack an improvement takes from. */
+    /** R-4.3-H1 */
     fallback: RegionId
     harvest: HarvestMode
     collect: boolean
     barrel: number
-    /** R-4.4-H1 */
-    cover: readonly TileId[]
+    /** Last, so it clears no other stage. */
+    sent: true
 }
 
 export const TurnStageOrder = [
-    'card',
     'secondCard',
+    'raised',
+    'card',
     'replay',
+    'dejaVu',
+    'dejaVuTile',
     'mode',
     'pawn',
-    'tile',
-    'spaces',
+    'influence',
     'space',
+    'cover',
+    'tile',
     'target',
-    'money',
     'character',
     'guild',
     'disc',
@@ -123,7 +158,7 @@ export const TurnStageOrder = [
     'harvest',
     'collect',
     'barrel',
-    'cover'
+    'sent'
 ] as const satisfies readonly (keyof TurnDraftValues)[]
 type MissingStages = Exclude<keyof TurnDraftValues, (typeof TurnStageOrder)[number]>
 const stageCoverage: MissingStages extends never ? true : never = true
@@ -133,35 +168,75 @@ export type TurnStage = (typeof TurnStageOrder)[number]
 
 export interface TurnPresser {
     pick<K extends TurnStage>(stage: K, value: TurnDraftValues[K]): void
-    stack<K extends 'spaces' | 'cover'>(stage: K, value: TurnDraftValues[K]): void
+    stack(stage: 'influence', value: TurnDraftValues['influence']): void
 }
 export type TurnPress = (draft: TurnPresser) => void
 
 export interface DiscArt {
     readonly kind: 'disc'
     readonly location: LocationKind
+    /** R-3.9.1 */
+    readonly guild?: GuildId
     readonly back?: LocationKind
 }
 
 export type PieceArt =
     | { readonly kind: 'writ-back' }
     | { readonly kind: 'seal' }
-    | { readonly kind: 'vessel'; readonly vessel: VesselType }
+    | {
+          readonly kind: 'vessel'
+          readonly vessel: VesselType
+          /** R-4.2.2 */
+          readonly cost?: readonly CostPiece[]
+      }
+    /** R-4.2 */
+    | { readonly kind: 'road' }
+    /** R-4.2.3 In shillings. */
+    | { readonly kind: 'fare'; readonly count: number }
 
-export type ChoiceArt = TileArt | DieArt | DiscArt | PieceArt
+/** R-3.11.1, R-3.11.2 */
+export interface HarvestArt {
+    readonly kind: 'harvest'
+    readonly farm: number
+    readonly seat?: number
+    readonly bead?: BeadValue
+}
+
+export type ChoiceArt =
+    | TileArt
+    | DieArt
+    | DiscArt
+    | PieceArt
+    | HarvestArt
+    | { readonly kind: 'good'; readonly good: Good }
+    | BarrelArt
+    | RewardArt
+
+/** R-4.10.2 */
+export interface BarrelArt {
+    readonly kind: 'barrel'
+}
+
+/** R-4.6.3 */
+export interface RewardArt {
+    readonly kind: 'reward'
+    readonly food: number
+    readonly shillings: number
+}
 
 export interface PanelChoice {
     readonly label: string
     readonly art?: ChoiceArt
     readonly shown?: string
     readonly note?: ChipNote
-    /** R-3.4 A special's printed cost, drawn after its name. */
+    /** R-3.4 */
     readonly cost?: PrintedCost
     readonly picked: boolean
     readonly refusal?: string
     readonly spent?: boolean
+    readonly waits?: true
     readonly press?: TurnPress
-    /** Contract, Coexistence and precedence: what this row's press would light, read only while the row is pointed at. */
+    /** Read only while the row is pointed at. */
     readonly lights?: () => readonly BoardTarget[]
 }
 
@@ -169,12 +244,53 @@ export interface FlowPick {
     readonly target: BoardTarget
     readonly notes?: readonly ChipNote[]
     readonly press: TurnPress
+    readonly decline?: TurnPress
+    /** R-3.13.2 */
+    readonly dashed?: true
+}
+
+/** R-4.8.2, R-4.8-H5 */
+export interface FlowFight {
+    readonly tally: FightTally
+    readonly broken: boolean
+    readonly press: TurnPress
+}
+
+/** R-3.13.2 */
+export interface FlowStarveSend {
+    readonly target: BoardTarget
+    readonly press: TurnPress
 }
 
 export interface FlowPopup {
     readonly anchor: BoardTarget
     readonly heading?: string
     readonly choices: readonly PanelChoice[]
+    readonly cost?: readonly CostPiece[]
+    readonly close?: () => void
+    /** R-4.4-H1 */
+    readonly paidOnPlate?: true
+    readonly pictures?: true
+    /** R-3.11.3 */
+    readonly goods?: true
+    readonly unseen?: true
+    /** R-3.11.1 */
+    readonly rows?: true
+    /** R-3.11.2 */
+    readonly split?: HarvestSplit
+    readonly pointed?: true
+    readonly tailed?: true
+    readonly joined?: 'ways' | 'farm'
+    readonly byChip?: true
+    readonly columns?: number
+    readonly decline?: PopupPress
+    readonly declineOutside?: true
+    readonly send?: PopupPress
+}
+
+export interface PopupPress {
+    readonly label: string
+    readonly press: () => void | Promise<void>
 }
 
 type ActionMaker = Pick<
@@ -186,31 +302,36 @@ export interface FlowPlay extends SendPreview {
     readonly build: (maker: ActionMaker) => GameAction
 }
 
-export interface TallyLine {
-    readonly source: string
-    readonly attack?: number
-    readonly defence?: number
-}
-
 export interface FlowView {
     readonly picks: readonly FlowPick[]
     readonly picked: readonly BoardTarget[]
-    /** R-X.1 */
-    readonly marks: readonly PickTarget[]
     readonly rows: readonly PanelChoice[]
     readonly popup?: FlowPopup
+    /** R-4.4-H1 */
+    readonly payment?: CoveredPayment
     readonly line?: string
-    readonly tally?: readonly TallyLine[]
-    readonly tallyNote?: string
+    /** For a screen reader alone. */
+    readonly spoken?: string
+    /** R-4.8.2 */
+    readonly fight?: FlowFight
+    /** R-3.13.2 */
+    readonly starveSend?: FlowStarveSend
     /** R-X.2 */
     readonly primaryName?: string
     readonly primaryNamed?: string
     readonly confirms?: boolean
     readonly play?: FlowPlay
+    /** R-3.8-H1 What Done on the card sends while a pick is still open. */
+    readonly donePlay?: FlowPlay
     readonly handedOff?: ActionType
+    /** R-1.1 */
+    readonly markersLeft?: number
+    /** R-3.8 */
+    readonly previews?: readonly MarkerPlan[]
+    /** R-3.9.3, R-4.3.4 */
+    readonly landscape?: LandscapePlan
 }
 
-/** Contract, Coexistence and precedence: a press outside an open popup does nothing. */
 export function pickIn(
     view: Pick<FlowView, 'picks' | 'popup'> | undefined,
     target: BoardTarget
@@ -223,15 +344,7 @@ export interface FlowInput extends TurnContext {
     readonly read: <K extends TurnStage>(stage: K) => TurnDraftValues[K] | undefined
 }
 
-const Empty: FlowView = { picks: [], picked: [], marks: [], rows: [] }
-
-/** Everything the flow draws on the map: its picks, then the send's own spaces. */
-export function flowTargets(view: Pick<FlowView, 'picks' | 'marks'>): readonly PickTarget[] {
-    return [
-        ...view.picks.map(({ target, notes }) => ({ target, ...(notes ? { notes } : {}) })),
-        ...view.marks
-    ]
-}
+const Empty: FlowView = { picks: [], picked: [], rows: [] }
 
 const Pick =
     <K extends TurnStage>(stage: K, value: TurnDraftValues[K]): TurnPress =>
@@ -239,8 +352,15 @@ const Pick =
         draft.pick(stage, value)
     }
 
+const Ordinals = ['first', 'second', 'third', 'fourth', 'fifth'] as const
+
+/** The board prints no number on a space, so it is told by where it stands in its region. */
 export function spaceLabel(spaceId: SpaceId): string {
-    return `${titled(regionOf(spaceId))} ${spaceId.split('.')[2]}`
+    const region = regionOf(spaceId)
+    const further = Spaces.filter(
+        (other) => other.region === region && SpaceCentres[other.id].x < SpaceCentres[spaceId].x
+    )
+    return `the ${Ordinals[further.length]} ${region} from the left`
 }
 
 const VesselNames: Readonly<Record<VesselType, string>> = {
@@ -249,25 +369,39 @@ const VesselNames: Readonly<Record<VesselType, string>> = {
     'flying-machine': 'a flying machine'
 }
 
-/** R-1.1 A seat's pawns are alike: one is told by place, character and vessel, never number. */
-export function pawnPlace({
-    character,
-    spaceId,
-    vessel
-}: {
-    readonly character: Character
-    readonly spaceId: SpaceId
-    readonly vessel?: VesselType
-}): string {
-    const place = `${GuildById[character].name} at ${spaceLabel(spaceId)}`
+/** R-1.1 A seat's pawns are alike, so none is told by number. */
+export function pawnPlace(
+    {
+        character,
+        spaceId,
+        vessel
+    }: {
+        readonly character: Character
+        readonly spaceId: SpaceId
+        readonly vessel?: VesselType
+    },
+    nameOf = spaceLabel
+): string {
+    const place = `${GuildById[character].name} at ${nameOf(spaceId)}`
     return vessel ? `${place}, on ${VesselNames[vessel]}` : place
 }
 
-function placeOfPawn(state: HydratedFeudumGameState, playerId: string, n: PawnNumber): string {
+function sendAt(
+    say: (nameOf: (spaceId: SpaceId) => string) => string
+): Pick<FlowView, 'primaryName' | 'primaryNamed'> {
+    return { primaryName: say((id) => `the ${regionOf(id)}`), primaryNamed: say(spaceLabel) }
+}
+
+function placeOfPawn(
+    state: HydratedFeudumGameState,
+    playerId: string,
+    n: PawnNumber,
+    nameOf = spaceLabel
+): string {
     const pawn = state.getPlayerState(playerId).pawns.find((entry) => entry.n === n)
     assertExists(pawn?.spaceId, `R-3.6 Pawn ${n} stands on the board`)
     assertExists(pawn.character, `R-3.6 Pawn ${n} on the board has a character`)
-    return pawnPlace({ ...pawn, character: pawn.character, spaceId: pawn.spaceId })
+    return pawnPlace({ ...pawn, character: pawn.character, spaceId: pawn.spaceId }, nameOf)
 }
 
 function playIf(
@@ -278,65 +412,57 @@ function playIf(
     return reason === undefined ? { ...preview, build } : undefined
 }
 
-/** R-3.6.1 The food a pawn from supply costs. */
-function priceNote(): ChipNote {
-    const goods = Goods.flatMap((good) => {
-        const count = MigrateFood[good]
-        return count === undefined ? [] : [{ good, count }]
-    })
-    return {
-        kind: 'cost',
-        label: goods.map(({ good, count }) => `${count} ${good}`).join(', '),
-        art: goods.map(({ good, count }) => ({ kind: 'good', good, count }))
-    }
-}
-
-const MigrateLine = 'Pick a space.'
-const HarvestLine = 'Pick a farm.'
-const ConquerLine = 'Pick a place.'
-
-/** R-3.6.1 With none in supply, any pawn asked for draws "no pawn in supply". */
-function reasonNoneEnter(
-    { state, playerId, input }: FlowInput,
-    pawnsOff: readonly PawnNumber[]
-): string | undefined {
-    const [first = state.getPlayerState(playerId).pawns[0].n] = pawnsOff
+/** R-3.6.1 */
+function reasonNoneEnter({ state, playerId, input }: FlowInput): string | undefined {
     return reasonMigrateRefused(state, playerId, {
         ...input,
-        pawn: first,
+        pawn: state.getPlayerState(playerId).pawns[0].n,
         onto: { character: 'farmer', spaceId: StartingSpaceIds[0] }
     })
+}
+
+/** R-4.3-H3 */
+interface CardPayment {
+    readonly owed: readonly Good[]
+    readonly shown: Pick<FlowView, 'payment'>
+    /** R-3.15.2 */
+    readonly carried: Pick<CardPlayInput, 'wildTiles'>
+}
+
+function cardPayment({ state, playerId, input, read }: FlowInput, price: GoodPrice): CardPayment {
+    const table = cardTilesSpent(state, playerId, input)
+    const needs = coverNeeds(goodsShort(table, playerId, price))
+    const payment = { needs, cover: read('cover') ?? [] }
+    const wildTiles = [...(input.wildTiles ?? []), ...coverSpends(payment.cover, needs)]
+    return {
+        owed: shortGoods(payment),
+        shown: needs.length > 0 ? { payment } : {},
+        carried: wildTiles.length > 0 ? { wildTiles } : {}
+    }
 }
 
 /** R-3.6 */
 function migrateFlow(flow: FlowInput): FlowView {
     const { state, playerId, input, read } = flow
-    const offers = migrateOffers(state, playerId)
+    const offers = migratable(flow, input)
     const pawn = read('pawn')
     const spaceId = read('space')
-    // R-1.1 Pawns in supply are alike; R-3.6.2 a space open only by Distant Kin declares it.
+    // R-1.1, R-3.6.2
     const [entering] = offers.pawnsOff
     const picks: FlowPick[] = [
-        ...offers.spaces.map((id) => ({
+        ...[...offers.spaces, ...offers.distantKinSpaces].map((id) => ({
             target: spaceTarget(id),
-            notes: [priceNote()],
-            press: Pick('space', id)
-        })),
-        ...offers.distantKinSpaces.map((id) => ({
-            target: spaceTarget(id),
-            notes: [{ kind: 'role', label: 'Distant Kin' } as const],
             press: Pick('space', id)
         })),
         ...offers.pawnsOn.map((n) => ({
             target: pawnTarget(playerId, n),
-            notes: [{ kind: 'role', label: 'off' } as const],
             press: Pick('pawn', n)
         }))
     ]
     if (spaceId === undefined || entering === undefined) {
         const data = pawn === undefined ? undefined : { ...input, pawn, onto: 'off' as const }
-        const canEnter = offers.spaces.length + offers.distantKinSpaces.length > 0
-        const line = canEnter ? MigrateLine : reasonNoneEnter(flow, offers.pawnsOff)
+        // R-4.4-H1
+        const line = offers.pawnsOff.length > 0 ? undefined : reasonNoneEnter(flow)
         return {
             ...Empty,
             picks,
@@ -344,7 +470,10 @@ function migrateFlow(flow: FlowInput): FlowView {
             ...(line ? { line } : {}),
             ...(data
                 ? {
-                      primaryName: `Migrate the ${placeOfPawn(state, playerId, data.pawn)} off`,
+                      ...sendAt(
+                          (nameOf) =>
+                              `Migrate the ${placeOfPawn(state, playerId, data.pawn, nameOf)} off`
+                      ),
                       play: playIf(reasonMigrateRefused(state, playerId, data), (maker) =>
                           maker.createPlayerAction(Migrate, data)
                       )
@@ -354,147 +483,165 @@ function migrateFlow(flow: FlowInput): FlowView {
     }
     const distantKin = offers.distantKinSpaces.includes(spaceId)
     const picked = [spaceTarget(spaceId)]
-    const character = read('character')
+    const { owed, shown, carried } = cardPayment(flow, MigrateFood)
+    const character = owed.length > 0 ? undefined : read('character')
     if (!character) {
         return {
             ...Empty,
             picks,
             picked,
+            ...shown,
             popup: {
                 anchor: spaceTarget(spaceId),
+                cost: costOfPrice(MigrateFood, owed),
+                tailed: true,
                 choices: offers.characters.map(({ character: choice, rank }) => ({
                     ...rankedDie(choice, rank),
                     picked: false,
-                    press: Pick('character', choice)
+                    ...(owed.length > 0
+                        ? { waits: true as const }
+                        : { press: Pick('character', choice) })
                 }))
             }
         }
     }
-    const needs = coverNeeds(goodsShort(state, playerId, MigrateFood))
-    const cover = read('cover') ?? []
     const data = {
         ...input,
         pawn: entering,
         onto: { character, spaceId },
         ...(distantKin ? { distantKin: true as const } : {}),
-        ...(needs.length > 0 ? { wildTiles: coverSpends(cover, needs) } : {})
+        ...carried
     }
-    const reason = reasonMigrateRefused(state, playerId, data)
-    const play = playIf(cover.length === needs.length ? reason : 'A tile is still owed.', (maker) =>
+    const play = playIf(reasonMigrateRefused(state, playerId, data), (maker) =>
         maker.createPlayerAction(Migrate, data)
     )
-    if (needs.length === 0) {
-        return {
-            ...Empty,
-            picks,
-            picked,
-            primaryName: `Migrate to ${spaceLabel(spaceId)}`,
-            ...(play ? { play } : {})
-        }
-    }
     return {
         ...Empty,
-        rows: state.getPlayerState(playerId).regionTiles.map((tileId) => {
-            const next = coverAfterPress(cover, tileId, needs)
-            return {
-                label: `${tileName(tileId)} tile: ${needs.join(', ')}`,
-                art: tileArt(state, tileId),
-                shown: `for ${needs.join(', ')}`,
-                picked: cover.includes(tileId),
-                ...(next
-                    ? {
-                          press: (draft: TurnPresser) => {
-                              draft.stack('cover', next)
-                          }
-                      }
-                    : { spent: true })
-            }
-        }),
         picks,
         picked,
-        primaryName: 'Cover with a tile',
-        confirms: true,
+        ...shown,
+        ...sendAt((nameOf) => `Migrate to ${nameOf(spaceId)}`),
         ...(play ? { play } : {})
     }
+}
+
+/** R-3.8.3 */
+function merchantAt(
+    state: HydratedFeudumGameState,
+    playerId: string,
+    spaceId: SpaceId
+): BoardTarget | undefined {
+    const merchant = state
+        .getPlayerState(playerId)
+        .pawns.find((pawn) => pawn.spaceId === spaceId && pawn.character === 'merchant')
+    return merchant && pawnTarget(playerId, merchant.n)
 }
 
 /** R-3.8, R-3.8.3, R-1.1 */
 function influenceFlow({ state, playerId, input, read }: FlowInput): FlowView {
     const offers = influenceOffers(state, playerId)
-    const money = read('money')
-    const spaces = read('spaces') ?? []
-    const moneyNote: ChipNote = { kind: 'cost', label: 'Money is Influence · 1s' }
-    /** R-3.8.3, R-4.1.2 Money is Influence always puts the seat on top. */
-    const roleNote = (spaceId: SpaceId): ChipNote => {
-        const role = spaceId === money ? 'ruler' : nextMarkerRole(state.spaces[spaceId], playerId)
-        assertExists(role, `R-3.8.1 ${spaceId} takes the seat's marker`)
-        return { kind: 'role', label: role }
-    }
+    const choice = read('influence') ?? {}
+    const named = choice.spaces
+    // R-3.8-H1
+    const spaces = named ?? (offers.short ? [] : offers.spaces)
+    const money = choice.money && spaces.includes(choice.money) ? choice.money : undefined
+    const choose =
+        (next: InfluenceChoice): TurnPress =>
+        (draft) => {
+            draft.stack('influence', { ...choice, ...next })
+        }
     const data = {
         ...input,
-        ...(offers.short ? { spaceIds: [...spaces] } : {}),
+        ...(offers.short || named ? { spaceIds: [...spaces] } : {}),
         ...(money ? { moneyIsInfluence: money } : {})
     }
-    const ready = !offers.short || spaces.length === offers.markers
+    const pressed = offers.short
+        ? spaces.length === offers.markers
+        : read('sent') !== undefined && spaces.length > 0
     const play = playIf(
-        ready ? reasonInfluenceRefused(state, playerId, data) : 'Pick every marker.',
+        pressed ? reasonInfluenceRefused(state, playerId, data) : 'A space is still to press.',
         (maker) => maker.createPlayerAction(Influence, data)
     )
-    const primary = {
-        primaryName: money ? `Influence at ${spaceLabel(money)}` : 'Influence',
-        ...(money
-            ? { primaryNamed: `Influence · Money is Influence at ${spaceLabel(money)}` }
-            : {}),
-        confirms: true,
-        ...(play ? { play } : {})
+    const donePlay =
+        offers.short && !pressed && spaces.length > 0
+            ? playIf(reasonInfluenceRefused(state, playerId, data), (maker) =>
+                  maker.createPlayerAction(Influence, data)
+              )
+            : undefined
+    const previews = influencePreview(state, playerId, {
+        spaceIds: [...spaces],
+        ...(money ? { moneyIsInfluence: money } : {})
+    }).placements.map(({ spaceId, role }) => ({ spaceId, role }))
+    const moneyNote: ChipNote = {
+        kind: 'cost',
+        label: 'Money is Influence · 1 shilling',
+        art: [{ kind: 'shilling', count: 1 }]
     }
-    if (offers.short) {
-        return {
-            ...Empty,
-            ...primary,
-            line: `Place ${spaces.length} of ${offers.markers}`,
-            picks: offers.spaces.map((spaceId) => ({
-                target: spaceTarget(spaceId),
-                notes: [roleNote(spaceId)],
-                press: (draft) => {
-                    if (spaces.includes(spaceId)) {
-                        draft.stack(
-                            'spaces',
-                            spaces.filter((id) => id !== spaceId)
-                        )
-                    } else if (spaces.length < offers.markers) {
-                        draft.stack('spaces', [...spaces, spaceId])
-                    }
-                }
-            })),
-            picked: spaces.map(spaceTarget),
-            rows: spaces
-                .filter((spaceId) => offers.moneyIsInfluence.includes(spaceId))
-                .map((spaceId) => ({
-                    label: `Money is Influence at ${spaceLabel(spaceId)}`,
-                    shown: spaceLabel(spaceId),
-                    note: moneyNote,
-                    picked: money === spaceId,
-                    press: Pick('money', spaceId)
-                }))
-        }
-    }
+    const moneyPicks: FlowPick[] =
+        money || choice.moneyOut
+            ? []
+            : offers.moneyIsInfluence
+                  .filter((spaceId) => offers.short || spaces.includes(spaceId))
+                  .flatMap((spaceId) => {
+                      const merchant = merchantAt(state, playerId, spaceId)
+                      return merchant
+                          ? [
+                                {
+                                    target: merchant,
+                                    notes: [moneyNote],
+                                    press: choose({
+                                        money: spaceId,
+                                        ...(spaces.includes(spaceId)
+                                            ? {}
+                                            : { spaces: [...spaces, spaceId] })
+                                    }),
+                                    decline: choose({ moneyOut: true })
+                                }
+                            ]
+                          : []
+                  })
+    const spacePicks: FlowPick[] = offers.short
+        ? offers.spaces.map((spaceId) => ({
+              target: spaceTarget(spaceId),
+              press: (draft) => {
+                  if (spaces.includes(spaceId)) {
+                      const { money: paid, ...rest } = choice
+                      draft.stack('influence', {
+                          ...rest,
+                          ...(paid && paid !== spaceId ? { money: paid } : {}),
+                          spaces: spaces.filter((id) => id !== spaceId)
+                      })
+                  } else if (spaces.length < offers.markers) {
+                      choose({ spaces: [...spaces, spaceId] })(draft)
+                  }
+              }
+          }))
+        : spaces.map((spaceId) => ({
+              target: spaceTarget(spaceId),
+              press: Pick('sent', true),
+              // R-3.8-H1
+              ...(spaces.length > 1
+                  ? { decline: choose({ spaces: spaces.filter((id) => id !== spaceId) }) }
+                  : {})
+          }))
     return {
         ...Empty,
-        ...primary,
-        marks: offers.spaces
-            .filter((spaceId) => !offers.moneyIsInfluence.includes(spaceId))
-            .map((spaceId) => ({
-                target: spaceTarget(spaceId),
-                notes: [roleNote(spaceId)],
-                fixed: true
-            })),
-        picks: offers.moneyIsInfluence.map((spaceId) => ({
-            target: spaceTarget(spaceId),
-            notes: [moneyNote],
-            press: Pick('money', spaceId)
-        })),
-        picked: money ? [spaceTarget(money)] : []
+        picks: [...moneyPicks, ...spacePicks],
+        picked: offers.short ? spaces.map(spaceTarget) : [],
+        previews,
+        ...(offers.short ? { markersLeft: offers.markers - spaces.length } : {}),
+        ...(donePlay ? { donePlay } : {}),
+        ...(play
+            ? {
+                  ...(money
+                      ? {
+                            primaryName: `Influence at the ${regionOf(money)}`,
+                            primaryNamed: `Influence · Money is Influence at ${spaceLabel(money)}`
+                        }
+                      : { primaryName: 'Influence' }),
+                  play
+              }
+            : {})
     }
 }
 
@@ -504,66 +651,122 @@ function improveStepNote({ from, to, cost }: ImproveOffer): ChipNote {
         kind: 'cost',
         label: `${from} to ${to} · 1 ${cost}`,
         art: [
-            { kind: 'disc', location: from },
+            cost === 'seal' ? { kind: 'seal' } : { kind: 'good', good: cost },
             { kind: 'step' },
-            { kind: 'disc', location: to },
-            cost === 'seal' ? { kind: 'seal', count: 1 } : { kind: 'good', good: cost, count: 1 }
-        ]
+            { kind: 'disc', location: to }
+        ],
+        costTab: true
     }
 }
 
-const ImproveLine = 'Pick a place.'
-
-/** R-4.3-H1 What the chip says of the tile: said before the press, since a press may send. */
-function improveTileNote({ tile }: ImproveOffer): ChipNote {
-    if (tile.kind === 'legal') {
-        return { kind: 'gain', label: `tile · +${tile.vp} vp` }
-    }
-    return {
-        kind: 'gain',
-        label:
-            tile.kind === 'prohibited' && tile.candidates.length > 0
-                ? 'earlier tile · no vp'
-                : 'no tile'
-    }
+/** R-4.3-H3 */
+function owedNotes(owed: readonly Good[]): ChipNote[] {
+    return owed.length > 0
+        ? [
+              {
+                  kind: 'cost',
+                  label: owed.map((good) => `1 ${good}, short`).join(', '),
+                  art: owed.map((good) => ({ kind: 'good', good, short: true })),
+                  costTab: true,
+                  apart: true
+              }
+          ]
+        : []
 }
 
-/** R-4.3-H1, R-4.3.2 A prohibited tile's step: an earlier stack, whose chips say "no vp". */
-function improveTileLine({ tile }: ImproveOffer): string | undefined {
-    return tile.kind === 'prohibited' && tile.candidates.length > 0
-        ? 'Pick an earlier tile.'
-        : undefined
+/** R-3.9.1 */
+function improveCost({ cost }: ImproveOffer): readonly CostPiece[] {
+    return cost === 'seal' ? [{ kind: 'seal', count: 1 }] : [{ kind: 'good', good: cost, count: 1 }]
 }
 
-/** R-3.9.1, R-3.9-H1, R-4.3-H1 */
-function improveFlow({ state, playerId, input, read }: FlowInput): FlowView {
-    const offers = improveOffers(state, playerId)
+/** R-3.9.3 */
+const TendCost = { kind: 'good', good: 'wood', count: 1 } as const satisfies CostPiece
+
+/** R-4.3-H1 */
+const EarlierTileNote: ChipNote = {
+    kind: 'gain',
+    label: 'no vp',
+    art: [{ kind: 'badge', count: 0 }],
+    costTab: true
+}
+
+/** R-3.9.1, R-3.9.3 The spaces to improve and the spaces to tend never overlap. */
+export function improveCardMode(
+    context: TurnContext,
+    open: readonly CardAction[],
+    spaceId: SpaceId | undefined,
+    input: CardPlayInput
+): CardAction | undefined {
+    if (!open.includes(ActionType.Improve) || !open.includes(ActionType.TendLandscape)) {
+        return open.length === 1 ? open[0] : undefined
+    }
+    return spaceId && tendable(context, input).spaceIds.includes(spaceId)
+        ? ActionType.TendLandscape
+        : ActionType.Improve
+}
+
+/** R-3.16, R-3.16.3 */
+export function guildCardMode(open: readonly CardAction[]): CardAction | undefined {
+    return open.find((action) => action === ActionType.GuildAction) ?? open[0]
+}
+
+/** R-3.9.3 */
+function tendPicks(flow: FlowInput, owedAt?: SpaceId): FlowPick[] {
+    return tendable(flow, flow.input).spaceIds.map((id) => {
+        const short = id === owedAt
+        return {
+            target: spaceTarget(id),
+            notes: [
+                {
+                    kind: 'cost',
+                    label: `Tend Landscape · 1 wood${short ? ', short' : ''}`,
+                    art: [{ kind: 'good', good: 'wood', ...(short ? { short } : {}) }],
+                    costTab: true
+                }
+            ],
+            press: Pick('space', id)
+        }
+    })
+}
+
+/** R-3.9.1, R-3.9-H1, R-4.3-H1, R-4.3-H3 */
+function improveFlow(flow: FlowInput): FlowView {
+    const { state, playerId, input, read } = flow
+    const offers = improvable(flow, input)
     const spaceId = read('space')
     const offer = offers.find((row) => row.spaceId === spaceId)
+    const price = offer && offer.cost !== 'seal' ? { [offer.cost]: 1 } : {}
+    const { owed, shown, carried } = cardPayment(flow, price)
     const picks: FlowPick[] = offers.map((row) => ({
         target: spaceTarget(row.spaceId),
-        notes: [improveStepNote(row), improveTileNote(row)],
+        notes: [improveStepNote(row), ...(row === offer ? owedNotes(owed) : [])],
         press: Pick('space', row.spaceId)
     }))
     if (!spaceId || !offer) {
-        return { ...Empty, picks, line: ImproveLine }
+        const tends = improveCardOpen(flow).includes(ActionType.TendLandscape)
+            ? tendPicks(flow)
+            : []
+        return { ...Empty, picks: [...picks, ...tends] }
     }
-    const earlier = improveTileLine(offer)
-    const tileLine = earlier ? { line: earlier } : {}
     const picked = [spaceTarget(spaceId)]
     const anchor = spaceTarget(spaceId)
+    if (owed.length > 0) {
+        return { ...Empty, picks, picked, ...shown }
+    }
     const guild = read('guild')
     if (offer.to === 'feudum' && !guild) {
         return {
             ...Empty,
-            ...tileLine,
             picks,
             picked,
             popup: {
                 anchor,
+                pictures: true,
+                columns: 3,
+                cost: improveCost(offer),
                 choices: offer.feudumGuilds.map((id) => ({
-                    label: dieLabel(id),
-                    art: { kind: 'die', guild: id },
+                    label: `${GuildById[id].name} feudum`,
+                    art: { kind: 'disc', location: 'feudum', guild: id },
                     picked: false,
                     press: Pick('guild', id)
                 }))
@@ -575,16 +778,17 @@ function improveFlow({ state, playerId, input, read }: FlowInput): FlowView {
     if (discs.length > 1 && !disc) {
         return {
             ...Empty,
-            ...tileLine,
             picks,
             picked,
-            popup: discPopup(anchor, offer.to, discs)
+            ...shown,
+            popup: discPopup(anchor, offer.to, discs, improveCost(offer), guild)
         }
     }
     const candidates = offer.tile.kind === 'prohibited' ? offer.tile.candidates : []
     const fallback = read('fallback')
     const data = {
         ...input,
+        ...carried,
         spaceId,
         ...(guild ? { feudumGuild: guild } : {}),
         ...(disc ? { discId: disc } : {}),
@@ -593,12 +797,12 @@ function improveFlow({ state, playerId, input, read }: FlowInput): FlowView {
     const asksFallback = candidates.length > 0
     const view: FlowView = {
         ...Empty,
-        primaryName: `Improve ${spaceLabel(spaceId)} to ${offer.to}`,
-        ...tileLine,
+        ...shown,
+        ...sendAt((nameOf) => `Improve ${nameOf(spaceId)} to ${offer.to}`),
         picks: asksFallback
             ? candidates.map(({ stack }) => ({
                   target: stackTarget(stack),
-                  notes: [{ kind: 'gain', label: 'no vp' }],
+                  notes: [EarlierTileNote],
                   press: Pick('fallback', stack)
               }))
             : picks,
@@ -607,94 +811,149 @@ function improveFlow({ state, playerId, input, read }: FlowInput): FlowView {
     if (asksFallback && !fallback) {
         return view
     }
-    const play = playIf(
-        reasonImproveRefused(state, playerId, data),
-        (maker) => maker.createPlayerAction(Improve, data),
-        { revealsInfo: offer.revealsInfo }
+    const play = playIf(reasonImproveRefused(state, playerId, data), (maker) =>
+        maker.createPlayerAction(Improve, data)
     )
     return { ...view, ...(play ? { play } : {}) }
 }
 
-/** R-3.9-H1, R-3.9-H2 The back leaves the supply with the disc until it is replaced. */
+/** R-3.9.1, R-3.9.3 */
+function improveCardOpen(flow: FlowInput): readonly CardAction[] {
+    return cardModes(flow, 'improve', flow.input)
+        .filter(({ refusal }) => !refusal)
+        .map(({ action }) => action)
+}
+
+/** R-3.9-H1, R-3.9-H2 */
 function discPopup(
     anchor: BoardTarget,
     to: LocationKind,
-    discs: readonly { readonly discId: DiscId; readonly other?: LocationKind }[]
+    discs: readonly { readonly discId: DiscId; readonly other?: LocationKind }[],
+    cost: readonly CostPiece[],
+    guild: GuildId | undefined
 ): FlowPopup {
-    const name = titled(to)
+    const name = guild ? `${GuildById[guild].name} feudum` : titled(to)
     return {
         anchor,
-        heading: 'Which disc?',
-        choices: discs.map(({ discId, other }) => {
-            const back = other ?? 'plain'
-            return {
-                label: `${name} disc, back: ${back}`,
-                shown: `back: ${back}`,
-                art: { kind: 'disc', location: to, ...(other ? { back: other } : {}) },
-                picked: false,
-                press: Pick('disc', discId)
-            }
-        })
+        pictures: true,
+        columns: 2,
+        cost,
+        choices: discs.map(({ discId, other }) => ({
+            label: `${name} disc, back: ${other ?? 'plain'}`,
+            art: {
+                kind: 'disc',
+                location: to,
+                ...(guild ? { guild } : {}),
+                ...(other ? { back: other } : {})
+            },
+            picked: false,
+            press: Pick('disc', discId)
+        }))
     }
 }
 
+/** R-4.3.4 */
+function collectArt(resource: Landscape['resource'], count: number): ChipArt {
+    switch (resource) {
+        case 'food':
+        case 'sulfur': {
+            return { kind: 'good', good: resource, count }
+        }
+        case 'shillings': {
+            return { kind: 'shilling', count }
+        }
+        case 'targets': {
+            return { kind: 'marker', count }
+        }
+    }
+}
+
+export const ResourceWords: Readonly<Record<Landscape['resource'], string>> = {
+    food: 'food',
+    sulfur: 'sulfur',
+    shillings: 'shillings',
+    targets: 'archery targets'
+}
+
 /** R-3.9.3, R-4.3.4, R-4.10.2 */
-function tendFlow({ state, playerId, input, read }: FlowInput): FlowView {
-    const offers = tendLandscapeOffers(state, playerId)
-    const tileId = read('tile')
-    const rows: PanelChoice[] = offers.tiles.map((row) => ({
-        label: `${titled(row.landscape)} tile`,
-        picked: tileId === row.tileId,
-        press: Pick('tile', row.tileId)
-    }))
-    if (!tileId) {
-        return { ...Empty, rows }
-    }
+function tendFlow(flow: FlowInput): FlowView {
+    const { state, playerId, input, read } = flow
+    const offers = tendable(flow, input)
     const spaceId = read('space')
-    const picks: FlowPick[] = offers.spaceIds.map((id) => ({
-        target: spaceTarget(id),
-        press: Pick('space', id)
-    }))
-    if (!spaceId) {
-        return { ...Empty, rows, picks }
+    if (!spaceId || !offers.spaceIds.includes(spaceId)) {
+        return { ...Empty, picks: tendPicks(flow) }
     }
-    const picked = [spaceTarget(spaceId)]
+    const { owed, shown, carried } = cardPayment(flow, { wood: TendCost.count })
+    const picks = tendPicks(flow, owed.length > 0 ? spaceId : undefined)
     const anchor = spaceTarget(spaceId)
+    if (owed.length > 0) {
+        return { ...Empty, picks, picked: [anchor], ...shown }
+    }
+    // R-4.3-H3
+    const spent = read('cover') ?? []
+    const tiles = offers.tiles.filter((row) => !spent.includes(row.tileId))
+    const tileId = read('tile')
+    const tile = tiles.find((row) => row.tileId === tileId)
+    if (!tileId || !tile) {
+        return {
+            ...Empty,
+            picks,
+            picked: [anchor],
+            ...shown,
+            popup: {
+                anchor,
+                pictures: true,
+                columns: 2,
+                cost: [TendCost],
+                choices: tiles.map((row) => ({
+                    label: `${titled(row.landscape)}, ${tileName(row.tileId)} tile`,
+                    art: tileArt(state, row.tileId),
+                    picked: false,
+                    press: Pick('tile', row.tileId)
+                }))
+            }
+        }
+    }
     const preview = tendLandscapePreview(state, tileId, spaceId)
+    const landscape: LandscapePlan = {
+        spaceId,
+        tileId,
+        landscape: tile.landscape,
+        resource: tile.resource,
+        filled: preview.filled
+    }
     const collect = read('collect')
     if (collect === undefined) {
         const { kept, paid } = preview.collected
-        const { resource } = offers.tiles.find((row) => row.tileId === tileId) ?? {}
+        const words = ResourceWords[tile.resource]
         return {
             ...Empty,
-            rows,
-            picks,
-            picked,
-            popup: {
-                anchor,
-                choices: [
-                    {
-                        label: `Collect ${kept + paid} ${resource} · ${paid} to the ruler`,
-                        picked: false,
-                        press: Pick('collect', true)
-                    },
-                    {
-                        label: 'Leave it',
-                        shown: 'Leave',
-                        picked: false,
-                        press: Pick('collect', false)
-                    }
-                ]
-            }
+            picks: [
+                {
+                    target: anchor,
+                    notes: [
+                        {
+                            kind: 'gain',
+                            label: `Collect ${kept + paid} ${words} · ${paid} to the ruler`,
+                            art: [collectArt(tile.resource, kept)]
+                        }
+                    ],
+                    press: Pick('collect', true),
+                    decline: Pick('collect', false)
+                }
+            ],
+            ...shown,
+            landscape
         }
     }
     const barrel = read('barrel')
     if (collect && preview.sulfurToBarrel > 0 && barrel === undefined) {
         return {
             ...Empty,
-            rows,
-            picks,
-            picked,
+            picks: [{ target: anchor, press: Pick('collect', collect) }],
+            picked: [anchor],
+            ...shown,
+            landscape,
             popup: {
                 anchor,
                 choices: Array.from({ length: preview.sulfurToBarrel + 1 }, (_, count) => ({
@@ -707,6 +966,7 @@ function tendFlow({ state, playerId, input, read }: FlowInput): FlowView {
     }
     const data = {
         ...input,
+        ...carried,
         tileId,
         spaceId,
         collect,
@@ -717,10 +977,10 @@ function tendFlow({ state, playerId, input, read }: FlowInput): FlowView {
     )
     return {
         ...Empty,
-        rows,
-        picks,
-        picked,
-        primaryName: `Tend at ${spaceLabel(spaceId)}`,
+        picked: [anchor],
+        ...shown,
+        landscape,
+        primaryName: `Tend at the ${regionOf(spaceId)}`,
         primaryNamed: `Tend Landscape at ${spaceLabel(spaceId)}`,
         ...(play ? { play } : {})
     }
@@ -730,80 +990,96 @@ function tendFlow({ state, playerId, input, read }: FlowInput): FlowView {
 function exploreFlow({ state, playerId, input }: FlowInput): FlowView {
     const offer = exploreOffer(state, playerId, input)
     const data = { ...input, revealsInfo: true as const }
-    const play = playIf(
-        reasonExploreRefused(state, playerId, input),
-        (maker) => maker.createPlayerAction(Explore, data),
-        { revealsInfo: true }
+    const play = playIf(reasonExploreRefused(state, playerId, input), (maker) =>
+        maker.createPlayerAction(Explore, data)
     )
     return {
         ...Empty,
-        // Contract, Supply: the deck's count stands on the Supply card; the full words name the press.
         ...(offer
             ? {
                   primaryName: `Draw ${offer.drawCount}`,
                   primaryNamed: `Explore: draw ${offer.drawCount} of ${writDeckCount(state)} writs`
               }
             : { primaryName: 'Explore' }),
-        confirms: true,
         ...(play ? { play } : {})
     }
 }
 
-const HarvestModeNames: Readonly<Record<HarvestMode, string>> = {
-    plain: 'Harvest',
-    favours: 'Favours',
-    inspect: 'Inspect the harvest'
-}
-
 /** R-3.11 */
+const HaulGoods: readonly ChipArt[] = [
+    { kind: 'good', good: 'food' },
+    { kind: 'good', good: 'wood' },
+    { kind: 'good', good: 'iron' }
+]
+
+/** R-3.11, R-3.11.3 A Farmer's inspect applies by itself: it leaves every choice open. */
 function harvestFlow({ state, playerId, input, read }: FlowInput): FlowView {
     const offers = harvestOffers(state, playerId)
     const spaceId = read('space')
     const picks: FlowPick[] = offers.farms.map((farm) => ({
         target: spaceTarget(farm.spaceId),
-        notes: [{ kind: 'gain', label: `${farm.total} goods` }],
+        notes: [
+            {
+                kind: 'gain',
+                label: `Harvest ${farm.total}`,
+                art: [...HaulGoods, { kind: 'total', count: farm.total }],
+                haul: 'farm'
+            }
+        ],
         press: Pick('space', farm.spaceId)
     }))
+    const farmer = offers.inspect ? farmerOf(state, playerId) : undefined
+    const inspector: FlowPick[] = farmer
+        ? [
+              {
+                  target: farmer,
+                  notes: [
+                      {
+                          kind: 'gain',
+                          label: 'Inspect the Harvest',
+                          art: HaulGoods,
+                          haul: 'farmer'
+                      }
+                  ],
+                  press: () => undefined
+              }
+          ]
+        : []
+    const glowing = farmer ? [farmer] : []
     const farm = offers.farms.find((row) => row.spaceId === spaceId)
     if (!spaceId || !farm) {
-        return { ...Empty, picks, line: HarvestLine }
+        return { ...Empty, picks: [...picks, ...inspector], picked: glowing }
     }
-    const picked = [spaceTarget(spaceId)]
-    const harvest = read('harvest')
+    const anchor = spaceTarget(spaceId)
+    const [bead] = state.getPlayerState(playerId).beads
+    const harvest: HarvestMode | undefined = farmer ? 'inspect' : read('harvest')
     if (!harvest) {
         return {
             ...Empty,
             picks,
-            picked,
+            picked: [anchor],
             popup: {
-                anchor: spaceTarget(spaceId),
+                anchor,
+                rows: true,
                 choices: [
                     {
-                        label: `Harvest ${farm.total}`,
+                        label: `Harvest ${farm.total} onto the farm`,
+                        art: { kind: 'harvest', farm: farm.total },
                         picked: false,
                         press: Pick('harvest', 'plain')
                     },
-                    {
-                        label: `Favours: ${farm.partial} here, ${farm.favours} to you`,
-                        shown: `${farm.partial} here · ${farm.favours} to you`,
-                        ...(offers.beads > 0
-                            ? {
-                                  note: {
-                                      kind: 'cost',
-                                      label: `${offers.beads} beads turn to seals`
-                                  }
-                              }
-                            : {}),
-                        picked: false,
-                        press: Pick('harvest', 'favours')
-                    },
-                    ...(offers.inspect
+                    ...(farm.favours > 0
                         ? [
                               {
-                                  label: 'Inspect the harvest',
-                                  shown: 'Inspect',
+                                  label: `Favours: ${farm.partial} onto the farm, ${farm.favours} to you${offers.beads > 0 ? ', beads turn to seals' : ''}`,
+                                  art: {
+                                      kind: 'harvest' as const,
+                                      farm: farm.partial,
+                                      seat: farm.favours,
+                                      ...(bead === undefined ? {} : { bead: beadValue(bead) })
+                                  },
                                   picked: false,
-                                  press: Pick('harvest', 'inspect')
+                                  press: Pick('harvest', 'favours')
                               }
                           ]
                         : [])
@@ -812,44 +1088,38 @@ function harvestFlow({ state, playerId, input, read }: FlowInput): FlowView {
         }
     }
     const data = { ...input, revealsInfo: true as const, spaceId, mode: harvest }
-    const play = playIf(
-        reasonHarvestRefused(state, playerId, data),
-        (maker) => maker.createPlayerAction(Harvest, data),
-        { revealsInfo: true }
+    const play = playIf(reasonHarvestRefused(state, playerId, data), (maker) =>
+        maker.createPlayerAction(Harvest, data)
     )
-    const name = harvest === 'plain' ? `Harvest ${farm.total}` : HarvestModeNames[harvest]
     return {
         ...Empty,
-        picks,
-        picked,
-        primaryName: `${name} at ${spaceLabel(spaceId)}`,
+        picks: [...picks, ...inspector],
+        picked: [anchor, ...glowing],
+        ...sendAt((nameOf) => `Harvest ${farm.total} at ${nameOf(spaceId)}`),
         ...(play ? { play } : {})
     }
 }
 
-/** R-3.12, R-3.12-H1 With Reinforcements to collect, two rows ask whether to. */
+/** R-3.11.3 */
+function farmerOf(state: HydratedFeudumGameState, playerId: string): BoardTarget | undefined {
+    const pawn = state
+        .getPlayerState(playerId)
+        .pawns.find(({ character, spaceId }) => character === 'farmer' && spaceId !== undefined)
+    return pawn ? pawnTarget(playerId, pawn.n) : undefined
+}
+
+/** R-3.12, R-3.12-H1 */
 function taxFlow({ state, playerId, input, read }: FlowInput, name: string): FlowView {
     if (!reinforcementsOffered(state, playerId)) {
         const play = playIf(reasonTaxRefused(state, playerId, input), (maker) =>
             maker.createPlayerAction(Tax, { ...input })
         )
-        return { ...Empty, primaryName: name, confirms: true, ...(play ? { play } : {}) }
+        return { ...Empty, primaryName: name, ...(play ? { play } : {}) }
     }
+    const knight = state
+        .getPlayerState(playerId)
+        .pawns.find(({ character, spaceId }) => character === 'knight' && spaceId !== undefined)
     const collect = read('collect')
-    const rows: PanelChoice[] = [
-        {
-            label: 'Collect Reinforcements · +1 marker',
-            shown: 'Reinforcements +1 marker',
-            picked: collect === true,
-            press: Pick('collect', true)
-        },
-        {
-            label: 'Decline Reinforcements',
-            shown: 'Skip',
-            picked: collect === false,
-            press: Pick('collect', false)
-        }
-    ]
     const data = collect === undefined ? undefined : { ...input, collect }
     const play =
         data &&
@@ -858,138 +1128,104 @@ function taxFlow({ state, playerId, input, read }: FlowInput, name: string): Flo
         )
     return {
         ...Empty,
-        rows,
+        picks: knight
+            ? [
+                  {
+                      target: pawnTarget(playerId, knight.n),
+                      notes: [
+                          {
+                              kind: 'gain',
+                              label: 'Reinforcements · +1 marker',
+                              art: [{ kind: 'marker', count: 1 }]
+                          }
+                      ],
+                      press: Pick('collect', true),
+                      decline: Pick('collect', false)
+                  }
+              ]
+            : [],
         primaryName: collect ? `${name} · Reinforcements +1 marker` : name,
-        confirms: true,
         ...(play ? { play } : {})
     }
 }
 
-/** R-3.14.1 */
+/** R-3.14.1, R-3.3 */
 function defendFlow({ state, playerId, input }: FlowInput, name: string): FlowView {
     const play = playIf(reasonPlayDefendRefused(state, playerId, input), (maker) =>
         maker.createPlayerAction(PlayDefend, { ...input })
     )
-    return { ...Empty, primaryName: name, confirms: true, ...(play ? { play } : {}) }
-}
-
-function conquerTarget({ spaceId, target }: ConquerOffer): BoardTarget {
-    switch (target.kind) {
-        case 'pawn': {
-            return pawnTarget(target.playerId, target.n)
-        }
-        case 'monster': {
-            return monsterTarget(target.monsterId)
-        }
-        case 'feudum': {
-            return feudumTarget(spaceId)
-        }
-    }
-}
-
-function conquerName({ state, nameOf }: TurnContext, { target, defenderId }: ConquerOffer): string {
-    const name = nameOf(defenderId)
-    switch (target.kind) {
-        case 'pawn': {
-            const pawn = state.getPlayerState(target.playerId).pawns.find(({ n }) => n === target.n)
-            return `${name}'s ${pawn?.character ?? 'pawn'}`
-        }
-        case 'monster': {
-            return `${name}'s ${target.monsterId}`
-        }
-        case 'feudum': {
-            return `${name}'s feudum`
-        }
-    }
-}
-
-/** R-4.8.1 The tally by source, as the logic package counts it now. */
-export function tallyLines({ attack, defence }: CombatStrength): readonly TallyLine[] {
-    return [
-        { source: 'pawns', attack: attack.pawns, defence: defence.pawns },
-        { source: 'monsters', attack: attack.monsters, defence: defence.monsters },
-        { source: 'saltpeter', attack: attack.saltpeter },
-        { source: 'weapons', attack: attack.weapons },
-        { source: 'serf', attack: attack.serf },
-        { source: 'feudum', defence: defence.feudum },
-        { source: 'subject', defence: defence.subject },
-        { source: 'defend', defence: defence.defend },
-        { source: 'total', attack: attack.total, defence: defence.total }
-    ]
-}
-
-/** R-3.13, R-4.8 */
-function conquerFlow(flow: FlowInput): FlowView {
-    const { state, playerId, input, read, nameOf } = flow
-    const offers = conquerOffers(state, playerId, input)
-    const target = read('target')
-    const picks: FlowPick[] = offers.map((offer) => ({
-        target: conquerTarget(offer),
-        notes: [
-            {
-                kind: 'threat',
-                label: `${offer.strength.attack.total} vs ${offer.strength.defence.total}`
-            }
-        ],
-        press: Pick('target', conquerTarget(offer))
-    }))
-    const offer = offers.find((row) => conquerTarget(row) === target)
-    if (!target || !offer) {
-        return { ...Empty, picks, line: ConquerLine }
-    }
-    const data = { ...input, spaceId: offer.spaceId, target: offer.target }
-    const name = conquerName(flow, offer)
-    const play = playIf(
-        reasonConquerRefused(state, playerId, data),
-        (maker) => maker.createPlayerAction(Conquer, data),
-        { revealsInfo: offer.revealsInfo }
-    )
-    return {
-        ...Empty,
-        picks,
-        picked: [target],
-        tally: tallyLines(offer.strength),
-        primaryName: `Conquer ${name}`,
-        ...(offer.revealsInfo
-            ? { primaryNamed: `Conquer ${name} · ${nameOf(offer.defenderId)} may answer` }
-            : {}),
-        ...(play ? { play } : {})
-    }
+    return { ...Empty, primaryName: name, ...(play ? { play } : {}) }
 }
 
 function starveTarget({ spaceId, targetPlayerId, role }: StarveOffer): BoardTarget {
     return markerTarget(spaceId, targetPlayerId, role)
 }
 
-/** R-3.13.2, R-3.14-H1 */
-function starveFlow({ state, playerId, input, read, nameOf }: FlowInput): FlowView {
-    const offers = starveOffers(state, playerId, input)
+const ConquerLine = 'Choose a place.'
+
+/** R-3.13, R-3.13.2, R-4.8, R-X.2 */
+function conquerFlow({ state, playerId, input, read, nameOf }: FlowInput): FlowView {
+    const conquers = conquerOffers(state, playerId, input)
+    const starves = starveOffers(state, playerId, input)
     const target = read('target')
-    const picks: FlowPick[] = offers.map((offer) => ({
-        target: starveTarget(offer),
-        notes: [{ kind: 'threat', label: 'starve' }],
-        press: Pick('target', starveTarget(offer))
-    }))
-    const offer = offers.find((row) => starveTarget(row) === target)
-    if (!target || !offer) {
-        return { ...Empty, picks }
+    const sent = read('sent') !== undefined
+    const send = Pick('sent', true)
+    const picks: FlowPick[] = [
+        ...conquerTabs(state, conquers, nameOf).map(({ target: lit, note }): FlowPick => ({
+            target: lit,
+            ...(lit === target ? {} : { notes: [note] }),
+            press: Pick('target', lit)
+        })),
+        ...starves.map((offer): FlowPick => {
+            const lit = starveTarget(offer)
+            return {
+                target: lit,
+                ...(lit === target ? {} : { notes: [StarveTab] }),
+                press: Pick('target', lit),
+                dashed: true
+            }
+        })
+    ]
+    const conquer = conquers.find((row) => combatTarget(row) === target)
+    if (target && conquer) {
+        const { spaceId, defenderId, strength } = conquer
+        const data = { ...input, spaceId, target: conquer.target }
+        const play = sent
+            ? playIf(reasonConquerRefused(state, playerId, data), (maker) =>
+                  maker.createPlayerAction(Conquer, data)
+              )
+            : undefined
+        const combat = { defenderId, spaceId, target: conquer.target, defendFlipped: false }
+        return {
+            ...Empty,
+            picks,
+            picked: [target],
+            fight: {
+                tally: fightTallyOf(state, playerId, combat, NoExtras, nameOf),
+                broken: !strength.attackerWins && !attackerMayAdd(state, playerId),
+                press: send
+            },
+            ...(play ? { play } : {})
+        }
     }
-    const { spaceId, targetPlayerId, role, revealsInfo } = offer
-    const data = { ...input, spaceId, targetPlayerId, role }
-    const owner = nameOf(targetPlayerId)
-    const play = playIf(
-        reasonStarveThePeopleRefused(state, playerId, data),
-        (maker) => maker.createPlayerAction(StarveThePeople, data),
-        { revealsInfo }
-    )
-    return {
-        ...Empty,
-        picks,
-        picked: [target],
-        primaryName: `Starve ${owner}'s ${role}`,
-        ...(revealsInfo ? { primaryNamed: `Starve ${owner}'s ${role} · ${owner} may answer` } : {}),
-        ...(play ? { play } : {})
+    const starve = starves.find((row) => starveTarget(row) === target)
+    if (target && starve) {
+        const { spaceId, targetPlayerId, role } = starve
+        const data = { ...input, spaceId, targetPlayerId, role }
+        const play = sent
+            ? playIf(reasonStarveThePeopleRefused(state, playerId, data), (maker) =>
+                  maker.createPlayerAction(StarveThePeople, data)
+              )
+            : undefined
+        return {
+            ...Empty,
+            picks,
+            picked: [target],
+            starveSend: { target, press: send },
+            ...(play ? { play } : {})
+        }
     }
+    return { ...Empty, picks, spoken: ConquerLine }
 }
 
 const handedOff = (action: ActionType) => (): FlowView => ({ ...Empty, handedOff: action })
@@ -1004,7 +1240,6 @@ const Flows: Readonly<Record<CardAction, (flow: FlowInput, modeLabel: string) =>
     [ActionType.Harvest]: harvestFlow,
     [ActionType.Tax]: taxFlow,
     [ActionType.Conquer]: conquerFlow,
-    [ActionType.StarveThePeople]: starveFlow,
     [ActionType.PlayDefend]: defendFlow,
     [ActionType.GuildAction]: handedOff(ActionType.GuildAction),
     [ActionType.Feast]: handedOff(ActionType.Feast)

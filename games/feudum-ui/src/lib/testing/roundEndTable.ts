@@ -24,10 +24,12 @@ export interface RoundEndTable {
     readonly session: FeudumGameSession
 }
 
-/** R-4.12 The printed number of an epoch a round can trigger. */
+/** R-4.12 */
 export type DawnEpoch = Exclude<Epoch, 1>
 
-/** R-4.11.2 Tops that trigger the epoch with no legal tile for the die, so no roll disturbs them. */
+/**
+ * R-4.11.2 Tops that trigger the epoch with no legal tile for the die, so no roll disturbs them.
+ */
 const Triggers: Readonly<
     Record<DawnEpoch, { readonly from: SunrayId; readonly tops: readonly StackShowing[] }>
 > = {
@@ -37,8 +39,13 @@ const Triggers: Readonly<
     5: { from: 'track.epoch.iv', tops: ['V', 4, 4, 4, 4, 4] }
 }
 
-/** R-4.3.4, R-4.12.3 `serf` tends a filled landscape under `ruler`: the dawn asks it to collect. */
-export function tendLandscape(state: HydratedFeudumGameState, ruler: string, serf: string): void {
+/** R-4.3.4, R-4.12.3 */
+export function tendLandscape(
+    state: HydratedFeudumGameState,
+    ruler: string,
+    serf: string,
+    { filled = true }: { readonly filled?: boolean } = {}
+): void {
     const [region] = firstEpochRegions(state)
     assertExists(region, 'A stack shows a first-epoch tile')
     const spaceId = emptySpaces(state, 'farm')[0]
@@ -48,11 +55,13 @@ export function tendLandscape(state: HydratedFeudumGameState, ruler: string, ser
     const holder = state.getPlayerState(ruler)
     holder.regionTiles = holder.regionTiles.filter((held) => held !== id)
     state.spaces[spaceId].landscape = { tileId: id, amount: 0 }
-    fillLandscape(state, spaceId)
+    if (filled) {
+        fillLandscape(state, spaceId)
+    }
     state.recomputeRanks()
 }
 
-/** R-3.2, R-4.11, R-4.12 Every seat forfeits its last card, so the roll and any dawn come. */
+/** R-3.2, R-4.11, R-4.12 */
 export async function playOutRound(
     epoch: DawnEpoch | undefined,
     arrange?: (state: HydratedFeudumGameState, table: { seat: string; other: string }) => void,

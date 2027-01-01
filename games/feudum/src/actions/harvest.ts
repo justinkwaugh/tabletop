@@ -1,5 +1,6 @@
 import { goodCountsOf, goodsTotal, sum } from '../model/collections.js'
 import * as Type from 'typebox'
+import type { WildTileSpend } from '../model/payments.js'
 import { Compile } from 'typebox/compile'
 import { assertExists, GameAction, HydratableAction, MachineContext } from '@tabletop/common'
 import { Spaces, type SpaceId } from '../data/board.js'
@@ -14,6 +15,7 @@ import { beadToSeal } from '../model/seals.js'
 import { ComponentCount, GoodCounts, SpaceIdSchema } from '../model/stateSchemas.js'
 import {
     CardPlayFields,
+    CardTileFields,
     cardOf,
     playCard,
     reasonCardPlayRefused,
@@ -41,12 +43,10 @@ export type HarvestMetadata = Type.Static<typeof HarvestMetadata>
 export const HarvestMetadata = Type.Object({
     /** R-3.11.1 What the seat's holdings yield; R-1.1-H1 `drawn` may come to less. */
     total: ComponentCount,
-    /** R-5.2 */
     drawn: GoodCounts,
     vp: Type.Integer({ minimum: 0 }),
     /** R-3.11.2 To the seat's supply. Absent: favours weren't drawn in this Action. */
     favours: Type.Optional(GoodCounts),
-    /** R-3.11.2 */
     beadsFlipped: ComponentCount
 })
 
@@ -55,6 +55,7 @@ export const Harvest = Type.Evaluate(
     Type.Intersect([
         Type.Omit(GameAction, ['playerId', 'revealsInfo']),
         CardPlayFields,
+        CardTileFields,
         Type.Object({
             type: Type.Literal(ActionType.Harvest),
             playerId: Type.String(),
@@ -86,7 +87,6 @@ export function harvestTotal(state: HydratedFeudumGameState, playerId: string): 
     return Math.min(HarvestBaseGoods + others + beadValues, HarvestMostGoods)
 }
 
-/** R-3.11.2 */
 function chartRow(total: number): HarvestChartRow {
     const row = HarvestCardChart.find((candidate) => candidate.total === total)
     assertExists(row, `R-3.11.2 The chart has a total of ${total}`)
@@ -131,9 +131,7 @@ export interface HarvestFarmOffer {
 
 export interface HarvestOffers {
     readonly farms: readonly HarvestFarmOffer[]
-    /** R-3.11.2 */
     readonly beads: number
-    /** R-3.11.3 */
     readonly inspect: boolean
 }
 
@@ -189,6 +187,7 @@ export class HydratedHarvest extends HydratableAction<typeof Harvest> implements
     declare metadata?: HarvestMetadata
     declare asRepeat?: RepeatMode
     declare secondCard?: true
+    declare wildTiles?: WildTileSpend[]
 
     constructor(data: Harvest) {
         super(data, HarvestValidator)
@@ -202,7 +201,7 @@ export class HydratedHarvest extends HydratableAction<typeof Harvest> implements
         }
         const total = harvestTotal(state, this.playerId)
         const use = this.mode === 'inspect' ? 'special' : 'regular'
-        playCard(state, this.playerId, 'harvest', use, this)
+        playCard(state, this.playerId, 'harvest', use, this, this.wildTiles)
 
         const vp = HydratedHarvest.harvestVp()
         state.getPlayerState(this.playerId).score += vp

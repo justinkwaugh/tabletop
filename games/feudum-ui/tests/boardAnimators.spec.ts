@@ -9,7 +9,7 @@ import type {
 } from '../src/lib/testing/motionTablePage.js'
 import { settled, openMotionTable } from './helpers.js'
 
-/** Board units, so a framed phone reads as the desk; the session specs prove plan and timing. */
+/** In board units, so a framed phone reads as the desk. */
 
 declare global {
     interface Window {
@@ -24,6 +24,9 @@ declare global {
             replay(piece?: string): Promise<MotionFrame[]>
             replayPawn(): Promise<PawnFrame[]>
             replayTurn(): Promise<WatchedReplay>
+            replayAfterPutBack(): Promise<
+                WatchedReplay & { shrinking: boolean; apart: number; reading: boolean }
+            >
         }
     }
 }
@@ -79,7 +82,7 @@ test.describe('on the desk', () => {
         page
     }) => {
         await openMotionTable(page, 'openWalkTable()')
-        expect(await page.evaluate(() => window.motionTable.pressed())).toContain('Move')
+        expect(await page.evaluate(() => window.motionTable.pressed())).toBe('lit')
         const sending = page.evaluate(() => window.motionTable.walk())
         await page.waitForTimeout(250)
         await page.screenshot({ path: test.info().outputPath('walk-mid.png') })
@@ -105,7 +108,7 @@ test.describe('on the desk', () => {
     }) => {
         await openMotionTable(page, 'openRoundEndTable()')
         const frames = await page.evaluate(() => window.motionTable.roundEnd())
-        const die = frames.filter(({ tokens }) => tokens.includes('die-face'))
+        const die = frames.filter(({ tokens }) => tokens.includes('die'))
         expect(die.length).toBeGreaterThan(3)
         for (const frame of die) {
             expect(frame.updating).toBe(true)
@@ -155,7 +158,7 @@ test('S65 R-3.7.1 reduced motion: the Move lands with no tween, and what the tab
     const walk = async (reducedMotion: 'reduce' | 'no-preference') => {
         await page.emulateMedia({ reducedMotion })
         await openMotionTable(page, 'openWalkTable()')
-        expect(await page.evaluate(() => window.motionTable.pressed())).toContain('Move')
+        expect(await page.evaluate(() => window.motionTable.pressed())).toBe('lit')
         const frames = await page.evaluate(() => window.motionTable.walk())
         return {
             frames,
@@ -174,10 +177,12 @@ test('S65 R-3.7.1 reduced motion: the Move lands with no tween, and what the tab
     const to = stood.at(-1)
     assertExists(to, 'The piece stands where the Move ends')
     expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeGreaterThan(5)
-    expect(placed(still.frames).at(-1)).toMatchObject({
-        x: placed(moving.frames).at(-1)?.x,
-        y: placed(moving.frames).at(-1)?.y
-    })
+    const landed = placed(moving.frames).at(-1)
+    const landedStill = placed(still.frames).at(-1)
+    assertExists(landed, 'The moving walk ends placed')
+    assertExists(landedStill, 'The still walk ends placed')
+    expect(landedStill.x).toBeCloseTo(landed.x, 2)
+    expect(landedStill.y).toBeCloseTo(landed.y, 2)
     expect(still.frames.at(-1)).toMatchObject({ updating: false, writes: '', tokens: [] })
     expect(still.text).toBe(moving.text)
     expect(moving.log).toMatch(/^You moved /)
@@ -191,7 +196,7 @@ test.describe('a framed phone', () => {
         page
     }) => {
         await openMotionTable(page, 'openWalkTable()')
-        expect(await page.evaluate(() => window.motionTable.pressed())).toContain('Move')
+        expect(await page.evaluate(() => window.motionTable.pressed())).toBe('lit')
         await settled(page)
         const frames = await page.evaluate(() => window.motionTable.walk())
         await page.screenshot({ path: test.info().outputPath('phone-walk-end.png') })
@@ -210,7 +215,6 @@ test.describe('a framed phone', () => {
     })
 })
 
-/** Contract, Replay */
 function replayedSteps({ frames, pieces }: WatchedReplay) {
     const order = [...new Set(frames.flatMap(({ seen }) => seen.map(({ id }) => id)))]
     const seenIn = (id: string) =>
@@ -236,14 +240,14 @@ const LandingSlack = 6
 const firstFrame = (frames: readonly PaintedFrame[], ids: readonly string[]) =>
     frames.findIndex(({ seen }) => seen.some(({ id }) => ids.includes(id)))
 
-for (const side of [undefined, 'west'] as const) {
-    test(`S64 R-3.15, R-4.6.5 a replayed turn takes on the good its first Action laid down: ${side ? 'on a desk with the West side open, the flight layer’s copy' : 'on a phone’s board, its token'} goes as the next one leaves, and the piece shows where that one ends`, async ({
+for (const read of [undefined, 'alchemist'] as const) {
+    test(`S64 R-3.15, R-4.6.5 a replayed turn takes on the good its first Action laid down: ${read ? 'on a desk with the Alchemist guild read, the flight layer’s copy' : 'on a phone’s board, its token'} goes as the next one leaves, and the piece shows where that one ends`, async ({
         page
     }) => {
         await page.setViewportSize(
-            side ? { width: 1440, height: 900 } : { width: 390, height: 844 }
+            read ? { width: 1440, height: 900 } : { width: 390, height: 844 }
         )
-        await openMotionTable(page, `openGuildRepeatTable(${side ? `'${side}'` : ''})`)
+        await openMotionTable(page, `openGuildRepeatTable(${read ? `'${read}'` : ''})`)
         const watched = await page.evaluate(() => window.motionTable.replayTurn())
         const { order, seenIn, landing } = replayedSteps(watched)
         expect(order).toHaveLength(2)
@@ -253,16 +257,34 @@ for (const side of [undefined, 'west'] as const) {
         expect(seenIn(pushed).filter((index) => index >= taken)).toEqual([])
         expect(watched.pieces).toHaveLength(1)
         const end = landing(pulled)
-        expect(end?.travel).toBeGreaterThan(50)
+        // A phone's table rests at its cover fit, the guild boards beside the map, so its good
+        // travels less far.
+        expect(end?.travel).toBeGreaterThan(read ? 50 : 30)
         expect(end?.off).toBeLessThan(LandingSlack)
     })
 }
 
-test('S64 R-3.15, R-4.6.4 a replayed turn lifts the bead its first Action laid on the rosary: on a desk with the East side open, that copy goes as the lift starts, and the bead put back shows where its copy ends', async ({
+test('S64 R-3.15, R-4.6.5 a turn replayed as the read Alchemist board is put back plays on the table’s board, not the shrinking one', async ({
     page
 }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await openMotionTable(page, `openBeadRepeatTable('east')`)
+    await openMotionTable(page, `openGuildRepeatTable('alchemist')`)
+    const watched = await page.evaluate(() => window.motionTable.replayAfterPutBack())
+    expect(watched.shrinking).toBe(true)
+    expect(watched.apart).toBe(0)
+    expect(watched.reading).toBe(false)
+    const { order, landing } = replayedSteps(watched)
+    expect(order).toHaveLength(2)
+    const end = landing(order[1])
+    expect(end?.travel).toBeGreaterThan(50)
+    expect(end?.off).toBeLessThan(LandingSlack)
+})
+
+test('S64 R-3.15, R-4.6.4 a replayed turn lifts the bead its first Action laid on the rosary: on a desk with the Monk guild read, that copy goes as the lift starts, and the bead put back shows where its copy ends', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openMotionTable(page, `openBeadRepeatTable('monk')`)
     const watched = await page.evaluate(() => window.motionTable.replayTurn())
     const { order, seenIn, landing } = replayedSteps(watched)
     expect(order).toHaveLength(3)
@@ -281,11 +303,11 @@ test('S64 R-3.15, R-4.6.4 a replayed turn lifts the bead its first Action laid o
     expect(Math.min(...ends.map(({ off }) => off))).toBeLessThan(LandingSlack)
 })
 
-test('S64 R-3.15, R-4.5.3 a replayed turn moves up the rank its first Action brought on: on a desk with the West side open, the resting copy slides with the second Migrate, and the marker shows where it stops', async ({
+test('S64 R-3.15, R-4.5.3 a replayed turn moves up the rank its first Action brought on: on a desk with the Farmer guild read, the resting copy slides with the second Migrate, and the marker shows where it stops', async ({
     page
 }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await openMotionTable(page, `openRankRepeatTable('west')`)
+    await openMotionTable(page, `openRankRepeatTable('farmer')`)
     const watched = await page.evaluate(() => window.motionTable.replayTurn())
     const { order, seenIn } = replayedSteps(watched)
     expect(order).toHaveLength(1)

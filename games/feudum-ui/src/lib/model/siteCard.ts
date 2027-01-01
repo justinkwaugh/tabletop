@@ -4,11 +4,11 @@ import {
     type HydratedFeudumGameState,
     locationKindOf,
     type MonsterId,
+    regionOf,
     spaced,
     type SpaceId,
     titled
 } from '@tabletop/feudum'
-import { spaceLabel } from './cardFlows.js'
 import {
     abandonedVessels,
     goodKinds,
@@ -44,7 +44,8 @@ export interface SiteMonster {
 
 export interface SiteCard {
     readonly spaceId: SpaceId
-    readonly title: string
+    /** A space has no number to a player. */
+    readonly place: string
     readonly markers: readonly SiteMarker[]
     readonly pawns: readonly SitePawns[]
     readonly monsters: readonly SiteMonster[]
@@ -53,9 +54,9 @@ export interface SiteCard {
     readonly vessels: readonly AbandonedVessels[]
 }
 
-const monsterName = (monster: MonsterId) => titled(spaced(monster))
+export const monsterName = (monster: MonsterId) => titled(spaced(monster))
 
-/** R-4.1 What lies and stands on a space: its markers, pawns, monsters, landscape, goods, vessels. */
+/** R-4.1 */
 export function siteCardOf(
     state: HydratedFeudumGameState,
     spaceId: SpaceId,
@@ -64,7 +65,7 @@ export function siteCardOf(
     const space = state.spaces[spaceId]
     const kind = locationKindOf(space.location)
     const feudumGuild = feudumGuildOf(space.location)
-    const place = feudumGuild ? `${feudumGuild} feudum` : kind
+    const stands = `${titled(regionOf(spaceId))} ${feudumGuild ? `${feudumGuild} feudum` : kind}`
     const markers: SiteMarker[] = []
     if (space.ruler) {
         const { playerId } = space.ruler
@@ -130,7 +131,7 @@ export function siteCardOf(
     const landscape = space.landscape ? state.tileLandscapes[space.landscape.tileId] : undefined
     return {
         spaceId,
-        title: `${spaceLabel(spaceId)} · ${place}`,
+        place: space.ruler ? `${stands}, ruled by ${nameOf(space.ruler.playerId)}` : stands,
         markers,
         pawns,
         monsters,
@@ -138,4 +139,29 @@ export function siteCardOf(
         goods: goodKinds(space.goods),
         vessels: abandonedVessels(space.vessels)
     }
+}
+
+const counted = (count: number, name: string) => (count > 1 ? `${count} ${name}` : name)
+
+export function siteWordsOf(card: SiteCard): string {
+    return [
+        ...card.markers.map(
+            ({ label, name, immune }) => `${label}: ${name}${immune ? ', immune' : ''}`
+        ),
+        ...card.pawns.map(({ name, label }) => `${name}: ${label}`),
+        ...card.monsters.map(({ label, seat }) => (seat ? `${label}: ${seat.name}` : label)),
+        ...(card.landscape ? [card.landscape] : []),
+        ...(card.goods.length > 0
+            ? [card.goods.map(({ good, count }) => `${count} ${good}`).join(', ')]
+            : []),
+        ...(card.vessels.length > 0
+            ? [
+                  `Abandoned: ${card.vessels
+                      .map(({ vessel, count }) => counted(count, spaced(vessel)))
+                      .join(', ')}`
+              ]
+            : [])
+    ]
+        .map((told) => `${told}.`)
+        .join(' ')
 }

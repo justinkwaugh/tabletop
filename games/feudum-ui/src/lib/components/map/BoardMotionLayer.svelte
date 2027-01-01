@@ -1,8 +1,9 @@
 <script lang="ts">
     import type { Color } from '@tabletop/common'
     import type { MotionToken } from '$lib/animators/boardPlan.js'
+    import type { ScoreTab as ScoreTabPlan } from '$lib/animators/scoreTabs.js'
+    import DieFace from '$lib/components/pieces/DieFace.svelte'
     import { pieceTurn } from '$lib/components/guilds/pieceTurn.js'
-    import ActionCardFace from '$lib/components/pieces/ActionCardFace.svelte'
     import GoodToken from '$lib/components/pieces/GoodToken.svelte'
     import LocationDisc from '$lib/components/pieces/LocationDisc.svelte'
     import SealFace from '$lib/components/pieces/SealFace.svelte'
@@ -11,13 +12,14 @@
     import VesselToken from '$lib/components/pieces/VesselToken.svelte'
     import type { SeatPaint } from '$lib/model/seatPaint.js'
     import {
-        DieSize,
         DiscFrame,
         ImmunitySealSize,
-        StackSize,
+        StackCountOffset,
         VesselSize
     } from '$lib/utils/boardGeometry.js'
+    import CountChip from './CountChip.svelte'
     import RouteGlyph from './RouteGlyph.svelte'
+    import ScoreTab from './ScoreTab.svelte'
 
     let {
         tokens,
@@ -29,12 +31,12 @@
         colourPaintOf: (colour: Color) => SeatPaint
     } = $props()
 
-    const CardWidth = 40
-    const GlowRadius = 26
-    const ChipLetter = 9
-    const ChipPadding = 10
+    const GlowRadius = 43
 
     const turn = pieceTurn()
+
+    const paintOfTab = ({ of }: ScoreTabPlan) =>
+        'playerId' in of ? { playerId: of.playerId, paint: paintOf(of.playerId) } : of
 </script>
 
 {#each tokens as { id, face, place, scaleX } (id)}
@@ -62,21 +64,9 @@
                     x={-face.size / 2}
                     y={-face.size / 2}
                 />
-            {:else if face.kind === 'disc'}
-                <SeatToken
-                    kind={face.reeve ? 'reeve' : 'disc'}
-                    paint={paintOf(face.playerId)}
-                    size={face.size}
-                    x={-face.size / 2}
-                    y={-face.size / 2}
-                />
             {:else if face.kind === 'vessel'}
-                <VesselToken
-                    vessel={face.vessel}
-                    size={VesselSize}
-                    x={-VesselSize / 2}
-                    y={-VesselSize / 2}
-                />
+                {@const size = face.size ?? VesselSize}
+                <VesselToken vessel={face.vessel} {size} x={-size / 2} y={-size / 2} />
             {:else if face.kind === 'ferry'}
                 <RouteGlyph medium="ferry" x={0} y={0} />
             {:else if face.kind === 'location'}
@@ -89,75 +79,65 @@
                     y={-DiscFrame / 2}
                 />
             {:else if face.kind === 'seal'}
+                {@const size = face.size ?? ImmunitySealSize}
+                <SealFace faceShown={false} {size} x={-size / 2} y={-size / 2} />
+            {:else if face.kind === 'bead'}
                 <SealFace
-                    faceShown={false}
-                    size={ImmunitySealSize}
-                    x={-ImmunitySealSize / 2}
-                    y={-ImmunitySealSize / 2}
+                    faceShown={true}
+                    beadValue={face.value}
+                    size={face.size}
+                    x={-face.size / 2}
+                    y={-face.size / 2}
                 />
-            {:else if face.kind === 'die-face'}
-                <rect
-                    x={-DieSize / 2}
-                    y={-DieSize / 2}
-                    width={DieSize}
-                    height={DieSize}
-                    rx="7"
-                    fill="var(--feudum-parchment)"
-                    stroke="var(--feudum-wood-dark)"
-                    stroke-width="2"
-                ></rect>
-                <text
-                    y="4"
-                    text-anchor="middle"
-                    font-size="10"
-                    font-weight="700"
-                    fill="var(--feudum-ink)"
-                    style:font-family="var(--feudum-font-text)">{face.region}</text
-                >
+            {:else if face.kind === 'die'}
+                <DieFace number={face.number} size={face.size} />
             {:else if face.kind === 'tile'}
                 <TileFace
                     faceShown={true}
                     epoch={face.epoch}
                     landscape={face.landscape}
-                    size={StackSize}
-                    x={-StackSize / 2}
-                    y={-StackSize / 2}
+                    size={face.size}
+                    x={-face.size / 2}
+                    y={-face.size / 2}
                 />
-            {:else if face.kind === 'chip'}
-                {@const width = ChipPadding * 2 + face.text.length * ChipLetter}
-                <rect
-                    x={-width / 2}
-                    y="-12"
-                    {width}
-                    height="24"
-                    rx="12"
-                    fill={face.rose ? 'var(--feudum-danger-soft)' : 'var(--feudum-surface-raised)'}
-                    stroke="var(--feudum-halo)"
-                    stroke-width="2"
-                ></rect>
-                <text
-                    y="5"
-                    text-anchor="middle"
-                    font-size="14"
-                    font-weight="700"
-                    fill={face.rose ? 'var(--feudum-danger)' : 'var(--feudum-text)'}
-                    >{face.text}</text
-                >
-            {:else if face.kind === 'defend'}
-                <ActionCardFace
-                    faceShown={true}
-                    kind="defend"
-                    paint={paintOf(face.playerId)}
-                    width={CardWidth}
-                    x={-CardWidth / 2}
-                    y={-CardWidth * 0.7}
+            {:else if face.kind === 'tile-back'}
+                <TileFace
+                    faceShown={false}
+                    epoch={face.epoch}
+                    region={face.region}
+                    size={face.size}
+                    x={-face.size / 2}
+                    y={-face.size / 2}
+                />
+                {#if face.count !== undefined}
+                    <CountChip count={face.count} x={StackCountOffset.x} y={StackCountOffset.y} />
+                {/if}
+            {:else if face.kind === 'score'}
+                {@const { step, vp, text, shape, unit, box } = face.tab}
+                <ScoreTab
+                    {...paintOfTab(face.tab)}
+                    {step}
+                    {vp}
+                    {text}
+                    {shape}
+                    {unit}
+                    width={box.width / unit}
                 />
             {:else if face.kind === 'glow'}
+                {#each [16, 9] as width (width)}
+                    <circle
+                        r={GlowRadius}
+                        fill="none"
+                        stroke="var(--feudum-accent)"
+                        stroke-width={width}
+                        stroke-opacity="0.28"
+                    ></circle>
+                {/each}
                 <circle
                     r={GlowRadius}
                     fill="none"
-                    stroke="var(--feudum-wood-piece)"
-                    stroke-width="5"
+                    stroke="var(--feudum-accent-light)"
+                    stroke-width="4.5"
                 ></circle>
             {/if}
         </g>

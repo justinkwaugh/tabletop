@@ -4,7 +4,6 @@ export type Epoch = 1 | 2 | 3 | 4 | 5
 /** R-6.1 Its dawn is the last thing before final scoring. */
 export const LastEpoch = 5
 
-/** R-1.2.1 */
 export type MapDirection = 'N' | 'S' | 'E' | 'W'
 
 export interface EpicVoyageSpace {
@@ -13,7 +12,6 @@ export interface EpicVoyageSpace {
     readonly section: number
     /** R-6.2 The furthest-on disc in the section, and any tied with it, score the higher value. */
     readonly vp: { readonly lower: number; readonly higher: number }
-    /** R-3.7.5 */
     readonly writDraw: { readonly draw: number; readonly keep: number } | null
     readonly monastery: boolean
 }
@@ -114,9 +112,7 @@ export interface Sunray {
     readonly ray: string
     /** R-4.12.4 Where one random good lands in each region; epoch I's N is setup's (R-1.4.6). */
     readonly mapDirection: MapDirection | null
-    /** R-4.12.2 */
     readonly disloyalty: boolean
-    /** R-4.12.5 */
     readonly guildRefill: boolean
     readonly advanceWhen: EpochAdvance
 }

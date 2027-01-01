@@ -9,9 +9,13 @@ import {
     type MonsterId,
     type VesselType
 } from './components.js'
-import { ProvisionalGuilds, type CharityId } from './provisional.guilds.js'
+import { ProvisionalGuilds } from './provisional.guilds.js'
 
-export type { CharityId }
+export type CharityId = 'guild.farmer.purse' | 'guild.monk.coffer'
+
+/** R-4.6-H3 The opposite side of the board: the West guilds' church coffer, the East guilds' farmer's purse. */
+const WestCharity: CharityId = 'guild.monk.coffer'
+const EastCharity: CharityId = 'guild.farmer.purse'
 
 /** R-1.2.4 Each location type is related to two guilds. */
 export type RelatedLocation = 'outpost' | 'farm' | 'town'
@@ -26,7 +30,6 @@ export interface GuildRow {
     readonly pullsFrom: GuildId
     /** R-1.2.3 The guild after this one in the ring. */
     readonly pushesTo: GuildId
-    /** R-4.6.2, R-4.6-H3 */
     readonly charity: CharityId
 }
 
@@ -39,7 +42,7 @@ export const GuildById: Readonly<Record<GuildId, GuildRow>> = {
         relatedLocation: 'farm',
         pullsFrom: 'monk',
         pushesTo: 'merchant',
-        charity: ProvisionalGuilds.charity.placeholder.farmer
+        charity: WestCharity
     },
     merchant: {
         id: 'guild.merchant',
@@ -48,7 +51,7 @@ export const GuildById: Readonly<Record<GuildId, GuildRow>> = {
         relatedLocation: 'town',
         pullsFrom: 'farmer',
         pushesTo: 'alchemist',
-        charity: ProvisionalGuilds.charity.placeholder.merchant
+        charity: WestCharity
     },
     alchemist: {
         id: 'guild.alchemist',
@@ -57,7 +60,7 @@ export const GuildById: Readonly<Record<GuildId, GuildRow>> = {
         relatedLocation: 'outpost',
         pullsFrom: 'merchant',
         pushesTo: 'knight',
-        charity: ProvisionalGuilds.charity.placeholder.alchemist
+        charity: WestCharity
     },
     knight: {
         id: 'guild.knight',
@@ -66,7 +69,7 @@ export const GuildById: Readonly<Record<GuildId, GuildRow>> = {
         relatedLocation: 'farm',
         pullsFrom: 'alchemist',
         pushesTo: 'noble',
-        charity: ProvisionalGuilds.charity.placeholder.knight
+        charity: EastCharity
     },
     noble: {
         id: 'guild.noble',
@@ -75,7 +78,7 @@ export const GuildById: Readonly<Record<GuildId, GuildRow>> = {
         relatedLocation: 'town',
         pullsFrom: 'knight',
         pushesTo: 'monk',
-        charity: ProvisionalGuilds.charity.placeholder.noble
+        charity: EastCharity
     },
     monk: {
         id: 'guild.monk',
@@ -84,7 +87,7 @@ export const GuildById: Readonly<Record<GuildId, GuildRow>> = {
         relatedLocation: 'outpost',
         pullsFrom: 'noble',
         pushesTo: 'farmer',
-        charity: ProvisionalGuilds.charity.placeholder.monk
+        charity: EastCharity
     }
 }
 
@@ -206,7 +209,6 @@ export interface ChickenSpace {
     readonly setupBead: boolean
 }
 
-/** R-1.3 */
 export type ChickenSpaceId = ChickenSpace['id']
 
 /** R-1.3, R-1.4-H3 */
@@ -327,7 +329,6 @@ export const VesselInventions: readonly VesselInvention[] = [
 
 export interface KrudBarrel {
     readonly id: `guild.alchemist.invention.krud-${number}`
-    /** R-4.6-H4 */
     readonly barrel: number
     readonly recipe: Recipe
 }
@@ -352,7 +353,6 @@ export interface KnightSection {
     readonly spaces: number
     readonly firstColumn: number
     readonly lastColumn: number
-    /** R-1.3 */
     readonly setupMarkers: number
 }
 
@@ -388,7 +388,6 @@ export const KnightRowSections: readonly KnightRowSection[] = FeudumColors.flatM
 export interface KnightMonsterIcon {
     readonly id: `guild.knight.monster.${MonsterId}`
     readonly monster: MonsterId
-    /** R-4.6.3 */
     readonly markers: number
 }
 

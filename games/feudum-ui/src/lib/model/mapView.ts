@@ -13,6 +13,7 @@ import {
     type VesselType
 } from '@tabletop/feudum'
 import { GoodsShownSingly, PieceSlotCount } from '$lib/utils/boardGeometry.js'
+import type { StagedPiece, VesselMoved } from './boardOffer.js'
 
 export interface GoodStack {
     readonly good: Good
@@ -45,6 +46,19 @@ export interface AbandonedVessels {
 }
 
 /** R-4.2.2 */
+export function vesselsOn(
+    state: HydratedFeudumGameState,
+    spaceId: SpaceId,
+    moved: readonly VesselMoved[] = []
+): VesselCounts {
+    const counts = { ...state.spaces[spaceId].vessels }
+    for (const { spaceId: on, vessel, by } of moved) {
+        counts[vessel] += on === spaceId ? by : 0
+    }
+    return counts
+}
+
+/** R-4.2.2 */
 export function abandonedVessels(vessels: Readonly<VesselCounts>): readonly AbandonedVessels[] {
     return VesselTypes.filter((vessel) => vessels[vessel] > 0).map((vessel) => ({
         vessel,
@@ -63,44 +77,58 @@ export type MapPiece =
       }
     | { readonly kind: 'monster'; readonly monster: MonsterId; readonly playerId?: string }
 
-/** The motion key of a piece: a pawn is (playerId, n) (R-1.1), a monster its id. */
+/** R-1.1 */
 export function pieceKey(piece: MapPiece): string {
     return piece.kind === 'pawn' ? `pawn:${piece.playerId}:${piece.n}` : `monster:${piece.monster}`
 }
 
-/** R-4.1 A space's pawns in seat order, then its monsters, each in a stable place. */
-export function piecesOn(state: HydratedFeudumGameState, spaceId: SpaceId): readonly MapPiece[] {
+/** R-4.1, R-3.7.1 */
+export function piecesOn(
+    state: HydratedFeudumGameState,
+    spaceId: SpaceId,
+    staged: readonly StagedPiece[] = []
+): readonly MapPiece[] {
+    const stagedOf = (key: string) => staged.find(({ target }) => target === key)
     const pawns = state.players.flatMap((player) =>
-        player.pawns.flatMap((pawn): MapPiece[] =>
-            pawn.spaceId === spaceId && pawn.character
+        player.pawns.flatMap((pawn): MapPiece[] => {
+            const moved = stagedOf(`pawn:${player.playerId}:${pawn.n}`)
+            const vessel = moved ? moved.vessel : pawn.vessel
+            return (moved?.to ?? pawn.spaceId) === spaceId && pawn.character
                 ? [
                       {
                           kind: 'pawn',
                           playerId: player.playerId,
                           n: pawn.n,
                           character: pawn.character,
-                          ...(pawn.vessel ? { vessel: pawn.vessel } : {}),
+                          ...(vessel ? { vessel } : {}),
                           drunk: pawn.wine === 'drunk'
                       }
                   ]
                 : []
-        )
+        })
     )
     const monsters = MonsterIds.flatMap((monster): MapPiece[] => {
         const { spaceId: at, playerId } = state.monsters[monster]
-        return at === spaceId
+        return (stagedOf(`monster:${monster}`)?.to ?? at) === spaceId
             ? [{ kind: 'monster', monster, ...(playerId ? { playerId } : {}) }]
             : []
     })
     return [...pawns, ...monsters]
 }
 
+/** R-4.1 */
+export function firstOf(
+    pieces: readonly MapPiece[],
+    goesFirst: (piece: MapPiece) => boolean
+): readonly MapPiece[] {
+    return [...pieces.filter(goesFirst), ...pieces.filter((piece) => !goesFirst(piece))]
+}
+
 export function slottedPieces(pieces: readonly MapPiece[]): {
     readonly shown: readonly MapPiece[]
+    readonly folded: readonly MapPiece[]
     readonly more: number
 } {
-    return {
-        shown: pieces.slice(0, PieceSlotCount),
-        more: Math.max(0, pieces.length - PieceSlotCount)
-    }
+    const folded = pieces.slice(PieceSlotCount)
+    return { shown: pieces.slice(0, PieceSlotCount), folded, more: folded.length }
 }

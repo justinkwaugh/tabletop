@@ -107,6 +107,11 @@ export function reevePointsIn(
     return rank && track[rank]?.reeve ? reeveCount(state, playerId) : 0
 }
 
+/** R-4.7 What a reeve placed now scores: its own, and one more for each the seat has standing. */
+export function reevePointsToCome(state: HydratedFeudumGameState, playerId: string): number {
+    return reeveCount(state, playerId) + 1
+}
+
 /** R-4.7 On the seat's marker, master or journeyman; none in that guild; at most 2. */
 function reasonReeveRefused(
     state: HydratedFeudumGameState,

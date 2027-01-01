@@ -5,28 +5,38 @@ import {
     isScoreGame,
     LastEpoch,
     plural,
+    sum,
     sunray,
     voyageSpace,
     type VoyageSpaceId,
     type WritId
 } from '@tabletop/feudum'
+import type { DawnRecord } from './dawnScores.js'
 
-export interface GameEndColumn {
+export interface GameEndPart {
+    readonly vp: number
+    readonly label?: string
+}
+
+export interface GameEndRow {
     readonly playerId: string
-    /** R-6.3 What the seat had scored before the V dawn, so that the column adds up to its total. */
+    /** R-6.3 Before the V dawn, so that the row adds up to its total. */
     readonly beforeDawn: number
-    /** R-6.1 */
-    readonly fifthDawn: number
-    /** R-6.2 The section it reached and what that pays; with no disc, it says so. */
-    readonly voyage: { readonly label: string; readonly vp: number }
-    /** R-6.2 Its sets, and what they are made of. */
-    readonly largeEmpire: { readonly label: string; readonly vp: number }
-    readonly shillings: { readonly label: string; readonly vp: number }
+    /** R-6.1 None where no dawn was recorded for the seat: then it is part of what came before. */
+    readonly fifthDawn?: number
+    /** R-6.2 */
+    readonly voyage: GameEndPart
+    readonly largeEmpire: GameEndPart
+    readonly shillings: GameEndPart
     /** R-4.4.3, R-6.2 */
     readonly charters: readonly { readonly writId: WritId; readonly vp: number }[]
     /** R-6.3 */
     readonly score: number
     readonly winner: boolean
+    /** R-6.3 The winners' is 1; seats level in vp share theirs, whatever their barrels held. */
+    readonly place: number
+    /** R-6.3 Only where its vp were level with another's at the top. */
+    readonly barrel?: number
 }
 
 /** R-6.3 The barrel broke the tie only when it left fewer winners than were tied. */
@@ -36,9 +46,10 @@ export interface GameEndTie {
     readonly shared: boolean
 }
 
-export interface GameEndSummaryView {
-    readonly columns: readonly GameEndColumn[]
-    /** R-6.3 The winners, each drawn as its seat's chip. */
+export interface GameEndView {
+    /** R-6.3 In order of place, those that share one in turn order. */
+    readonly rows: readonly GameEndRow[]
+    /** R-6.3 */
     readonly winners: readonly string[]
     /** R-6.3 Only when the vp were tied: broken by the barrel, or still shared. */
     readonly tieBreak?: GameEndTie
@@ -49,7 +60,7 @@ function voyageLabel(spaceId: VoyageSpaceId | undefined): string {
     return on ? `Section ${on.section} · space ${on.space}` : 'No disc'
 }
 
-/** R-6.3 "Tie: most sulfur in the wine barrel; still tied, shared." */
+/** R-6.3 */
 function tieOf(tie: BarrelTieBreak, winners: readonly string[]): GameEndTie {
     return {
         broken: winners.length < tie.length,
@@ -58,28 +69,69 @@ function tieOf(tie: BarrelTieBreak, winners: readonly string[]): GameEndTie {
     }
 }
 
-/** R-6.2, R-6.3 The summary, from ScoreGame's metadata: it needs nothing else to stand. */
-export function gameEndOf(actions: readonly GameAction[]): GameEndSummaryView | undefined {
-    const score = actions.findLast((action) => isScoreGame(action))
-    const metadata = isScoreGame(score) ? score.metadata : undefined
-    if (!metadata) {
-        return undefined
-    }
+/** R-6.2 */
+export function partsOf({
+    beforeDawn,
+    fifthDawn,
+    voyage,
+    largeEmpire,
+    shillings,
+    charters
+}: GameEndRow): readonly (GameEndPart | undefined)[] {
+    return [
+        { vp: beforeDawn },
+        fifthDawn === undefined ? undefined : { vp: fifthDawn },
+        voyage,
+        largeEmpire,
+        shillings,
+        { vp: sum(charters.map(({ vp }) => vp)) }
+    ]
+}
+
+type Standing = Pick<GameEndRow, 'playerId' | 'score' | 'winner'>
+
+/** R-6.3 */
+function placeOf(seat: Standing, seats: readonly Standing[]): number {
+    const before = ({ winner, score }: Standing) => winner || score > seat.score
+    return seat.winner ? 1 : 1 + seats.filter(before).length
+}
+
+/** R-6.1 */
+export function lastDawnOf(actions: readonly GameAction[]): DawnRecord | undefined {
     const dawn = actions.findLast(
         (action) =>
             isBeginDawn(action) &&
             action.metadata !== undefined &&
             sunray(action.metadata.epoch).epoch === LastEpoch
     )
-    const sheet = isBeginDawn(dawn) ? (dawn.metadata?.sheet ?? []) : []
+    return isBeginDawn(dawn) ? dawn.metadata : undefined
+}
+
+/** R-6.2, R-6.3 */
+export function gameEndOf(actions: readonly GameAction[]): GameEndView | undefined {
+    const score = actions.findLast((action) => isScoreGame(action))
+    const metadata = isScoreGame(score) ? score.metadata : undefined
+    if (!metadata) {
+        return undefined
+    }
+    const { sheet, winners, barrelTieBreak } = metadata
+    const dawnSheet = lastDawnOf(actions)?.sheet ?? []
+    const standings = sheet.map(({ playerId, score: final }) => ({
+        playerId,
+        score: final,
+        winner: winners.includes(playerId)
+    }))
     return {
-        columns: metadata.sheet.map(
-            ({ playerId, voyage, largeEmpire, shillings, charters, total, score: final }) => {
-                const fifthDawn = sheet.find((row) => row.playerId === playerId)?.total ?? 0
+        rows: sheet
+            .map(({ playerId, voyage, largeEmpire, shillings, charters, total }, index) => {
+                const standing = standings[index]
+                const fifthDawn = dawnSheet.find((row) => row.playerId === playerId)?.total
+                const barrel = barrelTieBreak?.find((row) => row.playerId === playerId)?.barrel
                 return {
-                    playerId,
-                    beforeDawn: final - total - fifthDawn,
-                    fifthDawn,
+                    ...standing,
+                    place: placeOf(standing, standings),
+                    beforeDawn: standing.score - total - (fifthDawn ?? 0),
+                    ...(fifthDawn === undefined ? {} : { fifthDawn }),
                     voyage: { label: voyageLabel(voyage.space), vp: voyage.vp },
                     largeEmpire: {
                         label: `${plural(largeEmpire.sets, 'set')}: ${plural(largeEmpire.outposts, 'outpost')}, ${plural(largeEmpire.farms, 'farm')}, ${plural(largeEmpire.towns, 'town')}, ${plural(largeEmpire.feudums, 'feudum')}`,
@@ -87,14 +139,11 @@ export function gameEndOf(actions: readonly GameAction[]): GameEndSummaryView | 
                     },
                     shillings: { label: `${shillings.held}s`, vp: shillings.vp },
                     charters,
-                    score: final,
-                    winner: metadata.winners.includes(playerId)
+                    ...(barrel === undefined ? {} : { barrel })
                 }
-            }
-        ),
-        winners: metadata.winners,
-        ...(metadata.barrelTieBreak
-            ? { tieBreak: tieOf(metadata.barrelTieBreak, metadata.winners) }
-            : {})
+            })
+            .toSorted((a, b) => a.place - b.place),
+        winners,
+        ...(barrelTieBreak ? { tieBreak: tieOf(barrelTieBreak, winners) } : {})
     }
 }

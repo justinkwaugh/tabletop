@@ -11,7 +11,7 @@ import {
     ScrollSpaces,
     type ChickenSpaceId
 } from '../data/guilds.js'
-import { LandscapeFill } from '../data/regionTiles.js'
+import { LandscapeDawnVp, LandscapeFill } from '../data/regionTiles.js'
 import type { Epoch, MapDirection } from '../data/tracks.js'
 import { ActionType } from '../definition/actions.js'
 import { PhaseName } from '../definition/phases.js'
@@ -37,6 +37,8 @@ import {
 } from '../testing/guilds.js'
 import { giveGood, spaceOfKind } from '../testing/improving.js'
 import { typesOf } from '../testing/roundEnd.js'
+import { AnyTime, VesselMandate } from '../testing/atWill.js'
+import { holdWrit } from '../testing/combat.js'
 import { isBeginDawn } from './beginDawn.js'
 import { isReplenishGuilds } from './replenishGuilds.js'
 import { isReplenishMap } from './replenishMap.js'
@@ -47,7 +49,6 @@ import { locationKindOf } from '../model/locationDiscs.js'
 
 const SetupChicken = chickenWhere(true)
 
-/** R-1.4-H3 */
 function chickenWhere(setupBead: boolean): ChickenSpaceId {
     const space = ChickenSpaces.find((chicken) => chicken.setupBead === setupBead)
     assertExists(space, 'R-1.4-H3 There is such a chicken')
@@ -93,7 +94,6 @@ function drainHaversack(
     }
 }
 
-/** R-1.1 */
 function leaveShillings(state: HydratedFeudumGameState, playerId: string, leftInSupply: number) {
     const held = state.getPlayerState(playerId).shillings
     setShillings(state, playerId, held + state.supply.shillings - leftInSupply)
@@ -194,9 +194,42 @@ describe('R-4.12.1 the dawn sheet', () => {
         const [ruler, serf] = order
         assertExists(empty, 'The landscape was placed')
 
-        expect(rowOf(processed, serf).landscapes).toEqual({ empty: 1, filled: 1, vp: 6 })
-        expect(rowOf(processed, ruler).landscapes).toEqual({ empty: 0, filled: 0, vp: 0 })
+        expect(rowOf(processed, serf).landscapes).toMatchObject({ empty: 1, filled: 1, vp: 6 })
+        expect(rowOf(processed, ruler).landscapes).toEqual({
+            empty: 0,
+            filled: 0,
+            vp: 0,
+            spaces: []
+        })
         expect(table.hydrated().spaces[empty].landscape?.amount).toBe(LandscapeFill)
+    })
+
+    it('R-4.12.1 the row names each tended landscape and its vp, summing to the counts', () => {
+        const placed: SpaceId[] = []
+        const { processed, order } = playToDawn(2, (state, [ruler, serf]) => {
+            for (const filled of [false, true, true]) {
+                placed.push(
+                    placeLandscape(state, { rulerId: ruler, serfId: serf, filled, except: placed })
+                )
+            }
+        })
+        const [ruler, serf] = order
+        const { landscapes } = rowOf(processed, serf)
+
+        expect(landscapes.spaces).toEqual(
+            expect.arrayContaining([
+                { spaceId: placed[0], vp: LandscapeDawnVp.empty },
+                { spaceId: placed[1], vp: LandscapeDawnVp.filled },
+                { spaceId: placed[2], vp: LandscapeDawnVp.filled }
+            ])
+        )
+        const spaces = landscapes.spaces ?? []
+        expect(spaces).toHaveLength(landscapes.empty + landscapes.filled)
+        expect(spaces.filter(({ vp }) => vp === LandscapeDawnVp.filled)).toHaveLength(
+            landscapes.filled
+        )
+        expect(spaces.reduce((total, { vp }) => total + vp, 0)).toBe(landscapes.vp)
+        expect(rowOf(processed, ruler).landscapes.spaces).toEqual([])
     })
 
     it('R-4.12.1 an untended landscape scores nobody', () => {
@@ -317,7 +350,7 @@ describe('R-4.12.3 the landscapes', () => {
         ])
     })
 
-    it('R-4.12.3 serfs collect in turn order, one at a time; then the dawn goes on', () => {
+    it('R-4.12.3 the serfs collect, each its own; then the dawn goes on', () => {
         const spaces: SpaceId[] = []
         const { table, order } = playToDawn(2, (state, [first, second]) => {
             spaces.push(placeLandscape(state, { rulerId: first, serfId: second }))
@@ -344,28 +377,59 @@ describe('R-4.12.3 the landscapes', () => {
         ])
     })
 
-    it('R-4.12.3 the turn manager asks each serf; the seats still to answer keep no order', () => {
+    /** R-4.12-H1 Two serfs to collect, the second holding a writ it may discard at any time. */
+    function collectingWithWrit() {
         const spaces: SpaceId[] = []
         const { table, order } = playToDawn(2, (state, [first, second]) => {
             spaces.push(placeLandscape(state, { rulerId: first, serfId: second }))
             spaces.push(placeLandscape(state, { rulerId: second, serfId: first, except: spaces }))
+            holdWrit(state, second, VesselMandate)
         })
         const [first, second] = order
-        const turnOf = () => table.hydrated().turnManager.currentTurn()?.playerId
+        const discard = () =>
+            table.send(second, { type: ActionType.DiscardWrit, writId: VesselMandate, ...AnyTime })
+        const collect = (playerId: string) => {
+            const [sent] = table.send(playerId, {
+                type: ActionType.CollectLandscapes,
+                spaceIds: []
+            })
+            return sent.index ?? -1
+        }
+        const turnOf = (playerId: string, start: number) =>
+            table.state.turnManager.series.find(
+                (turn) => turn.type === 'turn' && turn.playerId === playerId && turn.start >= start
+            )
+        return { table, first, second, discard, collect, turnOf }
+    }
 
-        expect(turnOf()).toBe(first)
-        table.moveTo((state) => {
-            state.flow.landscapes?.pending.reverse()
-            return MachineState.CollectingLandscapes
+    it('R-4.12-H1 a writ discarded before the first Collect: that turn starts where the dawn asked', () => {
+        const { table, first, discard, collect, turnOf } = collectingWithWrit()
+        const asked = table.state.actionCount
+
+        discard()
+        const sent = collect(first)
+
+        expect(turnOf(first, asked)).toEqual({
+            type: 'turn',
+            playerId: first,
+            start: asked,
+            end: sent + 1
         })
-        expect(turnOf()).toBe(first)
-        expect(table.asked).toBe(first)
-        expect(table.offered(second)).toEqual([])
+    })
 
-        table.send(first, { type: ActionType.CollectLandscapes, spaceIds: [] })
-        expect(turnOf()).toBe(second)
-        table.send(second, { type: ActionType.CollectLandscapes, spaceIds: [] })
-        expect(table.state.flow.landscapes).toBeUndefined()
+    it('R-4.12-H1 a writ discarded between two Collects: the next turn starts at the first one’s end', () => {
+        const { first, second, discard, collect, turnOf } = collectingWithWrit()
+        const earlier = collect(first)
+
+        discard()
+        const later = collect(second)
+
+        expect(turnOf(second, earlier + 1)).toEqual({
+            type: 'turn',
+            playerId: second,
+            start: earlier + 1,
+            end: later + 1
+        })
     })
 
     it('R-4.12.3 with no serf on a landscape, nobody is asked', () => {

@@ -50,7 +50,6 @@ import type { ScoreGameMetadata } from './scoreGame.js'
 const LastRoundTops = ['V', 4, 4, 4, 4, 4] as const
 const LastButOneEpoch = 4
 
-/** R-4.4.2 */
 function receivedFrom(reward: TakenReward) {
     switch (reward.kind) {
         case 'goods':
@@ -64,7 +63,6 @@ function receivedFrom(reward: TakenReward) {
     }
 }
 
-/** R-X.2 */
 function fires(table: Table, effect: () => void): void {
     const before = table.state
     const from = table.processed.length
@@ -77,7 +75,6 @@ function fires(table: Table, effect: () => void): void {
     expect(undone).toEqual(before)
 }
 
-/** R-3.2, R-4.11.2, R-6.1, R-6.2 */
 function playToTheEnd(table: Table): ScoreGameMetadata {
     table.moveTo((state) => {
         showOnStacks(state, LastRoundTops)
@@ -105,7 +102,6 @@ interface SweepEntry {
     readonly rule: string
 }
 
-/** R-3.5 */
 const CardEntries = CardCases.map((row) => ({
     row,
     componentId: cardOf(row.kind).id,
@@ -429,7 +425,6 @@ const RealGames: readonly CorpusGame[] = [
 
 const { fired, walks } = corpusGames(RealGames)
 
-/** R-3.14.2, R-3.15 */
 const RealCardPlays = [
     ...CardEntries.map(({ row, componentId, mode, rule }) => ({
         componentId,

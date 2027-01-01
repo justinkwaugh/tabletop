@@ -5,35 +5,40 @@ import {
     PlayerDiscRoles,
     printedSpaceNumber,
     reasonPlaceDiscRefused,
+    type GuildId,
     type PlaceDiscOffer
 } from '@tabletop/feudum'
 import { discTarget, type BoardTarget } from './boardOffer.js'
 import type { FlowPick, FlowPlay } from './cardFlows.js'
 import type { TurnContext } from './cardModes.js'
-import { primaryLabel, sendsOnPress } from './confirmingSend.js'
+import { sendsOnPress } from './confirmingSend.js'
+import { reeveSpaceOf, type ReeveSpace } from './reeveSpot.js'
 import { DeciderDraft, draftChoice, playUnless, type DraftChoice } from './deciderDraft.svelte.js'
-import type { TurnPrimary } from './turnDraft.svelte.js'
 
 export type DiscValues = {
-    /** R-4.7, R-4.9-H1, R-3.7.5 Optional, since discs are shared: false keeps the disc. */
+    /** R-4.7, R-4.9-H1, R-3.7.5 Optional, since discs are shared. */
     place: boolean
 }
 
 export const DiscStageOrder: readonly (keyof DiscValues)[] = ['place']
 
-export interface DiscPanel {
+/** R-4.7, R-4.9-H1, R-3.7.5 */
+export interface DiscAsk {
     readonly line: string
-    /** R-4.9.2 The space a service disc takes, and the penalty it covers. */
+    /** R-4.9.2 */
     readonly covers?: string
-    /** R-1.1 "2/3 discs free" */
     readonly freeDiscs: string
-    readonly place?: DraftChoice
     readonly keep: DraftChoice
-    /** R-X.2 Only once a placement that can't be undone is staged. */
-    readonly primary?: TurnPrimary
 }
 
-/** R-4.7, R-4.9-H1, R-3.7.5 One question, two buttons; a step that draws stages (R-X.2). */
+/** R-3.7.5, R-4.9-H1, R-4.7 */
+export interface DiscOnBoard {
+    readonly onBoard: true
+}
+
+export type DiscPanel = DiscAsk | DiscOnBoard
+
+/** R-4.7, R-3.7.5, R-4.9-H1 R-3.7-H1 The voyage is asked only for the first placement. */
 export class DiscDraft extends DeciderDraft<DiscValues> {
     constructor(contextOf: () => TurnContext | undefined, decisionOf?: () => string | undefined) {
         super(DiscStageOrder, contextOf, decisionOf)
@@ -49,6 +54,24 @@ export class DiscDraft extends DeciderDraft<DiscValues> {
         return context && reasonPlaceDiscRefused(context.state, context.playerId, true)
     })
 
+    /** R-3.7.5, R-4.9-H1, R-4.7 */
+    private onBoard: boolean = $derived(this.offer !== undefined && !this.refusal)
+
+    /** R-4.7 */
+    reeve: { readonly guild: GuildId; readonly space: ReeveSpace } | undefined = $derived.by(() => {
+        const context = this.contextOf()
+        const offer = this.offer
+        if (!context || !this.onBoard || offer?.disc !== 'reeve') {
+            return undefined
+        }
+        const space = reeveSpaceOf(context.state, context.playerId, offer.guildId)
+        return space && { guild: offer.guildId, space }
+    })
+
+    get answer(): boolean | undefined {
+        return this.value('place')
+    }
+
     play: FlowPlay | undefined = $derived.by(() => {
         const context = this.contextOf()
         const place = this.value('place')
@@ -62,25 +85,42 @@ export class DiscDraft extends DeciderDraft<DiscValues> {
         )
     })
 
-    /** The press that completes an undoable Action sends at once (contract: Pick conventions). */
+    /** R-X.2 */
     sendsNow: FlowPlay | undefined = $derived.by(() =>
-        this.play && sendsOnPress(this, this.play) ? this.play : undefined
+        this.play && (this.onBoard ? this.allManual : sendsOnPress(this, this.play))
+            ? this.play
+            : undefined
     )
 
-    private pressPlace = () => {
-        if (this.value('place')) {
-            this.clearFrom('place')
-        } else {
-            this.set('place', true)
-        }
+    private choose(place: boolean): void {
+        this.set('place', place)
     }
 
-    /** R-4.7, R-4.9.1, R-3.7.5 The place the disc would go to: a press there is the placement. */
+    /** R-4.7, R-4.9.1, R-3.7.5 */
     pickOf(target: BoardTarget): FlowPick | undefined {
+        const context = this.contextOf()
         const offer = this.offer
-        return offer && !this.refusal && discTarget(offer) === target
-            ? { target, press: this.pressPlace }
-            : undefined
+        if (
+            !context ||
+            !offer ||
+            this.refusal ||
+            discTarget(context.state, context.playerId, offer) !== target
+        ) {
+            return undefined
+        }
+        return {
+            target,
+            press: () => {
+                this.choose(true)
+            },
+            ...(this.onBoard
+                ? {
+                      decline: () => {
+                          this.choose(false)
+                      }
+                  }
+                : {})
+        }
     }
 
     panel: DiscPanel | undefined = $derived.by(() => {
@@ -89,7 +129,9 @@ export class DiscDraft extends DeciderDraft<DiscValues> {
         if (!context || !offer) {
             return undefined
         }
-        const placing = this.value('place') === true
+        if (this.onBoard) {
+            return { onBoard: true }
+        }
         const free = context.state.freeDiscs(context.playerId)
         return {
             line: DiscDraft.questionOf(offer),
@@ -99,38 +141,19 @@ export class DiscDraft extends DeciderDraft<DiscValues> {
                   }
                 : {}),
             freeDiscs: `${free}/${PlayerDiscRoles.shared} discs free`,
-            ...(this.refusal
-                ? {}
-                : {
-                      place: {
-                          ...draftChoice(DiscDraft.placementOf(offer), placing, this.pressPlace),
-                          ...(offer.disc === 'voyage' && offer.advances
-                              ? { shown: 'Advance' }
-                              : {}),
-                          lights: () => [discTarget(offer)]
-                      }
-                  }),
             keep: {
                 ...draftChoice('Keep the disc', false, () => {
-                    this.set('place', false)
+                    this.choose(false)
                 }),
                 shown: 'Keep'
-            },
-            ...(placing && this.play
-                ? {
-                      primary: {
-                          label: primaryLabel(DiscDraft.placementOf(offer), this.play),
-                          enabled: true
-                      }
-                  }
-                : {})
+            }
         }
     })
 
-    private static writWord(count: number): string {
-        return count === 1 ? 'writ' : 'writs'
-    }
-
+    /**
+     * R-4.4-H1, R-4.7 An at-will mandate made while placing may leave a reeve's seat with no rank a
+     * reeve stands on there.
+     */
     private static questionOf(offer: PlaceDiscOffer): string {
         switch (offer.disc) {
             case 'reeve': {
@@ -140,24 +163,8 @@ export class DiscDraft extends DeciderDraft<DiscValues> {
                 return 'Service disc?'
             }
             case 'voyage': {
-                const space = printedSpaceNumber(offer.space)
-                if (!offer.advances) {
-                    return `Voyage space ${space}?`
-                }
-                return offer.draw > 0
-                    ? primaryLabel(
-                          `To ${space}? +${offer.draw} ${DiscDraft.writWord(offer.draw)}`,
-                          offer
-                      )
-                    : `To ${space}?`
+                return `Voyage space ${printedSpaceNumber(offer.space)}?`
             }
         }
-    }
-
-    /** R-3.7-H1 The placement's button: a disc on the track advances. */
-    private static placementOf(offer: PlaceDiscOffer): string {
-        return offer.disc === 'voyage' && offer.advances
-            ? `Advance to ${printedSpaceNumber(offer.space)}`
-            : 'Place'
     }
 }

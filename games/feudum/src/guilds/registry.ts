@@ -18,7 +18,7 @@ import { MerchantFunctions } from './merchant.js'
 import { MonkFunctions } from './monk.js'
 import { NobleFunctions } from './noble.js'
 
-/** R-4.6 One row per guild. A new guild adds one import and one row. */
+/** R-4.6 */
 const GuildFunctionRows: Readonly<
     Record<GuildId, Readonly<Record<GuildFunctionName, GuildFunctionRow>>>
 > = {
@@ -39,7 +39,7 @@ export interface PerformedGuildFunction {
     readonly revealsInfo: boolean
 }
 
-/** R-4.6, R-4.7 The caller has checked the reason and sets `metadata` and `revealsInfo`. */
+/** R-4.6, R-4.7 */
 export function performGuildFunction(
     state: HydratedFeudumGameState,
     actor: FunctionActor,

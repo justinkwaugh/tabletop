@@ -18,6 +18,7 @@ type StageOf<TValues extends Record<string, unknown>> = Extract<keyof TValues, s
 export class StagedDraft<TValues extends Record<string, unknown>> {
     private stages: StagedSelectionState<TValues> = $state.raw({})
     private madeIn: string | undefined = $state.raw()
+    private unsent: StagedSelectionState<TValues> | undefined = $state.raw()
 
     readonly localSelection: LocalSelection
 
@@ -25,11 +26,31 @@ export class StagedDraft<TValues extends Record<string, unknown>> {
         readonly stageOrder: readonly StageOf<TValues>[],
         private readonly decisionOf: () => string | undefined = () => ''
     ) {
-        this.localSelection = undoableStagedSelection(
+        const staged = undoableStagedSelection(
             stageOrder,
             () => this.read(),
             (stages) => this.write(stages)
         )
+        this.localSelection = {
+            hasManual: () => staged.hasManual() || this.holdsPick(),
+            undo: () => this.takeBack(() => staged.undo() || this.letGoPick()),
+            clear: () => {
+                staged.clear()
+            }
+        }
+    }
+
+    protected holdsPick(): boolean {
+        return false
+    }
+
+    protected letGoPick(): boolean {
+        return false
+    }
+
+    /** Undo's one press on the draft; false when it took nothing. */
+    protected takeBack(pop: () => boolean): boolean {
+        return pop()
     }
 
     protected read(): StagedSelectionState<TValues> {
@@ -76,6 +97,29 @@ export class StagedDraft<TValues extends Record<string, unknown>> {
         this.localSelection.clear()
     }
 
+    /** R-X.2 These same picks were sent, and still stand: their next send is its button's press. */
+    get sendFailed(): boolean {
+        return this.unsent === this.stages
+    }
+
+    /** Called as a send leaves; what it returns, once the send is over, for its button to stand. */
+    keepingPicks(): () => void {
+        const sent = this.stages
+        return () => {
+            this.unsent = sent
+        }
+    }
+
+    /** As `keepingPicks`, where no button would stand: the press that sent is asked again. */
+    takingLastBack(): () => void {
+        const sent = this.stages
+        return () => {
+            if (this.stages === sent && this.madeIn === this.decisionOf()) {
+                this.localSelection.undo()
+            }
+        }
+    }
+
     get hasManual(): boolean {
         return hasManualStagedSelection(this.read(), this.stageOrder)
     }
@@ -86,7 +130,6 @@ export class StagedDraft<TValues extends Record<string, unknown>> {
     }
 }
 
-/** Contract, Pick conventions: a lone legal choice as an `auto` stage; it never sends. */
 export function withLoneChoice<
     TValues extends Record<string, unknown>,
     TStage extends StageOf<TValues>

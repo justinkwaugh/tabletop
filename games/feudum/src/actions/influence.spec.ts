@@ -157,6 +157,9 @@ describe('Influence: R-3.8.1, R-4.1', () => {
         expect(reasonInfluenceRefused(table.hydrated(), playerId, {})).toBe(
             'None of your pawns stands where a marker can go.'
         )
+        expect(reasonInfluenceRefused(table.hydrated(), playerId, { spaceIds: [] })).toBe(
+            'None of your pawns stands where a marker can go.'
+        )
         expect(() => table.send(playerId, { type: ActionType.Influence })).toThrow(
             'None of your pawns stands where a marker can go.'
         )
@@ -225,36 +228,100 @@ describe('Markers run short: R-1.1, R-3.8-H1', () => {
     it('R-X.1 the engine does not choose: without `spaceIds` it asks', () => {
         const { table, playerId } = short()
         expect(reasonInfluenceRefused(table.hydrated(), playerId, {})).toBe(
-            'Your markers run short: choose 2 of 3 spaces.'
+            'Your markers run short: choose up to 2 of 3 spaces.'
         )
     })
 
-    it('R-3.8-H1 exactly that many, each once, each holding the seat’s pawn', () => {
+    it('R-3.8-H1 short, the seat may place fewer than its markers', () => {
+        const { table, playerId } = short()
+        const [action] = table.send(playerId, { type: ActionType.Influence, spaceIds: [THIRD] })
+        expect(table.seat(playerId).influenceSupply).toBe(1)
+        expect(table.state.spaces[HOME].ruler).toBeUndefined()
+        expect(action).toMatchObject({
+            metadata: { placements: [{ spaceId: THIRD, role: 'ruler' }] }
+        })
+    })
+
+    it('R-3.8-H1 refuses more spaces than markers, a space twice, or one not open', () => {
         const { table, playerId } = short()
         const state = table.hydrated()
-        const sentence = 'Your markers run short: choose exactly 2 of 3 spaces holding your pawns.'
+        expect(reasonInfluenceRefused(state, playerId, { spaceIds: [HOME, SECOND, THIRD] })).toBe(
+            'You have 2 influence markers to place.'
+        )
+        const unopen = 'Choose each space once, from those holding your pawns that take a marker.'
         for (const spaceIds of [
-            [HOME],
-            [HOME, SECOND, THIRD],
             [HOME, HOME],
             [HOME, 'space.desert.1']
         ] satisfies SpaceId[][]) {
-            expect(reasonInfluenceRefused(state, playerId, { spaceIds })).toBe(sentence)
+            expect(reasonInfluenceRefused(state, playerId, { spaceIds })).toBe(unopen)
         }
+        expect(() =>
+            table.send(playerId, { type: ActionType.Influence, spaceIds: [HOME, HOME] })
+        ).toThrow(unopen)
+    })
+})
+
+describe('Each space is optional: R-3.8-H1', () => {
+    const three = () =>
+        tableWith((state, id) => {
+            standAt(state, id, SECOND, THIRD)
+        })
+
+    it('R-3.8-H1 with a marker for every space, the seat may leave spaces out', () => {
+        const { table, playerId } = three()
+        const markers = table.seat(playerId).influenceSupply
+        const [action] = table.send(playerId, { type: ActionType.Influence, spaceIds: [SECOND] })
+        expect(table.seat(playerId).influenceSupply).toBe(markers - 1)
+        expect(table.state.spaces[HOME].ruler).toBeUndefined()
+        expect(table.state.spaces[THIRD].ruler).toBeUndefined()
+        expect(table.state.spaces[SECOND].ruler?.playerId).toBe(playerId)
+        expect(action).toMatchObject({
+            metadata: { placements: [{ spaceId: SECOND, role: 'ruler' }] }
+        })
     })
 
-    it('R-3.8 `spaceIds` only when markers run short', () => {
-        const { table, playerId } = tableWith()
-        expect(reasonInfluenceRefused(table.hydrated(), playerId, { spaceIds: [HOME] })).toBe(
-            'You have a marker for every space: there is nothing to choose.'
+    it('R-3.8-H1 the seat may leave every space out: the card is played, nothing is placed', () => {
+        const { table, playerId } = three()
+        const markers = table.seat(playerId).influenceSupply
+        const [action] = table.send(playerId, { type: ActionType.Influence, spaceIds: [] })
+        expect(table.seat(playerId).influenceSupply).toBe(markers)
+        expect(table.seat(playerId).played).toContainEqual(
+            expect.objectContaining({ kind: 'influence' })
         )
+        expect(action).toMatchObject({ metadata: { placements: [] } })
     })
 
+    it('R-3.8-H1 without `spaceIds` every open space still takes its marker', () => {
+        const { table, playerId } = three()
+        const markers = table.seat(playerId).influenceSupply
+        const [action] = table.send(playerId, { type: ActionType.Influence })
+        expect(table.seat(playerId).influenceSupply).toBe(markers - 3)
+        expect(action).toMatchObject({
+            metadata: {
+                placements: expect.arrayContaining(
+                    [HOME, SECOND, THIRD].map((spaceId) => ({ spaceId, role: 'ruler' }))
+                )
+            }
+        })
+    })
+
+    it('R-3.8-H1 a space not open is still refused', () => {
+        const { table, playerId } = three()
+        expect(() =>
+            table.send(playerId, { type: ActionType.Influence, spaceIds: ['space.desert.1'] })
+        ).toThrow('Choose each space once, from those holding your pawns that take a marker.')
+    })
+})
+
+describe('No marker, and status after placing: R-1.1, R-3.8-H1', () => {
     it('R-1.1 with no marker at all the card can only be forfeited', () => {
         const { table, playerId } = tableWith((state, id) => {
             markersLeft(state, id, 0)
         })
         expect(reasonInfluenceRefused(table.hydrated(), playerId, {})).toBe(
+            'You have no influence markers in your supply.'
+        )
+        expect(reasonInfluenceRefused(table.hydrated(), playerId, { spaceIds: [] })).toBe(
             'You have no influence markers in your supply.'
         )
         expect(influenceOffers(table.hydrated(), playerId)).toMatchObject({

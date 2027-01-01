@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GuildIds, type GuildId } from '../data/components.js'
 import { FarmerPurse, MonkCoffer } from '../data/guilds.js'
-import { ProvisionalGuilds } from '../data/provisional.guilds.js'
 import type { HydratedFeudumGameState } from './gameState.js'
 import { initialState } from '../testing/state.js'
 import {
@@ -126,17 +125,18 @@ describe('R-4.6.2 paying a guild splits master, journeyman, charity, repeating',
 
         expect(split).toEqual({
             members: [{ playerId: 'p2', amount: 2 }],
-            charity: { id: ProvisionalGuilds.charity.placeholder.noble, amount: 2 },
+            charity: { id: FarmerPurse.id, amount: 2 },
             generalSupply: 2
         })
         expect(state.getPlayerState('p2').shillings).toBe(10)
     })
 })
 
-describe('R-4.6-H3 the charity share goes where the registry says', () => {
+describe('R-4.6-H3 the charity share goes to the opposite side of the board', () => {
+    const West: readonly GuildId[] = ['farmer', 'merchant', 'alchemist']
     it.each(GuildIds)('%s', (guild) => {
         const state = table(guild, 'p2', 'p3')
-        const charity = ProvisionalGuilds.charity.placeholder[guild]
+        const charity = West.includes(guild) ? MonkCoffer.id : FarmerPurse.id
 
         payGuild(state, 'p1', guild, 3)
 

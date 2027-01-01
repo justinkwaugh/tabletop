@@ -1,4 +1,4 @@
-import { giveSeal, giveTile, holdWrit } from '@tabletop/feudum/testing'
+import { giveSeal, giveTile, giveVessel, holdWrit } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
 import { ActionSource, assertExists } from '@tabletop/common'
 import {
@@ -7,7 +7,8 @@ import {
     MachineState,
     placeMarker,
     playMandateOffers,
-    type HydratedFeudumGameState
+    type HydratedFeudumGameState,
+    type SpaceId
 } from '@tabletop/feudum'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -19,18 +20,26 @@ import {
     threePawns,
     type SeatTable
 } from '$lib/testing/followUpTable.js'
-import { linesOf, pressCard, rowLabels, rowNamed } from '$lib/testing/actionPanelView.js'
+import { pressCard, rowLabels } from '$lib/testing/actionPanelView.js'
 import { FeudumHost, settled } from '$lib/testing/sessionHarness.js'
-import { atPlayingCards, emptySpace, returnGoods } from '$lib/testing/turnTable.js'
-import { AtWillStageOrder, type AtWillList, type AtWillValues } from './atWillDraft.svelte.js'
-import { pawnTarget, roleOf } from './boardOffer.js'
+import { atPlayingCards, emptySpace, returnGoods, takeEvery } from '$lib/testing/turnTable.js'
+import { AtWillStageOrder, type AtWillValues } from './atWillDraft.svelte.js'
+import { chipOf, declinesOf, markerTarget, pawnTarget, roleOf, sealTarget } from './boardOffer.js'
 import type { ActionBlock } from './actionPanel.js'
-import type { DraftChoice } from './deciderDraft.svelte.js'
 import type { FeudumGameSession } from './session.svelte.js'
 import { StagedDraft } from './stagedDraft.svelte.js'
 import { tileName } from './tileName.js'
-import { mandateChoiceLabel } from './writLabels.js'
-import { lastByUser, pressDraft } from '$lib/testing/sessionSteps.js'
+import {
+    allSentBy,
+    lastByUser,
+    plateCells,
+    pressDraft,
+    pressPlate,
+    pressTile,
+    tilesGlowing,
+    undo
+} from '$lib/testing/sessionSteps.js'
+import { halfOf, matOf, pressMat, raiseWrit, underTheDeck, writOf } from '$lib/testing/matSteps.js'
 
 let host: FeudumHost | undefined
 
@@ -56,13 +65,6 @@ async function atWill(arrange: Arrange): Promise<SeatTable> {
     return table
 }
 
-async function open(session: FeudumGameSession, list: AtWillList) {
-    await pressDraft(
-        session,
-        session.atWillPanel?.chips.find((chip) => chip.list === list)
-    )
-}
-
 function blocksOf<K extends ActionBlock['kind']>(
     view: FeudumGameSession['actionPanel'],
     kind: K
@@ -72,27 +74,16 @@ function blocksOf<K extends ActionBlock['kind']>(
     )
 }
 
-function chip(session: FeudumGameSession, list: AtWillList) {
-    return session.atWillPanel?.chips.find((entry) => entry.list === list)
-}
-
-function chipLabels(session: FeudumGameSession): readonly string[] {
-    const chips = session.atWillPanel?.chips
-    assertExists(chips, 'The seat has an at-will panel')
-    return chips.map(({ label }) => label)
-}
-
-function writChoices(session: FeudumGameSession, writId: string): readonly DraftChoice[] {
-    const choices = session.atWillPanel?.writs?.find((writ) => writ.writId === writId)?.choices
-    assertExists(choices, `${writId} is offered`)
-    return choices
+async function playHalf(session: FeudumGameSession, writId: string, key: string) {
+    await raiseWrit(session, writId)
+    await pressMat(session, halfOf(session, key).press)
 }
 
 const Mandate5 = 'writ.mandate.5'
 const Charter = 'writ.charter.monster-defeat'
 
 describe('R-4.4-H1 The at-will row', () => {
-    it('S50 chips show only where something can be done', async () => {
+    it('S50 chips show only where something can be done; a writ is on the mat, not the row', async () => {
         const nothing = await atWill(() => undefined)
         expect(nothing.session.atWillPanel).toBeUndefined()
         nothing.host.close()
@@ -101,26 +92,22 @@ describe('R-4.4-H1 The at-will row', () => {
             holdFood(state, seat, 1)
             holdWrit(state, seat, Mandate5)
         })
-        expect(chipLabels(session)).toEqual(['Writs 1'])
-        // Contract, At-will actions
-        expect(chip(session, 'writs')).toMatchObject({ art: { kind: 'writ-back' }, shown: '1' })
+        expect(session.atWillPanel).toBeUndefined()
+        expect(writOf(session, Mandate5)).toMatchObject({ raised: false })
     })
 
-    it('S50 Writs opens: mandate 5 shows "A: 1 food → 3s"; the press sends', async () => {
+    it('S50 mandate 5 raised lights half A, 1 food for 3 shillings; its press sends', async () => {
         const table = await atWill((state, seat) => {
             holdFood(state, seat, 1)
             holdWrit(state, seat, Mandate5)
         })
         const { session, seat } = table
-        expect(session.atWillPanel?.writs).toBeUndefined()
-        await open(session, 'writs')
-        const choices = writChoices(session, Mandate5)
-        expect(choices.map(({ label }) => label)).toContain('A: 1 food → 3s')
-        const short = choices.find(({ label }) => label.startsWith('B:'))
-        // R-4.4.2
-        expect(short).toBeUndefined()
-        await pressDraft(session, choices[0])
-        await settled(session)
+        await raiseWrit(session, Mandate5)
+        const halfA = halfOf(session, 'writ.mandate.5.alt.1')
+        expect(halfA.label).toContain('A: 1 food → 3s')
+        // R-4.4.2 Half B wants wood the seat lacks and has no tile to bring.
+        expect(halfOf(session, 'writ.mandate.5.alt.2').press).toBeUndefined()
+        await pressMat(session, halfA.press)
         expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlayMandate,
             writId: Mandate5,
@@ -130,32 +117,32 @@ describe('R-4.4-H1 The at-will row', () => {
         expect(session.atWill.selection).toEqual({})
     })
 
-    it('S50 picking a card hides the row and closes a list; Undo back shows the row, closed', async () => {
+    it('S50 picking a card lowers a raised writ and keeps the mat live; Undo back leaves it lowered', async () => {
         const { session } = await atWill((state, seat) => {
             holdFood(state, seat, 1)
             holdWrit(state, seat, Mandate5)
         })
-        await open(session, 'writs')
-        expect(session.atWill.value('list')).toBe('writs')
+        await raiseWrit(session, Mandate5)
         session.pressTurnCard('tax')
         flushSync()
         expect(session.turn.card).toBe('tax')
-        expect(session.atWillPanel).toBeUndefined()
+        expect(matOf(session).raised).toBeUndefined()
+        expect(writOf(session, Mandate5).press).toBeDefined()
         await session.undo()
         flushSync()
         expect(session.turn.card).toBeUndefined()
-        expect(chipLabels(session)).toEqual(['Writs 1'])
-        expect(session.atWill.value('list')).toBeUndefined()
+        expect(matOf(session).raised).toBeUndefined()
+        expect(writOf(session, Mandate5).press).toBeDefined()
     })
 
-    it('S50 a lone card is not an auto stage while the row has something to do, or it would hide it', async () => {
+    it('S50 a lone card is not an auto stage while a writ can be played', async () => {
         const table = await seatedAtCards(['tax'], (state, { seat }) => {
             holdFood(state, seat, 1)
             holdWrit(state, seat, Mandate5)
         })
         host = table.host
         expect(table.session.turn.card).toBeUndefined()
-        expect(chipLabels(table.session)).toEqual(['Writs 1'])
+        expect(writOf(table.session, Mandate5).press).toBeDefined()
     })
 
     it('R-4.4-H5 a writ that can only be discarded keeps a lone card a press too', async () => {
@@ -164,24 +151,23 @@ describe('R-4.4-H1 The at-will row', () => {
         })
         host = table.host
         expect(table.session.turn.card).toBeUndefined()
-        expect(chipLabels(table.session)).toEqual(['Writs 1'])
+        expect(writOf(table.session, Charter).press).toBeDefined()
     })
 
-    it('Undo closes the list, and undoes no action', async () => {
+    it('Undo lowers the raised writ, and undoes no action', async () => {
         const table = await atWill((state, seat) => {
             holdFood(state, seat, 1)
             holdWrit(state, seat, Mandate5)
         })
         const { session } = table
         const count = table.host.actions.length
-        await open(session, 'writs')
+        await raiseWrit(session, Mandate5)
         await session.undo()
-        expect(session.atWillPanel?.writs).toBeUndefined()
-        expect(chipLabels(session)).toEqual(['Writs 1'])
+        expect(matOf(session).raised).toBeUndefined()
         expect(table.host.actions).toHaveLength(count)
     })
 
-    it('R-X.1 another seat has no row, and History View none', async () => {
+    it('R-X.1 another seat has no glow and no press, and History View none', async () => {
         const table = await atWill((state, seat) => {
             holdFood(state, seat, 1)
             holdWrit(state, seat, Mandate5)
@@ -189,19 +175,19 @@ describe('R-4.4-H1 The at-will row', () => {
         const other = await table.host.openSeat(table.other)
         await settled(other)
         expect(other.atWillPanel).toBeUndefined()
+        expect(other.mat).toBeUndefined()
         const { session } = table
-        await open(session, 'writs')
-        await pressDraft(session, writChoices(session, Mandate5)[0])
-        await settled(session)
+        await playHalf(session, Mandate5, 'writ.mandate.5.alt.1')
         await session.history.goToPreviousAction()
         await settled(session)
         expect(session.atWillPanel).toBeUndefined()
+        expect(matOf(session).writs.map(({ press }) => press)).toEqual([undefined])
         expect(session.boardOffer.dimsRest).toBe(false)
     })
 })
 
 describe('R-4.4.2 PlayMandate', () => {
-    it('R-X.2 a mandate that draws goods stages with "can\'t be undone" and waits for the primary', async () => {
+    it("R-X.2 a mandate that draws goods sends on its half's press, and Undo stops before it", async () => {
         const table = await atWill((state, seat) => {
             holdWrit(state, seat, 'writ.mandate.6')
             threePawns(state, seat)
@@ -214,26 +200,22 @@ describe('R-4.4.2 PlayMandate', () => {
         const offers = playMandateOffers(session.gameState, seat)
         const revealing = offers.find((offer) => offer.revealsInfo && !offer.refused)
         assertExists(revealing, 'R-4.4-H4 Three goods from the supply show what they are')
-        await open(session, 'writs')
         const count = table.host.actions.length
-        const label = mandateChoiceLabel(revealing, session.gameState.supply)
-        await pressDraft(
-            session,
-            writChoices(session, revealing.writId).find((choice) => choice.label === label)
-        )
-        expect(table.host.actions).toHaveLength(count)
-        expect(session.atWillPanel?.primary?.label).toMatch(/can't be undone$/)
-        await session.sendFollowUp()
+        assertExists(revealing.rewardGuild, 'Mandate 6 pays by a guild')
+        await playHalf(session, revealing.writId, revealing.rewardGuild)
         await settled(session)
+        expect(table.host.actions).toHaveLength(count + 1)
         expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlayMandate,
             writId: revealing.writId,
             rewardGuild: revealing.rewardGuild,
             revealsInfo: true
         })
+        expect(session.atWillPanel?.primary).toBeUndefined()
+        expect(session.undoableAction).toBeUndefined()
     })
 
-    it('R-4.4-H4 mandate 6 asks which vessel the Alchemist reward takes, and sends the one pressed', async () => {
+    it('R-4.4-H4 mandate 6 gives the Alchemist reward a tab for each vessel, and sends the one pressed', async () => {
         const table = await atWill((state, seat) => {
             holdWrit(state, seat, 'writ.mandate.6')
             threePawns(state, seat)
@@ -249,16 +231,14 @@ describe('R-4.4.2 PlayMandate', () => {
         })
         const { session } = table
         const submersibles = session.gameState.supply.vessels.submersible
-        await open(session, 'writs')
-        const choices = writChoices(session, 'writ.mandate.6')
-        // Contract, Supply; R-4.4.2
-        expect(choices.map(({ label, refusal }) => [label, refusal])).toEqual([
-            ['Alchemist → ship · 1 left', undefined],
-            [`Alchemist → submersible · ${submersibles} left`, undefined],
-            ['Discard', undefined]
+        await raiseWrit(session, 'writ.mandate.6')
+        const halves = matOf(session).raised?.halves ?? []
+        // R-4.4.2
+        expect(halves.map(({ key, label }) => [key, label])).toEqual([
+            ['alchemist:ship', 'Mandate 6, Alchemist → ship · 1 left'],
+            ['alchemist:submersible', `Mandate 6, Alchemist → submersible · ${submersibles} left`]
         ])
-        await pressDraft(session, choices[1])
-        await settled(session)
+        await pressMat(session, halves[1].press)
         expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlayMandate,
             writId: 'writ.mandate.6',
@@ -267,59 +247,206 @@ describe('R-4.4.2 PlayMandate', () => {
         })
     })
 
-    it('R-4.4-H1 short of the good: the press asks for a tile, and the tile press sends', async () => {
+    const [HalfA, HalfB] = ['writ.mandate.5.alt.1', 'writ.mandate.5.alt.2'] as const
+
+    it('R-4.4-H1 one half short of a wood: the tiles glow at once, and a tile’s press picks that half and sends it', async () => {
         const table = await atWill((state, seat) => {
             holdWrit(state, seat, Mandate5)
+            holdFood(state, seat, 1)
             giveTile(state, seat)
             giveTile(state, seat)
         })
         const { session } = table
-        await open(session, 'writs')
-        await pressDraft(session, writChoices(session, Mandate5)[0])
-        expect(lastByUser(table)?.type).not.toBe(ActionType.PlayMandate)
-        const covers = session.atWillPanel?.covers
-        expect(covers).toHaveLength(2)
-        await pressDraft(session, covers?.[0])
-        await settled(session)
+        const tiles = session.gameState.getPlayerState(table.seat).regionTiles
+        expect(tilesGlowing(session)).toEqual([])
+        await raiseWrit(session, Mandate5)
+        expect(tilesGlowing(session)).toEqual(tiles)
+        expect(halfOf(session, HalfA)).toMatchObject({
+            costs: [{ kind: 'good', good: 'food', count: 1 }]
+        })
+        const short = halfOf(session, HalfB)
+        expect(short.press).toBeDefined()
+        expect(short.picked).toBe(false)
+        expect(short.awaited).toBe(true)
+        expect(short.costs).toEqual([
+            { kind: 'good', good: 'wood', count: 1, short: true },
+            { kind: 'good', good: 'food', count: 1 }
+        ])
+
+        await pressTile(session, tiles[1])
         expect(lastByUser(table)).toMatchObject({
             type: ActionType.PlayMandate,
-            wildTiles: [{ good: 'food' }]
+            writId: Mandate5,
+            alternative: HalfB,
+            wildTiles: [{ tileId: tiles[1], good: 'wood' }]
         })
     })
 
-    it('R-4.4-H1 short with one tile: the tile is auto, so the primary sends', async () => {
+    it('R-4.4-H1 the short half pressed is picked and sends nothing; pressed again it is let go', async () => {
+        const table = await atWill((state, seat) => {
+            holdWrit(state, seat, Mandate5)
+            holdFood(state, seat, 1)
+            giveTile(state, seat)
+        })
+        const { session } = table
+        const count = table.host.actions.length
+        await raiseWrit(session, Mandate5)
+        await pressMat(session, halfOf(session, HalfB).press)
+        expect(halfOf(session, HalfB).picked).toBe(true)
+        expect(tilesGlowing(session)).toHaveLength(1)
+        await pressMat(session, halfOf(session, HalfB).press)
+        expect(halfOf(session, HalfB).picked).toBe(false)
+        expect(table.host.actions).toHaveLength(count)
+    })
+
+    it('R-4.4-H1 both halves short: nothing glows until one is pressed; two goods take two tiles, each the next good owed', async () => {
+        const table = await atWill((state, seat) => {
+            holdWrit(state, seat, Mandate5)
+            giveTile(state, seat)
+            giveTile(state, seat)
+        })
+        const { session } = table
+        const count = table.host.actions.length
+        const [first, second] = session.gameState.getPlayerState(table.seat).regionTiles
+        await raiseWrit(session, Mandate5)
+        expect(tilesGlowing(session)).toEqual([])
+        await pressMat(session, halfOf(session, HalfB).press)
+        expect(tilesGlowing(session)).toEqual([first, second])
+
+        await pressTile(session, second)
+        expect(tilesGlowing(session)).toEqual([first])
+        expect(
+            halfOf(session, HalfB).costs.map((piece) => 'short' in piece && piece.short === true)
+        ).toEqual([false, true])
+        expect(table.host.actions).toHaveLength(count)
+
+        await undo(session)
+        expect(tilesGlowing(session)).toEqual([first, second])
+        expect(halfOf(session, HalfB).picked).toBe(true)
+
+        await pressTile(session, second)
+        await pressTile(session, first)
+        expect(lastByUser(table)).toMatchObject({
+            type: ActionType.PlayMandate,
+            alternative: HalfB,
+            wildTiles: [
+                { tileId: second, good: 'wood' },
+                { tileId: first, good: 'food' }
+            ]
+        })
+    })
+
+    it('R-4.4-H1 a half no tile can pay is dark: with one tile for two goods, or the haversack out of the good', async () => {
         const table = await atWill((state, seat) => {
             holdWrit(state, seat, Mandate5)
             giveTile(state, seat)
         })
+        await raiseWrit(table.session, Mandate5)
+        expect(halfOf(table.session, HalfA).press).toBeDefined()
+        expect(halfOf(table.session, HalfB).press).toBeUndefined()
+        expect(tilesGlowing(table.session)).toHaveLength(1)
+
+        const out = await atWill((state, seat) => {
+            holdWrit(state, seat, Mandate5)
+            holdFood(state, seat, 1)
+            giveTile(state, seat)
+            state.supply.haversack.wood = 0
+        })
+        const raised = await raiseWrit(out.session, Mandate5)
+        const wants = halfOf(out.session, HalfB)
+        expect(wants.press).toBeUndefined()
+        expect(wants.costs[0]).toMatchObject({ good: 'wood', short: true })
+        expect(tilesGlowing(out.session)).toEqual([])
+        expect(raised.under).toBeDefined()
+    })
+
+    /** R-4.4.2 Mandate 2: a food for a flying machine, a wood for a ship, both from the supply. */
+    const Mandate2 = 'writ.mandate.2'
+    const [ForFood, ForWood] = ['writ.mandate.2.alt.1', 'writ.mandate.2.alt.2'] as const
+
+    function shipsOut(state: HydratedFeudumGameState, seat: string) {
+        state.getPlayerState(seat).vessels.ship += state.supply.vessels.ship
+        state.supply.vessels.ship = 0
+    }
+
+    it('R-4.4-H1 a half short of a wood whose ship the supply is out of is not offered, and no tile glows for it', async () => {
+        const table = await atWill((state, seat) => {
+            holdWrit(state, seat, Mandate2)
+            holdFood(state, seat, 1)
+            giveTile(state, seat)
+            shipsOut(state, seat)
+        })
         const { session } = table
-        await open(session, 'writs')
-        await pressDraft(session, writChoices(session, Mandate5)[0])
-        expect(session.atWill.entry('cover')?.source).toBe('auto')
-        expect(lastByUser(table)?.type).not.toBe(ActionType.PlayMandate)
-        expect(session.atWillPanel?.primary?.enabled).toBe(true)
+        const count = table.host.actions.length
+        await raiseWrit(session, Mandate2)
+        expect(matOf(session).raised?.halves.map(({ key }) => key)).toEqual([ForFood])
+        expect(tilesGlowing(session)).toEqual([])
+        expect(halfOf(session, ForFood).awaited).toBeUndefined()
+        expect(table.host.actions).toHaveLength(count)
+    })
+
+    it('R-4.4-H1 with the ships out and no food either, the tile glows for the flying machine alone, and its press sends that half', async () => {
+        const table = await atWill((state, seat) => {
+            holdWrit(state, seat, Mandate2)
+            giveTile(state, seat)
+            shipsOut(state, seat)
+        })
+        const { session } = table
+        const [tile] = session.gameState.getPlayerState(table.seat).regionTiles
+        await raiseWrit(session, Mandate2)
+        expect(halfOf(session, ForFood).awaited).toBe(true)
+        expect(tilesGlowing(session)).toEqual([tile])
+        await pressTile(session, tile)
+        expect(lastByUser(table)).toMatchObject({
+            type: ActionType.PlayMandate,
+            alternative: ForFood,
+            wildTiles: [{ tileId: tile, good: 'food' }]
+        })
+    })
+
+    it('R-4.4-H1 with only the wood missing the half is lit, and its tile sends it', async () => {
+        const table = await atWill((state, seat) => {
+            holdWrit(state, seat, Mandate2)
+            holdFood(state, seat, 1)
+            giveTile(state, seat)
+        })
+        const { session } = table
+        const [tile] = session.gameState.getPlayerState(table.seat).regionTiles
+        await raiseWrit(session, Mandate2)
+        expect(halfOf(session, ForWood).press).toBeDefined()
+        expect(tilesGlowing(session)).toEqual([tile])
+        await pressTile(session, tile)
+        expect(lastByUser(table)).toMatchObject({ alternative: ForWood })
+    })
+
+    it('R-4.4.2 a mandate paid by stars alone, with too few, offers nothing and asks for no tile', async () => {
+        const { session } = await atWill((state, seat) => {
+            holdWrit(state, seat, 'writ.mandate.6')
+            giveTile(state, seat)
+        })
+        const raised = await raiseWrit(session, 'writ.mandate.6')
+        expect(raised.halves).toEqual([])
+        expect(tilesGlowing(session)).toEqual([])
     })
 })
 
 describe('R-4.4.3 no seal during play, and R-4.4.4 DiscardWrit', () => {
-    it('S51 R-4.4.3 a charter held with a seal offers only "Discard": it is sealed at game end', async () => {
+    it('S51 R-4.4.3 a charter held with a seal rises with only its discard: it is sealed at game end', async () => {
         const { session } = await atWill((state, seat) => {
             holdWrit(state, seat, Charter)
             giveSeal(state, seat)
         })
-        await open(session, 'writs')
-        expect(writChoices(session, Charter).map(({ label }) => label)).toEqual(['Discard'])
+        const raised = await raiseWrit(session, Charter)
+        expect(raised.halves).toEqual([])
+        expect(raised.under).toBeDefined()
     })
 
-    it('R-4.4.4 "Discard" sends', async () => {
+    it('R-4.4.4 the under-the-deck chip sends DiscardWrit', async () => {
         const table = await atWill((state, seat) => {
             holdWrit(state, seat, Mandate5)
         })
         const { session } = table
-        await open(session, 'writs')
-        const discard = writChoices(session, Mandate5).find(({ label }) => label === 'Discard')
-        await pressDraft(session, discard)
-        await settled(session)
+        await underTheDeck(session, Mandate5)
         expect(lastByUser(table)).toMatchObject({
             type: ActionType.DiscardWrit,
             writId: Mandate5,
@@ -330,24 +457,18 @@ describe('R-4.4.3 no seal during play, and R-4.4.4 DiscardWrit', () => {
 })
 
 describe('R-4.4-H5 a writ discarded at any time', () => {
-    it('R-4.4-H5 a seat off its turn holding a writ has the row under the waiting line; "Discard" sends', async () => {
+    it('R-4.4-H5 a seat off its turn holding a writ has it on its mat; its chip sends DiscardWrit', async () => {
         const table = await seatedAtCards(['tax', 'move', 'guild'], (state, { other }) => {
             holdWrit(state, other, Mandate5)
         })
         host = table.host
         const other = await table.host.openSeat(table.other)
         await settled(other)
-        expect(linesOf(other.actionPanel, 'waiting')).toHaveLength(1)
-        expect(rowLabels(other.actionPanel, 'at-will')).toEqual(['Writs 1'])
-        expect(chipLabels(other)).toEqual(['Writs 1'])
-        await open(other, 'writs')
-        const choices = writChoices(other, Mandate5)
-        expect(choices.filter(({ press }) => press).map(({ label }) => label)).toEqual(['Discard'])
-        await pressDraft(
-            other,
-            choices.find(({ label }) => label === 'Discard')
-        )
-        await settled(other)
+        expect(other.bandWaiting).toEqual([table.seat])
+        expect(rowLabels(other.actionPanel, 'at-will')).toEqual([])
+        const raised = await raiseWrit(other, Mandate5)
+        expect(raised.halves.filter(({ press }) => press)).toEqual([])
+        await pressMat(other, raised.under)
         expect(lastByUser(table)).toMatchObject({
             type: ActionType.DiscardWrit,
             playerId: table.other,
@@ -359,7 +480,7 @@ describe('R-4.4-H5 a writ discarded at any time', () => {
         expect(cardTurnSeat(other.gameState)).toBe(table.seat)
     })
 
-    it('R-3.1, R-4.4-H5 a seat that has finalised its hand keeps the row under the waiting line', async () => {
+    it('R-3.1, R-4.4-H5 a seat that has finalised its hand keeps the row; the top bar waits on the rest', async () => {
         const table = new FeudumHost(3)
         host = table
         await table.playStartingGoods()
@@ -374,11 +495,8 @@ describe('R-4.4-H5 a writ discarded at any time', () => {
         const session = await table.openSeat(first)
         await settled(session)
         expect(session.gameState.machineState).toBe(MachineState.SelectingHands)
-        expect(linesOf(session.actionPanel, 'waiting')).toEqual([
-            `Waiting on ${session.getPlayerName(second)} and ${session.getPlayerName(third)}.`
-        ])
-        expect(rowLabels(session.actionPanel, 'at-will')).toEqual(['Writs 1'])
-        expect(chipLabels(session)).toEqual(['Writs 1'])
+        expect(session.handPanel?.waitingOn).toEqual([second, third])
+        expect(writOf(session, Mandate5).press).toBeDefined()
     })
 
     it('R-4.4-H5 a seat over the limit is asked alone: another seat holding a writ keeps its row', async () => {
@@ -396,97 +514,151 @@ describe('R-4.4-H5 a writ discarded at any time', () => {
         })
         host = table.host
         const { session } = table
-        await pressCard(session.actionPanel, 'tax')
+        await pressCard(session, 'tax')
         await session.forfeitTurnCard()
         await settled(session)
         expect(session.gameState.machineState).toBe(MachineState.DiscardingWrits)
         const other = await table.host.openSeat(table.other)
         await settled(other)
-        expect(other.writLimitPanel).toBeUndefined()
-        expect(chipLabels(other)).toEqual(['Writs 1'])
-        expect(session.writLimitPanel?.writs).toHaveLength(4)
+        expect(other.writsOverLimit).toBeUndefined()
+        expect(writOf(other, Mandate5).press).toBeDefined()
+        expect(writOf(other, Mandate5).discard).toBeUndefined()
+        expect(session.mat?.writs.filter(({ discard }) => discard)).toHaveLength(4)
     })
 
-    it('R-4.4-H5 a hotseat gives each other seat holding a writ a chip; its "Discard" sends as that seat', async () => {
-        const table = await seatedAtCards(['tax', 'move', 'guild'], (state, { other }) => {
+    async function sharedScreen(options?: { readonly developerHarness: true }) {
+        const table = await seatedAtCards(['tax', 'move', 'guild'], (state, { seat, other }) => {
+            holdWrit(state, seat, 'writ.mandate.4')
             holdWrit(state, other, Mandate5)
+            holdWrit(state, other, 'writ.mandate.8')
         })
         host = table.host
-        expect(rowLabels(table.session.actionPanel, 'off-turn-writs')).toEqual([])
-        const screen = await table.host.openHotseat()
+        const screen = await table.host.openHotseat(options)
+        return { table, screen, press: () => pressDraft(screen, screen.writsPressOf(table.other)) }
+    }
+
+    const lastSent = (session: FeudumGameSession) =>
+        session.actions.findLast(({ source }) => source === ActionSource.User)
+
+    it('R-4.4-H5 on a shared screen the writs in another seat’s panel open and close at a press; no other screen has one', async () => {
+        const { table, screen, press } = await sharedScreen()
+        expect(table.session.writsPressOf(table.other)).toBeUndefined()
         expect(screen.myPlayerId).toBe(table.seat)
-        expect(rowLabels(screen.actionPanel, 'off-turn-writs')).toEqual([
-            `${screen.getPlayerName(table.other)}'s writs`
-        ])
-        expect(blocksOf(screen.actionPanel, 'writ-offers')).toEqual([])
-        await rowNamed(screen.actionPanel, /'s writs$/).press()
-        flushSync()
-        const [offers] = blocksOf(screen.actionPanel, 'writ-offers')
-        expect(offers?.offers.map(({ writId }) => writId)).toEqual([Mandate5])
-        await offers?.offers[0].rows[0].press()
-        await settled(screen)
-        expect(screen.actions.findLast(({ source }) => source === ActionSource.User)).toMatchObject(
-            {
+        expect(screen.writsPressOf(table.seat)).toBeUndefined()
+        expect(screen.writsPressOf(table.other)?.open).toBe(false)
+        expect(screen.theirWrits).toBeUndefined()
+        await press()
+        expect(screen.writsPressOf(table.other)?.open).toBe(true)
+        expect(screen.theirWrits).toMatchObject({
+            playerId: table.other,
+            whose: screen.getPlayerName(table.other),
+            writs: [{ writId: Mandate5 }, { writId: 'writ.mandate.8' }]
+        })
+        expect(screen.theirWrits?.writs.every(({ press: raises }) => raises === undefined)).toBe(
+            true
+        )
+        expect(screen.mapVeiled).toBe(false)
+        await press()
+        expect(screen.theirWrits).toBeUndefined()
+    })
+
+    it.each([undefined, { developerHarness: true }] as const)(
+        'R-4.4-H5 a tab there sends as that seat; the rest stay open, and close with the last (%j)',
+        async (options) => {
+            const { table, screen, press } = await sharedScreen(options)
+            await press()
+            const discard = async (at: number) => {
+                await pressDraft(screen, { press: screen.theirWrits?.writs[at].discard })
+                await settled(screen)
+            }
+            await discard(0)
+            expect(lastSent(screen)).toMatchObject({
                 type: ActionType.DiscardWrit,
                 playerId: table.other,
                 writId: Mandate5,
                 outOfTurn: true,
                 sequenced: true
-            }
-        )
-        expect(screen.gameState.getPlayerState(table.other).writs).toEqual([])
-        expect(cardTurnSeat(screen.gameState)).toBe(table.seat)
-        expect(rowLabels(screen.actionPanel, 'off-turn-writs')).toEqual([])
+            })
+            expect(cardTurnSeat(screen.gameState)).toBe(table.seat)
+            expect(screen.theirWrits?.writs.map(({ writId }) => writId)).toEqual(['writ.mandate.8'])
+            expect(screen.offTurnDiscard.value('writ')).toBeUndefined()
+            await discard(0)
+            expect(screen.gameState.getPlayerState(table.other).writs).toEqual([])
+            expect(screen.theirWrits).toBeUndefined()
+            expect(screen.writsPressOf(table.other)).toBeUndefined()
+        }
+    )
+
+    it('R-4.4-H5 they stay open through the seat’s own sends, and close as its turn passes, for good', async () => {
+        const { table, screen, press } = await sharedScreen()
+        await press()
+        await underTheDeck(screen, 'writ.mandate.4')
+        expect(lastSent(screen)).toMatchObject({
+            playerId: table.seat,
+            writId: 'writ.mandate.4'
+        })
+        expect(screen.theirWrits).toBeDefined()
+        await pressCard(screen, 'tax')
+        await screen.forfeitTurnCard()
+        await settled(screen)
+        expect(screen.myPlayerId).not.toBe(table.seat)
+        expect(screen.theirWrits).toBeUndefined()
+        expect(screen.offTurnDiscard.value('seat')).toBeUndefined()
+        await screen.undo()
+        await settled(screen)
+        expect(screen.myPlayerId).toBe(table.seat)
+        expect(screen.theirWrits).toBeUndefined()
     })
 
-    it('R-4.4-H5 the developer harness plays the same hotseat: the other seat\'s chip and its "Discard"', async () => {
-        const table = await seatedAtCards(['tax', 'move', 'guild'], (state, { other }) => {
-            holdWrit(state, other, Mandate5)
-        })
-        host = table.host
-        const screen = await table.host.openHotseat({ developerHarness: true })
-        expect(screen.isDeveloperHarness).toBe(true)
-        expect(rowLabels(screen.actionPanel, 'off-turn-writs')).toEqual([
-            `${screen.getPlayerName(table.other)}'s writs`
-        ])
-        await rowNamed(screen.actionPanel, /'s writs$/).press()
-        flushSync()
-        const [offers] = blocksOf(screen.actionPanel, 'writ-offers')
-        await offers?.offers[0].rows[0].press()
-        await settled(screen)
-        expect(screen.actions.findLast(({ source }) => source === ActionSource.User)).toMatchObject(
-            { type: ActionType.DiscardWrit, playerId: table.other, writId: Mandate5 }
-        )
-        expect(screen.gameState.getPlayerState(table.other).writs).toEqual([])
+    it('R-4.4-H5 a discard that could not be sent leaves nothing the next press would send', async () => {
+        const { table, screen, press } = await sharedScreen()
+        await press()
+        vi.spyOn(screen, 'applyAction').mockRejectedValueOnce(new Error('Not sent'))
+        await expect(
+            screen.pressDraftChoice({ press: screen.theirWrits?.writs[0].discard })
+        ).rejects.toThrow('Not sent')
+        expect(screen.offTurnDiscard.value('writ')).toBeUndefined()
+        expect(screen.theirWrits?.writs).toHaveLength(2)
+        await raiseWrit(screen, 'writ.mandate.4')
+        expect(screen.gameState.getPlayerState(table.other).writCount).toBe(2)
+        expect(lastSent(screen)?.type).not.toBe(ActionType.DiscardWrit)
     })
 })
 
 describe('R-4.3.3 SpendRegionTile', () => {
+    const otherThan = (state: HydratedFeudumGameState, seat: string) => {
+        const other = state.players.find(({ playerId }) => playerId !== seat)
+        assertExists(other, 'Another seat plays')
+        return other.playerId
+    }
     const twoTiles: Arrange = (state, seat) => {
         giveTile(state, seat)
         giveTile(state, seat)
     }
 
-    it('"Spend" opens the goods with the haversack\'s counts; a good press sends', async () => {
+    it("A tile pressed on the plate opens the goods with the haversack's counts; a good press sends", async () => {
         const table = await atWill(twoTiles)
         const { session } = table
-        expect(chipLabels(session)).toEqual(['Tiles 2'])
-        expect(chip(session, 'tiles')).toMatchObject({ art: { kind: 'tile' }, shown: '2' })
-        await open(session, 'tiles')
-        const tiles = session.atWillPanel?.tiles
-        assertExists(tiles, 'R-4.3.3 The tiles row opens')
+        const tiles = plateCells(session, 'tile')
+        expect(tiles).toHaveLength(2)
         const [first] = tiles
         assertExists(first, 'R-4.3.3 A held tile is offered')
-        expect(first).toMatchObject({ label: `Spend ${tileName(first.tileId)}`, shown: 'Spend' })
-        await pressDraft(session, tiles?.[0])
-        const goods = session.atWillPanel?.goods
-        const haversack = session.gameState.supply.haversack
-        expect(goods?.map(({ label }) => label)).toContain(`food ${haversack.food}`)
-        // R-4.3.3
-        expect(goods?.find(({ label }) => label.startsWith('food'))?.shown).toBe(
-            String(haversack.food)
+        expect(first.kind === 'tile' && first.choice?.label).toBe(
+            first.kind === 'tile' ? `Spend ${tileName(first.tileId)}` : ''
         )
-        expect(goods?.map(({ label }) => label)).toContain('Into the barrel')
+        await pressPlate(session, 'tile')
+        const goods = session.ownPlate?.goods
+        const haversack = session.gameState.supply.haversack
+        // R-4.3.3
+        expect(goods?.map(({ label }) => label)).toEqual([
+            `saltpeter ${haversack.saltpeter}`,
+            `sulfur ${haversack.sulfur}`,
+            'Into the barrel',
+            `iron ${haversack.iron}`,
+            `wood ${haversack.wood}`,
+            `food ${haversack.food}`
+        ])
+        expect(blocksOf(session.actionPanel, 'rows')).toEqual([])
         await pressDraft(
             session,
             goods?.find(({ label }) => label.startsWith('food'))
@@ -501,11 +673,10 @@ describe('R-4.3.3 SpendRegionTile', () => {
     it('R-4.10.2 "Into the barrel" sends the sulfur there', async () => {
         const table = await atWill(twoTiles)
         const { session } = table
-        await open(session, 'tiles')
-        await pressDraft(session, session.atWillPanel?.tiles?.[1])
+        await pressPlate(session, 'tile', 1)
         await pressDraft(
             session,
-            session.atWillPanel?.goods?.find(({ label }) => label === 'Into the barrel')
+            session.ownPlate?.goods?.find(({ label }) => label === 'Into the barrel')
         )
         await settled(session)
         expect(lastByUser(table)).toMatchObject({
@@ -520,31 +691,51 @@ describe('R-4.3.3 SpendRegionTile', () => {
             twoTiles(state, seat)
             fillBarrel(state, seat, 3)
         })
-        await open(session, 'tiles')
-        await pressDraft(session, session.atWillPanel?.tiles?.[0])
-        expect(session.atWillPanel?.goods?.map(({ label }) => label)).not.toContain(
-            'Into the barrel'
-        )
+        await pressPlate(session, 'tile')
+        expect(session.ownPlate?.goods?.map(({ label }) => label)).not.toContain('Into the barrel')
     })
 
-    it('A lone tile is an auto stage: the goods show, and the primary sends', async () => {
+    it('R-4.3.3 a good the haversack has none of is not offered', async () => {
+        const { session } = await atWill((state, seat) => {
+            twoTiles(state, seat)
+            takeEvery(state, 'iron', otherThan(state, seat))
+        })
+        await pressPlate(session, 'tile')
+        expect(session.ownPlate?.goods?.map(({ good, intoBarrel }) => [good, intoBarrel])).toEqual([
+            ['saltpeter', undefined],
+            ['sulfur', undefined],
+            ['sulfur', true],
+            ['wood', undefined],
+            ['food', undefined]
+        ])
+    })
+
+    it('Contract, The own plate: a vessel pressed puts the goods away, and a tile the pawns', async () => {
+        const { session } = await atWill((state, seat) => {
+            twoTiles(state, seat)
+            giveVessel(state, seat, 'ship')
+        })
+        await pressPlate(session, 'tile')
+        await pressPlate(session, 'vessel')
+        expect(session.ownPlate?.goods).toBeUndefined()
+        expect(session.atWill.pick?.targets).not.toEqual([])
+        await pressPlate(session, 'tile')
+        expect(session.ownPlate?.goods).toBeDefined()
+        expect(session.atWill.pick).toBeUndefined()
+    })
+
+    it('A lone tile is pressed on the plate like any other: no auto stage, and no primary', async () => {
         const table = await atWill((state, seat) => {
             giveTile(state, seat)
         })
         const { session } = table
-        await open(session, 'tiles')
-        expect(session.atWill.entry('tile')?.source).toBe('auto')
-        const count = table.host.actions.length
-        await pressDraft(
-            session,
-            session.atWillPanel?.goods?.find(({ label }) => label.startsWith('food'))
-        )
-        expect(table.host.actions).toHaveLength(count)
+        expect(session.atWill.value('tile')).toBeUndefined()
+        await pressPlate(session, 'tile')
+        expect(session.atWill.entry('tile')?.source).toBe('manual')
+        expect(session.atWillPanel?.primary).toBeUndefined()
         await session.undo()
-        expect(session.atWill.value('good')).toBeUndefined()
-        expect(session.atWill.entry('tile')?.source).toBe('auto')
-        await session.undo()
-        expect(session.atWillPanel?.goods).toBeUndefined()
+        expect(session.atWill.value('tile')).toBeUndefined()
+        expect(session.ownPlate?.goods).toBeUndefined()
     })
 })
 
@@ -557,21 +748,15 @@ describe('R-4.2.2 PlaceVessel', () => {
         player.vessels['flying-machine'] = 1
     }
 
-    it('A vessel press lights the pawns on no vessel; a pawn press sends', async () => {
+    it('A vessel press lights the pawns on the board; a pawn press sends', async () => {
         const table = await atWill(vessels)
         const { session, seat } = table
-        expect(chipLabels(session)).toContain('Vessels 2')
-        expect(chip(session, 'vessels')).toMatchObject({
-            art: { kind: 'vessel', vessel: 'ship' },
-            shown: '2'
-        })
-        await open(session, 'vessels')
         // R-4.2.2
-        expect(session.atWillPanel?.vessels?.map(({ label, art }) => ({ label, art }))).toEqual([
-            { label: 'ship', art: { kind: 'vessel', vessel: 'ship' } },
-            { label: 'flying machine', art: { kind: 'vessel', vessel: 'flying-machine' } }
+        expect(plateCells(session, 'vessel').map((cell) => cell.choice?.label)).toEqual([
+            'Place ship',
+            'Place flying machine'
         ])
-        await pressDraft(session, session.atWillPanel?.vessels?.[0])
+        await pressPlate(session, 'vessel')
         const pawn = session.gameState.getPlayerState(seat).pawns.find((row) => row.spaceId)
         assertExists(pawn, 'A pawn stands on the board')
         const target = pawnTarget(seat, pawn.n)
@@ -581,44 +766,194 @@ describe('R-4.2.2 PlaceVessel', () => {
         expect(lastByUser(table)).toMatchObject({ type: ActionType.PlaceVessel, pawn: pawn.n })
     })
 
-    it("R-4.2.2 the row has no Vessels chip outside the seat's own turn", async () => {
+    it('R-4.2-H4 a pawn already on a vessel is lit too, and its press sends the swap', async () => {
+        const table = await atWill((state, seat) => {
+            vessels(state, seat)
+            state.supply.vessels.submersible -= 1
+            const [pawn] = state.getPlayerState(seat).pawns.filter((row) => row.spaceId)
+            pawn.vessel = 'submersible'
+        })
+        const { session, seat } = table
+        const pawns = session.gameState.getPlayerState(seat).pawns.filter((row) => row.spaceId)
+        const [onVessel] = pawns
+        expect(onVessel.vessel).toBe('submersible')
+        await pressPlate(session, 'vessel')
+        for (const { n } of pawns) {
+            expect(roleOf(session.boardOffer, pawnTarget(seat, n))).toBe('lit')
+        }
+        await session.pressTurnTarget(pawnTarget(seat, onVessel.n))
+        await settled(session)
+        expect(lastByUser(table)).toMatchObject({
+            type: ActionType.PlaceVessel,
+            vesselType: 'ship',
+            pawn: onVessel.n,
+            metadata: { left: 'submersible' }
+        })
+        expect(session.gameState.getPlayerState(seat).pawns[onVessel.n - 1].vessel).toBe('ship')
+    })
+
+    it("R-4.2.2 outside the seat's own turn its vessels take no press on the plate", async () => {
         const table = await atNourishing((state, { seat }) => {
             vessels(state, seat)
             holdFood(state, seat, 0)
             giveTile(state, seat)
         })
         host = table.host
-        expect(chipLabels(table.session).join()).not.toContain('Vessels')
+        const shown = plateCells(table.session, 'vessel')
+        expect(shown).toHaveLength(2)
+        expect(shown.every(({ choice }) => choice === undefined)).toBe(true)
     })
 })
 
 describe('R-3.14.2 ReclaimImmunitySeal', () => {
-    it('S39 the Immunity chip lights the marker; a press sends', async () => {
+    async function sealed() {
+        let spaceId: SpaceId = 'space.desert.1'
         const table = await seatedAtCards(['tax', 'move'], (state, { seat, other }) => {
-            const space = emptySpace(state, 'outpost')
-            placeMarker(state, other, space)
-            placeMarker(state, seat, space)
-            sealMarker(state, space, 'serf')
+            spaceId = emptySpace(state, 'outpost')
+            placeMarker(state, other, spaceId)
+            placeMarker(state, seat, spaceId)
+            sealMarker(state, spaceId, 'serf')
             state.recomputeRanks()
         })
         host = table.host
-        const { session, seat } = table
-        expect(chipLabels(session).join()).toContain('Immunity 1')
-        expect(chip(session, 'immunity')).toMatchObject({ art: { kind: 'seal' }, shown: '1' })
-        await open(session, 'immunity')
-        expect(session.atWillPanel?.line).toBe('Pick a marker.')
-        const target = session.atWill.pick?.targets[0]?.target
-        assertExists(target, 'The marker lights')
-        expect(target).toContain(seat)
-        expect(roleOf(session.boardOffer, target)).toBe('lit')
-        await session.pressTurnTarget(target)
+        return { ...table, spaceId, seal: sealTarget(spaceId, 'serf') }
+    }
+
+    const sentSince = (table: { readonly host: FeudumHost }, at: number) =>
+        table.host.actions.slice(at).filter(({ source }) => source === ActionSource.User)
+
+    it('S39 in its own turn the seat\u2019s seal is lit on the board; the row has no Immunity chip, and nothing dims', async () => {
+        const { session, seal } = await sealed()
+        expect(roleOf(session.boardOffer, seal)).toBe('lit')
+        expect(session.boardOffer.dimsRest).toBe(false)
+        expect(chipOf(session.boardOffer, seal)).toBeUndefined()
+        expect(declinesOf(session.boardOffer, seal)).toBe(false)
+        expect(session.atWillPanel).toBeUndefined()
+    })
+
+    it('S39 one press on the seal sends ReclaimImmunitySeal, once, and the seal goes home', async () => {
+        const table = await sealed()
+        const { session, seal, spaceId, seat } = table
+        const at = table.host.actions.length
+        await session.pressTurnTarget(seal)
         await settled(session)
-        expect(lastByUser(table)).toMatchObject({ type: ActionType.ReclaimImmunitySeal })
+        expect(sentSince(table, at)).toMatchObject([
+            { type: ActionType.ReclaimImmunitySeal, playerId: seat, spaceId, role: 'serf' }
+        ])
+        expect(session.gameState.spaces[spaceId].serf?.immune).toBeFalsy()
+        expect(session.boardOffer.targets.has(seal)).toBe(false)
+    })
+
+    it('R-X.2 Undo puts the seal back under the marker, lit again', async () => {
+        const table = await sealed()
+        const { session, seal, spaceId } = table
+        await session.pressTurnTarget(seal)
+        await settled(session)
+        await session.undo()
+        await settled(session)
+        expect(session.gameState.spaces[spaceId].serf?.immune).toBe(true)
+        expect(roleOf(session.boardOffer, seal)).toBe('lit')
+    })
+
+    it('S39 during a card pick the seal stays lit under the dim, and its press still sends', async () => {
+        const table = await sealed()
+        const { session, seal, seat, spaceId } = table
+        session.pressTurnCard('move')
+        flushSync()
+        expect(session.boardOffer.dimsRest).toBe(true)
+        expect(roleOf(session.boardOffer, markerTarget(spaceId, seat, 'serf'))).toBe('dimmed')
+        expect(roleOf(session.boardOffer, seal)).toBe('lit')
+        const at = table.host.actions.length
+        await session.pressTurnTarget(seal)
+        await settled(session)
+        expect(sentSince(table, at)).toMatchObject([{ type: ActionType.ReclaimImmunitySeal }])
+    })
+
+    it('R-X.1 another seat sees no lit seal and nothing to press', async () => {
+        const table = await sealed()
+        const other = await table.host.openSeat(table.other)
+        await settled(other)
+        expect(other.boardOffer.targets.has(table.seal)).toBe(false)
+        const at = table.host.actions.length
+        await other.pressTurnTarget(table.seal)
+        expect(table.host.actions).toHaveLength(at)
+    })
+
+    const sealAShared = (state: HydratedFeudumGameState, seat: string, other: string): SpaceId => {
+        const space = emptySpace(state, 'outpost')
+        placeMarker(state, other, space)
+        placeMarker(state, seat, space)
+        sealMarker(state, space, 'serf')
+        state.recomputeRanks()
+        return space
+    }
+
+    it('R-4.10 while seats feed the seal is lit on the map and its press sends ReclaimImmunitySeal; no Immunity chip', async () => {
+        let spaceId: SpaceId = 'space.desert.1'
+        const table = await atNourishing((state, { seat, other }) => {
+            spaceId = sealAShared(state, seat, other)
+            holdFood(state, seat, 0)
+            giveTile(state, seat)
+        })
+        host = table.host
+        const { session, seat } = table
+        expect(
+            session.actionPanel.blocks.some((block) => 'name' in block && block.name === 'at-will')
+        ).toBe(false)
+        const seal = sealTarget(spaceId, 'serf')
+        expect(roleOf(session.boardOffer, seal)).toBe('lit')
+        await session.pressTurnTarget(seal)
+        await settled(session)
+        expect(allSentBy(table)).toEqual([
+            expect.objectContaining({
+                type: ActionType.ReclaimImmunitySeal,
+                playerId: seat,
+                spaceId,
+                role: 'serf'
+            })
+        ])
+        expect(session.gameState.machineState).toBe(MachineState.Nourishing)
+    })
+
+    it('R-3.1-H1 while hands are chosen the seal is lit on the map and its press sends ReclaimImmunitySeal', async () => {
+        const turn = await atPlayingCards(['tax', 'move'])
+        host = turn.host
+        let spaceId: SpaceId = 'space.desert.1'
+        turn.host.edit((state) => {
+            spaceId = sealAShared(state, turn.seat, turn.other)
+            state.machineState = MachineState.SelectingHands
+            state.flow.turn = undefined
+            state.flow.selection = { finalised: [] }
+            state.activePlayerIds = [...turn.host.order]
+            for (const playerId of turn.host.order) {
+                const player = state.getPlayerState(playerId)
+                player.played = []
+                player.pouch = undefined
+            }
+        })
+        const session = await turn.host.openSeat(turn.seat)
+        await settled(session)
+        const seal = sealTarget(spaceId, 'serf')
+        expect(roleOf(session.boardOffer, seal)).toBe('lit')
+        session.toggleHandCard('tax')
+        flushSync()
+        await session.pressTurnTarget(seal)
+        await settled(session)
+        expect(allSentBy(turn)).toEqual([
+            expect.objectContaining({
+                type: ActionType.ReclaimImmunitySeal,
+                playerId: turn.seat,
+                spaceId,
+                role: 'serf'
+            })
+        ])
+        expect(session.gameState.machineState).toBe(MachineState.SelectingHands)
+        expect(session.handPanel?.drafting?.picked.includes('tax')).toBe(true)
     })
 })
 
 describe('R-4.4-H1 The other windows', () => {
-    it('R-3.1-H1 a seat yet to finalise has the row, and its hand draft outlives its own at-will Action', async () => {
+    it('R-3.1-H1 a seat yet to finalise has its mat, and its hand draft outlives its own at-will Action', async () => {
         const turn = await atPlayingCards(['tax', 'move'])
         host = turn.host
         turn.host.edit((state) => {
@@ -636,42 +971,74 @@ describe('R-4.4-H1 The other windows', () => {
         const session = await turn.host.openSeat(turn.seat)
         session.toggleHandCard('tax')
         flushSync()
-        expect(session.handPanel?.drafting?.cards.find(({ kind }) => kind === 'tax')?.picked).toBe(
-            true
-        )
-        await open(session, 'writs')
-        expect(session.atWill.value('list')).toBe('writs')
+        expect(session.handPanel?.drafting?.picked.includes('tax')).toBe(true)
+        await raiseWrit(session, Mandate5)
         await session.undo()
-        expect(session.atWill.value('list')).toBeUndefined()
-        expect(session.handPanel?.drafting?.cards.find(({ kind }) => kind === 'tax')?.picked).toBe(
-            true
-        )
-        await open(session, 'writs')
-        await pressDraft(
-            session,
-            session.atWillPanel?.writs?.[0].choices.find(({ label }) => label === 'Discard')
-        )
-        await settled(session)
+        expect(matOf(session).raised).toBeUndefined()
+        expect(session.handPanel?.drafting?.picked.includes('tax')).toBe(true)
+        await underTheDeck(session, Mandate5)
         expect(
             turn.host.actions.findLast(({ source }) => source === ActionSource.User)
         ).toMatchObject({ type: ActionType.DiscardWrit })
-        expect(session.handPanel?.drafting?.cards.find(({ kind }) => kind === 'tax')?.picked).toBe(
-            true
-        )
+        expect(session.handPanel?.drafting?.picked.includes('tax')).toBe(true)
     })
 
-    it('R-4.10 a seat nourishing has the row; Undo closes the list before touching the feeding', async () => {
+    it('R-4.4-H1 part-way through its own card the turn seat has its mat live; a mandate leaves the follow-up asked', async () => {
+        const turn = await atPlayingCards(['tax', 'move'])
+        host = turn.host
+        turn.host.edit((state) => {
+            returnGoods(state, turn.seat)
+            holdWrit(state, turn.seat, Mandate5)
+            holdFood(state, turn.seat, 1)
+            // R-3.7.5 The first placement: a later step is taken unasked (R-3.7-H1).
+            state.flow.turn?.followUps.push({ kind: 'voyage' })
+            state.machineState = MachineState.PlacingDisc
+            state.activePlayerIds = [turn.seat]
+        })
+        const session = await turn.host.openSeat(turn.seat)
+        expect(session.discPanel).toBeDefined()
+        expect(writOf(session, Mandate5).press).toBeDefined()
+        await playHalf(session, Mandate5, 'writ.mandate.5.alt.1')
+        expect(lastByUser(turn)).toMatchObject({ type: ActionType.PlayMandate })
+        expect(session.gameState.machineState).toBe(MachineState.PlacingDisc)
+        expect(session.discPanel).toBeDefined()
+    })
+
+    it('R-4.4-H1 a seat asked for Royal Immunity has its mat beside its answer, its mandates lit', async () => {
+        const turn = await atPlayingCards(['tax', 'move'])
+        host = turn.host
+        const { other } = turn
+        turn.host.edit((state) => {
+            returnGoods(state, other)
+            holdWrit(state, other, Mandate5)
+            holdFood(state, other, 2)
+            giveTile(state, other)
+            state.flow.starve = { targetPlayerId: other, spaceId: 'space.desert.3', role: 'serf' }
+            state.machineState = MachineState.AwaitingImmunity
+            state.activePlayerIds = [other]
+        })
+        const session = await turn.host.openSeat(other)
+        expect(session.boardAnswer?.kind).toBe('starve')
+        expect(writOf(session, Mandate5).press).toBeDefined()
+        await playHalf(session, Mandate5, 'writ.mandate.5.alt.1')
+        expect(lastByUser(turn)).toMatchObject({ type: ActionType.PlayMandate })
+        expect(session.gameState.machineState).toBe(MachineState.AwaitingImmunity)
+        expect(session.boardAnswer?.kind).toBe('starve')
+    })
+
+    it('R-4.10 a seat nourishing spends a tile from the plate; Undo lets it go before touching the feeding', async () => {
         const table = await atNourishing((state, { seat }) => {
             holdFood(state, seat, 0)
             giveTile(state, seat)
         })
         host = table.host
-        const { session } = table
-        await open(session, 'tiles')
-        expect(session.nourishPanel).toBeDefined()
+        const { session, seat } = table
+        await pressTile(session, session.gameState.getPlayerState(seat).regionTiles[0])
+        expect(session.ownPlate?.goods?.length).toBeGreaterThan(1)
         await session.undo()
-        expect(session.atWill.value('list')).toBeUndefined()
-        expect(session.nourish.entry('feeding')?.source).toBe('auto')
+        expect(session.ownPlate?.goods).toBeUndefined()
+        expect(session.atWill.value('tile')).toBeUndefined()
+        expect(session.nourishPanel?.pawns.every(({ answer }) => !answer)).toBe(true)
     })
 })
 
@@ -683,25 +1050,23 @@ describe('The five minimum tests', () => {
         holdWrit(state, seat, Mandate5)
     }
 
-    it('1 a chip press clears everything under the list it replaces', async () => {
+    it('1 a writ raised clears everything under it, the picked tile too', async () => {
         const { session } = await atWill(tiles)
-        await open(session, 'tiles')
-        await pressDraft(session, session.atWillPanel?.tiles?.[0])
+        await pressPlate(session, 'tile')
         expect(session.atWill.value('tile')).toBeDefined()
-        await open(session, 'writs')
-        expect(session.atWill.value('list')).toBe('writs')
+        await raiseWrit(session, Mandate5)
+        expect(session.atWill.value('writ')).toBe(Mandate5)
         expect(session.atWill.value('tile')).toBeUndefined()
+        expect(plateCells(session, 'tile').every(({ choice }) => choice === undefined)).toBe(true)
     })
 
     it('2 Undo pops the highest manual stage and undoes no action', async () => {
         const table = await atWill(tiles)
         const { session } = table
         const count = table.host.actions.length
-        await open(session, 'tiles')
-        await pressDraft(session, session.atWillPanel?.tiles?.[0])
+        await pressPlate(session, 'tile')
         await session.undo()
         expect(session.atWill.value('tile')).toBeUndefined()
-        expect(session.atWill.value('list')).toBe('tiles')
         expect(table.host.actions).toHaveLength(count)
     })
 
@@ -710,11 +1075,10 @@ describe('The five minimum tests', () => {
         const { session } = table
         expect(session.atWill.hasManual).toBe(false)
         expect(session.atWill.localSelection.undo()).toBe(false)
-        await open(session, 'tiles')
-        await pressDraft(session, session.atWillPanel?.tiles?.[0])
+        await pressPlate(session, 'tile')
         await pressDraft(
             session,
-            session.atWillPanel?.goods?.find(({ label }) => label.startsWith('wood'))
+            session.ownPlate?.goods?.find(({ label }) => label.startsWith('wood'))
         )
         await settled(session)
         expect(lastByUser(table)?.type).toBe(ActionType.SpendRegionTile)
@@ -726,29 +1090,29 @@ describe('The five minimum tests', () => {
 
     it('4 a stage out of the order throws', () => {
         const draft = new StagedDraft<AtWillValues>(
-            AtWillStageOrder.filter((stage) => stage !== 'list')
+            AtWillStageOrder.filter((stage) => stage !== 'tile')
         )
         expect(() => {
-            draft.set('list', 'writs')
+            draft.set('tile', 'tile.sea.i')
         }).toThrow(/does not exist in stage order/)
     })
 
-    it('5 reselecting a tile keeps the list and clears the good; the open chip closes', async () => {
+    it("5 another tile pressed takes the first one's place and clears the good; pressed again it goes", async () => {
         const { session } = await atWill(tiles)
-        await open(session, 'tiles')
-        await pressDraft(session, session.atWillPanel?.tiles?.[0])
-        await pressDraft(session, session.atWillPanel?.tiles?.[1])
-        expect(session.atWill.value('list')).toBe('tiles')
-        expect(session.atWillPanel?.tiles?.[1].picked).toBe(true)
-        await open(session, 'tiles')
-        expect(session.atWill.value('list')).toBeUndefined()
+        await pressPlate(session, 'tile')
+        await pressPlate(session, 'tile', 1)
+        expect(plateCells(session, 'tile').map(({ choice }) => choice?.picked)).toEqual([
+            false,
+            true
+        ])
+        expect(session.atWill.value('good')).toBeUndefined()
+        await pressPlate(session, 'tile', 1)
+        expect(session.atWill.value('tile')).toBeUndefined()
     })
 
     it("8 ended by the seat's own Action; kept for the hand alone", async () => {
         const { session } = await atWill(tiles)
-        await open(session, 'writs')
-        await pressDraft(session, writChoices(session, Mandate5)[0])
-        await settled(session)
+        await playHalf(session, Mandate5, 'writ.mandate.5.alt.1')
         expect(session.atWill.selection).toEqual({})
     })
 })

@@ -20,7 +20,7 @@ import {
     ActionType,
     KnightRowIds,
     knightRows,
-    Seals,
+    WineBarrelCapacity,
     type GuildFunctionName,
     type GuildFunctionParams,
     type GuildId,
@@ -35,15 +35,38 @@ import {
     guildTable,
     seatRowIndex
 } from '$lib/testing/guildTable.js'
+import { linesOf } from '$lib/testing/actionPanelView.js'
+import { countChanges } from '$lib/testing/countChanges.svelte.js'
+import { everyAssetSupplied } from '$lib/testing/fakeArt.js'
+import { fillBarrel } from '$lib/testing/followUpTable.js'
 import { settled, type FeudumHost } from '$lib/testing/sessionHarness.js'
 import { emptySpace, ruleTown } from '$lib/testing/turnTable.js'
-import type { BenchChoice, BenchItem, BenchOffer } from './benchOffer.js'
 import { guildTarget, spaceTarget, type BoardTarget } from './boardOffer.js'
 import type { PanelChoice } from './cardFlows.js'
 import { GuildStageOrder, type GuildDraftValues } from './guildDraft.svelte.js'
 import type { FeudumGameSession } from './session.svelte.js'
 import { StagedDraft } from './stagedDraft.svelte.js'
-import { undo, allSentBy, pressChoice } from '$lib/testing/sessionSteps.js'
+import {
+    undo,
+    allSentBy,
+    grownOf,
+    litPiece,
+    openGuildFunction,
+    pressChoice,
+    pressGrown
+} from '$lib/testing/sessionSteps.js'
+
+// The boards are the printed ones here, whether or not their pictures are in the folder.
+const folder = vi.hoisted(() => {
+    const files: Record<string, string> = {}
+    return { files }
+})
+vi.mock('$lib/art/suppliedFiles.js', () => ({
+    get suppliedFiles() {
+        return folder.files
+    }
+}))
+folder.files = everyAssetSupplied()
 
 const R1C1 = 'guild.noble.scroll.r1c1'
 const R1C2 = 'guild.noble.scroll.r1c2'
@@ -81,6 +104,14 @@ async function pressTarget(session: FeudumGameSession, target: BoardTarget): Pro
     await settled(session)
 }
 
+async function pressItem(session: FeudumGameSession, id: string): Promise<void> {
+    const piece = session.guild.grown?.pair?.boards
+        .flatMap(({ pieces }) => pieces)
+        .find((one) => one.id === id && one.press)
+    assertExists(piece?.press, `No lit ${id} on the grown boards`)
+    await pressGrown(session, piece.press)
+}
+
 function popupRow(session: FeudumGameSession, label: RegExp): PanelChoice {
     const rows = session.guildPanel?.popup?.choices
     assertExists(rows, `No popup for ${String(label)}`)
@@ -89,42 +120,14 @@ function popupRow(session: FeudumGameSession, label: RegExp): PanelChoice {
     return row
 }
 
-function benchOf(session: FeudumGameSession): BenchOffer {
-    const bench = session.guildPanel?.bench
-    assertExists(bench, 'The bench is open')
-    return bench
-}
-
-function itemOf(session: FeudumGameSession, id: string): BenchItem {
-    const { items } = benchOf(session)
-    const item = items.find((row) => row.id === id)
-    assertExists(item, `No item ${id} in ${items.map((row) => row.id).join()}`)
-    return item
-}
-
-async function pressItem(session: FeudumGameSession, id: string): Promise<void> {
-    await pressChoice(session, itemOf(session, id))
-}
-
-const FunctionWords: Readonly<Record<GuildFunctionName, RegExp>> = {
-    trade: /^Trade/,
-    pull: /^Pull/,
-    push: /^Push/
-}
-
 async function openFunction(
     session: FeudumGameSession,
     guildId: GuildId,
     fn: GuildFunctionName
 ): Promise<void> {
-    pickCard(session)
-    if (session.guild.value('guild') !== guildId) {
-        await pressTarget(session, guildTarget(guildId))
-    }
-    await pressChoice(session, popupRow(session, FunctionWords[fn]))
+    await openGuildFunction(session, guildId, fn)
 }
 
-/** One press past the function's own opening. */
 type BenchPress = { readonly item: string } | { readonly map: 'first' } | { readonly popup: RegExp }
 
 async function pressAll(session: FeudumGameSession, presses: readonly BenchPress[]): Promise<void> {
@@ -134,11 +137,15 @@ async function pressAll(session: FeudumGameSession, presses: readonly BenchPress
         } else if ('popup' in press) {
             await pressChoice(session, popupRow(session, press.popup))
         } else {
-            const target = benchOf(session).map?.at(0)?.target
-            assertExists(target, 'The map offers a pick')
-            await pressTarget(session, target)
+            await pressTarget(session, firstLit(session))
         }
     }
+}
+
+function firstLit(session: FeudumGameSession): BoardTarget {
+    const target = session.guild.pick?.targets.at(0)?.target
+    assertExists(target, 'The map offers a pick')
+    return target
 }
 
 interface Family {
@@ -147,7 +154,6 @@ interface Family {
     readonly arrange: (state: HydratedFeudumGameState, seats: GuildSeats) => void
     readonly presses: readonly BenchPress[]
     readonly params: GuildFunctionParams
-    /** The last press finishes it: every stage manual, nothing revealed, so it sends. */
     readonly sends?: true
 }
 
@@ -164,7 +170,7 @@ const Families: readonly Family[] = [
             ruleFarm(state, seat, emptySpace(state, 'farm'), { food: 4 })
             ruleFarm(state, seat, emptySpace(state, 'farm'), { food: 4 })
         },
-        presses: [{ map: 'first' }, { popup: /^4 sent: 0 food/ }],
+        presses: [{ map: 'first' }, { popup: /^2 shillings/ }],
         params: { takeFood: 0 },
         sends: true
     },
@@ -175,8 +181,9 @@ const Families: readonly Family[] = [
             setJourneyman(state, seat, 'farmer', other)
             setBeads(state, { rosary: [5, 2], chickens: [3] })
         },
-        presses: [],
-        params: {}
+        presses: [{ item: 'beads' }],
+        params: {},
+        sends: true
     },
     {
         guildId: 'farmer',
@@ -186,17 +193,8 @@ const Families: readonly Family[] = [
             setBarn(state, { iron: 2 })
         },
         presses: [good('iron'), good('iron')],
-        params: { goods: ['iron', 'iron'] }
-    },
-    {
-        guildId: 'merchant',
-        fn: 'trade',
-        arrange: (state, { seat }) => {
-            setMarket(state, { iron: 4 })
-            setShillings(state, seat, 30)
-        },
-        presses: [good('iron'), good('iron')],
-        params: { goods: ['iron', 'iron'] }
+        params: { goods: ['iron', 'iron'] },
+        sends: true
     },
     {
         guildId: 'merchant',
@@ -216,17 +214,7 @@ const Families: readonly Family[] = [
             setMarket(state, { wood: 2 })
         },
         presses: [good('wood'), good('wood')],
-        params: { goods: ['wood', 'wood'] }
-    },
-    {
-        guildId: 'alchemist',
-        fn: 'trade',
-        arrange: (state, { seat }) => {
-            setVesselsForSale(state, ['ship', 'submersible'])
-            setShillings(state, seat, 9)
-        },
-        presses: [{ item: 'vessel:ship' }],
-        params: { vesselType: 'ship' },
+        params: { goods: ['wood', 'wood'] },
         sends: true
     },
     {
@@ -251,26 +239,14 @@ const Families: readonly Family[] = [
     },
     {
         guildId: 'knight',
-        fn: 'trade',
-        arrange: (state, { seat }) => {
-            const markers = [0, 0, 0, 0]
-            markers[seatRowIndex(state, seat)] = 1
-            setRowMarkers(state, markers)
-            setShillings(state, seat, 9)
-        },
-        presses: [{ item: 'row:seat' }],
-        params: {},
-        sends: true
-    },
-    {
-        guildId: 'knight',
         fn: 'pull',
         arrange: (state, { seat, other }) => {
             setJourneyman(state, seat, 'knight', other)
             setCarts(state, AllCarts)
         },
         presses: [{ item: 'invention:ship' }],
-        params: { inventions: ['ship'] }
+        params: { inventions: ['ship'] },
+        sends: true
     },
     {
         guildId: 'knight',
@@ -284,22 +260,12 @@ const Families: readonly Family[] = [
     },
     {
         guildId: 'noble',
-        fn: 'trade',
-        arrange: (state, { seat }) => {
-            setScrolls(state, [R1C1, R1C2])
-            setShillings(state, seat, 9)
-        },
-        presses: [scroll(R1C1), scroll(R1C2)],
-        params: { scrollSpaces: [R1C1, R1C2] }
-    },
-    {
-        guildId: 'noble',
         fn: 'pull',
         arrange: (state, { seat, other }) => {
             setJourneyman(state, seat, 'noble', other)
             setRowMarkers(state, [1, 1])
         },
-        presses: [row(0), row(1), scroll(R1C1), scroll(R1C2)],
+        presses: [row(0), scroll(R1C1), row(1), scroll(R1C2)],
         params: { knightRows: ['knight-row-1', 'knight-row-2'], scrollSpaces: [R1C1, R1C2] },
         sends: true
     },
@@ -311,17 +277,8 @@ const Families: readonly Family[] = [
             setScrolls(state, [R1C1, R1C2])
         },
         presses: [scroll(R1C1), scroll(R1C2)],
-        params: { scrollSpaces: [R1C1, R1C2] }
-    },
-    {
-        guildId: 'monk',
-        fn: 'trade',
-        arrange: (state, { seat }) => {
-            setBeads(state, { rosary: [5, 2], chickens: [] })
-            setShillings(state, seat, 9)
-        },
-        presses: [],
-        params: {}
+        params: { scrollSpaces: [R1C1, R1C2] },
+        sends: true
     },
     {
         guildId: 'monk',
@@ -331,7 +288,8 @@ const Families: readonly Family[] = [
             setScrolls(state, [R1C1, R1C2])
         },
         presses: [scroll(R1C2)],
-        params: { scrollSpaces: [R1C2] }
+        params: { scrollSpaces: [R1C2] },
+        sends: true
     },
     {
         guildId: 'monk',
@@ -339,9 +297,12 @@ const Families: readonly Family[] = [
         arrange: (state, { seat }) => {
             setMaster(state, seat, 'monk')
             setBeads(state, { rosary: [5, 2], chickens: [] })
+            // A market trade open too, so the Monk is a pick, not the only guild lit.
+            setMarket(state, { wood: 2 })
         },
-        presses: [],
-        params: {}
+        presses: [{ item: 'beads' }],
+        params: {},
+        sends: true
     }
 ]
 
@@ -349,7 +310,6 @@ const familyName = ({ guildId, fn }: Family) => `${guildId} ${fn}`
 
 const stagingPresses = ({ presses, sends }: Family) => (sends ? presses.slice(0, -1) : presses)
 
-/** R-3.16, R-4.6 Nothing else open, so a family's own stages are all a spec sees. */
 async function atBench(family: Family) {
     const turn = await table(family.arrange)
     await openFunction(turn.session, family.guildId, family.fn)
@@ -358,8 +318,8 @@ async function atBench(family: Family) {
 
 async function finish(turn: GuildTable): Promise<void> {
     if (allSentBy(turn).length === 0) {
-        expect(turn.session.guildPanel?.primary?.enabled).toBe(true)
-        await turn.session.sendTurnCard()
+        expect(turn.session.playedControls?.done).toBe('Done')
+        await turn.session.pressPlayedDone()
         await settled(turn.session)
     }
 }
@@ -378,24 +338,33 @@ describe.each(Families.map((family) => [familyName(family), family] as const))(
 
             session.guild.set('guild', guildId)
             flushSync()
-            expect(session.guild.value('fn')).toBeUndefined()
+            expect(session.guild.entry('fn')?.source).not.toBe('manual')
             expect(session.guild.value('picks')).toBeUndefined()
             expect(session.guild.value('farm')).toBeUndefined()
-            expect(session.guild.value('take')).toBeUndefined()
-            expect(session.guildPanel?.stage).toBe('function')
+            const stage =
+                session.guild.value('fn') === undefined
+                    ? 'grown'
+                    : guildId === 'farmer' && fn === 'trade'
+                      ? 'map'
+                      : 'pair'
+            expect(session.guildPanel?.stage).toBe(stage)
         })
 
         it('2 Undo with a manual stage pops the highest, and undoes no Action', async () => {
             const turn = await atBench(family)
             const { session } = turn
             await pressAll(session, firstPress)
+            const pressed = session.guild.hasManual
             await undo(session)
             expect(session.guild.value('picks') ?? []).toEqual([])
-            expect(session.guild.value('take')).toBeUndefined()
             expect(session.guild.value('farm')).toBeUndefined()
-            expect(session.guild.value('fn')).toBe(firstPress.length > 0 ? fn : undefined)
+            if (firstPress.length > 0) {
+                expect(session.guild.value('fn')).toBe(fn)
+            } else {
+                expect(session.guild.entry('fn')?.source).not.toBe('manual')
+            }
             expect(allSentBy(turn)).toEqual([])
-            expect(session.turn.value('card')).toBe('guild')
+            expect(session.turn.value('card')).toBe(pressed ? 'guild' : undefined)
         })
 
         it('3 Undo with only auto stages goes on past this draft', async () => {
@@ -552,43 +521,55 @@ describe('S40 R-3.16 a guild, then its function', () => {
         expect(session.guild.value('guild')).toBeUndefined()
     })
 
-    it('R-3.16.1 the popup: each open function with its cost and best outcome; a closed one is not drawn', async () => {
+    it('R-3.16.1 the board grows: its trade lit on it, each other open function its strip; a closed one is not drawn', async () => {
         const { session } = await opened()
         await pressTarget(session, guildTarget('merchant'))
-        const panel = session.guildPanel
-        assertExists(panel, 'R-3.16.1 Pressing a guild opens its panel')
-        const { popup } = panel
-        expect(popup?.anchor).toBe(guildTarget('merchant'))
-        expect(popup?.choices.some(({ label }) => label.startsWith('Push'))).toBe(false)
-        const trade = popupRow(session, /^Trade/)
-        expect(trade.note?.kind).toBe('cost')
-        expect(trade.note?.label).toMatch(/^from \ds$/)
-        expect(popupRow(session, /^Pull/).label).toMatch(/^Pull · up to \d+ vp$/)
+        expect(session.guildPanel?.stage).toBe('grown')
+        expect(session.guildPanel?.popup).toBeUndefined()
+        const grown = grownOf(session)
+        expect(grown.guild).toBe('merchant')
+        expect(grown.opens.map(({ fn }) => fn)).toEqual(['pull'])
+        expect(grown.medallion).toBeDefined()
+        expect(grown.trade?.pieces.every(({ role }) => role === 'lit')).toBe(true)
+        expect(grown.trade?.pieces.map(({ price }) => price).every((price) => price > 0)).toBe(true)
     })
 
-    it('S62 Undo closes the popup, then the card', async () => {
+    it('S62 Undo shrinks the grown board, then takes back the card', async () => {
         const { session } = await opened()
         await pressTarget(session, guildTarget('merchant'))
         await undo(session)
         expect(session.guildPanel?.stage).toBe('guild')
-        expect(session.guildPanel?.popup).toBeUndefined()
+        expect(session.guild.grown).toBeUndefined()
         await undo(session)
         expect(session.turn.value('card')).toBeUndefined()
     })
 
-    it('a press outside the open popup does nothing', async () => {
+    it('another lit board swaps the pick until a first good is staged, then takes no press', async () => {
         const { session } = await opened()
         await pressTarget(session, guildTarget('merchant'))
         await pressTarget(session, guildTarget('alchemist'))
+        expect(session.guild.value('guild')).toBe('alchemist')
+        await pressTarget(session, guildTarget('merchant'))
+        const [first] = grownOf(session).trade?.pieces ?? []
+        assertExists(first?.press, 'A lit good')
+        await pressGrown(session, first.press)
+        expect(session.guild.pick?.targets.filter(({ unlit }) => !unlit)).toEqual([])
+        await pressTarget(session, guildTarget('alchemist'))
         expect(session.guild.value('guild')).toBe('merchant')
+        expect(session.guild.value('trade')?.picks).toHaveLength(1)
     })
 
-    it('R-4.6.3 a function’s press opens the bench, its areas from-guild left, to-guild right', async () => {
+    it('R-4.6.4 a strip’s press grows its two boards, from-guild first', async () => {
         const { session } = await opened()
         await pressTarget(session, guildTarget('merchant'))
-        await pressChoice(session, popupRow(session, /^Pull/))
-        expect(session.guildPanel?.stage).toBe('bench')
-        expect(benchOf(session).areas).toEqual(['farmer', 'merchant'])
+        const pull = grownOf(session).opens.find(({ fn }) => fn === 'pull')
+        assertExists(pull, 'The pull strip')
+        await pressGrown(session, pull.press)
+        expect(session.guildPanel).toEqual({ stage: 'pair' })
+        expect(grownOf(session).pair?.boards.map(({ guild }) => guild)).toEqual([
+            'farmer',
+            'merchant'
+        ])
     })
 })
 
@@ -604,20 +585,14 @@ describe('S41 R-4.6.4 a Merchant pull with both counts', () => {
         return turn
     }
 
-    it('R-4.6.4 one row, two columns: the higher is preselected, and there is nothing to set', async () => {
+    it('R-4.6.4 one bin, two columns: the three lines glow, and the tab counts them', async () => {
         const { session } = await pulled()
-        const { count, result, primary } = benchOf(session)
-        expect(result?.moved).toBe('3 goods · 1 row, 2 columns')
-        expect(result?.line).toBe("3 vp · 2 writs, keep 1 · can't be undone")
-        expect(count?.map(({ label, picked }) => [label, picked])).toEqual([
-            ['Rows (1)', false],
-            ['Columns (2)', true]
-        ])
-        expect(count?.every(({ press }: BenchChoice) => press === undefined)).toBe(true)
-        expect(primary).toEqual({ label: "Move 3 goods · can't be undone", enabled: true })
+        const pair = grownOf(session).pair
+        expect(pair?.boards.find(({ guild }) => guild === 'merchant')?.lines).toHaveLength(3)
+        expect(pair?.reward.pieces.at(0)).toEqual({ kind: 'lines', count: 3 })
     })
 
-    it('R-X.2 it reveals writs, so it waits for the primary; Undo takes back the last good', async () => {
+    it('R-X.2 it reveals writs, so it waits for Done; Undo takes back the last good', async () => {
         const turn = await pulled()
         const { session } = turn
         expect(allSentBy(turn)).toEqual([])
@@ -627,7 +602,7 @@ describe('S41 R-4.6.4 a Merchant pull with both counts', () => {
             { kind: 'good', good: 'iron' }
         ])
         await pressItem(session, 'good:wood')
-        await session.sendTurnCard()
+        await session.pressPlayedDone()
         await settled(session)
         expect(allSentBy(turn)[0]).toMatchObject({
             type: ActionType.GuildAction,
@@ -637,119 +612,510 @@ describe('S41 R-4.6.4 a Merchant pull with both counts', () => {
     })
 })
 
-describe('S41 R-4.6.5 a Farmer push and a Knight push set their count', () => {
-    it('R-4.6.5 Farmer push: the higher as auto, the lower by a press, and it sends', async () => {
-        const turn = await table((state, { seat }) => {
-            setMaster(state, seat, 'farmer')
+async function feastAt(
+    master: GuildId,
+    arrange: (state: HydratedFeudumGameState, seats: GuildSeats) => void
+): Promise<GuildTable> {
+    const turn = await table((state, seats) => {
+        const { seat, other } = seats
+        setPawns(state, seat, ['monk', 'monk'])
+        state.supply.haversack.sulfur -= 1
+        state.getPlayerState(seat).barrel = 1
+        setShillings(state, seat, 0)
+        setBeads(state, { rosary: [], chickens: [] })
+        setMaster(state, other, master)
+        arrange(state, seats)
+    })
+    const { session } = turn
+    pickCard(session)
+    if (session.guild.value('guild') !== master) {
+        await pressTarget(session, guildTarget(master))
+    }
+    if (!session.guild.grown?.pair) {
+        const open = grownOf(session).opens.find(({ feast }) => feast !== undefined)
+        assertExists(open, `The ${master} board lights a feast`)
+        await pressGrown(session, open.press)
+    }
+    return turn
+}
+
+describe('S41 R-4.6.5 a Feast’s Farmer push asks Rows or Columns on its boards', () => {
+    it('R-4.6.5 Farmer push: the two ways with their values; the press of one sends the feast, with no Done', async () => {
+        const turn = await feastAt('farmer', (state) => {
             setBarn(state, { iron: 2, wood: 1 })
             setMarket(state, { saltpeter: 3, sulfur: 3, iron: 1, wood: 3, food: 3 })
         })
-        const { session } = turn
-        await openFunction(session, 'farmer', 'push')
+        const { session, other } = turn
         await pressAll(session, [good('iron'), good('iron'), good('wood')])
-        expect(session.guild.entry('count')).toEqual({ value: 'columns', source: 'auto' })
-        expect(benchOf(session).result?.line).toBe('5 vp')
-
-        const rows = benchOf(session).count?.at(0)
-        assertExists(rows, 'The toggle offers rows')
-        await pressChoice(session, rows)
-        expect(session.guild.entry('count')?.source).toBe('manual')
-        expect(benchOf(session).result?.line).toBe('4 vp')
-
-        await session.sendTurnCard()
+        const counts = grownOf(session).pair?.boards.flatMap(({ counts: on }) =>
+            on ? on.choices : []
+        )
+        expect(counts?.map(({ count, points }) => [count, points])).toEqual([
+            ['rows', 4],
+            ['columns', 5]
+        ])
+        const rows = counts?.at(0)
+        assertExists(rows, 'The boards offer rows')
+        await pressGrown(session, rows.press)
         await settled(session)
-        expect(allSentBy(turn)[0]).toMatchObject({ params: { count: 'rows' } })
+        expect(allSentBy(turn)).toEqual([
+            expect.objectContaining({
+                type: ActionType.Feast,
+                spaceId: StandingSpace,
+                opponentId: other,
+                guildId: 'farmer',
+                params: { goods: ['iron', 'iron', 'wood'], count: 'rows' }
+            })
+        ])
     })
 })
 
-describe('R-4.6.1 the bench over the board', () => {
-    const merchantPull = (state: HydratedFeudumGameState, { seat, other }: GuildSeats) => {
-        setJourneyman(state, seat, 'merchant', other)
-        setBarn(state, { iron: 2, wood: 1 })
+describe('S46 R-4.6.3, R-1.1-H2 a Farmer trade made on the map', () => {
+    const twoFarms = (state: HydratedFeudumGameState, { seat }: GuildSeats) => {
+        ruleFarm(state, seat, emptySpace(state, 'farm'), { food: 4 })
+        ruleFarm(state, seat, emptySpace(state, 'farm'), { wood: 4 })
     }
 
-    it('R-4.6.1 while it is open it covers the board’s guild areas, and a press on one does nothing', async () => {
-        const { session } = await table(merchantPull)
-        expect(session.benchCovers).toBe(false)
-        await openFunction(session, 'merchant', 'pull')
-        expect(session.benchCovers).toBe(true)
-        await session.pressBoardTarget(guildTarget('farmer'))
-        await session.pressBoardTarget(guildTarget('merchant'))
-        flushSync()
-        expect(session.guild.value('guild')).toBe('merchant')
-        expect(session.guild.value('fn')).toBe('pull')
-        expect(benchOf(session).title).toBe('Merchant pull')
-    })
-
-    it('R-4.6.3 at its header for a map pick it covers nothing, and a guild area still takes no press', async () => {
-        const { session } = await table((state, { seat }) => {
-            ruleFarm(state, seat, emptySpace(state, 'farm'), { food: 4 })
-            ruleFarm(state, seat, emptySpace(state, 'farm'), { wood: 4 })
-        })
+    it('R-4.6.3 the map is the pick, and a guild area takes no press', async () => {
+        const { session } = await table(twoFarms)
         await openFunction(session, 'farmer', 'trade')
-        expect(session.benchCovers).toBe(false)
+        expect(session.guildPanel?.stage).toBe('map')
+        expect(linesOf(session.actionPanel, 'flow')).toEqual([])
+        expect(linesOf(session.actionPanel, 'spoken')).toContain('Farmer')
         await session.pressBoardTarget(guildTarget('merchant'))
         flushSync()
         expect(session.guild.value('guild')).toBe('farmer')
-        expect(benchOf(session).collapsed).toBe('Pick a farm.')
     })
 
-    it('R-4.6.3 a farm’s split keeps it at its header: the popup stands on the map', async () => {
-        const { session } = await table((state, { seat }) => {
-            ruleFarm(state, seat, emptySpace(state, 'farm'), { food: 4 })
-            ruleFarm(state, seat, emptySpace(state, 'farm'), { wood: 4 })
+    it('R-4.6.3 each farm lit with a tab of its goods; a press stages it, the rewards in pictures beside it', async () => {
+        const turn = await table(twoFarms)
+        const { session } = turn
+        await openFunction(session, 'farmer', 'trade')
+        const targets = session.guild.pick?.targets ?? []
+        expect(targets).toHaveLength(2)
+        expect(targets.map(({ notes }) => notes?.map(({ haul, art }) => [haul, art]))).toEqual([
+            [['farm', [{ kind: 'good', good: 'food', count: 4 }]]],
+            [['farm', [{ kind: 'good', good: 'wood', count: 4 }]]]
+        ])
+        expect(session.boardOffer.dimsRest).toBe(true)
+        const farm = firstLit(session)
+        await pressTarget(session, farm)
+        expect(allSentBy(turn)).toEqual([])
+        const popup = session.guildPanel?.popup
+        expect(popup?.anchor).toBe(farm)
+        expect(popup?.pictures).toBe(true)
+        expect(popup?.choices.map(({ label, art }) => [label, art?.kind])).toEqual([
+            ['2 shillings', 'reward'],
+            ['1 food, 1 shilling', 'reward'],
+            ['2 food', 'reward']
+        ])
+    })
+
+    async function drawnTabs(
+        session: FeudumGameSession,
+        steps: () => Promise<void>
+    ): Promise<BoardTarget[][]> {
+        const seen: BoardTarget[][] = []
+        const drawn = countChanges(() => {
+            seen.push(session.boardChrome.offer.haul?.tabs.map(({ target }) => target) ?? [])
+        })
+        flushSync()
+        await steps()
+        flushSync()
+        drawn.stop()
+        return seen
+    }
+    const farmsOf = (session: FeudumGameSession) =>
+        (session.guild.pick?.targets ?? []).map(({ target }) => target).toSorted()
+
+    it('R-4.6.3 the farms’ tabs are drawn, though a pick with none was drawn at the same size before', async () => {
+        const { session } = await table(twoFarms)
+        const seen = await drawnTabs(session, () => openFunction(session, 'farmer', 'trade'))
+        expect(farmsOf(session)).toHaveLength(2)
+        expect(seen[0]).toEqual([])
+        expect(seen.at(-1)?.toSorted()).toEqual(farmsOf(session))
+    })
+
+    it('R-4.6.3 the farms’ tabs go with the trade: none is left once it is undone', async () => {
+        const { session } = await table(twoFarms)
+        await openFunction(session, 'farmer', 'trade')
+        const farms = farmsOf(session)
+        const seen = await drawnTabs(session, async () => {
+            while (session.guild.value('fn') !== undefined) {
+                await undo(session)
+            }
+        })
+        expect(seen[0]?.toSorted()).toEqual(farms)
+        expect(seen.at(-1)).toEqual([])
+    })
+
+    it('R-4.6.3 a farm staged: the map is bright, nothing lit, and the other farm’s press takes its place', async () => {
+        const turn = await table(twoFarms)
+        const { session } = turn
+        await openFunction(session, 'farmer', 'trade')
+        const [farm, other] = (session.guild.pick?.targets ?? []).map(({ target }) => target)
+        await pressTarget(session, farm)
+        const { boardOffer } = session
+        expect(boardOffer.dimsRest).toBe(false)
+        expect(
+            [...boardOffer.targets].map(([target, { role, chip }]) => [target, role, chip])
+        ).toEqual([[other, 'open', undefined]])
+        await pressTarget(session, other)
+        expect(session.guildPanel?.popup?.anchor).toBe(other)
+        expect([...session.boardOffer.targets.keys()]).toEqual([farm])
+        expect(allSentBy(turn)).toEqual([])
+        await undo(session)
+        expect(session.guildPanel?.popup).toBeUndefined()
+        expect(session.guild.pick?.targets.map(({ open }) => open)).toEqual([undefined, undefined])
+    })
+
+    it('R-4.6.3 a reward pressed, then the other farm while the send is on its way: the first farm goes with its reward, once', async () => {
+        const turn = await table(twoFarms)
+        const { session } = turn
+        await openFunction(session, 'farmer', 'trade')
+        const [farm, other] = (session.guild.pick?.targets ?? []).map(({ target }) => target)
+        await pressTarget(session, farm)
+        const sends = session.pressPopupChoice(popupRow(session, /^2 shillings/))
+        expect(session.guild.value('split')).toBe(0)
+        const changes = session.pressBoardTarget(other)
+        expect(session.guild.value('farm')).toBe(other.replace('space:', ''))
+        expect(session.guild.value('split')).toBeUndefined()
+        expect(session.guild.donePlay).toBeUndefined()
+        const done = session.pressPlayedDone()
+        await Promise.all([sends, changes, done])
+        await settled(session)
+        expect(allSentBy(turn)).toEqual([
+            expect.objectContaining({
+                type: ActionType.GuildAction,
+                params: { farmSpaceId: farm.replace('space:', ''), takeFood: 0 }
+            })
+        ])
+    })
+
+    it('S62 Undo before the send takes the farm back', async () => {
+        const turn = await table(twoFarms)
+        const { session } = turn
+        await openFunction(session, 'farmer', 'trade')
+        await pressTarget(session, firstLit(session))
+        await undo(session)
+        expect(session.guildPanel?.popup).toBeUndefined()
+        expect(session.guild.value('farm')).toBeUndefined()
+        expect(session.guild.pick?.targets).toHaveLength(2)
+        expect(allSentBy(turn)).toEqual([])
+    })
+
+    it('R-1.1-H2 a reward past the haversack is refused: it carries its reason and no press', async () => {
+        const { session } = await table((state, seats) => {
+            twoFarms(state, seats)
+            state.getPlayerState(seats.other).goods.food += state.supply.haversack.food - 1
+            state.supply.haversack.food = 1
         })
         await openFunction(session, 'farmer', 'trade')
-        const target = benchOf(session).map?.at(0)?.target
-        assertExists(target, 'A farm is lit')
-        await pressTarget(session, target)
-        expect(benchOf(session).collapsed).toBe('Split.')
-        expect(session.benchCovers).toBe(false)
+        await pressTarget(session, firstLit(session))
+        const choices = session.guildPanel?.popup?.choices ?? []
+        expect(choices.map(({ refusal, press }) => [refusal, press !== undefined])).toEqual([
+            [undefined, true],
+            [undefined, true],
+            ['The haversack holds 1 food.', false]
+        ])
+    })
+})
+
+describe('R-1.1-H2 a Farmer trade with no food in the haversack', () => {
+    const noFood: GuildArrange = (state, { seat, other }) => {
+        ruleFarm(state, seat, emptySpace(state, 'farm'), { wood: 4 })
+        ruleFarm(state, seat, emptySpace(state, 'farm'), { iron: 2 })
+        state.getPlayerState(other).goods.food += state.supply.haversack.food
+        state.supply.haversack.food = 0
+    }
+
+    it('asks no split: every reward is a shilling, and Done sends it with no food', async () => {
+        const turn = await table(noFood)
+        const { session } = turn
+        await openFunction(session, 'farmer', 'trade')
+        await pressTarget(session, firstLit(session))
+        expect(session.guildPanel?.popup).toBeUndefined()
+        expect(session.guild.entry('split')).toEqual({ value: 0, source: 'auto' })
+        // R-4.6.3 A lone choice never completes a send: Done on the played card does.
+        expect(allSentBy(turn)).toEqual([])
+        expect(session.playedControls?.done).toBe('Done')
+        await session.pressPlayedDone()
+        await settled(session)
+        expect(allSentBy(turn).at(-1)).toMatchObject({
+            type: ActionType.GuildAction,
+            params: { takeFood: 0 }
+        })
+    })
+
+    it('a farm pressed in another’s place, and again once Done has sent: one send, of the farm Done was pressed for', async () => {
+        const turn = await table(noFood)
+        const { session } = turn
+        await openFunction(session, 'farmer', 'trade')
+        const [farm, other] = (session.guild.pick?.targets ?? []).map(({ target }) => target)
+        await pressTarget(session, farm)
+        await session.pressBoardTarget(other)
+        await settled(session)
+        expect(session.guild.value('farm')).toBe(other.replace('space:', ''))
+        expect(session.guild.entry('split')).toEqual({ value: 0, source: 'auto' })
+        expect(allSentBy(turn)).toEqual([])
+        const sends = session.pressPlayedDone()
+        const changes = session.pressBoardTarget(farm)
+        const again = session.pressPlayedDone()
+        await Promise.all([sends, changes, again])
+        await settled(session)
+        expect(allSentBy(turn)).toEqual([
+            expect.objectContaining({
+                type: ActionType.GuildAction,
+                params: { farmSpaceId: other.replace('space:', ''), takeFood: 0 }
+            })
+        ])
     })
 })
 
 describe('S42 R-4.6.4 a pull that completes nothing', () => {
-    it('R-4.6.4 no writ, and the primary carries no warning', async () => {
+    it('R-4.6.4 a grey tab, no writ; Done sends it', async () => {
         const turn = await table((state, { seat, other }) => {
             setJourneyman(state, seat, 'merchant', other)
             setBarn(state, { iron: 1 })
         })
         await openFunction(turn.session, 'merchant', 'pull')
         await pressAll(turn.session, [good('iron')])
-        const { result, primary, count } = benchOf(turn.session)
-        expect(result?.line).toBe('0 vp · no writ')
-        expect(primary).toEqual({ label: 'Move 1 good', enabled: true })
-        expect(count).toBeUndefined()
-        await turn.session.sendTurnCard()
+        const reward = grownOf(turn.session).pair?.reward
+        expect(reward?.reached).toBe(false)
+        expect(reward?.pieces.some(({ kind }) => kind === 'writ')).toBe(false)
+        await turn.session.pressPlayedDone()
         await settled(turn.session)
         expect(allSentBy(turn)).toHaveLength(1)
     })
 })
 
+describe('S40 R-4.6.3, R-4.6.2 a trade on the grown board', () => {
+    async function merchant(arrange?: GuildArrange): Promise<GuildTable> {
+        const turn = await table((state, seats) => {
+            setMarket(state, { iron: 4, wood: 4, sulfur: 4 })
+            setShillings(state, seats.seat, 30)
+            setVesselsForSale(state, ['ship'])
+            arrange?.(state, seats)
+        })
+        pickCard(turn.session)
+        // R-3.16.3
+        expect(turn.session.turnPanel?.modes).toEqual([])
+        await pressTarget(turn.session, guildTarget('merchant'))
+        return turn
+    }
+
+    function goodPiece(session: FeudumGameSession, good: string) {
+        const piece = grownOf(session).trade?.pieces.find(
+            ({ role, pick }) => role === 'lit' && pick.kind === 'good' && pick.good === good
+        )
+        assertExists(piece?.press, `A lit ${good}`)
+        return piece.press
+    }
+
+    async function buy(session: FeudumGameSession, ...goods: string[]): Promise<void> {
+        for (const good of goods) {
+            await pressGrown(session, goodPiece(session, good))
+        }
+    }
+
+    async function done(turn: GuildTable): Promise<void> {
+        await turn.session.pressPlayedDone()
+        flushSync()
+        await settled(turn.session)
+    }
+
+    function wine(session: FeudumGameSession) {
+        return grownOf(session).trade?.wine ?? []
+    }
+
+    it('R-4.6.3 a press stages a good: no send, the next of its bin lit, Done on the played card', async () => {
+        const turn = await merchant()
+        const { session } = turn
+        const before = grownOf(session).trade?.pieces.find(
+            ({ pick }) => pick.kind === 'good' && pick.good === 'iron'
+        )
+        await buy(session, 'iron')
+        expect(allSentBy(turn)).toEqual([])
+        const pieces = grownOf(session).trade?.pieces ?? []
+        expect(pieces.filter(({ role }) => role === 'staged').map(({ id }) => id)).toEqual([
+            before?.id
+        ])
+        const next = pieces.find(
+            ({ role, pick }) => role === 'lit' && pick.kind === 'good' && pick.good === 'iron'
+        )
+        expect(next?.id).not.toBe(before?.id)
+        expect(session.playedControls?.done).toBe('Done')
+        expect(session.playedControls?.goods).toEqual({ most: 3, bought: 1 })
+    })
+
+    it('R-4.6.3 Done sends what is staged as one trade', async () => {
+        const turn = await merchant()
+        await buy(turn.session, 'iron', 'wood')
+        await done(turn)
+        const sent = allSentBy(turn)
+        expect(sent).toHaveLength(1)
+        expect(sent[0]).toMatchObject({
+            type: ActionType.GuildAction,
+            guildId: 'merchant',
+            fn: 'trade',
+            params: { goods: ['iron', 'wood'] }
+        })
+    })
+
+    it('R-4.6.3 the third good sends at once', async () => {
+        const turn = await merchant()
+        await buy(turn.session, 'iron', 'iron')
+        expect(allSentBy(turn)).toEqual([])
+        await buy(turn.session, 'wood')
+        expect(allSentBy(turn)).toHaveLength(1)
+        expect(allSentBy(turn)[0]).toMatchObject({ params: { goods: ['iron', 'iron', 'wood'] } })
+    })
+
+    it('S62 one Undo before the send takes back every staged good, and sends nothing', async () => {
+        const turn = await merchant()
+        await buy(turn.session, 'iron', 'wood')
+        await undo(turn.session)
+        expect(turn.session.guild.value('trade')).toBeUndefined()
+        expect(grownOf(turn.session).trade?.pieces.every(({ role }) => role === 'lit')).toBe(true)
+        expect(turn.session.playedControls?.forfeit).toBe('Forfeit')
+        expect(allSentBy(turn)).toEqual([])
+    })
+
+    it('R-4.10.2 a sulfur bought shows its pair with neither picked; Done sends it to the supply', async () => {
+        const turn = await merchant()
+        await buy(turn.session, 'sulfur')
+        expect(wine(turn.session).map(({ index, picked }) => [index, picked])).toEqual([
+            [0, undefined]
+        ])
+        await done(turn)
+        expect(allSentBy(turn)[0]).toMatchObject({ params: { goods: ['sulfur'] } })
+        expect(allSentBy(turn)[0]).not.toHaveProperty('params.sulfurToBarrel')
+    })
+
+    it('R-4.10.2 the barrel chip sends it into the barrel', async () => {
+        const turn = await merchant()
+        await buy(turn.session, 'sulfur')
+        const [pair] = wine(turn.session)
+        assertExists(pair, 'The sulfur’s pair')
+        await pressGrown(turn.session, () => {
+            pair.press('barrel')
+        })
+        expect(wine(turn.session)[0]?.picked).toBe('barrel')
+        await done(turn)
+        expect(allSentBy(turn)[0]).toMatchObject({
+            params: { goods: ['sulfur'], sulfurToBarrel: 1 }
+        })
+    })
+
+    it('R-4.10.2 another good sends an undecided sulfur to the supply', async () => {
+        const turn = await merchant()
+        await buy(turn.session, 'sulfur', 'iron')
+        expect(wine(turn.session)[0]?.picked).toBe('supply')
+    })
+
+    it('R-4.10.2 a third good that is a sulfur waits for its chip, and the chip pressed sends', async () => {
+        const turn = await merchant()
+        await buy(turn.session, 'iron', 'wood', 'sulfur')
+        expect(allSentBy(turn)).toEqual([])
+        const pair = wine(turn.session).find(({ picked }) => picked === undefined)
+        assertExists(pair, 'The third good’s pair')
+        await pressGrown(turn.session, () => {
+            pair.press('barrel')
+        })
+        expect(allSentBy(turn)).toHaveLength(1)
+        expect(allSentBy(turn)[0]).toMatchObject({
+            params: { goods: ['iron', 'wood', 'sulfur'], sulfurToBarrel: 1 }
+        })
+    })
+
+    it('R-4.10.2 two sulfurs get a pair each, and both into the barrel send two', async () => {
+        const turn = await merchant()
+        await buy(turn.session, 'sulfur', 'sulfur')
+        expect(wine(turn.session).map(({ index }) => index)).toEqual([0, 1])
+        for (const index of [0, 1]) {
+            const pair = wine(turn.session).find((one) => one.index === index)
+            assertExists(pair, `Pair ${index}`)
+            await pressGrown(turn.session, () => {
+                pair.press('barrel')
+            })
+        }
+        await done(turn)
+        expect(allSentBy(turn)[0]).toMatchObject({
+            params: { goods: ['sulfur', 'sulfur'], sulfurToBarrel: 2 }
+        })
+    })
+
+    it('R-4.10.2 a full barrel shows no chips', async () => {
+        const turn = await merchant((state, { seat }) => {
+            fillBarrel(state, seat, WineBarrelCapacity - state.getPlayerState(seat).barrel)
+        })
+        await buy(turn.session, 'sulfur')
+        expect(wine(turn.session)).toEqual([])
+    })
+
+    it('R-4.6.2 an Alchemist vessel press sends it', async () => {
+        const turn = await merchant()
+        await pressTarget(turn.session, guildTarget('alchemist'))
+        await pressGrown(turn.session, litPiece(turn.session, 'vessel:ship').press)
+        expect(allSentBy(turn)).toHaveLength(1)
+        expect(allSentBy(turn)[0]).toMatchObject({
+            guildId: 'alchemist',
+            fn: 'trade',
+            params: { vesselType: 'ship' }
+        })
+    })
+
+    it('R-4.6-H1 a Noble trade counts two seals: Done after the first, the second sends', async () => {
+        const turn = await merchant((state) => {
+            setScrolls(state, [R1C1, R1C2, R1C3])
+        })
+        await pressTarget(turn.session, guildTarget('noble'))
+        expect(turn.session.playedControls?.goods).toEqual({ most: 2, bought: 0 })
+        await pressGrown(turn.session, litPiece(turn.session, `scroll:${R1C1}`).press)
+        expect(turn.session.playedControls?.done).toBe('Done')
+        expect(allSentBy(turn)).toEqual([])
+        await pressGrown(turn.session, litPiece(turn.session, `scroll:${R1C3}`).press)
+        expect(allSentBy(turn)[0]).toMatchObject({
+            guildId: 'noble',
+            params: { scrollSpaces: [R1C1, R1C3] }
+        })
+    })
+
+    it('R-4.6-H1 with no seal on the scrolls the Noble stays dark', async () => {
+        const { session } = await merchant()
+        expect(
+            session.guild.pick?.targets.find(({ target }) => target === guildTarget('noble'))?.unlit
+        ).toBe(true)
+    })
+})
+
 describe('S43 R-4.6.5, R-4.6.6 an Alchemist push', () => {
-    it('R-4.6.6 the first barrel’s price; its ghost fills every Knight row', async () => {
+    it('R-4.6-H4 the next barrel lit at its place; its markers land in every Knight row', async () => {
         const turn = await table((state, { seat }) => {
             setMaster(state, seat, 'alchemist')
             setCarts(state, AllCarts)
         })
         const { session } = turn
         await openFunction(session, 'alchemist', 'push')
-        const alone = itemOf(session, 'invention:krud-barrel').note?.label
+        const barrel = () =>
+            grownOf(session)
+                .pair?.boards.flatMap(({ pieces }) => pieces)
+                .find(({ id, role }) => id === 'invention:krud-barrel' && role === 'lit')?.box
+        const first = barrel()
         await pressItem(session, 'invention:ship')
-        expect(itemOf(session, 'invention:krud-barrel').note?.label).toBe(alone)
+        expect(barrel()).toEqual(first)
         await pressItem(session, 'invention:krud-barrel')
-        const { ghosts, primary } = benchOf(session)
+        const [alchemist, knight] = grownOf(session).pair?.boards ?? []
         const rows = knightRows(session.gameState)
         expect(
-            ghosts.filter(({ item }) => item === 'invention:krud-barrel').map(({ at }) => at)
-        ).toEqual(rows.map(({ rowId }) => `knight-row:${rowId}`))
-        expect(ghosts.filter(({ item }) => item === 'invention:ship')).toHaveLength(1)
-        expect(primary.label).toMatch(/^Invent 2/)
-        expect(itemOf(session, 'invention:krud-barrel').note?.label).not.toBe(alone)
+            knight?.landed.filter(({ piece }) => piece.kind === 'marker').length
+        ).toBeGreaterThanOrEqual(rows.length)
+        expect(alchemist?.landed.filter(({ piece }) => piece.kind === 'vessel')).toHaveLength(1)
+        expect(barrel()).not.toEqual(first)
     })
 })
 
-describe('S44 R-4.6.3, R-4.2.4 a Knight trade that tames', () => {
+describe('S44 R-4.6.3, R-4.2.4 a Knight trade that tames, on the board', () => {
     let deploy: readonly SpaceId[] = []
 
     async function row4() {
@@ -766,155 +1132,165 @@ describe('S44 R-4.6.3, R-4.2.4 a Knight trade that tames', () => {
         return turn
     }
 
-    it('R-4.6.3 the row’s price and markers; the press asks; a tame collapses to the map', async () => {
-        const { session } = await row4()
-        const bench = benchOf(session)
-        expect(session.guild.entry('guild')?.source).toBe('manual')
-        expect(bench.items.map(({ label }) => label)).toEqual(['3s: take 4 markers'])
-        await pressItem(session, 'row:seat')
-        expect(benchOf(session).popup?.choices.at(-1)?.label).toBe('No')
-        await pressChoice(session, popupRow(session, /behemoth/))
+    const tames = (session: FeudumGameSession) => grownOf(session).trade?.tames ?? []
 
-        const tamed = benchOf(session)
-        expect(tamed.collapsed).toBe('Pick a space.')
-        expect(tamed.items).toEqual([])
-        expect(session.guildPanel?.line).toBe('Pick a space.')
-        const targets = session.guild.pick?.targets
-        assertExists(targets, 'The deploy spaces are the pick')
-        const lit = targets.map(({ target }) => target)
-        expect(lit).toEqual(expect.arrayContaining(deploy.map(spaceTarget)))
-    })
+    function tame(session: FeudumGameSession, monster: string) {
+        const chip = tames(session).find((one) => one.monster === monster)
+        assertExists(chip, `A Tame chip for the ${monster}`)
+        return chip
+    }
 
-    it('R-4.2.4 a space’s press sends the tame', async () => {
+    it('R-4.6.3 the row lit at its price; its press stages it and offers a chip per monster', async () => {
         const turn = await row4()
         const { session } = turn
-        await pressItem(session, 'row:seat')
-        await pressChoice(session, popupRow(session, /behemoth/))
+        expect(session.guild.entry('guild')?.source).toBe('manual')
+        const row = litPiece(session, 'row:seat')
+        expect(row.price).toBe(3)
+        expect(tames(session)).toEqual([])
+        await pressGrown(session, row.press)
+        expect(allSentBy(turn)).toEqual([])
+        expect(tames(session).map(({ monster }) => monster)).toEqual(['behemoth', 'sea-serpent'])
+        expect(session.playedControls?.done).toBe('Done')
+    })
+
+    it('R-4.6.3 a Tame chip shrinks the board and lights its spaces; a space press sends the tame', async () => {
+        const turn = await row4()
+        const { session } = turn
+        await pressGrown(session, litPiece(session, 'row:seat').press)
+        await pressGrown(session, tame(session, 'behemoth').press)
+        expect(allSentBy(turn)).toEqual([])
+        expect(session.guild.grown).toBeUndefined()
+        expect(session.guildPanel?.stage).toBe('map')
+        const lit = (session.guild.pick?.targets ?? []).map(({ target }) => target)
+        expect(lit).toEqual(expect.arrayContaining(deploy.map(spaceTarget)))
         const [spaceId] = deploy
         assertExists(spaceId, 'A space is ruled')
         await pressTarget(session, spaceTarget(spaceId))
-        expect(allSentBy(turn)[0]).toMatchObject({
-            guildId: 'knight',
-            fn: 'trade',
-            params: { monster: 'behemoth', deploySpaceId: spaceId }
-        })
+        expect(allSentBy(turn)).toEqual([
+            expect.objectContaining({
+                guildId: 'knight',
+                fn: 'trade',
+                params: { monster: 'behemoth', deploySpaceId: spaceId }
+            })
+        ])
     })
 
-    it('S62 Undo reopens the bench with its popup, then takes the row back', async () => {
-        const { session } = await row4()
-        await pressItem(session, 'row:seat')
-        await pressChoice(session, popupRow(session, /behemoth/))
-        await undo(session)
-        expect(benchOf(session).collapsed).toBeUndefined()
-        expect(benchOf(session).items).toHaveLength(1)
-        expect(session.guildPanel?.popup).toBeDefined()
-        await undo(session)
-        expect(session.guildPanel?.popup).toBeUndefined()
-        expect(session.guild.value('take')).toBeUndefined()
-    })
-
-    it('R-4.6.3 "No" takes the row and tames nothing', async () => {
+    it('S62 one Undo from the map takes back the whole trade, the board grown again', async () => {
         const turn = await row4()
-        await pressItem(turn.session, 'row:seat')
-        await pressChoice(turn.session, popupRow(turn.session, /^No$/))
-        const [sent] = allSentBy(turn)
-        expect(sent).toMatchObject({ guildId: 'knight', fn: 'trade', params: {} })
-        expect(sent).not.toHaveProperty('params.monster')
-    })
-})
-
-describe('S44 R-4.6.3 a Farmer trade goes to the map', () => {
-    it('R-4.6.3 the bench collapses to the farms; a farm’s popup splits; Undo reopens it', async () => {
-        const turn = await table((state, { seat }) => {
-            ruleFarm(state, seat, emptySpace(state, 'farm'), { food: 4 })
-            ruleFarm(state, seat, emptySpace(state, 'farm'), { wood: 4 })
-        })
         const { session } = turn
-        await openFunction(session, 'farmer', 'trade')
-        expect(benchOf(session).collapsed).toBe('Pick a farm.')
-        const target = benchOf(session).map?.at(0)?.target
-        assertExists(target, 'A farm is lit')
-        await pressTarget(session, target)
-        expect(session.guildPanel?.popup?.anchor).toBe(target)
+        await pressGrown(session, litPiece(session, 'row:seat').press)
+        await pressGrown(session, tame(session, 'behemoth').press)
         await undo(session)
-        expect(session.guildPanel?.popup).toBeUndefined()
-        expect(benchOf(session).collapsed).toBe('Pick a farm.')
+        expect(session.guild.value('trade')).toBeUndefined()
+        expect(grownOf(session).trade?.pieces.map(({ role }) => role)).toEqual(['lit'])
+        expect(tames(session)).toEqual([])
+        expect(allSentBy(turn)).toEqual([])
+    })
+
+    it('R-4.6.3 each cross turns its monster down; the last one sends the row alone', async () => {
+        const turn = await row4()
+        const { session } = turn
+        await pressGrown(session, litPiece(session, 'row:seat').press)
+        await pressGrown(session, tame(session, 'sea-serpent').decline)
+        expect(tames(session).map(({ monster }) => monster)).toEqual(['behemoth'])
+        expect(allSentBy(turn)).toEqual([])
+        await pressGrown(session, tame(session, 'behemoth').decline)
+        expect(allSentBy(turn)).toEqual([
+            expect.objectContaining({ guildId: 'knight', fn: 'trade', params: {} })
+        ])
+    })
+
+    it('R-4.6.3 Done takes the row and tames nothing', async () => {
+        const turn = await row4()
+        await pressGrown(turn.session, litPiece(turn.session, 'row:seat').press)
+        await turn.session.pressPlayedDone()
+        await settled(turn.session)
+        expect(allSentBy(turn)).toEqual([
+            expect.objectContaining({ guildId: 'knight', fn: 'trade', params: {} })
+        ])
     })
 })
 
-describe('S45 R-4.6.5 a Knight push', () => {
+describe('S45 R-4.6.5 a Feast’s Knight push, on its boards', () => {
     async function pushed() {
-        const turn = await table((state, { seat }) => {
-            setMaster(state, seat, 'knight')
+        return feastAt('knight', (state) => {
             setRowMarkers(state, [1, 1, 1])
             setScrolls(state, [R1C3])
         })
-        await openFunction(turn.session, 'knight', 'push')
-        return turn
     }
 
-    it('R-4.6.5 a used row stays picked, with no line, and its press does nothing; a scroll waits for a row', async () => {
+    const pieceIds = (session: FeudumGameSession, role: string) =>
+        (grownOf(session).pair?.boards ?? []).flatMap(({ pieces }) =>
+            pieces.filter((piece) => piece.role === role).map(({ id }) => id)
+        )
+
+    it('R-4.6.5 a row, then its space: the row stays ringed, and a scroll with a seal on it is not lit', async () => {
         const { session } = await pushed()
-        expect(benchOf(session).items.some(({ id }) => id === `scroll:${R1C1}`)).toBe(false)
+        expect(pieceIds(session, 'lit')).not.toContain(`scroll:${R1C1}`)
         await pressItem(session, 'row:knight-row-1')
-        expect(itemOf(session, `scroll:${R1C1}`).role).toBe('lit')
-        const used = itemOf(session, 'row:knight-row-1')
-        expect(used.role).toBe('picked')
-        expect(used.refusal).toBeUndefined()
-        expect(used.press).toBeUndefined()
-        await pressChoice(session, used)
-        expect(session.guild.value('picks')).toEqual([{ kind: 'row', row: 'knight-row-1' }])
+        expect(pieceIds(session, 'lit')).toContain(`scroll:${R1C1}`)
+        expect(pieceIds(session, 'lit')).not.toContain(`scroll:${R1C3}`)
+        expect(pieceIds(session, 'staged')).toContain('row:knight-row-1')
     })
 
-    it('R-5-H1 a scroll with a seal on it isn’t offered; the panel names no seal', async () => {
-        const { session } = await pushed()
-        const bench = benchOf(session)
-        expect(bench.items.some(({ id }) => id === `scroll:${R1C3}`)).toBe(false)
-        const said = JSON.stringify([bench.items, bench.ghosts, bench.result])
-        expect(Seals.some(({ id }) => said.includes(`"${id}"`))).toBe(false)
-    })
-
-    it('R-4.6.5 fewer than stated: the primary enabled from a whole pair, named for the count', async () => {
-        const { session } = await pushed()
+    it('R-4.6.5 fewer than stated: Done sends a whole pair as a Feast', async () => {
+        const turn = await pushed()
+        const { session, other } = turn
         await pressItem(session, 'row:knight-row-1')
-        expect(benchOf(session).primary.enabled).toBe(false)
+        expect(grownOf(session).pair?.ready).toBe(false)
         await pressItem(session, `scroll:${R1C1}`)
-        expect(benchOf(session).line).toBe('Move up to 3')
-        expect(benchOf(session).primary.enabled).toBe(true)
-        expect(benchOf(session).primary.label).toMatch(/^Move 1 marker/)
+        expect(grownOf(session).pair?.ready).toBe(true)
+        if (allSentBy(turn).length === 0) {
+            await session.pressPlayedDone()
+            await settled(session)
+        }
+        expect(allSentBy(turn)).toEqual([
+            expect.objectContaining({
+                type: ActionType.Feast,
+                opponentId: other,
+                guildId: 'knight',
+                params: { knightRows: ['knight-row-1'], scrollSpaces: [R1C1] }
+            })
+        ])
     })
 })
 
-describe('S46 R-4.6.3, R-4.6-H2 a draw of two beads', () => {
-    it('R-X.2 both candidates lit, a warning on the primary, and no send until it is pressed', async () => {
+describe('S46 R-4.6.3, R-4.6-H2 a draw of two beads, on the board', () => {
+    it('R-X.2 both candidates lit as one; a lone guild’s press stages it for Done, with no confirm', async () => {
         const turn = await table((state, { seat }) => {
             setBeads(state, { rosary: [5, 2], chickens: [] })
             setShillings(state, seat, 9)
         })
         const { session } = turn
         await openFunction(session, 'monk', 'trade')
-        const bench = benchOf(session)
-        expect(bench.items.map(({ label, role }) => [label, role])).toEqual([
-            ['Bead 5', 'lit'],
-            ['Bead 2', 'lit']
-        ])
-        expect(bench.primary).toEqual({ label: "Draw a bead · can't be undone", enabled: true })
+        const beads = litPiece(session, 'beads')
+        expect(beads.tabAt).toBe('medallion')
         expect(allSentBy(turn)).toEqual([])
-        await session.sendTurnCard()
+        await pressGrown(session, beads.press)
+        // R-4.6.3 The Monk the lone guild lit, picked for the seat.
+        expect(session.guild.entry('guild')?.source).toBe('auto')
+        expect(allSentBy(turn)).toEqual([])
+        expect(session.playedControls?.done).toBe('Done')
+        await session.pressPlayedDone()
         await settled(session)
-        expect(allSentBy(turn)[0]).toMatchObject({ guildId: 'monk', fn: 'trade' })
+        expect(allSentBy(turn)).toEqual([
+            expect.objectContaining({ guildId: 'monk', fn: 'trade', params: {} })
+        ])
     })
 })
 
-describe('S47 R-3.16.3 a Feast', () => {
-    async function feast() {
-        const turn = await table((state, { seat, other, third }) => {
+describe('S47 R-3.16.3 a Feast’s stages, on the one Guild pick', () => {
+    async function feast(third: 'noble' | 'farmer' = 'noble') {
+        const turn = await table((state, { seat, other, third: thirdSeat }) => {
             setPawns(state, seat, ['knight', 'knight'])
             state.supply.haversack.sulfur -= 1
             state.getPlayerState(seat).barrel = 1
+            setShillings(state, seat, 0)
+            setBeads(state, { rosary: [], chickens: [] })
             setMaster(state, other, 'merchant')
-            setMaster(state, third, 'noble')
+            setMaster(state, thirdSeat, third)
             setMarket(state, { wood: 2 })
+            setBarn(state, { wood: 1 })
             const [, second] = state.getPlayerState(seat).pawns
             const [, otherSecond] = state.getPlayerState(other).pawns
             assertExists(second, 'The seat has a second pawn')
@@ -923,95 +1299,97 @@ describe('S47 R-3.16.3 a Feast', () => {
             otherSecond.spaceId = SecondSpace
         })
         pickCard(turn.session)
-        const row = turn.session.turnPanel?.modes.find(({ label }) => label.startsWith('Feast'))
-        assertExists(row, 'The card offers a Feast')
-        await pressChoice(turn.session, row)
         return turn
     }
 
-    it('R-3.16.3 spaces lit, at the barrel’s cost', async () => {
-        const { session } = await feast()
-        expect(session.guildPanel?.stage).toBe('feast-space')
-        const target = session.guild.pick?.targets.find(
-            ({ target: at }) => at === spaceTarget(StandingSpace)
-        )
-        expect(target?.notes).toEqual([{ kind: 'cost', label: 'feast · 1 barrel sulfur' }])
-        expect(session.guild.pick?.targets.map(({ target: at }) => at)).toContain(
-            spaceTarget(SecondSpace)
-        )
-    })
-
-    it('R-3.16.3 lists each opponent’s own function there; one where nothing could move is not drawn', async () => {
-        const turn = await feast()
-        const { session, other, third } = turn
-        await pressTarget(session, spaceTarget(StandingSpace))
-        const name = (id: string) => session.getPlayerName(id)
-        const live = popupRow(session, new RegExp(`^${name(other)} · Merchant push$`))
-        expect(live.press).toBeDefined()
-        expect(live.note).toEqual({ kind: 'gain', label: 'up to 3 vp' })
-        expect(
-            session.guildPanel?.popup?.choices.some(({ label }) =>
-                label.startsWith(`${name(third)} · Noble push`)
-            )
-        ).toBe(false)
-    })
-
-    it('R-3.16.3, R-3.16-H2 the result names the feast’s points, no reeve; it sends a Feast', async () => {
-        const turn = await feast()
-        const { session, other } = turn
-        await pressTarget(session, spaceTarget(StandingSpace))
-        await pressChoice(session, popupRow(session, /Merchant push/))
-        await pressAll(session, [good('wood'), good('wood')])
-        const { result } = benchOf(session)
-        expect(result?.line).toContain('+3 vp feast')
-        expect(result?.reeve).toBeUndefined()
-        await session.sendTurnCard()
-        await settled(session)
-        expect(allSentBy(turn)[0]).toMatchObject({
-            type: ActionType.Feast,
-            spaceId: StandingSpace,
-            opponentId: other,
-            guildId: 'merchant',
-            params: { goods: ['wood', 'wood'] }
-        })
-    })
-
-    async function benchFeast() {
-        const turn = await feast()
+    /**
+     * Two boards lit (the Farmer's master met on the standing space too), so the seat presses the
+     * map: the second space is the Merchant's master's alone, so its lone feast opens there.
+     */
+    async function staged() {
+        const turn = await feast('farmer')
         const { session } = turn
-        await pressTarget(session, spaceTarget(StandingSpace))
-        await pressChoice(session, popupRow(session, /Merchant push/))
-        await pressAll(session, [good('wood')])
+        expect(session.guild.entry('guild')).toBeUndefined()
+        await pressTarget(session, spaceTarget(SecondSpace))
+        expect(grownOf(session).pair?.fn).toBe('push')
+        await pressItem(session, 'good:wood')
         expect(session.guild.value('picks')).toHaveLength(1)
         return turn
     }
 
-    it('1 R-3.16.3 setting the space clears the opponent and the picks', async () => {
-        const { session } = await benchFeast()
+    it('R-3.4 the card asks no mode: no Feast row; the lone feast opens with no space lit', async () => {
+        const { session } = await feast()
+        expect(session.turnPanel?.modes).toEqual([])
+        expect(grownOf(session).pair?.fn).toBe('push')
+        expect(session.guild.pick?.targets.filter((target) => !('unlit' in target))).toEqual([])
+    })
+
+    it('R-3.16.3 each meeting space is lit with the seats met there and its cost, beside the boards', async () => {
+        const { session, other, third } = await feast('farmer')
+        const notesAt = (spaceId: SpaceId) =>
+            session.guild.pick?.targets.find(({ target }) => target === spaceTarget(spaceId))?.notes
+        const noteOf = (...guests: string[]) => ({
+            kind: 'cost',
+            label: `Feast with ${guests.map((id) => session.getPlayerName(id)).join(' or ')}, 1 barrel sulfur`,
+            art: [
+                ...guests.map((playerId) => ({ kind: 'marker', playerId })),
+                { kind: 'barrel', holds: 'sulfur' }
+            ]
+        })
+        expect(notesAt(StandingSpace)).toEqual([noteOf(other, third)])
+        expect(notesAt(SecondSpace)).toEqual([noteOf(other)])
+    })
+
+    it('R-3.16.3 a function where nothing could move is not lit: the Noble master’s push has no seal to move', async () => {
+        const { session } = await feast()
+        // The Merchant alone is lit, so it grows for the seat.
+        expect(session.guild.entry('guild')).toEqual({ value: 'merchant', source: 'auto' })
+        expect(grownOf(session).pair?.guild).toBe('merchant')
+    })
+
+    it('R-3.16.3, R-3.16-H2 the tab adds the feast’s +3, no reeve; the last good sends a Feast at the space pressed', async () => {
+        const turn = await staged()
+        const { session, other } = turn
+        const kinds = grownOf(session).pair?.reward.pieces.map(({ kind }) => kind)
+        expect(kinds?.at(-1)).toBe('feast')
+        expect(kinds).not.toContain('reeve')
+        expect(allSentBy(turn)).toEqual([])
+        await pressItem(session, 'good:wood')
+        await settled(session)
+        expect(allSentBy(turn)).toEqual([
+            expect.objectContaining({
+                type: ActionType.Feast,
+                spaceId: SecondSpace,
+                opponentId: other,
+                guildId: 'merchant',
+                params: { goods: ['wood', 'wood'] }
+            })
+        ])
+    })
+
+    it('1 R-3.16.3 setting the space clears the guild, the feast and the picks', async () => {
+        const { session } = await staged()
         session.guild.set('feastSpace', StandingSpace)
         flushSync()
-        expect(session.guild.value('feastOf')).toBeUndefined()
+        expect(session.guild.entry('guild')?.source).not.toBe('manual')
+        expect(session.guild.entry('feastOf')?.source).not.toBe('manual')
         expect(session.guild.value('picks')).toBeUndefined()
-        expect(session.guildPanel?.stage).toBe('opponent')
     })
 
     it('2 R-3.16.3 Undo pops the highest manual stage, and undoes no Action', async () => {
-        const turn = await benchFeast()
+        const turn = await staged()
         const { session } = turn
         await undo(session)
         expect(session.guild.value('picks') ?? []).toEqual([])
-        expect(session.guild.value('feastOf')).toBeDefined()
+        expect(session.guild.value('feastSpace')).toBe(SecondSpace)
         await undo(session)
-        expect(session.guild.value('feastOf')).toBeUndefined()
-        expect(session.guild.value('feastSpace')).toBe(StandingSpace)
+        expect(session.guild.value('feastSpace')).toBeUndefined()
         expect(allSentBy(turn)).toEqual([])
     })
 
-    it('3 R-3.16.3 Undo with only an auto space goes on to the card’s mode', async () => {
+    it('3 R-3.16.3 Undo with nothing manual goes on to the card', async () => {
         const turn = await feast()
         const { session } = turn
-        session.guild.set('feastSpace', StandingSpace, 'auto')
-        flushSync()
         expect(session.guild.hasManual).toBe(false)
         expect(session.guild.localSelection.undo()).toBe(false)
         await undo(session)
@@ -1030,29 +1408,12 @@ describe('S47 R-3.16.3 a Feast', () => {
     })
 
     it('5 R-3.16.3 the card pressed again ends the draft', async () => {
-        const turn = await benchFeast()
+        const turn = await staged()
         const { session } = turn
         pickCard(session)
         expect(session.guild.selection).toEqual({})
         expect(session.guildPanel).toBeUndefined()
         expect(allSentBy(turn)).toEqual([])
-    })
-
-    it('a lone space reads through as auto, and its popup still asks', async () => {
-        const turn = await table((state, { seat, other }) => {
-            setPawns(state, seat, ['knight'])
-            state.supply.haversack.sulfur -= 1
-            state.getPlayerState(seat).barrel = 1
-            setMaster(state, other, 'merchant')
-            setMarket(state, { wood: 2 })
-        })
-        const { session } = turn
-        pickCard(session)
-        const row = session.turnPanel?.modes.find(({ label }) => label.startsWith('Feast'))
-        assertExists(row, 'The card offers a Feast')
-        await pressChoice(session, row)
-        expect(session.guild.entry('feastSpace')).toEqual({ value: StandingSpace, source: 'auto' })
-        expect(session.guildPanel?.stage).toBe('opponent')
     })
 })
 
@@ -1069,87 +1430,100 @@ describe('S48 R-4.6.2, R-4.3-H3 a price short of what a tile can bring', () => {
         expect(session.gameState.getPlayerState(seat).regionTiles).toHaveLength(1)
         pickCard(session)
         await pressTarget(session, guildTarget('merchant'))
-        expect(
-            session.guildPanel?.popup?.choices.some(({ label }) => label.startsWith('Trade'))
-        ).toBe(false)
-        expect(session.guildPanel?.popup?.choices.some(({ label }) => /cover/i.test(label))).toBe(
-            false
-        )
+        const { opens } = grownOf(session)
+        expect(opens.map(({ fn, feast }) => ({ fn, short: feast?.short }))).toEqual([
+            { fn: 'pull', short: undefined },
+            { fn: 'push', short: true }
+        ])
+        await pressGrown(session, opens[0].press)
+        expect(session.guild.value('fn')).toBe('pull')
+        expect(session.guild.grown?.pair?.fn).toBe('pull')
+        expect(session.guild.grown?.opens).toEqual([])
+        expect(JSON.stringify(session.guildPanel)).not.toMatch(/cover/i)
     })
 
-    it('R-4.3-H3 a Feast short of barrel sulfur, with a tile, is not drawn', async () => {
+    it('R-4.3-H3 a Feast short of barrel sulfur, with a tile, lights its space, and opens only once that is paid', async () => {
         const turn = await table((state, { seat, other }) => {
             setPawns(state, seat, ['knight'])
             setMaster(state, other, 'merchant')
             setMarket(state, { wood: 2 })
+            setBarn(state, { wood: 1 })
             state.getPlayerState(seat).barrel = 0
             giveTile(state, seat)
         })
         const { session } = turn
         pickCard(session)
-        expect(session.turnPanel?.modes.some(({ label }) => label.startsWith('Feast'))).toBe(false)
+        expect(session.turnPanel?.modes).toEqual([])
+        const lit = (session.guild.pick?.targets ?? []).filter(({ unlit }) => !unlit)
+        expect(lit.flatMap(({ target }) => (target.startsWith('space:') ? [target] : []))).toEqual([
+            spaceTarget(StandingSpace)
+        ])
+        expect(session.guild.value('feastOf')).toBeUndefined()
     })
 
-    it('R-3.4 a Feast short of barrel sulfur, with no tile, doesn’t show', async () => {
+    it('R-3.4 a Feast short of barrel sulfur, with no tile, is not lit', async () => {
         const turn = await table((state, { seat, other }) => {
             setPawns(state, seat, ['knight'])
             setMaster(state, other, 'merchant')
             state.getPlayerState(seat).barrel = 0
         })
         pickCard(turn.session)
-        expect(turn.session.turnPanel?.modes.some(({ label }) => label.startsWith('Feast'))).toBe(
-            false
-        )
+        const lit = (turn.session.guild.pick?.targets ?? []).filter(({ unlit }) => !unlit)
+        expect(lit.some(({ target }) => target.startsWith('space:'))).toBe(false)
     })
 })
 
 describe('R-3.16 pick conventions: a lone choice and its send', () => {
-    const lone = Families.find(({ guildId, fn }) => guildId === 'alchemist' && fn === 'trade')
-
-    it('a lone guild is auto, so a finishing press stages for the primary', async () => {
-        assertExists(lone, 'The table holds an Alchemist trade')
-        const turn = await table((state, seats) => {
-            lone.arrange(state, seats)
+    async function aloneAlchemist(): Promise<GuildTable> {
+        return table((state, { seat }) => {
+            setVesselsForSale(state, ['ship', 'submersible'])
+            setShillings(state, seat, 9)
+            setMarket(state, { saltpeter: 0, sulfur: 0, iron: 0, wood: 0, food: 0 })
             setBeads(state, { rosary: [], chickens: [] })
             setRowMarkers(state, [])
         })
+    }
+
+    it('a lone guild is auto, so a finishing press stages for Done', async () => {
+        const turn = await aloneAlchemist()
         const { session } = turn
         pickCard(session)
         expect(session.guild.entry('guild')).toEqual({ value: 'alchemist', source: 'auto' })
-        await pressChoice(session, popupRow(session, /^Trade/))
-        await pressItem(session, 'vessel:ship')
+        await pressGrown(session, litPiece(session, 'vessel:ship').press)
         expect(allSentBy(turn)).toEqual([])
-        expect(session.guildPanel?.primary).toEqual({ label: 'Buy a vessel', enabled: true })
-        await session.sendTurnCard()
+        expect(session.playedControls?.done).toBe('Done')
+        await session.pressPlayedDone()
         await settled(session)
-        expect(allSentBy(turn)).toHaveLength(1)
-    })
-
-    it('several guilds lit: the finishing press sends', async () => {
-        assertExists(lone, 'The table holds an Alchemist trade')
-        const turn = await table((state, seats) => {
-            lone.arrange(state, seats)
-            setMarket(state, { iron: 4 })
-        })
-        await openFunction(turn.session, 'alchemist', 'trade')
-        await pressItem(turn.session, 'vessel:ship')
         expect(allSentBy(turn)[0]).toMatchObject({ params: { vesselType: 'ship' } })
     })
 
-    it('a press on a picked vessel takes it back', async () => {
-        assertExists(lone, 'The table holds an Alchemist trade')
-        const turn = await table((state, seats) => {
-            lone.arrange(state, seats)
-            setBeads(state, { rosary: [], chickens: [] })
-            setRowMarkers(state, [])
+    it('a lone trade lights on its board, and its finishing press sends', async () => {
+        const turn = await table((state, { seat }) => {
+            const markers = [0, 0, 0, 0]
+            markers[seatRowIndex(state, seat)] = 1
+            setRowMarkers(state, markers)
+            setShillings(state, seat, 9)
+            setMarket(state, { iron: 4 })
         })
         const { session } = turn
         pickCard(session)
-        await pressChoice(session, popupRow(session, /^Trade/))
-        await pressItem(session, 'vessel:ship')
-        await pressItem(session, 'vessel:ship')
-        expect(session.guild.value('picks')).toEqual([])
-        expect(session.guildPanel?.primary).toBeUndefined()
+        await pressTarget(session, guildTarget('knight'))
+        expect(session.guild.value('fn')).toBeUndefined()
+        expect(session.guildPanel?.stage).toBe('grown')
+        await pressGrown(session, litPiece(session, 'row:seat').press)
+        expect(allSentBy(turn)).toEqual([
+            expect.objectContaining({ guildId: 'knight', fn: 'trade', params: {} })
+        ])
+    })
+
+    it('Undo takes back a staged vessel', async () => {
+        const turn = await aloneAlchemist()
+        const { session } = turn
+        pickCard(session)
+        await pressGrown(session, litPiece(session, 'vessel:ship').press)
+        await undo(session)
+        expect(session.guild.value('trade')).toBeUndefined()
+        expect(litPiece(session, 'vessel:ship')).toBeDefined()
     })
 })
 
@@ -1172,7 +1546,7 @@ describe('R-X.1 who has it (contract: Coexistence and precedence)', () => {
         expect(watching.guild.selection).toEqual({})
     })
 
-    it('History View offers no bench, a press does nothing, and the picks do not come back', async () => {
+    it('History View lights no pick, a press does nothing, and the picks do not come back', async () => {
         const turn = await staged()
         const { session } = turn
         await session.history.goToPreviousAction()

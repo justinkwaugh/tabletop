@@ -9,6 +9,8 @@ import {
     replaceLocationDisc
 } from '../model/locationDiscs.js'
 import { boardableVessels } from '../model/media.js'
+import { conservationBreaks } from '../model/conservation.js'
+import { canonicalOf } from '../testing/state.js'
 import { moveConcealedSeal } from '../model/seals.js'
 import { collectTopTile } from '../model/regionStacks.js'
 import { placeMarker } from '../model/locationControl.js'
@@ -148,6 +150,46 @@ describe('R-4.8.2, R-4.4-H1 CommitAttack', () => {
         commit(combat, { saltpeter: 1, wildTiles: [{ tileId, good: 'saltpeter' }] })
         expect(table.seat(attackerId).regionTiles).toEqual([])
         expect(table.seat(attackerId).goods.saltpeter).toBe(0)
+    })
+
+    it('R-4.3-H3 a stored commit with a tile past the shortfall still replays as before', () => {
+        const combat = tableAtCombat()
+        const { table, attackerId } = combat
+        const tiles: string[] = []
+        setUp(table, (state) => {
+            emptyGoods(state, attackerId)
+            tiles.push(collectTopTile(state, attackerId, 'sea').tile.id)
+            tiles.push(collectTopTile(state, attackerId, 'forest').tile.id)
+        })
+        atCommit(combat)
+        const [first, second] = tiles
+        commit(combat, {
+            saltpeter: 1,
+            wildTiles: [
+                { tileId: first, good: 'saltpeter' },
+                { tileId: second, good: 'saltpeter' }
+            ]
+        })
+        const state = table.hydrated()
+        expect(state.getPlayerState(attackerId).regionTiles).toEqual([])
+        expect(state.getPlayerState(attackerId).goods.saltpeter).toBe(1)
+        expect(state.tilesOutOfGame).toEqual(expect.arrayContaining(tiles))
+        expect(conservationBreaks(canonicalOf(state))).toEqual([])
+    })
+
+    it('R-4.3-H3 a stored commit with a tile while the saltpeter was held still replays as before', () => {
+        const combat = tableAtCombat()
+        const { table, attackerId } = combat
+        let tileId = ''
+        setUp(table, (state) => {
+            emptyGoods(state, attackerId)
+            giveGood(state, attackerId, 'saltpeter')
+            tileId = collectTopTile(state, attackerId, 'sea').tile.id
+        })
+        atCommit(combat)
+        commit(combat, { saltpeter: 1, wildTiles: [{ tileId, good: 'saltpeter' }] })
+        expect(table.seat(attackerId).regionTiles).toEqual([])
+        expect(table.seat(attackerId).goods.saltpeter).toBe(1)
     })
 
     it('R-4.4-H1 a weapon reads its strength and price through the registry (S36)', () => {

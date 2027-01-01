@@ -34,7 +34,7 @@ export function startingGoodOffers(state: HydratedFeudumGameState): Good[] {
     return Goods.filter((good) => state.supply.haversack[good] > 0)
 }
 
-/** R-1.4.8 Why one good can't be picked; the panel dims it and gives this line. */
+/** R-1.4.8 */
 export function reasonStartingGoodRefused(
     state: HydratedFeudumGameState,
     good: Good
@@ -42,7 +42,6 @@ export function reasonStartingGoodRefused(
     return startingGoodOffers(state).includes(good) ? undefined : `The haversack holds no ${good}.`
 }
 
-/** R-1.4.8 */
 export function reasonStartingGoodsRefused(
     state: HydratedFeudumGameState,
     goods: readonly Good[],
@@ -77,7 +76,7 @@ export class HydratedChooseStartingGoods
         super(data, ChooseStartingGoodsValidator)
     }
 
-    /** R-1.4.8 The input names every fact its history line needs. */
+    /** R-1.4.8 */
     apply(state: HydratedFeudumGameState, _context?: MachineContext) {
         const reason = reasonStartingGoodsRefused(state, this.goods, this.sulfurToBarrel)
         if (reason) {

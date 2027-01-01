@@ -12,7 +12,7 @@ export interface SeatsAndRows {
     readonly guilds: KnightRowsHolder['guilds']
 }
 
-/** R-1.3 Its seat's colour's lane, or its dummy colour's; never whose row it is. */
+/** R-1.3 */
 export function laneOfRow(state: SeatsAndRows, rowId: KnightRowId): Color {
     const { owner } = knightRow(state, rowId)
     if (!('playerId' in owner)) {

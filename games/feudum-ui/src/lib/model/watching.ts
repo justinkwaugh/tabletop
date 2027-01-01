@@ -1,6 +1,5 @@
 import { followUpSeat, MachineState, type HydratedFeudumGameState } from '@tabletop/feudum'
 
-/** Contract, Watching (waiting view): what they are deciding is the History's to say once they send. */
 export interface WatchingPanel {
     readonly waitingOn?: readonly string[]
     /** R-4.4.1 */
@@ -27,11 +26,10 @@ const OneDecides: ReadonlySet<MachineState> = new Set([
     MachineState.CommittingAttack,
     MachineState.PlacingDisc,
     MachineState.InspectingHarvest,
-    MachineState.DiscardingWrits,
-    MachineState.CollectingLandscapes
+    MachineState.DiscardingWrits
 ])
 
-/** R-X.1 From public facts alone, so it can't differ with what the asked seat holds (S34). */
+/** R-X.1 From public facts alone, so it can't differ with what the asked seat holds. */
 export function watchingPanelOf({ state, viewerId }: WatchingInput): WatchingPanel | undefined {
     const { combat, starve, writDraw } = state.flow
     const on = (playerIds: readonly string[], extra: Omit<WatchingPanel, 'waitingOn'> = {}) => {
@@ -45,8 +43,9 @@ export function watchingPanelOf({ state, viewerId }: WatchingInput): WatchingPan
             return combat?.defenderId !== undefined ? on([combat.defenderId]) : undefined
         case MachineState.AwaitingImmunity:
             return starve ? on([starve.targetPlayerId]) : undefined
-        // R-4.10-H4 Every seat still deciding but the viewer.
+        // R-4.10-H4, R-4.12.3
         case MachineState.Nourishing:
+        case MachineState.CollectingLandscapes:
             return on(state.activePlayerIds)
         default: {
             const [deciderId] = state.activePlayerIds
@@ -57,7 +56,7 @@ export function watchingPanelOf({ state, viewerId }: WatchingInput): WatchingPan
     }
 }
 
-/** R-4.4.1 What this seat alone remembers about the deck's bottom. */
+/** R-4.4.1 What this seat alone remembers. */
 export function deckNoteOf(state: HydratedFeudumGameState, viewerId: string): string | undefined {
     const known = state.getPlayerState(viewerId).deckKnowledge?.length ?? 0
     return known > 0 ? `you know ${known} under the deck` : undefined

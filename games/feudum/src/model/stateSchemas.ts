@@ -45,7 +45,6 @@ export const KnightRowIdSchema = Type.Enum(KnightRowIds)
 /** R-2.1, R-4.11 V is never played: it is held only between its trigger and the end. */
 export const SunrayIdSchema = Type.Enum(EpochTrack.map((ray) => ray.id))
 
-/** R-1.1 A pawn is (playerId, n). */
 /** R-4.10.2 How many of the sulfur an action brings the seat go in its barrel. */
 export const SulfurToBarrelCount = Type.Integer({ minimum: 1 })
 

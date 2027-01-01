@@ -56,7 +56,6 @@ export function marketToCartsRow(
             return { details, completions: reached(details.completed.length) }
         },
 
-        /** R-4.6.1 */
         bestCompletions(state) {
             return reached(bestCartCompletions(state, cap))
         }

@@ -86,7 +86,6 @@ const MonkPull: GuildFunctionRow = {
         return flipsNow(state) > 0 ? undefined : 'No seal lies on the scrolls.'
     },
 
-    /** R-4.6.4 */
     reasonRefused(state, _actor, { scrollSpaces = [] }) {
         return (
             reasonSealPicksRefused(state, scrollSpaces, 'Flip', MonkPullSeals) ??

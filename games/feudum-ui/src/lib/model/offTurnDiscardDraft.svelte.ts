@@ -7,9 +7,9 @@ import {
     type WritId
 } from '@tabletop/feudum'
 import type { FlowPlay } from './cardFlows.js'
-import { sendsOnPress } from './confirmingSend.js'
-import { DeciderDraft, draftChoice, playUnless, type DraftChoice } from './deciderDraft.svelte.js'
+import { DeciderDraft, playUnless } from './deciderDraft.svelte.js'
 import { writName } from './writLabels.js'
+import type { MatView } from './writMat.js'
 
 export type OffTurnDiscardValues = {
     seat: string
@@ -25,16 +25,14 @@ export interface OffTurnDiscardContext {
     readonly nameOf: (playerId: string) => string
 }
 
-export interface OffTurnDiscardPanel {
-    readonly chips: readonly (DraftChoice & { readonly seat: string })[]
-    readonly writs?: readonly {
-        readonly writId: WritId
-        readonly name: string
-        readonly choices: readonly DraftChoice[]
-    }[]
+/** R-4.4-H5 */
+export interface WritsPress {
+    readonly open: boolean
+    readonly label: string
+    readonly press: () => void
 }
 
-/** R-4.4-H5 A writ is discarded at any time, so each other seat holding one has a chip. */
+/** R-4.4-H5 At any time, so on a shared screen another seat's writs open from its panel. */
 export class OffTurnDiscardDraft extends DeciderDraft<OffTurnDiscardValues, OffTurnDiscardContext> {
     constructor(
         contextOf: () => OffTurnDiscardContext | undefined,
@@ -43,14 +41,14 @@ export class OffTurnDiscardDraft extends DeciderDraft<OffTurnDiscardValues, OffT
         super(OffTurnDiscardStageOrder, contextOf, decisionOf)
     }
 
-    private openSeat(context: OffTurnDiscardContext): string | undefined {
+    openSeat: string | undefined = $derived.by(() => {
         const seat = this.value('seat')
-        return seat && context.seats.includes(seat) ? seat : undefined
-    }
+        return seat && this.contextOf()?.seats.includes(seat) ? seat : undefined
+    })
 
-    private play: FlowPlay | undefined = $derived.by(() => {
+    sendsNow: FlowPlay | undefined = $derived.by(() => {
         const context = this.contextOf()
-        const seat = context && this.openSeat(context)
+        const seat = this.openSeat
         const writId = this.value('writ')
         return context && seat && writId
             ? playUnless(reasonDiscardWritRefused(context.state, seat, writId), (maker) => ({
@@ -60,40 +58,49 @@ export class OffTurnDiscardDraft extends DeciderDraft<OffTurnDiscardValues, OffT
             : undefined
     })
 
-    sendsNow: FlowPlay | undefined = $derived.by(() =>
-        this.play && sendsOnPress(this, this.play) ? this.play : undefined
-    )
-
-    panel: OffTurnDiscardPanel | undefined = $derived.by(() => {
+    writs: MatView | undefined = $derived.by(() => {
         const context = this.contextOf()
-        if (!context || context.seats.length === 0) {
+        const seat = this.openSeat
+        if (!context || !seat) {
             return undefined
         }
-        const open = this.openSeat(context)
         return {
-            chips: context.seats.map((seat) => ({
-                seat,
-                ...draftChoice(`${context.nameOf(seat)}'s writs`, seat === open, () => {
-                    if (this.value('seat') === seat) {
-                        this.clearFrom('seat')
-                    } else {
-                        this.set('seat', seat)
-                    }
-                })
-            })),
-            ...(open
-                ? {
-                      writs: discardWritOffers(context.state, open).map((writId) => ({
-                          writId,
-                          name: writName(writId),
-                          choices: [
-                              draftChoice('Discard', this.value('writ') === writId, () => {
-                                  this.set('writ', writId)
-                              })
-                          ]
-                      }))
-                  }
-                : {})
+            playerId: seat,
+            whose: context.nameOf(seat),
+            writs: discardWritOffers(context.state, seat).map((writId) => ({
+                writId,
+                label: writName(writId),
+                raised: false,
+                discard: () => {
+                    this.set('writ', writId)
+                }
+            }))
         }
     })
+
+    pressOf(seat: string): WritsPress | undefined {
+        const context = this.contextOf()
+        if (!context?.seats.includes(seat)) {
+            return undefined
+        }
+        const open = this.openSeat === seat
+        return {
+            open,
+            label: `${context.nameOf(seat)}'s writs`,
+            press: () => {
+                this.close()
+                if (!open) {
+                    this.set('seat', seat)
+                }
+            }
+        }
+    }
+
+    sent() {
+        this.clearFrom('writ')
+    }
+
+    close() {
+        this.clearFrom('seat')
+    }
 }

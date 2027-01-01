@@ -16,7 +16,6 @@ export type ScoreGameMetadata = Type.Static<typeof ScoreGameMetadata>
 export const ScoreGameMetadata = Type.Object({
     /** R-6.2 One row per seat, in turn order, each sealed charter revealed. */
     sheet: Type.Array(FinalSheetRow),
-    /** R-6.3 */
     winners: Type.Array(Type.String()),
     /** R-6.3 Present only when the vp were tied. */
     barrelTieBreak: Type.Optional(BarrelTieBreak)

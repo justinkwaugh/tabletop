@@ -13,9 +13,10 @@
     import ShillingToken from '$lib/components/pieces/ShillingToken.svelte'
     import type { BoardTarget } from '$lib/model/boardOffer.js'
     import type { PanelChoice } from '$lib/model/cardFlows.js'
+    import { costCount } from '$lib/model/costTab.js'
     import { crossesEdge } from '$lib/utils/pointerEdge.js'
 
-    /** Contract, Coexistence and precedence: a touch screen, having no hover, gets a "Show on board" preview path. */
+    /** A touch screen, having no hover, gets a "Show on board" preview path. */
     let {
         choice,
         onPress,
@@ -24,6 +25,7 @@
         face,
         corner,
         piece,
+        snug = false,
         quiet = false
     }: {
         choice: PanelChoice
@@ -33,14 +35,13 @@
         face?: Snippet
         corner?: Snippet
         piece?: Snippet
+        snug?: boolean
         quiet?: boolean
     } = $props()
 
     const owner = {}
 
-    let refusalShown = $state(false)
-    let refused = $derived(choice.refusal !== undefined)
-    let dimmed = $derived(refused || choice.spent === true)
+    let dimmed = $derived(choice.spent === true)
     let previewing = $derived(pointer.isRowPointedAt(owner))
     let lights: (() => readonly BoardTarget[]) | undefined = $derived(choice.lights)
 
@@ -69,11 +70,7 @@
 
     function press() {
         leave()
-        if (refused) {
-            refusalShown = true
-        } else {
-            onPress(choice)
-        }
+        onPress(choice)
     }
 
     onDestroy(leave)
@@ -109,13 +106,13 @@
     {:else if piece}
         <button
             type="button"
-            class="piece-press inline-flex justify-center rounded-lg p-1 {dimmed
+            class="piece-press inline-flex justify-center rounded-lg {snug ? 'p-0' : 'p-1'} {dimmed
                 ? 'opacity-50'
                 : ''}"
             aria-label={choice.label}
             title={choice.label}
             aria-pressed={choice.picked}
-            aria-disabled={dimmed}
+            aria-disabled={dimmed || choice.waits === true}
             onpointerover={pointOver}
             onpointerout={leaveOut}
             onfocus={point}
@@ -158,10 +155,12 @@
             {#if choice.cost}
                 <span class="inline-flex items-center gap-0.5 text-xs" data-cost>
                     {#if choice.cost.kind === 'good'}
-                        <GoodToken good={choice.cost.good} size={16} />{choice.cost.count}
+                        <GoodToken good={choice.cost.good} size={16} />{costCount(
+                            choice.cost.count
+                        )}
                         {#if choice.cost.barrel}<span class="beside-art">barrel</span>{/if}
                     {:else}
-                        <ShillingToken value={1} size={16} />{choice.cost.count}
+                        <ShillingToken value={1} size={16} />{costCount(choice.cost.count)}
                     {/if}
                 </span>
             {/if}
@@ -183,9 +182,6 @@
             ><span class="label-wide">Show on board</span><span class="label-narrow">On board</span
             ></button
         >
-    {/if}
-    {#if refusalShown && choice.refusal}
-        <span class="self-center text-xs text-feudum-danger" data-refusal>{choice.refusal}</span>
     {/if}
 </span>
 
@@ -231,8 +227,7 @@
         }
     }
 
-    /* Contract, Phone layout: a phone's card has no preview path; its press is undoable. */
-    @media (max-width: 40rem), (max-height: 520px) and (orientation: landscape) {
+    @media (width < 40rem), (max-height: 520px) and (orientation: landscape) {
         .touch-preview.on-face {
             display: none;
         }

@@ -1,11 +1,14 @@
 import {
     ActionType,
     cardOf,
+    cardTilesSpent,
     conquerOffers,
     defendVp,
+    feastCover,
     feastOffers,
     guildActionOffers,
     harvestOffers,
+    improveCovers,
     improveOffers,
     improveShortSpaces,
     influenceOffers,
@@ -24,11 +27,16 @@ import {
     StartingSpaceIds,
     starveOffers,
     taxPreview,
+    tendLandscapeCover,
     tendLandscapeOffers,
     type ActionCardKind,
     type CardPlayInput,
     type Good,
-    type HydratedFeudumGameState
+    type HydratedFeudumGameState,
+    type ImproveOffer,
+    type MigrateOffers,
+    type TendLandscapeOffers,
+    type TileId
 } from '@tabletop/feudum'
 
 export type CardAction =
@@ -41,7 +49,6 @@ export type CardAction =
     | ActionType.Harvest
     | ActionType.Tax
     | ActionType.Conquer
-    | ActionType.StarveThePeople
     | ActionType.PlayDefend
     | ActionType.GuildAction
     | ActionType.Feast
@@ -52,7 +59,7 @@ export interface TurnContext {
     readonly nameOf: (playerId: string) => string
 }
 
-/** R-3.4 What a card prints for its special, drawn: a good (from the barrel, for Feast) or coin. */
+/** R-3.4 */
 export type PrintedCost =
     | {
           readonly kind: 'good'
@@ -68,9 +75,11 @@ export interface CardMode {
     readonly shown?: string
     readonly cost?: PrintedCost
     readonly refusal?: string
+    /** R-3.7 */
+    readonly stuck?: true
 }
 
-/** R-3.4 What the card prints for its special, as a chip: "1 wood", "1s". */
+/** R-3.4 */
 export function printedCost(kind: ActionCardKind): string | undefined {
     const need = cardOf(kind).special.needs.find(
         (row) => row.kind === 'good' || row.kind === 'shillings' || row.kind === 'barrel-sulfur'
@@ -84,7 +93,7 @@ export function printedCost(kind: ActionCardKind): string | undefined {
     return need?.kind === 'shillings' ? `${need.shillings}s` : undefined
 }
 
-/** R-3.4 The printed cost as art, beside the special's name; the words stay its accessible name. */
+/** R-3.4 */
 export function specialCost(kind: ActionCardKind): PrintedCost | undefined {
     const need = cardOf(kind).special.needs.find(
         (row) => row.kind === 'good' || row.kind === 'shillings' || row.kind === 'barrel-sulfur'
@@ -108,11 +117,18 @@ function special(action: CardAction, kind: ActionCardKind, refusal: string | und
     }
 }
 
+export function migratable(
+    { state, playerId }: Pick<TurnContext, 'state' | 'playerId'>,
+    input: CardPlayInput
+): MigrateOffers {
+    return migrateOffers(cardTilesSpent(state, playerId, input), playerId)
+}
+
 function reasonMigrateModeRefused(
     { state, playerId }: TurnContext,
     input: CardPlayInput
 ): string | undefined {
-    const { pawnsOff, pawnsOn, spaces, distantKinSpaces } = migrateOffers(state, playerId)
+    const { pawnsOff, pawnsOn, spaces, distantKinSpaces } = migratable({ state, playerId }, input)
     if (
         pawnsOn.length > 0 ||
         (pawnsOff.length > 0 && spaces.length + distantKinSpaces.length > 0)
@@ -128,7 +144,7 @@ function reasonMigrateModeRefused(
     )
 }
 
-/** R-1.1, R-3.8-H1 Markers short, the refusal is of a full placement rather than of no list. */
+/** R-1.1, R-3.8-H1 */
 function reasonInfluenceModeRefused(
     { state, playerId }: TurnContext,
     input: CardPlayInput
@@ -140,12 +156,28 @@ function reasonInfluenceModeRefused(
     })
 }
 
-function reasonImproveModeRefused(
-    { state, playerId }: TurnContext,
+/** R-3.9.1, R-4.3-H3 Judged once the input's own tiles are spent. */
+export function improvable(
+    { state, playerId }: Pick<TurnContext, 'state' | 'playerId'>,
     input: CardPlayInput
-): string | undefined {
+): readonly ImproveOffer[] {
+    const paid = cardTilesSpent(state, playerId, input)
+    return [...improveOffers(paid, playerId), ...improveCovers(paid, playerId)]
+}
+
+/** R-3.9.3, R-4.3-H3 */
+export function tendable(
+    { state, playerId }: Pick<TurnContext, 'state' | 'playerId'>,
+    input: CardPlayInput
+): TendLandscapeOffers {
+    const paid = cardTilesSpent(state, playerId, input)
+    return tendLandscapeCover(paid, playerId) ?? tendLandscapeOffers(paid, playerId)
+}
+
+function reasonImproveModeRefused(context: TurnContext, input: CardPlayInput): string | undefined {
+    const { state, playerId } = context
     const refused = reasonCardPlayRefused(state, playerId, 'improve', input)
-    if (refused || improveOffers(state, playerId).length > 0) {
+    if (refused || improvable(context, input).length > 0) {
         return refused
     }
     const [short] = improveShortSpaces(state, playerId)
@@ -159,18 +191,25 @@ function reasonImproveModeRefused(
     )
 }
 
-function reasonTendModeRefused(
-    { state, playerId }: TurnContext,
-    input: CardPlayInput
-): string | undefined {
+/** R-3.4, R-4.3-H3 */
+function tendOffered({ state, playerId }: TurnContext, input: CardPlayInput): boolean {
+    const paid = cardTilesSpent(state, playerId, input)
+    return (
+        specialOffered(paid, playerId, 'improve') ||
+        tendLandscapeCover(paid, playerId) !== undefined
+    )
+}
+
+function reasonTendModeRefused(context: TurnContext, input: CardPlayInput): string | undefined {
+    const { state, playerId } = context
     const refused = reasonCardPlayRefused(state, playerId, 'improve', input)
     if (refused) {
         return refused
     }
-    if (!specialOffered(state, playerId, 'improve')) {
+    if (!tendOffered(context, input)) {
         return reasonSpecialRefused(state, playerId, 'improve')
     }
-    const { tiles, spaceIds } = tendLandscapeOffers(state, playerId)
+    const { tiles, spaceIds } = tendable(context, input)
     if (tiles.length === 0) {
         return 'You hold no collected tile.'
     }
@@ -187,13 +226,16 @@ function reasonOfOffers(
     return reasonCardPlayRefused(state, playerId, kind, input) ?? (hasOffers() ? undefined : none)
 }
 
-/** R-3.7 Refused when no piece can step; the Move draft takes over from here. */
-function reasonMoveModeRefused(context: TurnContext, input: CardPlayInput): string | undefined {
-    return reasonOfOffers(context, 'move', input, 'Nothing of yours can move.', () =>
-        moveOffers(context.state, context.playerId).pieces.some(
-            ({ pinned, ways }) => !pinned && ways.length > 0
-        )
+/** R-3.7 */
+function moveMode({ state, playerId }: TurnContext, input: CardPlayInput): CardMode {
+    const { printedName } = cardOf('move')
+    const refused = reasonCardPlayRefused(state, playerId, 'move', input)
+    const moves = moveOffers(state, playerId).pieces.some(
+        ({ pinned, ways }) => !pinned && ways.length > 0
     )
+    return refused || moves
+        ? mode(ActionType.Move, printedName, refused)
+        : { ...mode(ActionType.Move, printedName, 'Nothing of yours can move.'), stuck: true }
 }
 
 function firstOfferReason(
@@ -205,25 +247,66 @@ function firstOfferReason(
         : (offers.find(({ reason }) => reason)?.reason ?? none)
 }
 
-function reasonFeastModeRefused(
-    { state, playerId }: TurnContext,
+/** R-3.16, R-4.3-H3 */
+export function feastTiles(
+    { state, playerId }: Pick<TurnContext, 'state' | 'playerId'>,
     input: CardPlayInput
-): string | undefined {
+): readonly TileId[] {
+    return feastCover(cardTilesSpent(state, playerId, input), playerId)?.tileIds ?? []
+}
+
+/**
+ * R-3.16, R-4.3-H3 A tile's sulfur goes into the empty barrel: the tile named or, to judge what a
+ * feast could be, any that could.
+ */
+export function feastInput(
+    context: Pick<TurnContext, 'state' | 'playerId'>,
+    input: CardPlayInput,
+    named?: TileId
+): CardPlayInput {
+    const tiles = feastTiles(context, input)
+    const tileId = named === undefined ? tiles[0] : tiles.find((one) => one === named)
+    return tileId
+        ? {
+              ...input,
+              wildTiles: [
+                  ...(input.wildTiles ?? []),
+                  { tileId, good: 'sulfur', sulfurToBarrel: true }
+              ]
+          }
+        : input
+}
+
+/** R-3.4, R-4.3-H3 */
+function feastOffered(context: TurnContext, input: CardPlayInput): boolean {
+    const { state, playerId } = context
+    return specialOffered(
+        cardTilesSpent(state, playerId, feastInput(context, input)),
+        playerId,
+        'guild'
+    )
+}
+
+function reasonFeastModeRefused(context: TurnContext, input: CardPlayInput): string | undefined {
+    const { state, playerId } = context
     const refused = reasonCardPlayRefused(state, playerId, 'guild', input)
     if (refused) {
         return refused
     }
-    return specialOffered(state, playerId, 'guild')
-        ? firstOfferReason(feastOffers(state, playerId, input), 'No one to feast with.')
+    return feastOffered(context, input)
+        ? firstOfferReason(
+              feastOffers(state, playerId, feastInput(context, input)),
+              'No one to feast with.'
+          )
         : reasonSpecialRefused(state, playerId, 'guild')
 }
 
-/** R-3.12.1, R-3.12-H1 The shillings; Reinforcements is asked once the card is picked. */
+/** R-3.12.1, R-3.12-H1 */
 function taxLabel({ state, playerId }: TurnContext): string {
     return `Tax · +${taxPreview(state, playerId, { collect: false }).shillings}s`
 }
 
-/** R-3.12-H1 Either answer to Reinforcements opens the mode; its flow asks which. */
+/** R-3.12-H1 Either answer to Reinforcements opens the mode. */
 function reasonTaxModeRefused(
     { state, playerId }: TurnContext,
     input: CardPlayInput
@@ -247,26 +330,26 @@ const Regular =
     (context, input) =>
         mode(action, cardOf(kind).printedName, reason(context, input))
 
-/** R-3.4 Shown only when the need is met. */
+/** R-3.4 */
 const Special =
     (
         action: CardAction,
         kind: ActionCardKind,
-        reason: (context: TurnContext, input: CardPlayInput) => string | undefined
+        reason: (context: TurnContext, input: CardPlayInput) => string | undefined,
+        offered: (context: TurnContext, input: CardPlayInput) => boolean = (context) =>
+            specialOffered(context.state, context.playerId, kind)
     ): ModeRow =>
     (context, input) =>
-        specialOffered(context.state, context.playerId, kind)
-            ? special(action, kind, reason(context, input))
-            : undefined
+        offered(context, input) ? special(action, kind, reason(context, input)) : undefined
 
-/** R-3.5 Each card's modes in the panel's order; Repeat has none of its own (R-3.15). */
+/** R-3.5 Repeat has no modes of its own (R-3.15). */
 const CardModes: Readonly<Record<ActionCardKind, readonly ModeRow[]>> = {
     migrate: [Regular(ActionType.Migrate, 'migrate', reasonMigrateModeRefused)],
-    move: [Regular(ActionType.Move, 'move', reasonMoveModeRefused)],
+    move: [moveMode],
     influence: [Regular(ActionType.Influence, 'influence', reasonInfluenceModeRefused)],
     improve: [
         Regular(ActionType.Improve, 'improve', reasonImproveModeRefused),
-        Special(ActionType.TendLandscape, 'improve', reasonTendModeRefused)
+        Special(ActionType.TendLandscape, 'improve', reasonTendModeRefused, tendOffered)
     ],
     explore: [
         Regular(ActionType.Explore, 'explore', ({ state, playerId }, input) =>
@@ -288,23 +371,17 @@ const CardModes: Readonly<Record<ActionCardKind, readonly ModeRow[]>> = {
         (context, input) =>
             mode(ActionType.Tax, taxLabel(context), reasonTaxModeRefused(context, input))
     ],
+    // R-3.13, R-3.13.2 Conquer's targets and Starve's are lit together: the target names the Action.
     conquer: [
         Regular(ActionType.Conquer, 'conquer', (context, input) =>
             reasonOfOffers(
                 context,
                 'conquer',
                 input,
-                'No target where you have a pawn or monster.',
-                () => conquerOffers(context.state, context.playerId, input).length > 0
-            )
-        ),
-        Special(ActionType.StarveThePeople, 'conquer', (context, input) =>
-            reasonOfOffers(
-                context,
-                'conquer',
-                input,
-                'No subject or serf where your Noble stands.',
-                () => starveOffers(context.state, context.playerId, input).length > 0
+                'No target where you have a pawn or monster, nor a serf or subject where your Noble stands.',
+                () =>
+                    conquerOffers(context.state, context.playerId, input).length > 0 ||
+                    starveOffers(context.state, context.playerId, input).length > 0
             )
         )
     ],
@@ -324,11 +401,11 @@ const CardModes: Readonly<Record<ActionCardKind, readonly ModeRow[]>> = {
                 firstOfferReason(guildActionOffers(state, playerId), 'No guild function is open.')
             )
         }),
-        Special(ActionType.Feast, 'guild', reasonFeastModeRefused)
+        Special(ActionType.Feast, 'guild', reasonFeastModeRefused, feastOffered)
     ]
 }
 
-/** R-3.2, R-3.4 What a card can do now, each mode with the engine's refusal. Pure. */
+/** R-3.2, R-3.4 */
 export function cardModes(
     context: TurnContext,
     kind: ActionCardKind,

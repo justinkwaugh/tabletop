@@ -1,95 +1,125 @@
 <script lang="ts">
-    import BenchLayer from '$lib/components/bench/BenchLayer.svelte'
-    import { MeasuredWidth } from '$lib/model/measuredWidth.svelte.js'
+    import MomentDialog from '$lib/components/history/MomentDialog.svelte'
+    import type { BoundingBox } from '@tabletop/common'
+    import { BarrelCell } from '$lib/animators/plateTallies.js'
+    import GuildRead from '$lib/components/guilds/GuildRead.svelte'
+    import type { PayClear } from '$lib/model/payPlace.js'
     import { PhoneLayout } from '$lib/model/phoneLayout.svelte.js'
+    import type { CharterSlide } from '$lib/model/charterPlace.js'
+    import type { ToRest } from '$lib/model/popupAtRest.js'
+    import type { TableView } from '$lib/utils/tableView.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { boardFloatOf } from '$lib/model/tableLayers.svelte.js'
-    import { GuildBox } from '$lib/utils/boardGeometry.js'
     import BoardPopup from './BoardPopup.svelte'
-    import EnlargedLayer from './EnlargedLayer.svelte'
     import FlightLayer from './FlightLayer.svelte'
-    import GuildsSheet from './GuildsSheet.svelte'
     import OpenSeatLayer from './OpenSeatLayer.svelte'
-    import SiteCardLayer from './SiteCardLayer.svelte'
-    import StackViewLayer from './StackViewLayer.svelte'
-    import TracksSheet from './TracksSheet.svelte'
-    import WritReferenceLayer from './WritReferenceLayer.svelte'
+    import ReadLayer from './ReadLayer.svelte'
+    import SpaceGlass from './SpaceGlass.svelte'
+
+    let {
+        unslid,
+        pay,
+        strip = 0,
+        rests,
+        toRest,
+        map,
+        tableScale
+    }: {
+        unslid: () => Pick<BoundingBox, 'x' | 'width'> | undefined
+        pay?: PayClear
+        strip?: number
+        rests: TableView | undefined
+        toRest: () => ToRest | undefined
+        map: CharterSlide
+        tableScale: number
+    } = $props()
 
     const gameSession = getGameSession()
     const layers = gameSession.layers
 
-    const EnlargedWidth = 420
-    /** An enlarged guild area, upright: its picture's long side, read at a glance (R-1.3). */
-    const EnlargedGuildWidth = 640
-    const PhoneMargin = 32
-    /** Contract, Phone layout: a seat's sheet stands up to this much of the dynamic viewport. */
     const SeatSheetShare = 85
 
     const phone = new PhoneLayout()
+    let moment = $derived(gameSession.moments.shown)
 
-    const { paintOf } = gameSession
+    const { paintOf, colourOf } = gameSession
 
-    /** `innerWidth` narrows with no event; measured only while enlarged, else an observer loop. */
-    const screen = new MeasuredWidth()
-    let across = $derived((screen.width ?? EnlargedWidth + PhoneMargin) - PhoneMargin)
-    let enlargedWidth = $derived(
-        layers.enlarged?.kind === 'guild'
-            ? Math.min(EnlargedGuildWidth, (across * GuildBox.width) / GuildBox.height)
-            : Math.min(EnlargedWidth, across)
-    )
-    let bench = $derived(gameSession.guildPanel?.bench)
-    let float = $derived(
-        boardFloatOf(layers, {
-            popup: gameSession.boardPopup,
-            bench: bench !== undefined,
-            benchCovers: gameSession.benchCovers,
-            desk: !phone.phone
-        })
-    )
+    let readLayer = $state<ReadLayer>()
+
+    export function takenBack() {
+        readLayer?.takenBack()
+    }
+
+    // A press over the table never takes the focus, so the browser would still go by the keys
+    // before it.
+    let keys = false
 </script>
 
+<svelte:window onkeydowncapture={() => (keys = true)} onpointerdowncapture={() => (keys = false)} />
+
 <div class="contents" data-motion-gate inert={gameSession.updatingVisibleState}>
-    {#if bench}
-        <BenchLayer {bench} />
-    {/if}
-    {#if float?.kind === 'popup'}
-        <BoardPopup popup={float.popup} />
-    {:else if float?.kind === 'site'}
-        <SiteCardLayer spaceId={float.spaceId} onClose={() => layers.closeSite()} />
+    {#if gameSession.boardPopup}
+        <BoardPopup
+            popup={gameSession.boardPopup}
+            covered={layers.covering || moment !== undefined}
+            {unslid}
+            {pay}
+            {strip}
+            {rests}
+            {toRest}
+        />
     {/if}
 </div>
 {#if layers.openSeatId !== undefined}
     <OpenSeatLayer
         playerId={layers.openSeatId}
-        onClose={() => layers.closeSeatOrStack()}
+        onClose={() => layers.closeSeat()}
         sheet={phone.phone ? SeatSheetShare : undefined}
     />
 {/if}
-{#if layers.stackView}
-    <StackViewLayer view={layers.stackView} onClose={() => layers.closeSeatOrStack()} />
-{/if}
-{#if layers.tracksOpen}
-    <TracksSheet onClose={() => layers.closeSeatOrStack()} />
-{/if}
-{#if layers.guildsOpen}
-    <GuildsSheet onClose={() => layers.closeSeatOrStack()} />
-{/if}
-{#if layers.writsOpen}
-    <WritReferenceLayer
-        onClose={() => layers.closeSeatOrStack()}
-        sheet={phone.phone ? SeatSheetShare : undefined}
+<!-- The board read keeps its guild while it shrinks back, after the layer has let it go. -->
+{#each layers.guildRead ? [layers.guildRead] : [] as guild (guild)}
+    <GuildRead
+        {guild}
+        phone={phone.phone}
+        sideways={phone.sideways}
+        reducedMotion={phone.reducedMotion}
+        onClose={() => layers.putGuildBack()}
     />
+{/each}
+<!-- A piece read is still drawn while it goes back, after the layer has let it go. -->
+{#each layers.read ? [layers.read] : [] as read (read.opening)}
+    <ReadLayer
+        bind:this={readLayer}
+        {read}
+        {layers}
+        {map}
+        ladderOf={(charter, holder) => gameSession.ladderOf(charter, holder)}
+        hold={phone.hold}
+        reducedMotion={phone.reducedMotion}
+        byKeys={() => keys}
+    >
+        {#snippet glass(face, at)}
+            <SpaceGlass
+                {face}
+                {at}
+                state={gameSession.gameState}
+                tracks={gameSession.shownState}
+                offer={gameSession.boardChrome.offer}
+                {paintOf}
+                {colourOf}
+            />
+        {/snippet}
+    </ReadLayer>
+{/each}
+<FlightLayer
+    animator={gameSession.flightAnimator}
+    {paintOf}
+    barrelTag={gameSession.ownPlate &&
+        gameSession.plateTallies.tagOf(gameSession.ownPlate.playerId, BarrelCell)}
+    landscapeTag={gameSession.plateTallies.landscapeTag}
+    phone={phone.phone}
+    covered={moment !== undefined}
+/>
+{#if moment}
+    <MomentDialog {moment} {tableScale} />
 {/if}
-{#if layers.enlarged}
-    <div
-        class="pointer-events-none invisible fixed inset-x-0 top-0 h-0"
-        aria-hidden="true"
-        {@attach screen.attach}
-    ></div>
-    <EnlargedLayer
-        face={layers.enlarged}
-        width={enlargedWidth}
-        onClose={() => layers.closeEnlarged()}
-    />
-{/if}
-<FlightLayer animator={gameSession.flightAnimator} {paintOf} />

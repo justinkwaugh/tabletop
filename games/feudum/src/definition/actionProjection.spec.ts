@@ -281,7 +281,6 @@ function shownToTable(action: GameAction): string[] {
     return []
 }
 
-/** R-4.4.4, R-4.4.1, R-3.10 */
 function heldBy({ after }: Transition, playerId?: string): string[] {
     const row = after.players.find((player) => player.playerId === playerId)
     if (!row) {

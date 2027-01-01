@@ -111,7 +111,6 @@ export interface FinaliseHandPreview {
     readonly reason?: string
     /** R-3.13-H1 A warning, not a refusal: the other cards could all be played before it. */
     readonly conquerMayEndLast: boolean
-    /** R-X.2 */
     readonly revealsInfo: true
 }
 

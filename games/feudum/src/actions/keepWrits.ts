@@ -79,7 +79,15 @@ export function isKeepWrits(action?: GameAction): action is KeepWrits {
 /** R-3.10.2 */
 const ShovelsPrice = { iron: 1 }
 
-/** R-3.10.2, R-3.10-H2, R-3.10-H3 The unkept go under first, so they count as there to draw. */
+/** R-3.10-H2, R-3.10-H3 The unkept go under first, so they count as there to draw. */
+function writsAfterKeep(
+    state: HydratedFeudumGameState,
+    { drawnCount, keep }: { readonly drawnCount: number; readonly keep: number }
+): number {
+    return writDeckCount(state) + drawnCount - keep
+}
+
+/** R-3.10.2, R-3.10-H2, R-3.10-H3 */
 function reasonShovelsRefused(
     state: HydratedFeudumGameState,
     playerId: string,
@@ -92,11 +100,10 @@ function reasonShovelsRefused(
     if (!canSpendWildTiles(state, playerId, wildTiles)) {
         return "You can't spend those region tiles."
     }
-    const afterKeep = writDeckCount(state) + writDraw.drawnCount - writDraw.keep
     const paid = canPayGoods(state, playerId, ShovelsPrice, wildTiles)
     return (
         (paid ? undefined : reasonSpecialRefused(state, playerId, 'explore')) ??
-        (afterKeep > 0 ? undefined : 'The deck has no writs left to draw.')
+        (writsAfterKeep(state, writDraw) > 0 ? undefined : 'The deck has no writs left to draw.')
     )
 }
 
@@ -164,9 +171,11 @@ export function keepWritsOffer(
         .getPlayerState(playerId)
         .regionTiles.slice(0, 1)
         .map((tileId): WildTileSpend => ({ tileId, good: 'iron' }))
+    // R-4.4-H2 The second draw takes only what the deck holds once the unkept writs go under.
+    const draw = Math.min(ShovelsDraw, writsAfterKeep(state, writDraw))
     const shovelsAndSwords: ShovelsOffer = {
-        draw: ShovelsDraw,
-        keep: ShovelsKeep,
+        draw,
+        keep: Math.min(ShovelsKeep, draw),
         revealsInfo: true,
         wildTileNeeded
     }

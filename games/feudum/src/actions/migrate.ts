@@ -12,7 +12,6 @@ import { abandonVessel } from '../model/media.js'
 import {
     canCoverWithWildTiles,
     canPayGoods,
-    canSpendWildTiles,
     goodsShort,
     payGoods,
     WildTileSpend,
@@ -27,6 +26,7 @@ import {
 import { returnGoodToHaversack } from '../model/supply.js'
 import {
     CardPlayFields,
+    cardTilesSpent,
     playCard,
     reasonCardPlayRefused,
     reasonSpecialRefused,
@@ -62,7 +62,6 @@ export const PawnLeft = Type.Object({
 export type MigrateMetadata = Type.Static<typeof MigrateMetadata>
 export const MigrateMetadata = Type.Object({
     left: Type.Optional(PawnLeft),
-    /** R-3.6.3 */
     rankChanges: Type.Array(RankChange)
 })
 
@@ -77,9 +76,8 @@ export const Migrate = Type.Evaluate(
             metadata: Type.Optional(MigrateMetadata),
             pawn: PawnNumberSchema,
             onto: MigrateOnto,
-            /** R-3.6.2 */
             distantKin: Type.Optional(Type.Literal(true)),
-            /** R-4.4-H1 Spent first, so they can cover the food. */
+            /** R-4.4-H1, R-4.3-H3 Spent first, so they can cover the food or Déjà Vu's saltpeter. */
             wildTiles: Type.Optional(Type.Array(WildTileSpend))
         })
     ])
@@ -107,11 +105,7 @@ function reasonEnterRefused(
     spaceId: SpaceId,
     input: MigrateInput
 ): string | undefined {
-    const wildTiles = input.wildTiles ?? []
-    if (!canSpendWildTiles(state, playerId, wildTiles)) {
-        return "You can't spend those region tiles."
-    }
-    if (!canPayGoods(state, playerId, MigrateFood, wildTiles)) {
+    if (!canPayGoods(state, playerId, MigrateFood)) {
         return 'Migrating onto the board needs 1 food.'
     }
     if (input.distantKin) {
@@ -130,16 +124,20 @@ function reasonEnterRefused(
         : 'With no pawn or marker on the board, a pawn enters at a starting space.'
 }
 
-/** R-3.6.1, R-3.6.2 */
+/** R-3.6.1, R-3.6.2, R-4.3-H3 Judged once the tiles are spent. */
 export function reasonMigrateRefused(
-    state: HydratedFeudumGameState,
+    table: HydratedFeudumGameState,
     playerId: string,
     input: MigrateInput
 ): string | undefined {
-    const refused = reasonCardPlayRefused(state, playerId, 'migrate', input)
+    // R-3.6.1 Migrating off is free: it takes no tile, but for Déjà Vu's saltpeter.
+    const isFree = input.onto === 'off' && input.asRepeat !== 'deja-vu'
+    const paying = isFree ? { ...input, wildTiles: [] } : input
+    const refused = reasonCardPlayRefused(table, playerId, 'migrate', paying, true)
     if (refused) {
         return refused
     }
+    const state = cardTilesSpent(table, playerId, paying)
     const { pawns } = state.getPlayerState(playerId)
     const pawn = pawns.find((held) => held.n === input.pawn)
     assertExists(pawn, `R-1.1 ${playerId} has pawn ${input.pawn}`)
@@ -150,7 +148,7 @@ export function reasonMigrateRefused(
         if (input.distantKin) {
             return 'Distant Kin brings a pawn onto the board.'
         }
-        return input.wildTiles?.length ? 'Migrating off is free.' : undefined
+        return isFree && input.wildTiles?.length ? 'Migrating off is free.' : undefined
     }
     if (pawns.every((held) => held.spaceId)) {
         return 'No pawn in supply.'
@@ -261,13 +259,14 @@ export class HydratedMigrate extends HydratableAction<typeof Migrate> implements
         if (reason) {
             throw Error(reason)
         }
-        playCard(state, this.playerId, 'migrate', this.distantKin ? 'special' : 'regular', this)
+        const use = this.distantKin ? 'special' : 'regular'
+        playCard(state, this.playerId, 'migrate', use, this, this.wildTiles)
         if (this.onto === 'off') {
             const left = leaveBoard(state, this.playerId, this.pawn)
             this.metadata = { left, rankChanges: state.recomputeRanks(this.playerId) }
             return
         }
-        payGoods(state, this.playerId, MigrateFood, this.wildTiles ?? [])
+        payGoods(state, this.playerId, MigrateFood)
         enterBoard(state, this.playerId, this.pawn, this.onto.character, this.onto.spaceId)
         this.metadata = { rankChanges: state.recomputeRanks(this.playerId) }
     }

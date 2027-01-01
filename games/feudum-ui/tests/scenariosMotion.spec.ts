@@ -1,13 +1,14 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator } from '@playwright/test'
 import { assertExists } from '@tabletop/common'
 import { ActionType } from '@tabletop/feudum'
+import { wholeLog } from './helpers.js'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
-import { stepBack } from './locators.js'
+import { stepBack, stepForward } from './locators.js'
 
 const Badlands1 = 'space:space.badlands.1'
 const Pawn = 'pawn:p1:1'
 const Food = '[data-world^="good:space.badlands.1:food"]'
-/** The contract's fast fallback, and a frame or two either side of it at 60 a second. */
+/** The fast fallback, and a frame or two either side of it at 60 a second. */
 const FastMs = 200
 const FrameSlackMs = 50
 
@@ -42,6 +43,11 @@ async function framesOf(table: ScenarioTable, act: () => Promise<void>): Promise
                     const flight = copy.getAttribute('data-flight')
                     if (flight === null) {
                         throw new Error('The selector matched a flight id')
+                    }
+                    // Mounted and hidden, before the timeline first places it.
+                    const { transform, visibility } = getComputedStyle(copy)
+                    if (transform === 'none' && visibility === 'hidden') {
+                        continue
                     }
                     const { x, y } = copy.getBoundingClientRect()
                     flights[flight] = `${x.toFixed(1)}:${y.toFixed(1)}`
@@ -147,25 +153,33 @@ const worldOf = (table: ScenarioTable) =>
                 .sort()
         )
 
-/** R-3.7.1, R-3.7.4 */
-async function stageMove(table: ScenarioTable, pilfer: boolean) {
-    await table.press(table.card('Move'))
+/**
+ * R-3.7.1, R-3.7.4 The pilfer it opens is the press that sends, returned so a caller can watch it.
+ */
+async function stageMove(table: ScenarioTable, pilfer: boolean): Promise<Locator> {
+    await table.playCard('Move')
     await table.pressPick(Badlands1)
-    if (pilfer) {
-        await table.pressPick('pilfer:space.badlands.1:space:food')
-    } else {
-        await table.press(table.row('No pilfer'))
-    }
+    return pilferPress(table, pilfer)
 }
 
-const stepForward = (page: Page) => page.locator('button[aria-label="step forwards"]:visible')
+function pilferPress(table: ScenarioTable, pilfer: boolean): Locator {
+    const food = 'pilfer:space.badlands.1:space:food'
+    return pilfer
+        ? table.pick(food).locator('[role="button"]').first()
+        : table.page.locator(
+              `[data-board-surface] [data-chip-of="${food}"] [data-decline] [role="button"]`
+          )
+}
+
 const viewingHistory = (table: ScenarioTable) =>
     table.page.evaluate(() => window.feudumSession.isViewingHistory)
 
 async function moveLine(table: ScenarioTable): Promise<string> {
     await table.press(table.page.getByRole('tab', { name: 'History' }))
-    const lines = await table.page
-        .locator('[data-history-list] [data-action-line]')
+    const lines = await (
+        await wholeLog(table.page)
+    )
+        .locator('[data-action-line]')
         .evaluateAll((all) =>
             all.map((line) => {
                 const words = line.getAttribute('data-action-line')
@@ -184,8 +198,7 @@ scenario(
     'move-last-step-farmer',
     async (table) => {
         const home = await worldOf(table)
-        await stageMove(table, false)
-        await table.press(table.primary())
+        await table.press(await stageMove(table, false))
         const moved = await worldOf(table)
         expect(moved).not.toEqual(home)
 
@@ -195,8 +208,7 @@ scenario(
         expect(standings(undone).length).toBeGreaterThan(2)
         expect(await worldOf(table)).toEqual(home)
 
-        await stageMove(table, false)
-        await table.press(table.primary())
+        await table.press(await stageMove(table, false))
         const entered = await framesOf(table, () => table.press(stepBack(table.page)))
         expect(entered.filter(inMotion)).toEqual([])
         expect(await worldOf(table)).toEqual(moved)
@@ -241,13 +253,14 @@ scenario(
     'S64 R-2.2, R-3.7.4 Replay a Move and its pilfer',
     'move-last-step-farmer',
     async (table) => {
-        await stageMove(table, true)
-        await table.press(table.primary())
+        await table.press(await stageMove(table, true))
         const after = await worldOf(table)
         await table.press(table.page.getByRole('tab', { name: 'History' }))
-        const replay = table.page.locator('[data-history-list] [data-history-replay]').last()
+        const replay = (await wholeLog(table.page)).locator('[data-history-replay]').last()
         const frames = await framesOf(table, async () => {
             await table.press(replay)
+            // Upright it begins once the list has slid away.
+            await expect.poll(() => viewingHistory(table)).toBe(true)
             await expect.poll(() => viewingHistory(table)).toBe(false)
         })
         const walk = standings(frames)
@@ -265,20 +278,25 @@ scenario(
     'move-last-step-farmer',
     async (table) => {
         await table.page.emulateMedia({ reducedMotion: 'reduce' })
-        await stageMove(table, true)
-        const still = await framesOf(table, () => table.press(table.primary()))
+        await table.playCard('Move')
+        const placed = await framesOf(table, () => table.pressPick(Badlands1))
+        expect(standings(placed)).toHaveLength(2)
+        const still = await framesOf(table, () => table.press(pilferPress(table, true)))
         const stillLine = await moveLine(table)
         const stillWorld = await worldOf(table)
         for (const id of new Set(still.flatMap(({ flights }) => Object.keys(flights)))) {
             expect(new Set(still.map(({ flights }) => flights[id]).filter(Boolean)).size).toBe(1)
         }
-        expect(standings(still).length).toBe(2)
+        expect(standings(still)).toEqual([standings(placed)[1]])
 
         await table.press(table.undo())
         await table.page.emulateMedia({ reducedMotion: 'no-preference' })
-        await stageMove(table, true)
-        const moving = await framesOf(table, () => table.press(table.primary()))
-        expect(standings(moving).length).toBeGreaterThan(3)
+        await table.playCard('Move')
+        const walked = await framesOf(table, () => table.pressPick(Badlands1))
+        expect(standings(walked).length).toBeGreaterThan(3)
+        expect(standings(walked).at(-1)).toBe(standings(placed)[1])
+        const moving = await framesOf(table, () => table.press(pilferPress(table, true)))
+        expect(standings(moving)).toEqual([standings(walked).at(-1)])
         expect(await worldOf(table)).toEqual(stillWorld)
         expect(await moveLine(table)).toBe(stillLine)
         expect(stillLine).toMatch(/^You moved .*pilfer/)
@@ -293,7 +311,7 @@ scenario(
     'S66 R-X.2 Interruption: a second Action mid-flight',
     'move-last-step-farmer',
     async (table) => {
-        await stageMove(table, true)
+        const send = await stageMove(table, true)
         await table.page.evaluate(
             (forfeit) => {
                 const watch = () => {
@@ -315,7 +333,7 @@ scenario(
             },
             { type: ActionType.ForfeitCard, kind: 'tax' } as const
         )
-        const frames = await framesOf(table, () => table.press(table.primary()))
+        const frames = await framesOf(table, () => table.press(send))
         await table.page.evaluate(() => Reflect.get(window, 'feudumInterrupted'))
         await table.settled()
         expect(frames.filter(inMotion).length).toBeGreaterThan(0)

@@ -1,27 +1,22 @@
-import type { Color } from '@tabletop/common'
 import type {
     ActionCardKind,
     BeadValue,
     GuildId,
-    HydratedFeudumGameState,
     LandscapeKind,
     RegionId,
     SpaceId,
     TileEpoch,
     WritId
 } from '@tabletop/feudum'
-import { untrack } from 'svelte'
-import {
-    guildSideFollowing,
-    guildSideOf,
-    type GuildSide,
-    type PickFrame
-} from './boardFocus.svelte.js'
-import type { BoardTarget } from './boardOffer.js'
+import { SvelteMap } from 'svelte/reactivity'
+import { isChord } from '$lib/utils/chord.js'
+import type { PickFrame } from './pickFrame.js'
+import type { EpochTiles } from './boardView.js'
 import type { SeatPaint } from './seatPaint.js'
+import type { SpaceGlass } from './spaceGlass.js'
 
 /** R-4.4.4 Its owner's props, so a back stays a back. */
-export type EnlargedFace =
+export type PieceFace =
     | {
           readonly kind: 'card'
           readonly faceShown: boolean
@@ -35,6 +30,8 @@ export type EnlargedFace =
           readonly faceShown: boolean
           readonly writId?: WritId
           readonly sealed?: boolean
+          /** R-6.2 Whose rule a charter counts, where it isn't the viewer's own. */
+          readonly holder?: string
       }
     | {
           readonly kind: 'tile'
@@ -44,231 +41,307 @@ export type EnlargedFace =
           readonly region?: RegionId
       }
     | { readonly kind: 'bead'; readonly faceShown: boolean; readonly beadValue?: BeadValue }
-    /** R-1.3 A guild area, drawn from the state its owner draws. */
-    | {
-          readonly kind: 'guild'
-          readonly guild: GuildId
-          readonly state: HydratedFeudumGameState
-          readonly paintOf: (playerId: string) => SeatPaint
-          readonly colourPaintOf: (colour: Color) => SeatPaint
-      }
 
-export interface StackViewOf {
-    readonly kind: 'region'
+export interface SpaceFace {
+    readonly kind: 'space'
+    readonly spaceId: SpaceId
+    readonly glass: SpaceGlass
+    readonly place: string
+    readonly words: string
+}
+
+/** docs/hidden-information.md: its tiles' epochs, and no tile. */
+export interface StackFace {
+    readonly kind: 'stack'
     readonly region: RegionId
+    readonly epochs: readonly EpochTiles[]
 }
 
-export type CornerCard = 'key' | 'supply'
+export type EnlargedFace = PieceFace | SpaceFace | StackFace
 
-interface Enlarged {
+export interface ReadPiece {
+    readonly key: string
+    /** From its owner's present props, so a back stays a back. */
+    readonly face: () => EnlargedFace
+    readonly place?: () => Element | undefined
+}
+
+export type Pressed = HTMLElement | SVGElement
+export type FocusTaker = () => Pressed | undefined
+
+export interface ReadPart {
+    readonly set: object | undefined
+    readonly pieces: () => readonly ReadPiece[]
+    readonly stands: () => Element | undefined
+    readonly putBack?: (key: string) => FocusTaker | undefined
+}
+
+export const OwnHandSet = {}
+export const OfferedWritsSet = {}
+export const TheirWritsSet = {}
+
+interface Reading extends ReadPiece {
     readonly owner: object
-    readonly read: () => EnlargedFace
+    readonly opening: Opening
+    readonly viewer: string | undefined
+    readonly taken: EnlargedFace
 }
 
-/** Contract, Shared visual state: no draft, so it works in History View. */
+export interface Opening extends Pick<ReadPiece, 'place'> {
+    readonly pressed?: Pressed
+}
+
+interface GoingHome extends Pick<ReadPiece, 'place'> {
+    readonly viewer: string | undefined
+    readonly focus: FocusTaker
+}
+
+export interface ReadNow {
+    readonly opening: Opening
+    readonly face: EnlargedFace
+    readonly at: number
+    readonly of: number
+}
+
+/** No draft, so it works in History View. */
 export class TableLayers {
-    private enlargedBy: Enlarged | undefined = $state.raw(undefined)
+    private reading: Reading | undefined = $state.raw(undefined)
+    private readonly parts = new SvelteMap<object, ReadPart>()
+    private home: GoingHome | undefined
 
     openSeatId: string | undefined = $state(undefined)
-    stackView: StackViewOf | undefined = $state.raw(undefined)
-    tracksOpen: boolean = $state(false)
-    guildsOpen: boolean = $state(false)
-    /** Contract, Supply */
-    writsOpen: boolean = $state(false)
-    /** Contract, Symbol key and Supply: the looking card open over the board's corner. */
-    corner: CornerCard | undefined = $state(undefined)
     private readonly pickKey = $derived.by(() => this.pickFrame()?.key)
-    private sideChosen: GuildSide | undefined = $state(undefined)
-    /** Contract, Desk layout */
-    guildSide: GuildSide | undefined = $derived.by(() => {
+    guildRead: GuildId | undefined = $state(undefined)
+
+    heldOpenOf: string | undefined = $derived.by(() => {
         void this.pickKey
-        return untrack(() => {
-            const next = guildSideFollowing(this.pickFrame())
-            return next === 'keep' ? this.sideChosen : next
-        })
-    })
-
-    private sitePressed: SpaceId | undefined = $derived.by(() => {
-        void this.guildSide
-        return undefined
-    })
-    private siteHovered: SpaceId | undefined = $derived.by(() => {
-        void this.guildSide
         return undefined
     })
 
-    constructor(private readonly pickFrame: () => PickFrame | undefined = () => undefined) {}
-    get site(): SpaceId | undefined {
-        return this.sitePressed ?? this.siteHovered
+    constructor(
+        private readonly pickFrame: () => PickFrame | undefined = () => undefined,
+        /** docs/hidden-information.md: whose eyes the table is drawn for. */
+        private readonly viewer: () => string | undefined = () => undefined
+    ) {}
+
+    private readonly readSet: readonly (ReadPiece & { readonly owner: object })[] = $derived.by(
+        () => {
+            const reading = this.reading
+            const set = reading && this.parts.get(reading.owner)?.set
+            if (!set) {
+                return reading ? [reading] : []
+            }
+            return [...this.parts]
+                .filter(([, part]) => part.set === set)
+                .toSorted(([, one], [, other]) => TableLayers.byPlace(one, other))
+                .flatMap(([owner, { pieces }]) => pieces().map((piece) => ({ ...piece, owner })))
+        }
+    )
+
+    readonly read: ReadNow | undefined = $derived.by(() => {
+        const reading = this.reading
+        if (!reading || reading.viewer !== this.viewer()) {
+            return undefined
+        }
+        const at = this.placeInSet(reading)
+        if (at < 0) {
+            return undefined
+        }
+        const face = this.readSet[at].face()
+        const emptied = face.kind === 'stack' && face.epochs.length === 0
+        return emptied ? undefined : { opening: reading.opening, face, at, of: this.readSet.length }
+    })
+
+    readonly enlarged: EnlargedFace | undefined = $derived(this.read?.face)
+
+    /** It asks nothing of an owner that is about to leave the table. */
+    readonly takenUp: EnlargedFace | undefined = $derived.by(() =>
+        this.reading?.viewer === this.viewer() ? this.reading?.taken : undefined
+    )
+
+    /** The parts of a set come and go apart from each other, so their order is the page's. */
+    private static byPlace(this: void, a: ReadPart, b: ReadPart): number {
+        const [first, second] = [a.stands(), b.stands()]
+        return first && second && first !== second
+            ? first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
+                ? -1
+                : 1
+            : 0
     }
 
-    enlarged: EnlargedFace | undefined = $derived(this.enlargedBy?.read())
+    private placeInSet({ owner, key }: Reading): number {
+        return this.readSet.findIndex((piece) => piece.owner === owner && piece.key === key)
+    }
 
-    enlarge(owner: object, read: () => EnlargedFace): void {
-        this.enlargedBy = { owner, read }
+    lay(owner: object, part: ReadPart): () => void {
+        this.parts.set(owner, part)
+        return () => {
+            this.parts.delete(owner)
+            this.ownerGone(owner)
+        }
+    }
+
+    enlarge(
+        owner: object,
+        face: () => EnlargedFace,
+        {
+            key = '',
+            place,
+            among,
+            pressed
+        }: Pick<Partial<ReadPiece>, 'key'> & Opening & { readonly among?: object } = {}
+    ): void {
+        this.putGuildBack()
+        const layer = [...this.parts].find(
+            ([, { set, pieces }]) =>
+                among !== undefined &&
+                set === among &&
+                key !== '' &&
+                pieces().some((piece) => piece.key === key)
+        )
+        this.take({
+            owner: layer?.[0] ?? owner,
+            key,
+            face,
+            ...(place ? { place } : {}),
+            opening: { ...(place ? { place } : {}), ...(pressed ? { pressed } : {}) },
+            viewer: this.viewer()
+        })
+    }
+
+    readPlace(face: () => EnlargedFace, pressed?: Pressed): void {
+        this.enlarge({}, face, pressed && { pressed, place: () => pressed })
+    }
+
+    private take(reading: Omit<Reading, 'taken'>): void {
+        this.home = undefined
+        this.reading = { ...reading, taken: reading.face() }
+    }
+
+    step(by: 1 | -1): void {
+        const reading = this.reading
+        if (!reading || !this.read) {
+            return
+        }
+        const { at, of } = this.read
+        const { opening, viewer } = reading
+        this.take({ ...this.readSet[(at + by + of) % of], opening, viewer })
     }
 
     closeEnlarged(): void {
-        this.enlargedBy = undefined
+        const reading = this.reading
+        if (reading && this.read) {
+            const { key, owner, opening, place, viewer } = reading
+            const lens = this.parts.get(owner)?.putBack?.(key)
+            this.home = {
+                ...(place ? { place } : {}),
+                viewer,
+                focus: lens ?? (() => opening.pressed)
+            }
+        }
+        this.reading = undefined
+    }
+
+    /** A piece that left its set is not read again as it comes back. */
+    forget(opening: object): void {
+        if (this.reading?.opening === opening) {
+            this.reading = undefined
+        }
     }
 
     ownerGone(owner: object): void {
-        if (this.enlargedBy?.owner === owner) {
-            this.enlargedBy = undefined
+        if (this.reading?.owner === owner) {
+            this.reading = undefined
         }
     }
 
-    openSite(spaceId: SpaceId): void {
-        this.sitePressed = this.sitePressed === spaceId ? undefined : spaceId
+    get goesHome(): Pick<GoingHome, 'place' | 'focus'> | undefined {
+        return this.home?.viewer === this.viewer() ? this.home : undefined
     }
 
-    hoverSite(spaceId: SpaceId | undefined): void {
-        this.siteHovered = spaceId
+    toggleHeld(playerId: string): void {
+        this.heldOpenOf = this.heldOpenOf === playerId ? undefined : playerId
     }
 
-    closeSite(): void {
-        this.sitePressed = undefined
-        this.siteHovered = undefined
+    closeHeld(): void {
+        this.heldOpenOf = undefined
     }
 
     openSeat(playerId: string): void {
-        this.closeSite()
-        this.stackView = undefined
-        this.tracksOpen = false
-        this.guildsOpen = false
-        this.writsOpen = false
         this.openSeatId = playerId
     }
 
-    openStack(view: StackViewOf): void {
-        this.closeSite()
+    readGuild(guild: GuildId): void {
+        this.closeEnlarged()
+        this.guildRead = guild
+    }
+
+    putGuildBack(): void {
+        this.guildRead = undefined
+    }
+
+    closeSeat(): void {
         this.openSeatId = undefined
-        this.tracksOpen = false
-        this.guildsOpen = false
-        this.writsOpen = false
-        this.stackView = view
     }
 
-    openTracks(): void {
-        this.closeSite()
-        this.openSeatId = undefined
-        this.stackView = undefined
-        this.guildsOpen = false
-        this.writsOpen = false
-        this.tracksOpen = true
-    }
-
-    openGuilds(): void {
-        this.closeSite()
-        this.openSeatId = undefined
-        this.stackView = undefined
-        this.tracksOpen = false
-        this.writsOpen = false
-        this.guildsOpen = true
-    }
-
-    openWrits(): void {
-        this.closeSite()
-        this.openSeatId = undefined
-        this.stackView = undefined
-        this.tracksOpen = false
-        this.guildsOpen = false
-        this.writsOpen = true
-    }
-
-    toggleGuildSide(side: GuildSide): void {
-        if (this.guildSide === side) {
-            this.closeGuildSide()
-            return
-        }
-        this.showSide(side)
-    }
-
-    closeGuildSide(): void {
-        this.showSide(undefined)
-    }
-
-    private showSide(side: GuildSide | undefined): void {
-        this.sideChosen = side
-        this.guildSide = side
-    }
-
-    closeSeatOrStack(): void {
-        this.openSeatId = undefined
-        this.stackView = undefined
-        this.tracksOpen = false
-        this.guildsOpen = false
-        this.writsOpen = false
-    }
-
-    toggleCorner(card: CornerCard): void {
-        this.corner = this.corner === card ? undefined : card
-    }
-
-    closeCorner(): void {
-        this.corner = undefined
-    }
-
-    /** Contract, Coexistence and precedence: the layers that stand over the board's popups. */
     get covering(): boolean {
-        return (
-            this.enlargedBy !== undefined ||
-            this.openSeatId !== undefined ||
-            this.stackView !== undefined ||
-            this.tracksOpen ||
-            this.guildsOpen ||
-            this.writsOpen
-        )
+        return this.read !== undefined || this.openSeatId !== undefined
     }
 
-    /** Contract, Coexistence and precedence: Escape closes one layer at a time; full screen goes before an open Key or Supply card. */
-    escape(fullScreen: boolean): boolean {
-        if (this.enlargedBy) {
+    /**
+     * The app hears the arrows whatever is held with them, so held they are taken too, and do
+     * nothing.
+     */
+    key(event: KeyboardEvent): boolean {
+        const { key, target } = event
+        if (key === 'Escape') {
+            return this.escape()
+        }
+        if (!this.read) {
+            return false
+        }
+        if (isChord(event)) {
+            return key.startsWith('Arrow')
+        }
+        const onLayer =
+            target instanceof Element && target.closest('[data-table-layer="enlarged"]') !== null
+        if (key === 'Enter' || key === ' ') {
+            if (!onLayer) {
+                this.closeEnlarged()
+            }
+            return !onLayer
+        }
+        if (key === 'ArrowUp' || key === 'ArrowDown') {
+            // The layer scrolls its piece's rules by them.
+            return !onLayer
+        }
+        if (key === 'ArrowLeft') {
+            this.step(-1)
+        } else if (key === 'ArrowRight') {
+            this.step(1)
+        } else {
+            return false
+        }
+        return true
+    }
+
+    escape(): boolean {
+        if (this.read) {
             this.closeEnlarged()
             return true
         }
         if (this.covering) {
-            this.closeSeatOrStack()
+            this.closeSeat()
             return true
         }
-        if (this.guildSide) {
-            this.closeGuildSide()
+        if (this.guildRead) {
+            this.putGuildBack()
             return true
         }
-        if (this.site) {
-            this.closeSite()
-            return true
-        }
-        if (this.corner && !fullScreen) {
-            this.closeCorner()
+        if (this.heldOpenOf !== undefined) {
+            this.closeHeld()
             return true
         }
         return false
     }
-}
-
-export type BoardFloat<TPopup> =
-    | { readonly kind: 'popup'; readonly popup: TPopup }
-    | { readonly kind: 'site'; readonly spaceId: SpaceId }
-
-export interface BoardFloatInput<TPopup> {
-    readonly popup?: TPopup
-    readonly bench: boolean
-    readonly benchCovers: boolean
-    readonly desk: boolean
-}
-
-/** Contract, Coexistence and precedence: one card over the board; a guild popup on a desk only while its side is open. */
-export function boardFloatOf<TPopup extends { readonly anchor: BoardTarget }>(
-    layers: TableLayers,
-    { popup, bench, benchCovers, desk }: BoardFloatInput<TPopup>
-): BoardFloat<TPopup> | undefined {
-    if (layers.covering) {
-        return undefined
-    }
-    const side = popup && guildSideOf(popup.anchor)
-    if (popup && !(desk && !benchCovers && side !== undefined && layers.guildSide !== side)) {
-        return { kind: 'popup', popup }
-    }
-    return layers.site && !bench ? { kind: 'site', spaceId: layers.site } : undefined
 }

@@ -1,3 +1,4 @@
+import { assertExists } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { Spaces, type SpaceId } from '../data/board.js'
 import {
@@ -18,6 +19,7 @@ import {
     setBarn,
     setBeads,
     setCarts,
+    setFarmGoods,
     setJourneyman,
     setMarket,
     setMaster,
@@ -56,6 +58,13 @@ function trading(goods: GoodAmounts, edit?: (state: HydratedFeudumGameState) => 
         edit?.(state)
     })
     return { ...guildTable, farmSpaceId }
+}
+
+/** R-1.1-H1 Leaves the haversack `left` food, the rest on a farm the seat doesn't rule. */
+function haversackFood(state: HydratedFeudumGameState, farmSpaceId: SpaceId, left: number): void {
+    const elsewhere = spaceOfKind(state, 'farm', [farmSpaceId])
+    const held = state.spaces[elsewhere].goods.food
+    setFarmGoods(state, elsewhere, { food: held + state.supply.haversack.food - left })
 }
 
 function total(counts: Readonly<Record<Good, number>>): number {
@@ -110,6 +119,33 @@ describe('GuildAction: R-4.6.3 the Farmer trade', () => {
         expect(() =>
             table.send(playerId, { ...FarmerTrade, params: { farmSpaceId, takeFood: 2 } })
         ).toThrow('3 goods earn at most 1 food.')
+    })
+
+    it('R-1.1-H1, R-1.1-H2 a stored ask for more food than the haversack holds still replays as before', () => {
+        let farmSpaceId: SpaceId = 'space.desert.3'
+        const traded = tableAtGuild((state, seat) => {
+            setBeads(state, { rosary: [2, 3], chickens: [] })
+            farmSpaceId = ruleFarm(state, seat, spaceOfKind(state, 'farm'), { wood: 4 })
+            state.recomputeRanks(seat)
+            setBarn(state, {})
+            haversackFood(state, farmSpaceId, 1)
+        })
+        const { table, playerId } = traded
+        expect(table.hydrated().supply.haversack.food).toBe(1)
+        expect(
+            table.refusal(playerId, { ...FarmerTrade, params: { farmSpaceId, takeFood: 2 } })
+        ).toBeUndefined()
+
+        const { goods, shillings } = table.seat(playerId)
+        const [action] = table.send(playerId, {
+            ...FarmerTrade,
+            params: { farmSpaceId, takeFood: 2 }
+        })
+        expect(table.seat(playerId).goods.food).toBe(goods.food + 1)
+        expect(table.seat(playerId).shillings).toBe(shillings)
+        expect(action).toMatchObject({ metadata: { details: { food: 1, shillings: 0 } } })
+        expect(table.hydrated().supply.haversack.food).toBe(0)
+        expect(conservationBreaks(canonicalOf(table.hydrated()))).toEqual([])
     })
 
     it('R-4.6.3 refuses a farm not ruled, and a ruled farm with no goods', () => {
@@ -255,7 +291,26 @@ describe('GuildAction: Farmer trade offers and preview', () => {
     it('R-4.6.3 offers each ruled farm with goods, with what it earns', () => {
         const { table, playerId, farmSpaceId } = trading({ wood: 3, iron: 2 })
         expect(farmerTradeOffers(table.hydrated(), playerId)).toEqual([
-            { spaceId: farmSpaceId, sent: 5, rewards: 2 }
+            { spaceId: farmSpaceId, sent: 5, rewards: 2, food: 2 }
+        ])
+    })
+
+    it('R-1.1-H2 the offer asks for no more food than the haversack holds', () => {
+        let farmSpaceId: SpaceId = 'space.desert.3'
+        const { table, playerId } = tableAtGuild((state, seat) => {
+            farmSpaceId = ruleFarm(state, seat, spaceOfKind(state, 'farm'), { wood: 4, iron: 2 })
+            state.recomputeRanks(seat)
+            haversackFood(state, farmSpaceId, 1)
+        })
+        expect(farmerTradeOffers(table.hydrated(), playerId)).toEqual([
+            { spaceId: farmSpaceId, sent: 6, rewards: 3, food: 1 }
+        ])
+        table.moveTo((state) => {
+            haversackFood(state, farmSpaceId, 0)
+            return MachineState.PlayingCards
+        })
+        expect(farmerTradeOffers(table.hydrated(), playerId)).toEqual([
+            { spaceId: farmSpaceId, sent: 6, rewards: 3, food: 0 }
         ])
     })
 
@@ -372,6 +427,30 @@ describe('GuildAction: R-4.6.3 the Merchant trade', () => {
                 params: { goods: ['saltpeter', 'saltpeter', 'saltpeter'] }
             })
         ).toThrow('Those goods cost 9 shillings.')
+    })
+
+    it('R-4.6-H11 a member must hold the whole price: its own share never funds the purchase', () => {
+        const asMaster = (shillings: number) =>
+            tableAtGuild((state, seat) => {
+                setMaster(state, seat, 'merchant')
+                setMarket(state, { saltpeter: 3, iron: 4, food: 1 })
+                setShillings(state, seat, shillings)
+            })
+        const threeSaltpeter = {
+            ...MerchantTrade,
+            params: { goods: ['saltpeter', 'saltpeter', 'saltpeter'] satisfies Good[] }
+        }
+        const short = asMaster(8)
+        expect(short.table.hydrated().guilds.tracks.merchant.master?.playerId).toBe(short.playerId)
+        // 9 shillings, 3 of them the master's own share: 8 held is still short.
+        expect(() => short.table.send(short.playerId, threeSaltpeter)).toThrow(
+            'Those goods cost 9 shillings.'
+        )
+
+        const enough = asMaster(9)
+        enough.table.send(enough.playerId, threeSaltpeter)
+        // R-4.6.2 Paid once, at the end: the master's 3 come back after the 9 are paid.
+        expect(enough.table.seat(enough.playerId).shillings).toBe(3)
     })
 
     it('R-4.6.3 is closed with an empty market, or with too few shillings for the cheapest', () => {
@@ -743,6 +822,53 @@ describe('GuildAction: R-4.6.3 the Knight trade', () => {
                 params: { monster: 'behemoth', deploySpaceId: serpentOnly }
             })
         ).toThrow("The behemoth can't reach that space.")
+    })
+
+    it('R-4.6-H12 a monster the seat controls is no presence: it alone gives no space', () => {
+        const both = Spaces.find(
+            ({ id }) =>
+                id !== 'space.desert.3' &&
+                monsterReaches('behemoth', id) &&
+                monsterReaches('sea-serpent', id)
+        )
+        assertExists(both, 'A space both monsters reach')
+        const { table, playerId } = knightTrading(3, 'space.desert.3', (state, seat) => {
+            state.getPlayerState(seat).influenceSupply -= 1
+            state.monsters['sea-serpent'] = { playerId: seat, spaceId: both.id }
+        })
+        expect(table.hydrated().monsters['sea-serpent'].spaceId).toBe(both.id)
+        expect(() =>
+            table.send(playerId, {
+                ...KnightTrade,
+                params: { monster: 'behemoth', deploySpaceId: both.id }
+            })
+        ).toThrow('Deploy the behemoth where you have a pawn or marker.')
+        expect(
+            knightTradeOffer(table.hydrated(), playerId).monsters.find(
+                ({ monster }) => monster === 'behemoth'
+            )?.spaces
+        ).not.toContain(both.id)
+    })
+
+    it('R-4.6-H12 the sea serpent is refused where no sea or river route ends', () => {
+        const behemothOnly = spaceReachedOnlyBy('behemoth')
+        const serpentOnly = spaceReachedOnlyBy('sea-serpent')
+        const { table, playerId } = knightTrading(3, behemothOnly, (state, seat) => {
+            setPawns(state, seat, ['knight', 'knight'])
+            state.getPlayerState(seat).pawns[0].spaceId = behemothOnly
+            state.getPlayerState(seat).pawns[1].spaceId = serpentOnly
+        })
+        expect(() =>
+            table.send(playerId, {
+                ...KnightTrade,
+                params: { monster: 'sea-serpent', deploySpaceId: behemothOnly }
+            })
+        ).toThrow("The sea serpent can't reach that space.")
+        table.send(playerId, {
+            ...KnightTrade,
+            params: { monster: 'sea-serpent', deploySpaceId: serpentOnly }
+        })
+        expect(table.hydrated().monsters['sea-serpent'].spaceId).toBe(serpentOnly)
     })
 
     it('R-4.6-H10 refuses a monster with no space, and a space with no monster', () => {

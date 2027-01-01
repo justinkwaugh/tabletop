@@ -12,6 +12,7 @@ import { writDeckCount } from '../model/writDeck.js'
 import { giveTile } from '../testing/atWill.js'
 import { buildFeudum, giveMonster } from '../testing/combat.js'
 import {
+    setBarn,
     setBeads,
     setCarts,
     setJourneyman,
@@ -168,6 +169,45 @@ describe('Feast: R-3.16.3 an opponent’s own function, for barrel sulfur', () =
         expect(table.hydrated().guilds.monk.coffer).toBe(0)
         expect(action).toMatchObject({
             revealsInfo: true,
+            metadata: {
+                fn: 'push',
+                split: {
+                    shares: [
+                        { playerId, amount: 3 },
+                        { playerId: others[1], amount: 2 }
+                    ],
+                    stays: 0
+                }
+            }
+        })
+        expect(conservationBreaks(canonicalOf(table.hydrated()))).toEqual([])
+    })
+
+    it('R-3.16-H3 on a Farmer push the feaster takes the opponent’s share of the purse', () => {
+        const { table, playerId, others } = feastTable((state, _seat, rest) => {
+            setJourneyman(state, rest[1], 'farmer', rest[0])
+            setMarket(state, { wood: 3 })
+            setBarn(state, { wood: 1 })
+            state.supply.shillings -= 5
+            state.guilds.farmer.purse = 5
+        })
+        const mine = table.seat(playerId).shillings
+        const master = table.seat(others[0]).shillings
+        const journeyman = table.seat(others[1]).shillings
+
+        const [action] = table.send(playerId, {
+            type: ActionType.Feast,
+            spaceId: StandingSpace,
+            opponentId: others[0],
+            guildId: 'farmer',
+            params: { goods: ['wood'] }
+        })
+
+        expect(table.seat(playerId).shillings).toBe(mine + 3)
+        expect(table.seat(others[0]).shillings).toBe(master)
+        expect(table.seat(others[1]).shillings).toBe(journeyman + 2)
+        expect(table.hydrated().guilds.farmer.purse).toBe(0)
+        expect(action).toMatchObject({
             metadata: {
                 fn: 'push',
                 split: {

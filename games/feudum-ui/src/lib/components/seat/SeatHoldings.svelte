@@ -15,13 +15,17 @@
     /** R-4.4.4 Another seat's writs are a back and a count; R-3.1-H1 a pouch stays sealed. */
     let {
         items,
+        holder,
         paint,
         scale,
+        still,
         pouchMotion
     }: {
         items: readonly SeatHoldingsItem[]
+        holder: string
         paint: SeatPaint
         scale: number
+        still: boolean
         pouchMotion?: Attachment<HTMLElement>
     } = $props()
 
@@ -112,6 +116,7 @@
                 {#if writs.backs > 0}
                     <Enlargeable
                         tag="div"
+                        off={still}
                         label="writ back"
                         face={() => ({ kind: 'writ', faceShown: false })}
                     >
@@ -124,6 +129,7 @@
                 {#if writs.sealedBacks > 0}
                     <Enlargeable
                         tag="div"
+                        off={still}
                         label="sealed writ back"
                         face={() => ({ kind: 'writ', faceShown: false, sealed: true })}
                     >
@@ -136,8 +142,9 @@
                 {#each writs.faces as writId (writId)}
                     <Enlargeable
                         tag="div"
+                        off={still}
                         label={writName(writId)}
-                        face={() => ({ kind: 'writ', faceShown: true, writId })}
+                        face={() => ({ kind: 'writ', faceShown: true, writId, holder })}
                     >
                         <div data-writ-face={writId}>
                             <WritFace faceShown={true} {writId} width={writWidth} />
@@ -147,8 +154,15 @@
                 {#each writs.sealedFaces as writId (writId)}
                     <Enlargeable
                         tag="div"
+                        off={still}
                         label="{writName(writId)}, sealed"
-                        face={() => ({ kind: 'writ', faceShown: true, writId, sealed: true })}
+                        face={() => ({
+                            kind: 'writ',
+                            faceShown: true,
+                            writId,
+                            sealed: true,
+                            holder
+                        })}
                     >
                         <div data-writ-face={writId} data-writ-sealed>
                             <WritFace faceShown={true} {writId} sealed={true} width={writWidth} />
@@ -167,6 +181,7 @@
             {@const tile = entry.tile}
             <Enlargeable
                 tag="div"
+                off={still}
                 label="{spaced(tile.landscape)} tile"
                 face={() => ({
                     kind: 'tile',
@@ -247,7 +262,6 @@
         opacity: 0.4;
     }
 
-    /* Contract, Seat panel: a drafted good stands in a solid ring, never a dashed one. */
     .drafted {
         outline: 1px solid var(--feudum-wood-dark);
         border-radius: 0.2em;

@@ -49,16 +49,16 @@ describe('HandDraft (R-3.1, R-3.3): minimum tests', () => {
 
     it('the one stage has nothing after it: a press keeps what the hand holds', () => {
         const hand = draft()
-        hand.toggleCard('move')
-        hand.choosePouch('saltpeter')
-        hand.toggleCard('tax')
+        hand.take({ cards: ['move'] })
+        hand.take({ cards: ['move'], pouchGood: 'saltpeter' })
+        hand.take({ cards: ['move', 'tax'], pouchGood: 'saltpeter' })
         expect(hand.hand).toEqual({ cards: ['move', 'tax'], pouchGood: 'saltpeter' })
     })
 
     it('Undo with a manual stage pops the latest press and takes no Action back', () => {
         const hand = draft()
-        hand.toggleCard('move')
-        hand.choosePouch('sulfur')
+        hand.take({ cards: ['move'] })
+        hand.take({ cards: ['move'], pouchGood: 'sulfur' })
 
         expect(hand.localSelection.undo()).toBe(true)
 
@@ -80,22 +80,11 @@ describe('HandDraft (R-3.1, R-3.3): minimum tests', () => {
         )
     })
 
-    it('reselecting: a card press toggles, and the chosen pouch good pressed again drops it', () => {
-        const hand = draft()
-        hand.toggleCard('move')
-        hand.toggleCard('move')
-        expect(hand.hand.cards).toEqual([])
-
-        hand.choosePouch('saltpeter')
-        hand.choosePouch('saltpeter')
-        expect(hand.hand.pouchGood).toBeUndefined()
-    })
-
     it('stacked: Undo pops one press at a time, whichever kind it was', () => {
         const hand = draft()
-        hand.toggleCard('move')
-        hand.choosePouch('saltpeter')
-        hand.toggleCard('tax')
+        hand.take({ cards: ['move'] })
+        hand.take({ cards: ['move'], pouchGood: 'saltpeter' })
+        hand.take({ cards: ['move', 'tax'], pouchGood: 'saltpeter' })
 
         hand.localSelection.undo()
         expect(hand.hand).toEqual({ cards: ['move'], pouchGood: 'saltpeter' })
@@ -106,19 +95,10 @@ describe('HandDraft (R-3.1, R-3.3): minimum tests', () => {
         expect(hand.hasManual).toBe(false)
     })
 
-    it('R-3.3 a press on the chosen good clears it, and a press on the other takes its place', () => {
-        const hand = draft()
-        hand.choosePouch('saltpeter')
-        hand.choosePouch('sulfur')
-        expect(hand.hand).toEqual({ cards: [], pouchGood: 'sulfur' })
-        hand.choosePouch('sulfur')
-        expect(hand.hand).toEqual({ cards: [] })
-    })
-
     it('a draft is read back only under the key it was written with', () => {
         let key: string | undefined = 'round-1'
         const hand = draft(() => key)
-        hand.toggleCard('move')
+        hand.take({ cards: ['move'] })
 
         key = 'round-2'
         expect(hand.hand.cards).toEqual([])
@@ -150,19 +130,16 @@ describe('HandDraft (R-3.1, R-3.3): minimum tests', () => {
 })
 
 describe('the real session: what the hand draft survives (R-3.1; contract: Hand draft)', () => {
-    it("S4 R-3.1-H1: another seat's finalise leaves the draft and ticks the row, its pouch good untold", async () => {
+    it("S4 R-3.1-H1: another seat's finalise leaves the draft and the king, its pouch good untold", async () => {
         const table = await atHandSelection()
         const [first, second] = table.order
         const session = await table.openSeat(second)
         draftCards(session, FourCards)
-        session.choosePouch('sulfur')
+        session.pressSulfur()
         flushSync()
 
-        expect(session.handPanel?.drafting?.primary).toEqual({
-            label: 'Long live the king',
-            note: "finalise · can't be undone",
-            enabled: true
-        })
+        expect(session.handPanel?.drafting?.complete).toBe(true)
+        expect(session.bottomHand?.king).toBe("Long live the king · can't be undone")
 
         await table.send(first, {
             type: ActionType.FinaliseHand,
@@ -173,16 +150,10 @@ describe('the real session: what the hand draft survives (R-3.1; contract: Hand 
         flushSync()
 
         expect(session.hand.hand).toEqual({ cards: FourCards, pouchGood: 'sulfur' })
-        expect(session.handPanel?.finaliseRow.find(({ playerId }) => playerId === first)).toEqual({
-            playerId: first,
-            finalised: true
-        })
+        expect(session.gameState.flow.selection?.finalised).toEqual([first])
         expect(session.gameState.getPlayerState(first)).not.toHaveProperty('committedPouch')
-        expect(session.handPanel?.drafting?.primary).toEqual({
-            label: 'Long live the king',
-            note: "finalise · can't be undone",
-            enabled: true
-        })
+        expect(session.bottomHand?.king).toBe("Long live the king · can't be undone")
+        expect(session.bottomHand?.pouchGood).toBe('sulfur')
     })
 
     it('S9: a reconciliation leaves the draft', async () => {
@@ -217,7 +188,7 @@ describe('the real session: what the hand draft survives (R-3.1; contract: Hand 
         flushSync()
 
         expect(session.hand.hand.cards).toEqual([])
-        expect(session.handPanel?.drafting?.count).toMatch(/^0 of /)
+        expect(session.handPanel?.drafting?.picked).toEqual([])
     })
 
     it('clears on Undo of the Action before it, with nothing left for the round', async () => {
@@ -259,7 +230,7 @@ describe('the real session: what the hand draft survives (R-3.1; contract: Hand 
         await settled(session)
 
         expect(session.isViewingHistory).toBe(false)
-        expect(session.handPanel?.drafting?.count).toMatch(/^0 of /)
+        expect(session.handPanel?.drafting?.picked).toEqual([])
         expect(session.hand.hand.cards).toEqual([])
     })
 
@@ -291,35 +262,38 @@ describe('the real session: what the hand draft survives (R-3.1; contract: Hand 
     })
 })
 
-describe('the real session: the hand panel (R-3.1, R-3.3)', () => {
-    it('S5: saltpeter asks a fifth card; a second press clears it and five are too many; Undo takes a press', async () => {
+describe('the real session: the hand at the bottom (R-3.1, R-3.3)', () => {
+    it('S5 R-3.3: a fifth card takes the saltpeter onto the pouch; dropping it takes it back; Undo takes a press', async () => {
         const table = await atHandSelection()
         const session = await table.openSeat(table.order[0])
 
         draftCards(session, FourCards)
-        session.choosePouch('saltpeter')
+        expect(session.handPanel?.drafting?.complete).toBe(true)
+        session.toggleHandCard(FifthCard)
         flushSync()
-        expect(session.handPanel?.drafting?.count).toBe('4 of 5')
-        expect(session.handPanel?.drafting?.primary.enabled).toBe(false)
+        expect(session.hand.hand).toEqual({
+            cards: [...FourCards, FifthCard],
+            pouchGood: 'saltpeter'
+        })
+        expect(session.bottomHand?.saltpeterOn).toBe(FifthCard)
+        expect(session.handPanel?.drafting?.complete).toBe(true)
 
         session.toggleHandCard(FifthCard)
         flushSync()
-        expect(session.handPanel?.drafting?.count).toBe('5 of 5')
-        expect(session.handPanel?.drafting?.primary.enabled).toBe(true)
-
-        session.choosePouch('saltpeter')
-        flushSync()
-        expect(session.handPanel?.drafting?.count).toBe('5 of 4')
-        expect(session.handPanel?.drafting?.primary.enabled).toBe(false)
+        expect(session.hand.hand).toEqual({ cards: FourCards })
+        expect(session.bottomHand?.saltpeterOn).toBeUndefined()
 
         await session.undo()
         flushSync()
-        expect(session.hand.hand.pouchGood).toBe('saltpeter')
+        expect(session.hand.hand).toEqual({
+            cards: [...FourCards, FifthCard],
+            pouchGood: 'saltpeter'
+        })
         await session.undo()
         expect(session.hand.hand.cards).toEqual(FourCards)
     })
 
-    it('S6: barrel-only sulfur is dimmed with its line, and a press does nothing', async () => {
+    it('S6 R-3.3: barrel-only sulfur stands nowhere in the hand, and a press does nothing', async () => {
         host = new FeudumHost()
         const table = host
         await table.playStartingGoods(() => ({
@@ -329,78 +303,95 @@ describe('the real session: the hand panel (R-3.1, R-3.3)', () => {
         await table.playStartingPawns()
         const session = await table.openSeat(table.order[0])
 
-        session.choosePouch('sulfur')
+        session.pressSulfur()
         flushSync()
 
         expect(session.hand.hand.pouchGood).toBeUndefined()
-        const row = session.handPanel?.drafting?.pouch.find(({ good }) => good === 'sulfur')
-        expect(row?.refusal).toBe("Barrel sulfur can't go in the pouch.")
+        expect(session.handPanel?.drafting?.holds).toEqual({ saltpeter: true, sulfur: false })
+        expect(session.bottomHand?.sulfur).toBeUndefined()
     })
 
-    it('R-3.3 the two pouch goods are the only choices, and neither is chosen at first', async () => {
+    it('R-3.3 the sulfur token: on, then off; nothing is on the pouch at first', async () => {
         const table = await atHandSelection()
         const session = await table.openSeat(table.order[0])
         flushSync()
-        expect(session.handPanel?.drafting?.pouch.some(({ picked }) => picked)).toBe(false)
-        expect(session.handPanel?.drafting?.pouch.map(({ label }) => label)).toEqual([
-            'Saltpeter: 5 cards',
-            'Sulfur: two cards back to back'
-        ])
-    })
-
-    it('R-3.1 the plan: each press fills the next slot, the card shows its number, saltpeter opens a fifth', async () => {
-        const table = await atHandSelection()
-        const [first] = table.order
-        table.edit((state) => {
-            state.getPlayerState(first).goods.saltpeter = 1
-        })
-        const session = await table.openSeat(first)
-        const drafting = () => session.handPanel?.drafting
-        const slotOf = (kind: ActionCardKind) =>
-            drafting()?.cards.find((card) => card.kind === kind)?.slot
-
-        expect(drafting()?.slots).toEqual([undefined, undefined, undefined, undefined])
-        draftCards(session, ['tax', 'move'])
-        expect(drafting()?.slots).toEqual(['tax', 'move', undefined, undefined])
-        expect([slotOf('tax'), slotOf('move'), slotOf('guild')]).toEqual([1, 2, undefined])
-
-        session.choosePouch('saltpeter')
+        expect(session.bottomHand?.pouchGood).toBeUndefined()
+        expect(session.bottomHand?.sulfur).toEqual({ on: false, greyed: false })
+        session.pressSulfur()
         flushSync()
-        expect(drafting()?.slots).toHaveLength(5)
-
-        session.toggleHandCard('tax')
+        expect(session.bottomHand?.sulfur).toEqual({ on: true, greyed: false })
+        expect(session.bottomHand?.pouchGood).toBe('sulfur')
+        session.pressSulfur()
         flushSync()
-        expect(drafting()?.slots).toEqual(['move', undefined, undefined, undefined, undefined])
-        expect(slotOf('move')).toBe(1)
+        expect(session.bottomHand?.pouchGood).toBeUndefined()
     })
 
-    it('R-3.1 more cards than slots stand in slots of their own, so each can be taken back', async () => {
-        const table = await atHandSelection()
-        const session = await table.openSeat(table.order[0])
-        draftCards(session, [...FourCards, FifthCard])
-        expect(session.handPanel?.drafting?.slots).toEqual([...FourCards, FifthCard])
-        expect(session.handPanel?.drafting?.count).toBe('5 of 4')
-    })
-
-    it('R-3.3 the pouch choices: a short name each, and no caption', async () => {
-        const table = await atHandSelection()
-        const session = await table.openSeat(table.order[0])
-        flushSync()
-        expect(session.handPanel?.drafting?.pouch.map(({ title }) => title)).toEqual([
-            '+1 card',
-            '2 in a row'
-        ])
-        expect(session.handPanel?.drafting?.pouch.some((row) => 'caption' in row)).toBe(false)
-    })
-
-    it("R-X.2 the send reads Long live the king, its second line that it finalises and can't be undone", async () => {
+    it('R-3.3 never both: with the sulfur on a fifth card is refused; with five the sulfur is greyed and refused', async () => {
         const table = await atHandSelection()
         const session = await table.openSeat(table.order[0])
         draftCards(session, FourCards)
-        expect(session.handPanel?.drafting?.primary).toEqual({
-            label: 'Long live the king',
-            note: "finalise · can't be undone",
-            enabled: true
+        session.pressSulfur()
+        session.toggleHandCard(FifthCard)
+        flushSync()
+        expect(session.hand.hand).toEqual({ cards: FourCards, pouchGood: 'sulfur' })
+        expect(session.bottomHand?.refused).toEqual({ card: FifthCard, cause: 'sulfur' })
+
+        session.pressSulfur()
+        session.toggleHandCard(FifthCard)
+        flushSync()
+        expect(session.bottomHand?.sulfur).toEqual({ on: false, greyed: true })
+        session.pressSulfur()
+        flushSync()
+        expect(session.hand.hand.pouchGood).toBe('saltpeter')
+        expect(session.bottomHand?.refused).toEqual({ cause: 'full' })
+    })
+
+    it('R-3.3 without a saltpeter a fifth card is refused for it, and stays unpicked', async () => {
+        const table = await atHandSelection()
+        const [first] = table.order
+        table.edit((state) => {
+            state.getPlayerState(first).goods.saltpeter = 0
+        })
+        const session = await table.openSeat(first)
+        draftCards(session, [...FourCards, FifthCard])
+        expect(session.hand.hand.cards).toEqual(FourCards)
+        expect(session.bottomHand?.refused).toEqual({ card: FifthCard, cause: 'saltpeter' })
+    })
+
+    it('R-3.1 the hand shows the eleven in card-number order, the picks marked and in no number', async () => {
+        const table = await atHandSelection()
+        const session = await table.openSeat(table.order[0])
+        draftCards(session, ['tax', 'move'])
+        const cards = session.bottomHand?.cards ?? []
+        expect(cards.map(({ kind }) => kind)).toEqual(AllCards)
+        expect(cards.map(({ number }) => number)).toEqual(
+            [...cards.map(({ number }) => number)].sort((a, b) => a - b)
+        )
+        expect(
+            cards
+                .filter(({ picked }) => picked)
+                .map(({ kind }) => kind)
+                .sort()
+        ).toEqual(['move', 'tax'])
+        expect(cards.some((card) => 'slot' in card)).toBe(false)
+    })
+
+    it('R-X.2 the king stands once the hand is complete and goes when a card is dropped; he finalises', async () => {
+        const table = await atHandSelection()
+        const [first] = table.order
+        const session = await table.openSeat(first)
+        draftCards(session, FourCards.slice(0, 3))
+        expect(session.bottomHand?.king).toBeUndefined()
+        draftCards(session, FourCards.slice(3))
+        expect(session.bottomHand?.king).toBe("Long live the king · can't be undone")
+        draftCards(session, FourCards.slice(3))
+        expect(session.bottomHand?.king).toBeUndefined()
+        draftCards(session, FourCards.slice(3))
+        await session.finaliseHand()
+        await settled(session)
+        expect(table.sent.get(first)?.[0]).toMatchObject({
+            type: ActionType.FinaliseHand,
+            cards: FourCards
         })
     })
 
@@ -414,11 +405,8 @@ describe('the real session: the hand panel (R-3.1, R-3.3)', () => {
         flushSync()
 
         const unpicked = () => {
-            const drafting = theirs.handPanel?.drafting
-            expect(drafting?.cards.every(({ picked, slot }) => !picked && slot === undefined)).toBe(
-                true
-            )
-            expect(drafting?.slots.every((slot) => slot === undefined)).toBe(true)
+            expect(theirs.handPanel?.drafting?.picked).toEqual([])
+            expect(theirs.bottomHand?.cards.every(({ picked }) => !picked)).toBe(true)
         }
         unpicked()
 
@@ -426,21 +414,21 @@ describe('the real session: the hand panel (R-3.1, R-3.3)', () => {
         await settled(theirs)
         flushSync()
         expect(theirs.gameState.getPlayerState(first).hand).toBeUndefined()
-        expect(theirs.handPanel?.finaliseRow.find(({ playerId }) => playerId === first)).toEqual({
-            playerId: first,
-            finalised: true
-        })
+        expect(theirs.gameState.flow.selection?.finalised).toEqual([first])
         unpicked()
     })
 
-    it('S7: the Conquer warning warns and does not disable', async () => {
+    it('S7 R-3.13-H1: no Conquer warning; a hand with Conquer is complete as any other', async () => {
         const table = await atHandSelection()
         const session = await table.openSeat(table.order[0])
         draftCards(session, ['conquer', 'move', 'tax', 'guild'])
 
-        const drafting = session.handPanel?.drafting
-        expect(drafting?.conquerWarning).toBe('Conquer last is forfeited.')
-        expect(drafting?.primary.enabled).toBe(true)
+        expect(session.handPanel?.drafting?.complete).toBe(true)
+        expect(
+            session.actionPanel.blocks.some(
+                (block) => block.kind === 'line' && block.text.includes('Conquer')
+            )
+        ).toBe(false)
     })
 
     it('no card or pouch press sends: the preview reveals, so the send waits for its press', async () => {
@@ -508,28 +496,29 @@ describe('the real session: the hand panel (R-3.1, R-3.3)', () => {
         await settled(session)
         expect(session.isViewingHistory).toBe(true)
         expect(session.gameState.flow.selection?.finalised).toEqual([first])
-        const toggleCard = vi.spyOn(session.hand, 'toggleCard')
-        const choosePouch = vi.spyOn(session.hand, 'choosePouch')
+        const take = vi.spyOn(session.hand, 'take')
 
         session.toggleHandCard('tax')
-        session.choosePouch('sulfur')
+        session.pressSulfur()
         flushSync()
 
-        expect(toggleCard).not.toHaveBeenCalled()
-        expect(choosePouch).not.toHaveBeenCalled()
+        expect(take).not.toHaveBeenCalled()
         expect(session.hand.hand.cards).not.toContain('tax')
         expect(session.hand.hand.pouchGood).toBeUndefined()
     })
 
-    it('R-3.1-H1 the row lists every seat in turn order and marks none as next', async () => {
+    it('R-3.1-H1 once set, the seats still choosing in turn order, none marked next', async () => {
         const table = await atHandSelection()
-        const session = await table.openSeat(table.order[1])
-        flushSync()
-        const row = session.handPanel?.finaliseRow
-        assertExists(row, 'R-3.1 The finalise row is drawn')
-        expect(row.map(({ playerId }) => playerId)).toEqual(table.order)
-        for (const entry of row) {
-            expect(entry).not.toHaveProperty('next')
-        }
+        const [first, ...rest] = table.order
+        const session = await table.openSeat(first)
+        draftCards(session, FourCards)
+        expect(session.handPanel?.waitingOn).toBeUndefined()
+        await session.finaliseHand()
+        await settled(session)
+        expect(session.handPanel?.waitingOn).toEqual(rest)
+        expect(session.bottomHand?.drafting).toBe(false)
+        expect(session.bottomHand?.cards.map(({ kind }) => kind)).toEqual(
+            AllCards.filter((kind) => FourCards.includes(kind))
+        )
     })
 })

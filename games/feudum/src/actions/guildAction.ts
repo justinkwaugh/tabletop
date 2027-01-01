@@ -43,7 +43,6 @@ export const GuildAction = Type.Evaluate(
             type: Type.Literal(ActionType.GuildAction),
             playerId: Type.String(),
             metadata: Type.Optional(GuildActionMetadata),
-            /** R-3.16.1 */
             guildId: GuildIdSchema,
             fn: GuildFunctionSchema,
             params: GuildFunctionParams

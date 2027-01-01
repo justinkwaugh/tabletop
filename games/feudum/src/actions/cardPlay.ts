@@ -8,10 +8,17 @@ import {
     type ActionCardKind,
     type SpecialNeed
 } from '../data/cards.js'
-import type { HydratedFeudumGameState } from '../model/gameState.js'
+import { HydratedFeudumGameState } from '../model/gameState.js'
 import { cardTurnSeat } from '../model/turns.js'
 import type { HydratedFeudumPlayerState, PlayedCard } from '../model/playerState.js'
-import { canCoverWithWildTiles } from '../model/payments.js'
+import {
+    canCoverWithWildTiles,
+    canSpendWildTiles,
+    paymentCover,
+    spendWildTiles,
+    WildTileSpend,
+    type PaymentCover
+} from '../model/payments.js'
 import { reasonSulfurToBarrelRefused, returnGoodToHaversack } from '../model/supply.js'
 import { titled, withArticle } from '../model/words.js'
 
@@ -27,9 +34,50 @@ export const CardPlayFields = Type.Object({
     secondCard: Type.Optional(Type.Literal(true))
 })
 
-export type CardPlayInput = Readonly<Type.Static<typeof CardPlayFields>>
+/** R-4.3-H3 What a card play that pays a good may carry besides: the tiles that cover it. */
+export const CardTileFields = Type.Object({
+    /** R-4.3-H3 Spent before the play, so their goods pay its price or Déjà Vu's saltpeter. */
+    wildTiles: Type.Optional(Type.Array(WildTileSpend))
+})
 
-/** R-3.5 */
+/** The card-play fields an Action's input carries, its tiles typed as its schema reads them. */
+export type CardPlayInput = Readonly<
+    Type.Static<typeof CardPlayFields> & Type.Static<typeof CardTileFields>
+>
+
+/** R-4.3-H3 Tiles go only on a play that pays a good: its own price, or Déjà Vu's saltpeter. */
+export function reasonCardTilesRefused(
+    state: HydratedFeudumGameState,
+    playerId: string,
+    input: CardPlayInput,
+    pays: boolean
+): string | undefined {
+    const wildTiles = input.wildTiles ?? []
+    if (wildTiles.length === 0) {
+        return undefined
+    }
+    if (!pays && input.asRepeat !== 'deja-vu') {
+        return 'Only a payment takes a tile.'
+    }
+    return canSpendWildTiles(state, playerId, wildTiles)
+        ? undefined
+        : "You can't spend those region tiles."
+}
+
+/** R-4.3-H3 The table once the play's tiles are spent, on a copy, to judge the rest of the play. */
+export function cardTilesSpent(
+    state: HydratedFeudumGameState,
+    playerId: string,
+    input: CardPlayInput
+): HydratedFeudumGameState {
+    if (!input.wildTiles?.length) {
+        return state
+    }
+    const copy = new HydratedFeudumGameState(state.dehydrate())
+    spendWildTiles(copy, playerId, input.wildTiles)
+    return copy
+}
+
 export function cardOf(kind: ActionCardKind): ActionCard {
     const card = ActionCards.find((row) => row.kind === kind)
     assertExists(card, `R-3.5 There is a card ${kind}`)
@@ -107,16 +155,24 @@ export function reasonRepeatRefused(
     return player.goods.saltpeter > 0 ? undefined : 'Déjà Vu needs a saltpeter.'
 }
 
-/** R-3.2, R-3.3-H1, R-3.13-H1, R-3.15 Asked first by every regular or special play. */
+/**
+ * R-3.2, R-3.3-H1, R-3.13-H1, R-3.15, R-4.3-H3 `pays`: the play has a price in goods its tiles may
+ * cover; by Déjà Vu it always has, its saltpeter.
+ */
 export function reasonCardPlayRefused(
     state: HydratedFeudumGameState,
     playerId: string,
     kind: ActionCardKind,
-    input: CardPlayInput
+    input: CardPlayInput,
+    pays = false
 ): string | undefined {
-    const player = state.getPlayerState(playerId)
+    const refused =
+        reasonTurnRefused(state, playerId) ?? reasonCardTilesRefused(state, playerId, input, pays)
+    if (refused) {
+        return refused
+    }
+    const player = cardTilesSpent(state, playerId, input).getPlayerState(playerId)
     return (
-        reasonTurnRefused(state, playerId) ??
         (input.asRepeat
             ? reasonRepeatRefused(player, kind, input.asRepeat)
             : (reasonNotInHandRefused(player, kind) ??
@@ -174,7 +230,6 @@ export function reasonSpecialRefused(
     return unmet ? `${special.name} needs ${unmet}.` : undefined
 }
 
-/** R-3.4 */
 export function specialOffered(
     state: HydratedFeudumGameState,
     playerId: string,
@@ -188,8 +243,23 @@ export interface CardOffer {
     readonly kind: ActionCardKind
     /** R-3.4 Its need is met. R-3.14.2 Royal Immunity is never played in turn. */
     readonly special: boolean
+    /** R-4.3-H3 Its need is met only by a tile the play carries: Tend Landscape's wood, Feast's sulfur. */
+    readonly wildTileNeeded: boolean
     /** R-3.13-H1 A last Conquer; R-3.15 a Repeat with nothing to replay. */
     readonly forfeitOnly: boolean
+}
+
+/** R-4.3-H3 The specials whose own play carries the tiles for their need. */
+const TileCoveredSpecials: readonly ActionCardKind[] = ['improve', 'guild']
+
+/** R-4.3-H3 Tend Landscape spends one tile and tends another, so it needs two. */
+function specialNeedsTile(state: HydratedFeudumGameState, playerId: string, kind: ActionCardKind) {
+    const tilesNeeded = kind === 'improve' ? 2 : 1
+    return (
+        TileCoveredSpecials.includes(kind) &&
+        state.getPlayerState(playerId).regionTiles.length >= tilesNeeded &&
+        specialShortOfGood(state, playerId, kind)
+    )
 }
 
 export interface RepeatOffer {
@@ -220,6 +290,7 @@ export function cardPlayOffers(state: HydratedFeudumGameState, playerId: string)
     const cards = player.requireHand().map((kind): CardOffer => ({
         kind,
         special: !cardOf(kind).outOfTurn && specialOffered(state, playerId, kind),
+        wildTileNeeded: specialNeedsTile(state, playerId, kind),
         forfeitOnly:
             reasonNotLastRefused(state, playerId, kind) !== undefined ||
             (kind === 'repeat' && repeats.length === 0)
@@ -257,7 +328,10 @@ function tileBrings(state: HydratedFeudumGameState, playerId: string, need: Spec
     }
 }
 
-/** R-3.15.2, R-4.3-H3 Déjà Vu's payment takes no tile, so the seat spends one at will first. */
+/**
+ * R-3.15.2, R-4.3-H3 The played cards Déjà Vu could replay once a held tile, carried or spent just
+ * before, brings the saltpeter the seat lacks.
+ */
 export function dejaVuShortKinds(
     state: HydratedFeudumGameState,
     playerId: string
@@ -275,6 +349,22 @@ export function dejaVuShortKinds(
     return kinds.filter((kind) => cardOf(kind).symbols.replay === null)
 }
 
+export interface DejaVuCover {
+    /** The played cards Déjà Vu could replay once a tile brings the saltpeter. */
+    readonly kinds: readonly ActionCardKind[]
+    readonly cover: PaymentCover
+}
+
+/** R-3.15.2, R-4.3-H3 The saltpeter the seat lacks, and the tiles the replay may carry for it. */
+export function dejaVuCover(
+    state: HydratedFeudumGameState,
+    playerId: string
+): DejaVuCover | undefined {
+    const kinds = dejaVuShortKinds(state, playerId)
+    const cover = paymentCover(state, playerId, 'saltpeter')
+    return kinds.length > 0 && cover ? { kinds, cover } : undefined
+}
+
 /** R-3.14 A card flipped out of turn leaves the hand for `played`; the turn stays where it was. */
 export function playOutOfTurn(
     player: HydratedFeudumPlayerState,
@@ -287,16 +377,21 @@ export function playOutOfTurn(
     player.played.push({ kind, use })
 }
 
-/** R-3.2, R-3.3, R-3.15 Call once the reason has passed; a replay's `kind` is the card replayed. */
+/**
+ * R-3.2, R-3.3, R-3.15, R-4.3-H3 A replay's `kind` is the card replayed. `wildTiles` are spent
+ * before anything.
+ */
 export function playCard(
     state: HydratedFeudumGameState,
     playerId: string,
     kind: ActionCardKind,
     use: PlayedCard['use'],
-    input: CardPlayInput = {}
+    input: CardPlayInput = {},
+    wildTiles: readonly WildTileSpend[] = []
 ): void {
     const { turn } = state.flow
     assertExists(turn, 'R-3.2 A card is played on a turn')
+    spendWildTiles(state, playerId, wildTiles)
     const player = state.getPlayerState(playerId)
     const hand = player.requireHand()
     const fromHand = input.asRepeat ? 'repeat' : kind

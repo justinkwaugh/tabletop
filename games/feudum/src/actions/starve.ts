@@ -20,7 +20,6 @@ export type StarveRecord = Type.Static<typeof StarveRecord>
 export const StarveRecord = Type.Object({
     /** R-3.13.2 The beads that left the chickens for the pile, public until they went. */
     beads: Type.Array(SealIdSchema),
-    /** R-4.5.4 */
     rankChanges: Type.Array(RankChange)
 })
 

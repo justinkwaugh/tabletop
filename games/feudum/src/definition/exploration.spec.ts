@@ -40,7 +40,6 @@ function sorted<T extends string>(values: readonly T[]): T[] {
     return [...values].sort()
 }
 
-/** R-5.1 */
 function knownSlots(state: FeudumGameState, seats: readonly string[]) {
     return [
         ...state.publicDeckWrits,
@@ -133,7 +132,6 @@ function tableWithEveryPlace() {
     return { table, explorer: playerId, holder }
 }
 
-/** R-3.11.2, R-3.13.2 */
 function tableWithReturnedBeads() {
     let favoured = ''
     let held: SealId | undefined
@@ -185,7 +183,6 @@ describe('R-5.1 exploring from canonical state', () => {
             expect(() => engine.validateCanonicalState(branch)).not.toThrow()
             expect(branch).not.toHaveProperty('masterSeed')
 
-            // R-5.1
             const { vault } = branch
             const everySeat = branch.players.map(({ playerId }) => playerId)
             expect(vault.writDeck.map(({ slot }) => slot)).toEqual(
@@ -205,7 +202,6 @@ describe('R-5.1 exploring from canonical state', () => {
             expect(vault.charterSeals).toEqual(before.vault.charterSeals)
             expect(vault.immunitySeals).toEqual(before.vault.immunitySeals)
 
-            // R-1.4-H2
             expect(sorted(Object.keys(vault.tileLandscapes))).toEqual(
                 sorted(Object.keys(before.vault.tileLandscapes))
             )

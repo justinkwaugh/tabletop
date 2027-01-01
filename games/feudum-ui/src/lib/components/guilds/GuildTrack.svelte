@@ -1,15 +1,12 @@
 <script lang="ts">
     import { GuildTrackSpaces, type GuildId, type HydratedFeudumGameState } from '@tabletop/feudum'
     import BoardPiece from '$lib/components/map/BoardPiece.svelte'
-    import SeatToken from '$lib/components/pieces/SeatToken.svelte'
+    import RankMarker from '$lib/components/pieces/RankMarker.svelte'
+    import ReeveDisc from '$lib/components/pieces/ReeveDisc.svelte'
     import type { SeatPaint } from '$lib/model/seatPaint.js'
-    import {
-        GuildSizes,
-        RankRadius,
-        guildPrinted,
-        guildSlot,
-        reeveOffset
-    } from '$lib/utils/boardGeometry.js'
+    import { RankRadius, guildPrinted, guildSlot } from '$lib/utils/boardGeometry.js'
+    import { rankMarkerAt, rankReeveAt, reeveSide, trackReadsDown } from '$lib/utils/rankMarkers.js'
+    import { pieceTurn } from './pieceTurn.js'
     import { hexagonPoints } from '$lib/utils/trackShape.js'
 
     /** R-4.5.3 The apprentice space is used only at 4 and 5 players. */
@@ -26,7 +23,7 @@
     let spaces = $derived(GuildTrackSpaces.filter((space) => space.guild === guild))
     let track = $derived(state.guilds.tracks[guild])
     let printed = $derived(guildPrinted(guild))
-    let reeve = $derived(reeveOffset(guild))
+    const turn = pieceTurn()
 
     const VeilRadius = 22
 </script>
@@ -38,7 +35,8 @@
     <g
         data-rank={space.rank}
         data-unused={unused ? '' : undefined}
-        opacity={unused && !printed ? 0.4 : undefined}
+        fill-opacity={unused && !printed ? 0.4 : undefined}
+        stroke-opacity={unused && !printed ? 0.4 : undefined}
     >
         {#if printed}
             {#if unused}
@@ -70,24 +68,17 @@
         {/if}
     </g>
     {#if holder}
-        <BoardPiece {at} piece="rank:{space.id}">
-            <SeatToken
-                kind="marker"
+        <BoardPiece at={rankMarkerAt(space.id)} piece="rank:{space.id}">
+            <RankMarker
                 paint={paintOf(holder.playerId)}
-                size={GuildSizes.marker}
-                x={-GuildSizes.marker / 2}
-                y={-GuildSizes.marker / 2}
+                stars={state.statusStars(holder.playerId, guild)}
+                reeve={holder.reeve ? reeveSide(guild, turn()) : 0}
+                down={trackReadsDown(guild, turn())}
             />
         </BoardPiece>
         {#if holder.reeve}
-            <BoardPiece at={{ x: at.x + reeve.x, y: at.y + reeve.y }} piece="reeve:{space.id}">
-                <SeatToken
-                    kind="reeve"
-                    paint={paintOf(holder.playerId)}
-                    size={GuildSizes.reeve}
-                    x={-GuildSizes.reeve / 2}
-                    y={-GuildSizes.reeve / 2}
-                />
+            <BoardPiece at={rankReeveAt(space.id, turn())} piece="reeve:{space.id}">
+                <ReeveDisc paint={paintOf(holder.playerId)} />
             </BoardPiece>
         {/if}
     {/if}

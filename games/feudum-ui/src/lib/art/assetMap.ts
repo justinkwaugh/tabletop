@@ -19,7 +19,6 @@ import {
     type VesselType,
     type WritId
 } from '@tabletop/feudum'
-import { RingParts, type RingPart } from './ringPieces.js'
 import { suppliedFiles } from './suppliedFiles.js'
 
 const EpochNumerals = { 1: 'i', 2: 'ii', 3: 'iii', 4: 'iv' } as const
@@ -35,7 +34,14 @@ export const shillingAsset = (value: ShillingValue) => `shilling.${value}` as co
 export const beadAsset = (value: BeadValue) => `bead.${value}` as const
 export const tileFrontAsset = (epoch: TileEpoch) => `tile.front.${EpochNumerals[epoch]}` as const
 export const tileBackAsset = (landscape: LandscapeKind) => `tile.back.${landscape}` as const
+/** R-4.3 A tile turned over shows its landscape. */
+export const tileAsset = ({ epoch, landscape }: { epoch: TileEpoch; landscape?: LandscapeKind }) =>
+    landscape ? tileBackAsset(landscape) : tileFrontAsset(epoch)
 export const cardAsset = (kind: ActionCardKind) => `card.action.${kind}` as const
+/** R-4.4.2 The weapons cut from the sword writ's art. */
+export const SuppliedWeapons = ['sword', 'longsword'] as const
+export type SuppliedWeapon = (typeof SuppliedWeapons)[number]
+export const weaponAsset = (weapon: SuppliedWeapon) => `weapon.${weapon}` as const
 
 export const PrintedColours = [
     Color.Red,
@@ -60,12 +66,10 @@ export const TargetAsset = 'target.archery'
 export const WritBackAsset = 'writ.back'
 export const CoverAsset = 'cover'
 export const MapAsset = 'board.map'
-export const ringPartAsset = (part: RingPart) => `board.ring.${part}` as const
 
 export const AssetIds = [
     CoverAsset,
     MapAsset,
-    ...RingParts.map(({ part }) => ringPartAsset(part)),
     ...GuildIds.map(guildPanelAsset),
     SealAsset,
     TargetAsset,
@@ -78,6 +82,7 @@ export const AssetIds = [
     ...TileEpochs.map(tileFrontAsset),
     ...LandscapeKinds.map(tileBackAsset),
     ...ActionCardKinds.map(cardAsset),
+    ...SuppliedWeapons.map(weaponAsset),
     ...PrintedColours.map(cardBackAsset),
     ReeveAsset,
     locationAsset('outpost'),
@@ -95,13 +100,6 @@ export function assetUrlIn(files: Record<string, string>, id: string): string | 
 
 export function assetUrl(id: AssetId): string | undefined {
     return assetUrlIn(suppliedFiles, id)
-}
-
-type RingPrintPart = (typeof RingParts)[number] & { readonly url: string }
-
-export function ringPrint(): readonly RingPrintPart[] | undefined {
-    const parts = RingParts.map((ring) => ({ ...ring, url: assetUrl(ringPartAsset(ring.part)) }))
-    return parts.every((ring): ring is RingPrintPart => ring.url !== undefined) ? parts : undefined
 }
 
 export function strayFiles(files: Record<string, string>): string[] {
