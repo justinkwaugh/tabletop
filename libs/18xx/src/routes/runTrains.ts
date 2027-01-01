@@ -14,7 +14,7 @@ import { RouteEvaluation, type RouteRules } from './routeEvaluation.js'
 import { getCompany } from '../finance/finance.js'
 import { settleCashPayments } from '../finance/cashPayments.js'
 import { actionMayOperate } from '../finance/receivership.js'
-import { isInstructedRun, type RunInstructionState } from './instructedRuns.js'
+import { isCompelledRun, isInstructedRun, type RunInstructionState } from './instructedRuns.js'
 export const RunTrains = Type.Object(
     {
         ...EighteenXXOperatingAction.properties,
@@ -50,7 +50,8 @@ export class HydratedRunTrains extends HydratableAction<typeof RunTrains> implem
             (this.source === ActionSource.User ||
                 (this.source === ActionSource.System &&
                     ((this.routes.length === 0 && running.cannotRun(this.companyId)) ||
-                        isInstructedRun(state, this)))) &&
+                        isInstructedRun(state, this) ||
+                        isCompelledRun(state, this.#rules, this)))) &&
                 actionMayOperate(state, this, this.companyId) &&
                 running.canAct(this.playerId, this.companyId),
             'Only the operating company’s controlling owner may run trains'

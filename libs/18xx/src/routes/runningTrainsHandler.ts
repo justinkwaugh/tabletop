@@ -13,7 +13,13 @@ import { RunTrains, isRunTrains, type HydratedRunTrains } from './runTrains.js'
 import { RouteEvaluation, type RouteRules } from './routeEvaluation.js'
 import type { TrainRunningState } from './route.js'
 import { actionMayOperate, automaticStepCredit } from '../finance/receivership.js'
-type State = HydratedGameState & OperatingState & TrainRunningState
+import {
+    consumeInstructedRun,
+    isCompelledRun,
+    nextCompelledRun,
+    type RunInstructionState
+} from './instructedRuns.js'
+type State = HydratedGameState & OperatingState & TrainRunningState & RunInstructionState
 export class RunningTrainsHandler implements MachineStateHandler<HydratedRunTrains, State> {
     constructor(
         private readonly rules: RouteRules,
@@ -27,8 +33,9 @@ export class RunningTrainsHandler implements MachineStateHandler<HydratedRunTrai
             (action.source !== ActionSource.User &&
                 !(
                     action.source === ActionSource.System &&
-                    action.routes.length === 0 &&
-                    new RouteEvaluation(state, this.rules).cannotRun(action.companyId)
+                    ((action.routes.length === 0 &&
+                        new RouteEvaluation(state, this.rules).cannotRun(action.companyId)) ||
+                        isCompelledRun(state, this.rules, action))
                 )) ||
             !actionMayOperate(state, action, action.companyId)
         )
@@ -52,18 +59,25 @@ export class RunningTrainsHandler implements MachineStateHandler<HydratedRunTrai
         const state = context.gameState
         assertExists(state.routeStep, 'Running Trains is entered with its route step')
         const companyId = state.routeStep.companyId
-        if (
-            !state.routeStep.result &&
-            new RouteEvaluation(state, this.rules).cannotRun(companyId)
-        ) {
+        if (state.routeStep.result) return
+        const running = new RouteEvaluation(state, this.rules)
+        const routes = running.cannotRun(companyId)
+            ? []
+            : nextCompelledRun(state, this.rules, companyId)?.routes
+        // A run kept from an earlier turn may no longer be legal; its company then waits for one.
+        if (routes && running.evaluate(companyId, routes).result)
             context.addSystemAction(RunTrains, {
                 companyId,
                 ...automaticStepCredit(state, companyId),
-                routes: []
+                routes: structuredClone(routes)
             })
-        }
     }
     onAction(action: HydratedRunTrains, context: MachineContext<State>): string {
+        if (
+            action.source === ActionSource.System &&
+            isCompelledRun(context.gameState, this.rules, action)
+        )
+            consumeInstructedRun(context.gameState, action.companyId)
         return trainsRustingAfterOperation(context.gameState, action.companyId, this.trainRules)
             .length
             ? 'RustingTrains'

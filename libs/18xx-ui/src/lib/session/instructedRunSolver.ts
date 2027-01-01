@@ -9,6 +9,9 @@ import type { ActionTarget } from '@tabletop/frontend-components'
 import {
     RouteEvaluation,
     atRunningStep,
+    awaitedCompelledRun,
+    compelledRunsAhead,
+    isCompelledRun,
     isSetRunInstruction,
     trainRoutesOf,
     type EighteenXXState,
@@ -60,12 +63,22 @@ export class InstructedRunSolver<
         { game, state, perspective }: ActionTarget<Raw>
     ): Promise<GameAction> | GameAction {
         const declaring = isSetRunInstruction(action) && action.instruction !== undefined
-        if (!declaring && !this.hydrateRailway(state).runInstructions?.length) return action
+        if (
+            !declaring &&
+            !this.routeRules.runCompelled &&
+            !this.hydrateRailway(state).runInstructions?.length
+        )
+            return action
         const engine = this.#engine
         return withInstructedRuns(action, {
             simulate: (candidate) =>
                 engine.execute({ action: candidate, state, game, perspective }).actionCascade,
             read: this.hydrateRailway,
+            compelled: (position, run) =>
+                isCompelledRun(this.hydrateRailway(position), this.routeRules, run),
+            awaited: (position) =>
+                awaitedCompelledRun(this.hydrateRailway(position), this.routeRules),
+            ahead: (position) => compelledRunsAhead(this.hydrateRailway(position), this.routeRules),
             key: (position, companyId) =>
                 routeProblemKey(this.hydrateRailway(position), this.routeRules, companyId),
             solve: (position, companyId, key) =>

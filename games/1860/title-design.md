@@ -110,7 +110,9 @@ Where the rules and rulings leave a choice, this is what the code does.
 5. **A company floated after the Southern's stock round** places its home base but lays no home
    tile (OQ-4).
 6. **The receiver** of a company in receivership is its largest holder, ties from the priority
-   holder; the rules leave it to the players' agreement (SR-12).
+   holder; the rules leave it to the players' agreement (SR-12). Its run must be the best one, as
+   every company's must once nationalised (SO-7), so the company runs by itself
+   (`RouteRules.runCompelled`); the receiver is asked only when no run could be proved best.
 7. **Priority after the auction** on a tie for the most money goes to the least face value of
    privates among the tied players holding any, else to the first tied player in turn order
    (AU-6, OQ-14).

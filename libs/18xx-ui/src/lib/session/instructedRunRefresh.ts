@@ -2,11 +2,13 @@ import { ActionSource, assert, type GameAction } from '@tabletop/common'
 import {
     controllingOwner,
     isRunTrains,
+    nextBroughtRun,
     standingRunInstructionFor,
     type FinancialState,
     type InstructedRun,
     type InstructedRunAttachment,
-    type RunInstructionState
+    type RunInstructionState,
+    type RunTrains
 } from '@tabletop/18xx'
 
 export type InstructedRunState = Pick<FinancialState, 'companies' | 'certificates'> &
@@ -18,6 +20,12 @@ export type SimulatedCascade<State> = {
 export type RunRefreshContext<State> = {
     simulate(action: GameAction): SimulatedCascade<State>
     read(state: State): InstructedRunState
+    /** Whether the run is one the rules made for its company, with nobody deciding. */
+    compelled(state: State, run: RunTrains): boolean
+    /** The company whose compelled run the position waits for, if any. */
+    awaited(state: State): string | undefined
+    /** The companies still to operate this round whose runs the rules make. */
+    ahead(state: State): readonly string[]
     key(state: State, companyId: string): string
     solve(state: State, companyId: string, key: string): Promise<InstructedRun>
 }
@@ -47,9 +55,9 @@ export async function withInstructedRuns<State>(
     const attachments = new Map<string, InstructedRun[]>()
     const solved = new Set<string>()
     for (;;) {
-        const positions = runPositions(cascade, context.read)
+        const positions = runPositions(cascade, context)
         const stale = firstStale(positions, context)
-        if (!stale) return attachedTo(action, attachments)
+        if (!stale) return attachedTo(action, usedIn(positions, attachments))
         const { companyId, ordinal, state } = stale.position
         const position = JSON.stringify([companyId, ordinal, stale.key])
         assert(!solved.has(position), 'A run attached for a later position changed an earlier one')
@@ -62,6 +70,14 @@ export async function withInstructedRuns<State>(
         assert(earlier.length === ordinal, 'Every earlier position used a run')
         const run = await context.solve(state, companyId, stale.key)
         attachments.set(companyId, [...earlier, run])
+        // Each cascade takes as long as all its turns, so the runs it will wait for next are found
+        // together; every one is checked against the position it is then made from.
+        if (context.awaited(state) === companyId)
+            for (const next of context.ahead(state))
+                if (!attachments.has(next))
+                    attachments.set(next, [
+                        await context.solve(state, next, context.key(state, next))
+                    ])
         cascade = context.simulate(attachedTo(action, attachments))
     }
 }
@@ -75,6 +91,14 @@ function firstStale<State>(
         if (position.used?.key !== key) return { position, key }
     }
     return undefined
+}
+
+function usedIn<State>(
+    positions: readonly RunPosition<State>[],
+    attachments: ReadonlyMap<string, InstructedRun[]>
+): ReadonlyMap<string, InstructedRun[]> {
+    const used = new Set(positions.map((position) => position.companyId))
+    return new Map([...attachments].filter(([companyId]) => used.has(companyId)))
 }
 
 function attachedTo(
@@ -93,7 +117,7 @@ function attachedTo(
 
 function runPositions<State>(
     cascade: SimulatedCascade<State>,
-    read: (state: State) => InstructedRunState
+    { read, compelled, awaited }: Pick<RunRefreshContext<State>, 'read' | 'compelled' | 'awaited'>
 ): RunPosition<State>[] {
     const positions: RunPosition<State>[] = []
     const ordinals = new Map<string, number>()
@@ -108,11 +132,16 @@ function runPositions<State>(
             const standing = standingRunInstructionFor(read(before), action.companyId)
             if (standing && standing.playerId === action.playerId)
                 add(action.companyId, before, standing.runs[0])
+            else if (compelled(before, action))
+                add(action.companyId, before, nextBroughtRun(read(before), action.companyId))
         }
         before = after
     }
     const final = read(before)
+    const waiting = awaited(before)
+    if (waiting) add(waiting, before, nextBroughtRun(final, waiting))
     for (const declared of final.runInstructions ?? []) {
+        if (declared.companyId === waiting) continue
         if (controllingOwner(final, declared.companyId)?.playerId !== declared.playerId) continue
         // More runs left than one means they were attached for a cascade that went otherwise.
         add(declared.companyId, before, declared.runs.length === 1 ? declared.runs[0] : undefined)

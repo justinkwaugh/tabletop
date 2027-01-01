@@ -1,4 +1,5 @@
 import {
+    CompelledRunFields,
     composeEighteenXXState,
     defineEighteenXXState,
     railwayStateValidation,
@@ -32,7 +33,7 @@ const FamilyStates = RailwayMachineStates.filter(
 )
 
 export const State1860 = composeEighteenXXState(
-    { ...Railway, ...StockTurnPurchaseFields, ...TitleFields1860 },
+    { ...Railway, ...StockTurnPurchaseFields, ...CompelledRunFields, ...TitleFields1860 },
     [...FamilyStates, ...TitleMachineStates]
 )
 export type State1860 = Type.Static<typeof State1860>
