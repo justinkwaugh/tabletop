@@ -8,6 +8,9 @@ import { sheet as squareTips } from './sheets/square-tips.js'
 import { sheet as hex } from './sheets/hex.js'
 import { sheet as hexFlat } from './sheets/hex-flat.js'
 import { sheet as hexTips } from './sheets/hex-tips.js'
+import { sheet as hexUpright } from './sheets/hex-upright.js'
+import { sheet as hexUprightFlat } from './sheets/hex-upright-flat.js'
+import { sheet as hexUprightTips } from './sheets/hex-upright-tips.js'
 
 export type { LookSheet, PieceLook } from './sheets/sheet.js'
 
@@ -17,5 +20,8 @@ export const LOOK_SHEETS: Record<string, LookSheet> = {
     'square-tips': squareTips,
     hex: hex,
     'hex-flat': hexFlat,
-    'hex-tips': hexTips
+    'hex-tips': hexTips,
+    'hex-upright': hexUpright,
+    'hex-upright-flat': hexUprightFlat,
+    'hex-upright-tips': hexUprightTips
 }

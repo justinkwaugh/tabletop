@@ -42,6 +42,32 @@ test('a move slides a soldier as far as it goes, and Undo takes it back a step a
     await expect(page.getByRole('button', { name: 'slide to B4' })).toHaveCount(0)
 })
 
+test('Redo beside Undo plays the undone move again, both keeping their places', async ({
+    page
+}) => {
+    await createGame(page)
+    const redo = page.getByRole('button', { name: 'Redo', exact: true })
+    await expect(redo).toHaveCount(0)
+    await press(page, 'soldier B1')
+    await expect(redo).toBeDisabled()
+    await press(page, 'slide to B4')
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await undoButton(page).click()
+    await expect.poll(() => actionCount(page)).toBe(0)
+    await undoButton(page).click()
+    await expect(page.getByRole('button', { name: 'slide to B4' })).toHaveCount(0)
+    await expect(undoButton(page)).toBeDisabled()
+    await expect(redo).toBeEnabled()
+    await settle(page)
+    await redo.click()
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await expect(redo).toBeDisabled()
+    // The same move: undone again, it chooses B1 again with B4 on offer.
+    await undoButton(page).click()
+    await expect.poll(() => actionCount(page)).toBe(0)
+    await expect(page.getByRole('button', { name: 'slide to B4' })).toHaveCount(1)
+})
+
 test('a tap off the choices lets go of the chosen piece', async ({ page }) => {
     await createGame(page)
     await press(page, 'soldier B1')
@@ -96,16 +122,28 @@ test('a moon pushes a pillar a step, and the push can win', async ({ page }) => 
 
 test('the hex board slides six ways', async ({ page }) => {
     await openScenario(page, 'Hex valley')
+    await expect(
+        page.locator(
+            '[data-look^="king-"][data-look$="-150"], [data-look^="king-"][data-look$="-330"]'
+        )
+    ).toHaveCount(2)
     await press(page, 'king C1')
     await expect(page.getByRole('button', { name: /^slide to / })).toHaveCount(2)
     await press(page, 'slide to C3')
     await settle(page)
     await expect(page.getByText('Alice wins')).toBeVisible()
-    await expect(
-        page.locator(
-            '[data-look^="king-"][data-look$="-120"], [data-look^="king-"][data-look$="-300"]'
-        )
-    ).toHaveCount(2)
+})
+
+test('lined up in the hex corners, each side faces the other along the long line', async ({
+    page
+}) => {
+    await openScenario(page, 'Hex corners')
+    await expect(page.locator('[data-look$="-light-90"]')).toHaveCount(5)
+    await expect(page.locator('[data-look$="-dark-270"]')).toHaveCount(5)
+    await press(page, 'king A1')
+    await press(page, 'slide to C3')
+    await settle(page)
+    await expect(page.getByText('Alice wins')).toBeVisible()
 })
 
 async function view(page: Page, name: string) {
@@ -118,8 +156,9 @@ async function view(page: Page, name: string) {
         .click()
 }
 
-test('the hex board stands up as a narrower diamond', async ({ page }) => {
+test('the hex board lies across, and stands up as a narrower diamond', async ({ page }) => {
     await openScenario(page, 'Hex valley')
+    await expect(page.locator('[data-look^="king-light-"][data-look$="-150"]')).toHaveCount(1)
     const board = page.locator('svg.kv-board')
     const across = Number((await board.getAttribute('width')) ?? 0)
     await view(page, 'Stand board up')
@@ -127,6 +166,38 @@ test('the hex board stands up as a narrower diamond', async ({ page }) => {
         .poll(async () => Number((await board.getAttribute('width')) ?? 0))
         .toBeLessThan(across * 0.75)
     await expect(page.locator('[data-look^="king-light-"][data-look$="-60"]')).toHaveCount(1)
+})
+
+test('turning or standing the board up never leaves it blank for a frame', async ({ page }) => {
+    await openScenario(page, 'Hex valley')
+    // Drawn first: the page itself shows the board only once its pictures are ready.
+    await expect(page.locator('svg.kv-board image[href*="board-top-"]')).toHaveCount(1)
+    await page.evaluate(() => {
+        const blank: string[] = []
+        Reflect.set(window, 'kvBlankFrames', blank)
+        const watch = () => {
+            const top = document.querySelector('svg.kv-board image[href*="board-top-"]')
+            const box = top?.getBoundingClientRect()
+            if (box === undefined || box.width === 0)
+                blank.push(`${Math.round(performance.now())} ${Reflect.get(window, 'kvStep')}`)
+            requestAnimationFrame(watch)
+        }
+        requestAnimationFrame(watch)
+    })
+    for (const name of ['Turn board', 'Stand board up', 'Top-down view', 'Throne room']) {
+        await page.evaluate((step) => Reflect.set(window, 'kvStep', step), name)
+        await view(page, name)
+        await page.keyboard.press('Escape')
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () => window.kingsValleySession.view === window.kingsValleySession.wantedView
+                )
+            )
+            .toBe(true)
+        await page.waitForTimeout(200)
+    }
+    expect(await page.evaluate(() => Reflect.get(window, 'kvBlankFrames'))).toEqual([])
 })
 
 test('the view menu turns and flattens the board', async ({ page }) => {
@@ -186,6 +257,24 @@ test('the Labyrinths share a ground of their own, with boulders for pillars at t
 test.describe('on a phone held sideways', () => {
     test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
 
+    test('the rules reference scrolls without closing, and a scroll elsewhere closes it', async ({
+        page
+    }) => {
+        await openScenario(page, 'Moon push')
+        await page.getByRole('button', { name: 'Rules reference' }).click()
+        const panel = page.locator('.legend')
+        await expect(panel).toBeVisible()
+        expect(await panel.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true)
+        await panel.evaluate((node) => node.scrollBy(0, 80))
+        await expect.poll(() => panel.evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
+        await page.waitForTimeout(100)
+        await expect(panel).toBeVisible()
+        await page.evaluate(() =>
+            document.querySelector('.table-scroller')?.dispatchEvent(new Event('scroll'))
+        )
+        await expect(panel).toHaveCount(0)
+    })
+
     test('the view menu shows every option within the side panel', async ({ page }) => {
         await openScenario(page, 'Hex valley')
         await page.getByRole('button', { name: 'View options' }).click()
@@ -202,5 +291,25 @@ test.describe('on a phone held sideways', () => {
             })
         )
         expect(reached).toEqual([true, true, true, true, true])
+    })
+})
+
+test.describe('on a phone held upright', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+    test('small player cards stand above the board, centred, and open the players', async ({
+        page
+    }) => {
+        await openScenario(page, 'Hex valley')
+        const cards = page.getByRole('button', { name: /Show the players$/ })
+        await expect(cards).toHaveCount(2)
+        await expect(cards.first()).toHaveAccessibleName(/^Alice, Stag, playing/)
+        // No column peeks in at the edge: the board sits in the middle of the screen.
+        const board = await page.locator('svg.kv-board').boundingBox()
+        if (board === null) throw Error('The board is on screen')
+        expect(Math.abs(board.x + board.width / 2 - 390 / 2)).toBeLessThan(2)
+        await cards.nth(1).click()
+        await expect(page.locator('.banner.dragon')).toBeInViewport({ ratio: 1 })
+        await expect(page.locator('svg.kv-board')).not.toBeInViewport({ ratio: 0.5 })
     })
 })

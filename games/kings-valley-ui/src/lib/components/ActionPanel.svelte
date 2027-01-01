@@ -42,7 +42,7 @@
     {:else if firstMove}
         <span>Open with a soldier</span>
     {:else if session.canPush}
-        <span>Move a piece, or spend a moon to push a pillar</span>
+        <span>Slide a piece, or push a pillar</span>
     {:else}
         <span>Choose a piece to slide</span>
     {/if}

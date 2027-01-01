@@ -13,6 +13,7 @@ import {
     isPushPillar,
     KingsValleyPreferenceDefinition,
     Layout,
+    lineupFromConfig,
     MovePiece,
     PushPillar,
     type BoardStyle,
@@ -20,6 +21,7 @@ import {
     type HydratedKingsValleyGameState,
     type KingsValleyGameState,
     type KingsValleyPreferences,
+    type Lineup,
     type Piece,
     type Pillar,
     type Side,
@@ -31,6 +33,8 @@ import {
     type KingsValleySelection
 } from './stagedSelection.js'
 import { boardView, type BoardView } from '$lib/board/view.js'
+import { viewPictures } from '$lib/board/viewPictures.js'
+import { isDecoded } from '$lib/board/decodedImages.svelte.js'
 import type { Seating } from '$lib/history/historyEntries.js'
 
 export type MoveInterrupter = {
@@ -133,7 +137,12 @@ export class KingsValleyGameSession extends GameSession<
         this.preferences.set({ [this.styleKey]: this.otherBoardStyle })
     }
 
-    view: BoardView = $derived(
+    // Where the pieces started, which sets the way they face until they first move.
+    lineup: Lineup = $derived(lineupFromConfig(this.game.config))
+
+    // The view the preferences ask for. The board goes on showing the last view it drew until
+    // this one's pictures are ready, so turning or standing it never shows the table beneath.
+    wantedView: BoardView = $derived(
         boardView(
             this.gameState.board.layout,
             this.topDownView,
@@ -142,6 +151,15 @@ export class KingsValleyGameSession extends GameSession<
             this.boardStyle
         )
     )
+    private lastShown: BoardView | undefined
+    view: BoardView = $derived.by(() => {
+        const wanted = this.wantedView
+        const ready = viewPictures(wanted, this.boardStyle).every((url) => isDecoded(url))
+        if (ready || this.lastShown === undefined) this.lastShown = wanted
+        return this.lastShown
+    })
+    // The ground of the board on show, which leads the preference while a new one decodes.
+    shownStyle: BoardStyle = $derived(this.view.style ?? this.boardStyle)
 
     canMove = $derived(this.canAct(ActionType.MovePiece))
     canPush = $derived(this.canAct(ActionType.PushPillar))

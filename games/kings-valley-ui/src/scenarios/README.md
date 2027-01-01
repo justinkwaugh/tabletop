@@ -7,5 +7,6 @@ The dev harness lists these under **Scenarios**. Alice plays the Stag and Bob th
 - **Boxed in.** Alice's king on A1 sits beside her soldiers on B1 and B2. Sliding A3 down to A2 boxes her own king in. The game plays on, and nothing Bob can move frees it, so whatever he plays she loses as her turn begins.
 - **Moon push.** The Moon Labyrinth, with the Dragon's king in the A7 corner beside its soldiers on A6 and B7. Alice spends a moon to push the pillar on C6 to B6 and shuts it in. A push anywhere else plays on, one moon fewer.
 - **Hex valley.** King's Valley Hex. Alice's king on C1 slides up its slant across C2 into the valley, stopped by the Dragon's soldier on C4. Its other slant runs on to E3.
+- **Hex corners.** King's Valley Hex lined up in the corners. Alice's king in the A1 corner slides along the long line across B2 into the valley, stopped by the Dragon's soldier on D4.
 - **Labyrinth midgame.** Fourteen seeded random moves on the Labyrinth: pieces among the pillar stones.
 - **Midgame.** Twelve seeded random moves on the Classic board: a busy board for judging how the pieces stand among each other.
