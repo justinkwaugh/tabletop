@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 import { Definition, RouteRules1860, leasedTrain } from '@tabletop/1860'
-import { RouteEvaluation, atRunningStep, isSolvedRun } from '@tabletop/18xx'
+import { evaluateInstructedRoutes, isSolvedRun } from '@tabletop/18xx'
 import {
     Autorouter,
     type AutoroutingRequest,
@@ -20,7 +20,6 @@ const autorouter = await Autorouter.create(
     ).buffer
 )
 
-/** Answers as the route worker does, without a thread of its own. */
 class InProcessRouteWorker extends EventTarget {
     postMessage({ state, companyId, timeLimitMs }: AutoroutingRequest) {
         const data: AutoroutingResponse = {
@@ -48,10 +47,7 @@ describe('instructed runs', () => {
 
         assert(isSolvedRun(run), 'The run is solved')
         expect(run.routes.map((route) => route.trainId)).toEqual([leasedTrain(state, 'IOW')?.id])
-        const { result } = new RouteEvaluation(
-            atRunningStep(state, 'IOW'),
-            RouteRules1860
-        ).evaluate('IOW', run.routes)
+        const { result } = evaluateInstructedRoutes(state, RouteRules1860, 'IOW', run.routes)
         expect(result?.revenue).toBeGreaterThan(0)
     })
 })
