@@ -14,6 +14,10 @@ export function coinSizePreference(max: number = COIN_SIZE_RANGE.max) {
     return Type.Number({ minimum: COIN_SIZE_RANGE.min, maximum: max })
 }
 
+// How much larger than their settled size (1) the cards' numbers may be drawn: the view menu's
+// slider runs from `min` to `max` in steps of `step`.
+export const NUMBER_SIZE_RANGE = { min: 1, max: 2.5, step: 0.05 } as const
+
 // How a player likes the table drawn, the same for every card-territory title: titles spread
 // these into their own preferences, with any of their own beside them.
 export const TABLE_VIEW_PREFERENCES = {
@@ -28,6 +32,14 @@ export const TABLE_VIEW_PREFERENCES = {
     // The plain faces, or those of a title with its own deck, dark, their drawing pale and a pale
     // line round their edge.
     darkFaces: Type.Boolean(),
+    // How large the cards' corner numbers, and the tarot's numerals, are drawn
+    // (NUMBER_SIZE_RANGE).
+    numberSize: Type.Number({
+        minimum: NUMBER_SIZE_RANGE.min,
+        maximum: NUMBER_SIZE_RANGE.max
+    }),
+    // The numbers at a card's foot upright, rather than turned as a playing card's.
+    uprightIndices: Type.Boolean(),
     // The turns since the viewer's own marked on the board in each colour.
     recentTurns: Type.Boolean(),
     // The discard pile looked through in its own order, the newest first, rather than by suit.
@@ -43,6 +55,8 @@ export const TABLE_VIEW_DEFAULTS: TableViewValues = {
     turnedBoard: false,
     plainFaces: false,
     darkFaces: false,
+    numberSize: 1,
+    uprightIndices: false,
     recentTurns: true,
     discardsInOrder: false
 }
@@ -57,6 +71,12 @@ export const TAROT_VIEW_PREFERENCES = {
     cornerIndices: Type.Boolean(),
     // Those numbers in Roman numerals, as the art numbers its majors, in place of figures.
     romanIndices: Type.Boolean(),
+    // The numerals of the majors and pips drawn larger, over those the art prints.
+    largeNumerals: Type.Boolean(),
+    // With them, numerals on the aces and royalty, whose art has none, for what they are worth.
+    namedNumerals: Type.Boolean(),
+    // The majors' numerals before their names in the banner, as on a square tile, on tall cards too.
+    bannerNumerals: Type.Boolean(),
     // On the plain faces, the card washed in its suit's colour (the majors' plum).
     colorWash: Type.Boolean(),
     // The coins on the cards drawn smaller or larger than their settled size (COIN_SIZE_RANGE).
@@ -67,9 +87,12 @@ export const TarotViewPreferences = Type.Object(TAROT_VIEW_PREFERENCES)
 export type TarotViewValues = Type.Static<typeof TarotViewPreferences>
 
 export const TAROT_VIEW_DEFAULTS: TarotViewValues = {
-    pipNames: true,
+    pipNames: false,
     cornerIndices: false,
     romanIndices: false,
+    largeNumerals: false,
+    namedNumerals: true,
+    bannerNumerals: false,
     colorWash: false,
     coinSize: 1
 }

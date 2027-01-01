@@ -4,6 +4,8 @@ import type { Point } from '@tabletop/common'
 import { type FaceBox, emblemBoxes, emblemPlace } from './emblems.js'
 import { cardArt } from './squareCut.js'
 import { cardRules } from './cardRules.js'
+import type { CardLayout } from './geometry.js'
+import { centreMark, numeralBox } from './centreNumeral.js'
 import {
     type DodgeCircle,
     MINIMAL_MAJOR_DODGE,
@@ -100,12 +102,15 @@ export function faceToSet(
     }
 }
 
+// How the faces are drawn, for what tells them: minimal or the art, and their numbers.
+export type FaceLook = Pick<CardLayout, 'plain' | 'numberSize' | 'largeNumerals' | 'namedNumerals'>
+
 // What a lone pyramid on the face keeps off, each circle as the square of its area.
 export function faceDodgeBoxes(
     cardId: number,
     width: number,
     height: number,
-    plain: boolean,
+    { plain = false, numberSize = 1, largeNumerals, namedNumerals = false }: FaceLook,
     circles: readonly DodgeCircle[] = dodgeSet(cardId, plain)
 ): FaceBox[] {
     const placed = faceCircles(cardId, width, height, plain, circles).map(
@@ -114,6 +119,10 @@ export function faceDodgeBoxes(
             return { left: x - half, right: x + half, top: y - half, bottom: y + half, weight }
         }
     )
-    if (!plain) return placed
-    return [...emblemBoxes(width, height, cardId, circles.length === 0), ...placed]
+    if (!plain) {
+        return largeNumerals && !cardRules.face && centreMark(cardId, namedNumerals) !== undefined
+            ? [numeralBox(width, height, numberSize), ...placed]
+            : placed
+    }
+    return [...emblemBoxes(width, height, cardId, circles.length === 0, numberSize), ...placed]
 }

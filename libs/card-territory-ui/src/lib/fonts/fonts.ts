@@ -7,6 +7,13 @@ export const BANNER_FONT = 'Tarot IM Fell English SC'
 // The banner's small "of": the art's own two letters, traced from the King of Wands' scan, and a
 // space. It comes with the tarot's art as the lettering does.
 export const BANNER_OF_FONT = 'Tarot Of'
+// The lettering drawn on the tarot art: its face, weight, and the ink it is thickened by, as a
+// share of its size, to the art's heavy hand-drawn capitals.
+export const BANNER_LETTERING = {
+    family: `'${BANNER_FONT}', Georgia, serif`,
+    weight: 400,
+    ink: 0.03
+}
 
 let loaded = false
 let arrived = false

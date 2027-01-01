@@ -8,6 +8,10 @@ export type ToggleIcon =
     | 'wash'
     | 'names'
     | 'index'
+    | 'upright'
+    | 'largeNumerals'
+    | 'bannerNumerals'
+    | 'numberSize'
     | 'coinSize'
     | 'recent'
     | 'auto'
@@ -16,7 +20,8 @@ export type ToggleIcon =
 // A row of the view menu that turns a setting on or off.
 export type ViewToggle = {
     label: string
-    icon: ToggleIcon
+    // Its picture, or 'under' for one that belongs to the row above it, drawn inset.
+    icon: ToggleIcon | 'under'
     pressed: () => boolean
     onToggle: () => void
     // Left out of the menu while it would do nothing.

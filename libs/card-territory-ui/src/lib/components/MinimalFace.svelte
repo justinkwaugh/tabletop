@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Point } from '@tabletop/common'
-    import { isMajor, isRoyalty, majorOf, rankOf, suitOf } from '@tabletop/card-territory'
+    import { isRoyalty, majorOf, rankOf, suitOf } from '@tabletop/card-territory'
     import { cardRules, drawnAsMajor } from '../board/cardRules.js'
     import { coinRadius, coinSlots } from '../board/coins.js'
     import type { CoinPlace } from '../board/cardRules.js'
@@ -29,6 +29,9 @@
     } from '../board/icons.js'
     import PowerCoin, { type CoinTable } from './PowerCoin.svelte'
     import { coinLook } from '../board/coinLook.svelte.js'
+    import { numberLook } from '../board/numberLook.svelte.js'
+    import { grownMiddle, settledIndexSize } from '../board/indexFigures.js'
+    import { centreMark, numeralSpot } from '../board/centreNumeral.js'
 
     // A card's minimal face, after the print-and-play deck's: a bold emblem in the middle, the
     // suits' in a ring that royalty marks; the card's number over it; its name in the band along
@@ -68,18 +71,10 @@
     // 0 upright, 1 on a square tile, between on a card changing shape as it flies.
     const square = $derived(squareness(width, height))
 
-    const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
-    const ROMAN_TENS = ['', 'X', 'XX']
     const RANK_MARKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'P', 'Kn', 'Q', 'K']
-    function roman(value: number): string {
-        if (value === 0) return '0'
-        return ROMAN_TENS[Math.floor(value / 10)] + (value % 10 ? ROMAN[value % 10] : '')
-    }
     const extra = $derived(cardRules.extraCard(cardId))
     const mark = $derived(
-        extra?.mark ??
-            (isMajor(cardId) ? roman(cardId) : RANK_MARKS[(rankOf(cardId) ?? 1) - 1]) ??
-            ''
+        (drawnAsMajor(cardId) ? centreMark(cardId) : RANK_MARKS[(rankOf(cardId) ?? 1) - 1]) ?? ''
     )
     const suit = $derived(suitOf(cardId))
     const major = $derived(majorOf(cardId))
@@ -164,7 +159,7 @@
     const layout = $derived({
         number: -height / 2 + between(17, 15),
         emblem: emblemPlace(width, height),
-        name: { y: height / 2 - between(14.5, 13.5), font: between(19.5, 17) },
+        name: { y: height / 2 - between(14.5, 13.5), font: settledIndexSize(square) },
         inset: between(10, 9)
     })
     // The name as large as fits across the card, at about this width per letter of the font: the
@@ -174,7 +169,34 @@
     // a major's numeral, level with it, set in from the top right corner as far as it is from the
     // top, clear of the coins down the left, and again upside down in the bottom left, as a
     // playing card's index.
-    const numberFont = $derived(majorStyle ? nameFont : layout.name.font)
+    // The player may have either larger (numberLook): each grows down from where its top stands.
+    const settledFont = $derived(majorStyle ? nameFont : layout.name.font)
+    // A long name's small numeral grows as much as the rest.
+    const grownFont = $derived(settledFont + (numberLook.size - 1) * layout.name.font)
+    // The widths of the bold sans's letters, as shares of its size.
+    const LETTERS: Record<string, number> = { I: 0.278, V: 0.667, X: 0.667, '0': 0.556 }
+    const numeral = $derived.by(() => {
+        const share = [...mark].reduce((sum, letter) => sum + (LETTERS[letter] ?? 0.611), 0)
+        const coinRight =
+            !drawCoins && !coins
+                ? -width / 2
+                : coins?.[0]
+                  ? coins[0].x + coinRadius()
+                  : -width / 2 + radius * 2.35
+        return numeralSpot(grownFont, share, {
+            left: (slots.length ? coinRight : -width / 2) + 3,
+            right: width / 2 - 7
+        })
+    })
+    const number = $derived.by(() => {
+        const font = majorStyle ? numeral.font : grownFont
+        return {
+            font,
+            middle: grownMiddle(layout.number, settledFont, font / settledFont),
+            // Upright at the card's foot, its foot as far in as its top is turned.
+            footLine: height / 2 - (layout.number + height / 2 + (0.36 - 0.698) * settledFont)
+        }
+    })
 
     function paint(part: EmblemPart, thin = 1) {
         const ink = figure
@@ -199,6 +221,17 @@
     const TEXT_SCALE = 0.1
     const FONT = "'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', sans-serif"
 </script>
+
+{#snippet numberText(anchor: 'start' | 'middle' | 'end', dy: number)}
+    <text
+        text-anchor={anchor}
+        dy={dy * 10}
+        font-size={number.font * 10}
+        font-family={FONT}
+        font-weight="700"
+        fill={figure}>{mark}</text
+    >
+{/snippet}
 
 <rect x={-width / 2} y={-height / 2} {width} {height} rx={corner} fill={paper}></rect>
 {#if look.negative}
@@ -245,31 +278,19 @@
 </g>
 
 {#if !majorStyle}
-    {#each [0, 180] as turn (turn)}
+    {#each ['top', 'foot'] as corner (corner)}
+        {@const upright = corner === 'foot' && numberLook.upright}
         <g
-            transform="rotate({turn}) translate({width / 2 -
-                layout.inset} {layout.number}) scale({TEXT_SCALE})"
+            transform={upright
+                ? `translate(${layout.inset - width / 2} ${number.footLine}) scale(${TEXT_SCALE})`
+                : `rotate(${corner === 'foot' ? 180 : 0}) translate(${width / 2 - layout.inset} ${number.middle}) scale(${TEXT_SCALE})`}
         >
-            <text
-                text-anchor="end"
-                dy={numberFont * 0.36 * 10}
-                font-size={numberFont * 10}
-                font-family={FONT}
-                font-weight="700"
-                fill={figure}>{mark}</text
-            >
+            {@render numberText(upright ? 'start' : 'end', upright ? 0 : number.font * 0.36)}
         </g>
     {/each}
 {:else}
-    <g transform="translate(0 {layout.number}) scale({TEXT_SCALE})">
-        <text
-            text-anchor="middle"
-            dy={numberFont * 0.36 * 10}
-            font-size={numberFont * 10}
-            font-family={FONT}
-            font-weight="700"
-            fill={figure}>{mark}</text
-        >
+    <g transform="translate({numeral.x} {number.middle}) scale({TEXT_SCALE})">
+        {@render numberText('middle', number.font * 0.36)}
     </g>
 {/if}
 

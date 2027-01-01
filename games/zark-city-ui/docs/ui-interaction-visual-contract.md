@@ -13,6 +13,7 @@ The shared table's behaviour is in [the card-territory contract](../../../libs/c
 - **The target.** Choosing a pyramid to attack keeps the cards picked. The panel then offers Demolish, and Convert as one button for each size the stash allows, drawing that pyramid.
 - **A pyramid of the player's own** picked marks the cards it may move to. Grow and Spawn are buttons, and only what it can do is named.
 - **Discarding.** Every hand card is raised until as many are picked as must go. The button and the discard pile then both take them.
+- **Large numbers.** As the corner numbers grow (`Number size`), the drawing in the middle shrinks a little for them, and the pip by each number keeps its size, so it is not counted with the middle's. Upright numbers at a card's foot keep the corner, their pips over them.
 
 ## Coexistence and precedence
 

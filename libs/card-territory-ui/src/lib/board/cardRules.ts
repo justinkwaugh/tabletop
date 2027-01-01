@@ -28,6 +28,8 @@ export type TitleBack = {
 export type ExtraCard = {
     // What stands for its numeral.
     mark: string
+    // Its art's colour round the numeral printed there (board/centreNumeral.ts).
+    numeralGround: string
     // Its minimal face's emblem, and how much larger than drawn it is shown (MAJOR_SCALE).
     emblem: Emblem
     emblemScale?: number
@@ -60,6 +62,9 @@ export type CardRules = {
     extraCard: (cardId: number) => ExtraCard | undefined
     // A card on the board laid face down, drawn by its back.
     faceDown: (cardId: number) => boolean
+    // What an ace or royalty is worth, for a title that scores by its cards: numbered with the rest
+    // where the player has the art's numbers drawn, as their art names them alone.
+    namedValue?: (cardId: number) => number
     // The title's emblem, drawn on its cards' backs with the minimal faces, on a white back or a
     // black one as the faces are light or dark; without it the backs keep the tarot's.
     backEmblem?: string

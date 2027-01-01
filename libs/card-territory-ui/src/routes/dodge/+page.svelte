@@ -258,7 +258,7 @@
             ...(named ? { spare: nameZone(card) } : {}),
             rises: [1.3],
             tips: [undefined],
-            dodge: dodgeZones(card, cardId, plain, set)
+            dodge: dodgeZones(card, cardId, { plain }, set)
         }
         const [at] = slotOffsets(card, [piece], { ...keepOff, reach })
         const [from] = slotOffsets(card, [piece], { ...keepOff, reach: 0 })

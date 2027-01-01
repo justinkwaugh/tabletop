@@ -47,6 +47,12 @@ export type CardLayout = {
     readonly dodge?: number
     // Whether the cards show their minimal faces, which name only the majors.
     readonly plain?: boolean
+    // How much larger than settled the cards' numbers are, and whether the printed numerals are
+    // drawn larger on the art.
+    readonly numberSize?: number
+    readonly largeNumerals?: boolean
+    // And the aces and royalty numbered with them.
+    readonly namedNumerals?: boolean
 }
 
 // The pyramids drawn at a size that fits three large ones on the card.

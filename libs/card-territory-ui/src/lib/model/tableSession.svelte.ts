@@ -40,6 +40,7 @@ import { LayoutMemory } from '../board/placement.js'
 import { boardView, type BoardView } from '../board/view.js'
 import { coinLook } from '../board/coinLook.svelte.js'
 import { minimalLook } from '../board/minimalLook.svelte.js'
+import { numberLook } from '../board/numberLook.svelte.js'
 import type { HistoryRules } from '../history/historyEntries.js'
 import { type TurnRestart, turnRestart } from '../history/turnRestart.js'
 import { arranged, loadHandOrder, saveHandOrder } from './handOrder.js'
@@ -241,6 +242,8 @@ export abstract class CardTableSession<
         cardRules.face === undefined && this.viewPreferences().values.plainFaces
     )
     darkFaces: boolean = $derived(this.viewPreferences().values.darkFaces)
+    numberSize: number = $derived(this.viewPreferences().values.numberSize)
+    uprightNumbers: boolean = $derived(this.viewPreferences().values.uprightIndices)
     // The cards' faces: the art, or the minimal faces or the title's own, light or dark.
     faces: CardFaces = $derived(
         this.plainFaces || cardRules.face ? (this.darkFaces ? 'dark' : 'light') : 'tarot'
@@ -257,6 +260,10 @@ export abstract class CardTableSession<
     cornerNumbers: CornerNumbers | undefined = $derived(
         this.cornerIndices ? (this.tarotView.romanIndices ? 'numerals' : 'figures') : undefined
     )
+    // Whether the numerals the art prints are drawn larger over it.
+    largeNumerals: boolean = $derived(this.tarotView.largeNumerals)
+    namedNumerals: boolean = $derived(this.tarotView.namedNumerals)
+    bannerNumerals: boolean = $derived(this.tarotView.bannerNumerals)
     coinSize: number = $derived(this.tarotView.coinSize)
     recentTurnMarks: boolean = $derived(this.viewPreferences().values.recentTurns)
     discardsInOrder: boolean = $derived(this.viewPreferences().values.discardsInOrder)
@@ -265,14 +272,18 @@ export abstract class CardTableSession<
     layout: CardLayout = $derived({
         ...cardLayout(this.squareCards, this.turnedBoard),
         dodge: minimalLook.dodge,
-        plain: this.plainFaces
+        plain: this.plainFaces,
+        numberSize: this.numberSize,
+        largeNumerals: this.largeNumerals,
+        namedNumerals: this.namedNumerals
     })
 
-    // The coins, the minimal faces and the pyramids' colours follow the player's settings once the
+    // The coins, the numbers, the minimal faces and the pyramids' colours follow the player's settings once the
     // table is drawn.
     followViewSettings() {
         minimalLook.preferences = this
         coinLook.preferences = this
+        numberLook.preferences = this
         pyramidPalette.shown = this.colors
     }
 
@@ -330,6 +341,26 @@ export abstract class CardTableSession<
                 romanIndices: numbers === 'numerals'
             })
         }
+    }
+
+    toggleUprightNumbers() {
+        this.viewPreferences().set({ uprightIndices: !this.uprightNumbers })
+    }
+
+    toggleNamedNumerals() {
+        this.viewPreferences().set({ namedNumerals: !this.namedNumerals })
+    }
+
+    toggleBannerNumerals() {
+        this.viewPreferences().set({ bannerNumerals: !this.bannerNumerals })
+    }
+
+    toggleLargeNumerals() {
+        this.viewPreferences().set({ largeNumerals: !this.largeNumerals })
+    }
+
+    setNumberSize(size: number) {
+        this.viewPreferences().set({ numberSize: size })
     }
 
     setCoinSize(size: number) {

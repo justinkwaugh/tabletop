@@ -10,6 +10,7 @@ const EXTRA_CARDS: Partial<Record<number, ExtraCard & { artUrl: string }>> = {
     [PORTAL]: {
         artUrl: portalUrl,
         mark: '0',
+        numeralGround: '#f4e865',
         // A stone archway, the moon showing through it.
         emblem: [
             { d: 'M12 88 V48 A38 38 0 0 1 88 48 V88 H68 V48 A18 18 0 0 0 32 48 V88 Z' },
@@ -33,6 +34,7 @@ const EXTRA_CARDS: Partial<Record<number, ExtraCard & { artUrl: string }>> = {
     [DOPPELGANGER]: {
         artUrl: doppelgangerUrl,
         mark: '?',
+        numeralGround: '#dad2d1',
         // A figure over the water, cut off along its ripples, and only its outline under it.
         emblem: [
             { d: 'M39.5 13 A10.5 10.5 0 1 0 60.5 13 A10.5 10.5 0 1 0 39.5 13 Z' },

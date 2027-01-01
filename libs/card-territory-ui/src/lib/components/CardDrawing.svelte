@@ -4,7 +4,7 @@
     import { isMajor, rankOf } from '@tabletop/card-territory'
     import { cardRules, type CoinPlace, drawnAsMajor } from '../board/cardRules.js'
     import {
-        BANNER_FONT,
+        BANNER_LETTERING as lettering,
         BANNER_OF_FONT,
         letteredWidth,
         loadBannerFonts,
@@ -20,7 +20,17 @@
     import CardBack from './CardBack.svelte'
     import PowerCoin, { type CoinTable } from './PowerCoin.svelte'
     import { coinLook } from '../board/coinLook.svelte.js'
-    import { type CornerNumbers, indexLook, indexMark, indexPlace } from '../board/indexFigures.js'
+    import {
+        type CornerNumbers,
+        grownMiddle,
+        indexLook,
+        indexMark,
+        indexPlace,
+        settledIndexSize
+    } from '../board/indexFigures.js'
+    import { centreMark } from '../board/centreNumeral.js'
+    import { numberLook } from '../board/numberLook.svelte.js'
+    import CentreNumeral from './CentreNumeral.svelte'
 
     // A card's face inside an SVG, centred on 0,0 and upright: the tarot art with the powers'
     // coins in its upper left corner, as the stickers go, or a minimal face (MinimalFace). A
@@ -49,7 +59,7 @@
         // Whether a pip card, whose art has no name banner, gets one drawn; on a minimal face,
         // whether any minor card, pip or royal, is named.
         pipNames?: boolean
-        // How a pip's number is drawn in its corners on the tarot art, if it is (indexFigures).
+        // How a minor card's number is drawn in its corners on the tarot art, if it is (indexFigures).
         indices?: CornerNumbers
         coins?: readonly Point[]
         // How the card lies on the table, so a coin's edge shows towards the viewer.
@@ -81,9 +91,13 @@
     const printedBanner = $derived(isMajor(cardId) || rank === 1 || rank > 10)
     // A title's extra card's art leaves its banner blank, and it is always named.
     const extra = $derived(cardRules.extraCard(cardId))
-    const drawnBanner = $derived(printedBanner ? shape > 0 : extra !== undefined || pipNames)
+    // A major's is drawn over its art's too, for its numeral to stand in it.
+    const bannerNumeral = $derived(drawnAsMajor(cardId) && numberLook.bannerNumerals)
+    const drawnBanner = $derived(
+        printedBanner ? shape > 0 || bannerNumeral : extra !== undefined || pipNames
+    )
     // Changing shape, a drawn banner in place of the art's own comes in as the art's goes.
-    const bannerShown = $derived(printedBanner ? shape : 1)
+    const bannerShown = $derived(printedBanner && !bannerNumeral ? shape : 1)
     // The drawn banner is the art's own, measured on its scans in the art's pixels (400 across):
     // a pale band inside the black frame, whose lines run 12.5 in from the art's sides and foot,
     // under a line 61.5 up from the foot, lettered in bold capitals some 29 tall, centred 36 up
@@ -120,13 +134,6 @@
             line: 3 * px
         }
     })
-    // The drawn banner's lettering, IM Fell English SC: its face, weight, and the ink it is
-    // thickened by, as a share of its size, to the art's heavy hand-drawn capitals.
-    const lettering = {
-        family: `'${BANNER_FONT}', Georgia, serif`,
-        weight: 400,
-        ink: 0.03
-    }
     // The space after each letter of a name, as a share of its size.
     const LETTER_SPACE = 0.06
     // The banner's ground, printed as the art's is: a tile cut from the art's banner at the art's
@@ -136,11 +143,21 @@
     // banner's left, set off from the name by its margins alone, at NUMERAL_SIZE of the name's
     // size.
     const NUMERAL_SIZE = 0.8
-    const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']
-    const roman = (value: number) =>
-        value === 0 ? '0' : ['', 'X', 'XX'][Math.floor(value / 10)] + (ROMAN[value % 10] ?? '')
-    const numeralShown = $derived(drawnAsMajor(cardId) && shape > 0)
-    const numeralText = $derived(extra?.mark ?? roman(cardId))
+    // Drawn larger at the card's top (CentreNumeral), as a pip's may be too, it is left out of the
+    // banner, unless the player has it there on every card.
+    const numeralText = $derived(centreMark(cardId, numberLook.namedNumerals) ?? '')
+    const topNumeral = $derived(numberLook.largeNumerals)
+    const numeralShown = $derived(
+        bannerNumeral || (drawnAsMajor(cardId) && shape > 0 && !topNumeral)
+    )
+    // The right edge of the coin in the top corner, which the numeral keeps clear of.
+    const coinRight = $derived(
+        slots.length === 0
+            ? -width / 2
+            : coins?.[0]
+              ? coins[0].x + coinRadius()
+              : -width / 2 + radius * 2.35
+    )
     // The Fool's 0 as the art letters it: an upright oval as tall as the capitals, heavy at its
     // sides, lettered as a capital O narrowed, as an old-style figure would sit low and small.
     const numeralGlyph = $derived(numeralText === '0' ? 'O' : numeralText)
@@ -314,7 +331,7 @@
     // Text a few pixels tall drifts on phones; set it large and scaled down.
     const textScale = 0.1
 
-    // A pip's number in its top right corner, as a playing card's index, and again in its bottom
+    // A minor card's number in its top right corner, as a playing card's index, and again in its bottom
     // left, turned, where a card in the fan, the next covering its right half, still shows it; not
     // there when a name banner at its foot names the card. Placed as the minimal faces' numbers
     // (MinimalFace) and lettered as the banners are (board/indexFigures).
@@ -323,19 +340,24 @@
         if (indexText === undefined) return undefined
         const between = (upright: number, onSquare: number) =>
             upright + (onSquare - upright) * shape
+        const size = settledIndexSize(shape)
         return indexPlace(
             indexText,
-            between(19.5, 17),
+            size * numberLook.size,
             width / 2 - between(10, 9),
-            -height / 2 + between(17, 15),
+            -height / 2 + grownMiddle(between(17, 15), size, numberLook.size),
             lettering.ink / 2
         )
     })
     const indexCorners = $derived(
-        (drawnBanner ? (['top'] as const) : (['top', 'foot'] as const)).map((corner) => ({
-            turn: corner === 'top' ? 0 : 180,
-            ...indexLook(cardId, corner, shape > 0.5)
-        }))
+        (drawnBanner || printedBanner ? (['top'] as const) : (['top', 'foot'] as const)).map(
+            (corner) => ({
+                corner,
+                turn: corner === 'foot' && !numberLook.upright ? 180 : 0,
+                side: corner === 'top' ? 1 : -1,
+                ...indexLook(cardId, corner, shape > 0.5)
+            })
+        )
     )
     // SVGImageElement takes `decoding` as HTML images do, though Svelte's types leave it out.
     const ASYNC_DECODING: Record<string, string> = { decoding: 'async' }
@@ -398,6 +420,16 @@
             preserveAspectRatio="none"
             clip-path="url(#{uid}-clip)"
         ></image>
+        {#if topNumeral && numeralText}
+            <CentreNumeral
+                {cardId}
+                mark={numeralText}
+                {width}
+                {height}
+                scale={numberLook.size}
+                {coinRight}
+            />
+        {/if}
         {#if drawCoins}
             {#each slots as kind, index (index)}
                 {@const at = coins?.[index] ?? {
@@ -415,10 +447,11 @@
             {/each}
         {/if}
         {#if indexText && index}
-            {#each indexCorners as { turn, ink, edge, width: edgeWidth } (turn)}
+            {#each indexCorners as { corner, turn, side, ink, edge, width: edgeWidth } (corner)}
                 <g
                     class="index"
-                    transform="rotate({turn}) translate({index.x} {index.y}) scale({textScale})"
+                    transform="translate({side * index.x} {side *
+                        index.y}) rotate({turn}) scale({textScale})"
                 >
                     {#each ['edge', 'ink'] as layer (layer)}
                         <text
@@ -465,7 +498,7 @@
                 {/if}
             </g>
             {#if numeralColumn > 0}
-                <g opacity={shape < 1 ? shape : undefined}>
+                <g opacity={shape < 1 && !bannerNumeral ? shape : undefined}>
                     <g
                         transform="translate({banner.x +
                             numeralMiddle} {banner.middle}) scale({textScale *

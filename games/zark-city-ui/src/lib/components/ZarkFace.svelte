@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { FaceProps } from '@tabletop/card-territory-ui'
+    import { type FaceProps, numberLook } from '@tabletop/card-territory-ui'
     import { ACE, JACK, rankOf, suitOf } from '@tabletop/zark-city'
     import { ACE_CARD, aceShapes } from '$lib/model/aces.js'
     import { COURT_BOX, type CourtShape, courtShapes } from '$lib/model/courts.js'
@@ -19,8 +19,9 @@
     let { cardId, width, height, dark }: FaceProps = $props()
 
     const uid = $props.id()
-    // The two top corners, and the bottom ones as those are with the card turned round.
-    const CORNERS = [0, 180].flatMap((turn) => [-1, 1].map((side) => ({ turn, side })))
+    // The two top corners, and the bottom ones as those are with the card turned round, or upright
+    // if the player likes them so.
+    const CORNERS = [false, true].flatMap((foot) => [-1, 1].map((side) => ({ foot, side })))
     const unit = $derived(Math.min(width, height))
     const corner = $derived(unit * 0.07)
     const suit = $derived(suitOf(cardId))
@@ -28,16 +29,34 @@
     const shade = $derived(dark ? 'dark' : 'light')
     const inks = $derived({ ...SUIT_INKS[shade][suit], card: CARD_STOCK[shade] })
     const pip = $derived(PIP_PATHS[suit])
-    // The index's figure and the pip under it, two thirds the size of those that are counted.
-    const indexSize = $derived(unit * 0.1)
+    // The index's figure and the pip under it, two thirds the size of those that are counted. The
+    // player may have the figure larger: it grows in from the card's corner, and what is drawn in
+    // the middle gives it room, the pip kept small so that it is not taken for one to count.
+    const grown = $derived(numberLook.size - 1)
+    const indexSize = $derived(unit * 0.1 * numberLook.size)
     const indexPip = $derived(unit * 0.09)
-    const inset = $derived({ x: unit * 0.09, y: unit * 0.05 })
+    const pipDown = $derived(indexSize + unit * 0.073)
+    const inset = $derived({ x: unit * (0.09 + 0.055 * grown), y: unit * 0.05 })
+    const middleScale = $derived(1 - 0.15 * grown)
+    // Grown over an ace's wings, the index is set off by an edge of the card's stock.
+    const indexEdge = $derived(unit * 0.04 * Math.min(1, grown * 4))
+    // An upright index at the card's foot has its figure in the corner too, its pip over it.
+    function indexPlaces(foot: boolean, side: number) {
+        const x = side * (width / 2 - inset.x)
+        const top = -height / 2 + inset.y
+        const upright = foot && numberLook.upright
+        return {
+            at: `translate(${x} ${foot ? -top : top}) rotate(${foot && !upright ? 180 : 0})`,
+            figureTop: upright ? -indexSize : 0,
+            pipAt: upright ? -pipDown : pipDown
+        }
+    }
     // The square the pips are laid out in, larger than the card's width where it is tall and has
     // room, and their size.
-    const field = $derived(unit * (height > width ? 1.25 : 1))
+    const field = $derived(unit * (height > width ? 1.25 : 1) * middleScale)
     const pipSize = $derived(field * 0.14)
     const courtScale = $derived(
-        Math.min((height * 0.9) / COURT_BOX.height, (width * 0.66) / COURT_BOX.width)
+        Math.min((height * 0.9) / COURT_BOX.height, (width * 0.66) / COURT_BOX.width) * middleScale
     )
 </script>
 
@@ -63,7 +82,7 @@
 <g clip-path="url(#card-{uid})">
     <rect x={-width / 2} y={-height / 2} {width} {height} fill={inks.card}></rect>
     {#if rank === ACE}
-        {@render drawing(aceShapes(suit), `scale(${unit / ACE_CARD})`)}
+        {@render drawing(aceShapes(suit), `scale(${(unit / ACE_CARD) * middleScale})`)}
     {:else if rank >= JACK}
         {@render drawing(
             courtShapes(suit, rank),
@@ -80,17 +99,25 @@
             ></path>
         {/each}
     {/if}
-    {#each CORNERS as { turn, side } (`${turn} ${side}`)}
+    {#each CORNERS as { foot, side } (`${foot} ${side}`)}
+        {@const { at, figureTop, pipAt } = indexPlaces(foot, side)}
         <g
-            transform="rotate({turn}) translate({side * (width / 2 - inset.x)} {-height / 2 +
-                inset.y})"
+            class="index"
+            transform={at}
+            fill={inks.main}
+            stroke={indexEdge > 0 ? inks.card : undefined}
+            stroke-linejoin="round"
+            paint-order="stroke"
         >
-            <path d={INDEX_FIGURES[rankLabel(rank)]} fill={inks.main} transform="scale({indexSize})"
-            ></path>
             <path
                 d={pip}
-                fill={inks.main}
-                transform="translate(0 {indexSize * 1.28 + indexPip / 2}) scale({indexPip})"
+                transform="translate(0 {pipAt}) scale({indexPip})"
+                stroke-width={indexEdge / indexPip}
+            ></path>
+            <path
+                d={INDEX_FIGURES[rankLabel(rank)]}
+                transform="translate(0 {figureTop}) scale({indexSize})"
+                stroke-width={indexEdge / indexSize}
             ></path>
         </g>
     {/each}
