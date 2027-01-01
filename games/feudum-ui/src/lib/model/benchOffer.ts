@@ -2,7 +2,6 @@ import { assertExists } from '@tabletop/common'
 import {
     AlchemistPullGoods,
     AlchemistPushInventions,
-    alchemistTradeOffers,
     type CardPlayInput,
     type CompletionCount,
     FarmerPushGoods,
@@ -25,13 +24,9 @@ import {
     KnightPushMarkers,
     type KnightRowId,
     KnightRowIds,
-    knightTradeOffer,
     marketHolds,
     MerchantPullGoods,
     MerchantPushGoods,
-    MerchantTradeGoods,
-    merchantTradeOffers,
-    type MonsterId,
     NoblePullMarkers,
     NoblePushSeals,
     nobleTradeOffer,
@@ -42,15 +37,14 @@ import {
     reasonGuildActionRefused,
     rowsToScrollsOffer,
     type ScrollSpaceId,
-    Seals,
     spaced,
     type SpaceId,
     sum,
     titled,
     type VesselType
 } from '@tabletop/feudum'
-import { guildTarget, spaceTarget, type ChipNote } from './boardOffer.js'
-import type { FlowPick, FlowPopup, PanelChoice } from './cardFlows.js'
+import type { ChipNote } from './boardOffer.js'
+import type { PanelChoice } from './cardFlows.js'
 import { primaryLabel } from './confirmingSend.js'
 import type { TurnPrimary } from './turnDraft.svelte.js'
 
@@ -60,26 +54,18 @@ export type BenchPick =
     | { readonly kind: 'vessel'; readonly vessel: VesselType }
     | { readonly kind: 'row'; readonly row: KnightRowId }
     | { readonly kind: 'scroll'; readonly spaceId: ScrollSpaceId }
+    /** R-4.6-H2 */
+    | { readonly kind: 'bead' }
 
 export interface BenchStages {
     readonly farm?: SpaceId
     readonly takeFood?: number
-    readonly take?: true
-    readonly monster?: MonsterId | 'none'
-    readonly deploy?: SpaceId
     readonly picks: readonly BenchPick[]
-    readonly sulfur?: number
     readonly count?: CompletionCount
 }
 
 export interface BenchPresser {
     picks(picks: readonly BenchPick[]): void
-    take(): void
-    monster(monster: MonsterId | 'none'): void
-    deploy(spaceId: SpaceId): void
-    farm(spaceId: SpaceId): void
-    split(takeFood: number): void
-    sulfur(toBarrel: number): void
     count(count: CompletionCount): void
 }
 
@@ -90,7 +76,7 @@ export interface BenchSeat {
     readonly input: CardPlayInput
 }
 
-/** R-4.6, R-3.16.3 What either way of performing a function can read. */
+/** R-4.6, R-3.16.3 */
 export type BenchPreview = GuildFunctionPreview & {
     readonly refused?: string
     readonly feastPoints?: number
@@ -125,7 +111,6 @@ export interface BenchGhost {
     readonly count?: number
 }
 
-/** R-4.6 One kind staged to move, in the order first pressed. */
 export interface BenchStagedPick {
     readonly item: string
     readonly label: string
@@ -135,48 +120,52 @@ export interface BenchStagedPick {
 export interface BenchResult {
     readonly line: string
     readonly moved?: string
-    readonly payment?: string
     readonly split?: string
     readonly reeve?: string
+}
+
+/** R-4.6.1 */
+export interface LineValue {
+    readonly lines: number
+    readonly points: number
 }
 
 export interface BenchOffer {
     readonly title: string
     readonly guild: GuildId
     readonly fn: GuildFunctionName
+    /** R-3.16.3 */
+    readonly feast?: true
     readonly areas: readonly GuildId[]
     readonly line?: string
-    readonly collapsed?: string
     readonly items: readonly BenchItem[]
     readonly ghosts: readonly BenchGhost[]
     readonly result?: BenchResult
     readonly count?: readonly BenchChoice[]
-    /** R-4.10.2 How much of a sulfur bought goes in the barrel. */
-    readonly rows: readonly BenchChoice[]
-    readonly popup?: FlowPopup
-    readonly map?: readonly FlowPick[]
     readonly primary: TurnPrimary
     readonly fixed: boolean
+    /** R-4.6.4 */
+    readonly pickOne: boolean
     readonly completes: boolean
     readonly params: GuildFunctionParams
     readonly preview?: BenchPreview
     readonly refused?: string
-    /** R-4.6-H5 The step's limit, where it states one: "Move up to 4". */
+    /** R-4.6-H5 */
     readonly most?: number
     readonly staged: readonly BenchStagedPick[]
+    /** R-4.6.1 */
+    readonly lines?: { readonly rows: LineValue; readonly columns: LineValue }
 }
 
 const VesselSpace = 'vessel-space'
-const SeatPlace = 'seat'
 const RosaryPlace = 'rosary'
 
 export function knightRowPlace(rowId: KnightRowId): string {
     return `knight-row:${rowId}`
 }
 
-/** R-4.6.1 A pick's params: the function reads its own. */
 export function paramsOf(stages: BenchStages): GuildFunctionParams {
-    const { farm, takeFood, monster, deploy, picks, sulfur, count } = stages
+    const { farm, takeFood, picks, count } = stages
     const goods = picks.flatMap((pick) => (pick.kind === 'good' ? [pick.good] : []))
     const inventions = picks.flatMap((pick) => (pick.kind === 'invention' ? [pick.invention] : []))
     const rows = picks.flatMap((pick) => (pick.kind === 'row' ? [pick.row] : []))
@@ -186,12 +175,9 @@ export function paramsOf(stages: BenchStages): GuildFunctionParams {
         ...(farm ? { farmSpaceId: farm } : {}),
         ...(takeFood !== undefined ? { takeFood } : {}),
         ...(goods.length > 0 ? { goods } : {}),
-        ...(sulfur !== undefined ? { sulfurToBarrel: sulfur } : {}),
         ...(count ? { count } : {}),
         ...(vessel ? { vesselType: vessel } : {}),
         ...(inventions.length > 0 ? { inventions } : {}),
-        ...(monster && monster !== 'none' ? { monster } : {}),
-        ...(deploy ? { deploySpaceId: deploy } : {}),
         ...(rows.length > 0 ? { knightRows: rows } : {}),
         ...(scrolls.length > 0 ? { scrollSpaces: scrolls } : {})
     }
@@ -212,7 +198,7 @@ export function guildBenchSource(
     }
 }
 
-/** R-3.16.3 A Feast's function: the opponent's own, by their rank. No rank, no bench. */
+/** R-3.16.3 */
 export function feastBenchSource(
     { state, playerId, input }: BenchSeat,
     {
@@ -251,7 +237,6 @@ interface Candidate {
 }
 
 interface BenchRow {
-    /** R-4.6-H5 "Move up to 3". */
     readonly line?: (seat: BenchSeat) => string
     readonly most?: number
     readonly candidates?: (
@@ -308,7 +293,7 @@ function marketGoods({ state }: BenchSeat, stages: BenchStages, area: number) {
     return goodCandidates(marketHolds(state), stages, area)
 }
 
-/** R-4.6.1 Goods onto market spaces: each goes to the space the logic names. */
+/** R-4.6.1 */
 function ghostsAtSpaces(stages: BenchStages, spaces: readonly string[]): readonly BenchGhost[] {
     const goods = goodsOf(stages)
     return spaces.flatMap((at, index) => {
@@ -323,7 +308,7 @@ function moveName(stages: BenchStages): string {
 
 const upTo = (verb: string, most: number) => ({ line: () => `${verb} up to ${most}`, most })
 
-/** R-4.6.1 Barn to market: Farmer push, Merchant pull. */
+/** R-4.6.1 */
 function barnToMarket(most: number, counts: 'sets' | 'shows'): BenchRow {
     return {
         ...upTo('Move', most),
@@ -335,11 +320,11 @@ function barnToMarket(most: number, counts: 'sets' | 'shows'): BenchRow {
     }
 }
 
-/** R-4.6.4, R-4.6.5 Market to carts: Merchant push, Alchemist pull. */
-function marketToCarts(most: number, area: number): BenchRow {
+/** R-4.6.4, R-4.6.5 */
+function marketToCarts(most: number): BenchRow {
     return {
         ...upTo('Move', most),
-        candidates: (seat, stages) => marketGoods(seat, stages, area),
+        candidates: (seat, stages) => marketGoods(seat, stages, 0),
         name: moveName,
         ghosts: (stages, { details }) =>
             details && 'moves' in details
@@ -357,7 +342,7 @@ function recipeOf(good: Readonly<Record<Good, number>>): string {
         .join(', ')
 }
 
-/** R-4.6.5 What this one would add, so a barrel shows this push's price. */
+/** R-4.6.5 */
 function inventionCandidates(
     { state }: BenchSeat,
     stages: BenchStages,
@@ -380,7 +365,7 @@ function inventionCandidates(
     })
 }
 
-/** R-4.6.5, R-4.6.6 A vessel goes to the vessel space, a barrel to the rows it fills. */
+/** R-4.6.5, R-4.6.6 */
 function inventionGhosts(stages: BenchStages, { details }: BenchPreview): readonly BenchGhost[] {
     const barrels = details && 'barrels' in details ? details.barrels : []
     let barrel = 0
@@ -405,7 +390,7 @@ function rowLabel(seat: BenchSeat, row: KnightRowId): string {
         : `Row ${KnightRowIds.indexOf(row) + 1}`
 }
 
-/** R-4.6.4, R-4.6.5 Rows on one side, empty scrolls on the other: Knight push, Noble pull. */
+/** R-4.6.4, R-4.6.5 */
 function rowsToScrolls(most: number, counts: 'sets' | 'shows', fixed: boolean): BenchRow {
     return {
         ...upTo('Move', most),
@@ -443,7 +428,7 @@ function scrollName(spaceId: ScrollSpaceId): string {
     return spaceId.split('.').at(-1) ?? spaceId
 }
 
-/** R-5-H1 Filled scrolls by their space: a seal is unseen, so nothing names it. */
+/** R-5-H1 A seal is unseen, so nothing names it. */
 function sealCandidates({ state }: BenchSeat, price?: number): readonly Candidate[] {
     return nobleTradeOffer(state).scrollSpaces.map((spaceId) => ({
         pick: { kind: 'scroll', spaceId },
@@ -460,56 +445,23 @@ function sealGhosts(at: string) {
 
 const drawABead: BenchRow = { name: () => 'Draw a bead' }
 
+/** R-4.6.3, R-4.6.2 Every trade is made on the guild's own board or the map, never on the bench. */
+const OnTheBoard: BenchRow = { fixed: true, name: () => 'Trade' }
+
 const BenchRows: Readonly<Record<GuildId, Readonly<Record<GuildFunctionName, BenchRow>>>> = {
     farmer: {
-        trade: {
-            fixed: true,
-            name: () => 'Trade',
-            ready: ({ farm, takeFood }) => farm !== undefined && takeFood !== undefined
-        },
+        trade: OnTheBoard,
         pull: drawABead,
         push: barnToMarket(FarmerPushGoods, 'sets')
     },
     merchant: {
-        trade: {
-            ...upTo('Buy', MerchantTradeGoods),
-            candidates: ({ state, playerId }, stages, source) => {
-                const offers = merchantTradeOffers(state, playerId)
-                return goodCandidates(marketHolds(state), stages, 0, (good) => {
-                    const price =
-                        nextPrice(source, stages, good) ??
-                        offers.find((offer) => offer.good === good)?.price
-                    return price
-                })
-            },
-            dimsOnRefusal: true,
-            name: (stages) => `Buy ${plural(goodsOf(stages).length, 'good')}`,
-            ghosts: (stages) =>
-                goodsOf(stages).map((good) => ({ item: `good:${good}`, at: SeatPlace }))
-        },
+        trade: OnTheBoard,
         pull: barnToMarket(MerchantPullGoods, 'shows'),
-        push: marketToCarts(MerchantPushGoods, 0)
+        push: marketToCarts(MerchantPushGoods)
     },
     alchemist: {
-        trade: {
-            fixed: true,
-            pickOne: true,
-            candidates: ({ state }) =>
-                alchemistTradeOffers(state).map(({ vessel, price }) => ({
-                    pick: { kind: 'vessel', vessel },
-                    label: titled(spaced(vessel)),
-                    area: 0,
-                    note: { kind: 'cost', label: `${price}s` },
-                    price
-                })),
-            name: () => 'Buy a vessel',
-            ghosts: (stages) =>
-                picksOf(stages, 'vessel').map(({ vessel }) => ({
-                    item: `vessel:${vessel}`,
-                    at: SeatPlace
-                }))
-        },
-        pull: marketToCarts(AlchemistPullGoods, 1),
+        trade: OnTheBoard,
+        pull: marketToCarts(AlchemistPullGoods),
         push: {
             ...upTo('Invent', AlchemistPushInventions),
             candidates: (seat, stages) => inventionCandidates(seat, stages, 0),
@@ -519,17 +471,7 @@ const BenchRows: Readonly<Record<GuildId, Readonly<Record<GuildFunctionName, Ben
         }
     },
     knight: {
-        trade: {
-            fixed: true,
-            name: () => 'Take row',
-            ready: ({ take }) => take === true,
-            ghosts: ({ take, monster, deploy }) => [
-                ...(take ? [{ item: 'row:seat', at: SeatPlace }] : []),
-                ...(monster && monster !== 'none' && deploy
-                    ? [{ item: `monster:${monster}`, at: deploy }]
-                    : [])
-            ]
-        },
+        trade: OnTheBoard,
         pull: {
             fixed: true,
             pickOne: true,
@@ -541,16 +483,10 @@ const BenchRows: Readonly<Record<GuildId, Readonly<Record<GuildFunctionName, Ben
         push: rowsToScrolls(KnightPushMarkers, 'sets', false)
     },
     noble: {
-        trade: {
-            line: ({ state }) => `Buy up to ${nobleTradeOffer(state).most}`,
-            candidates: (seat) => sealCandidates(seat, nobleTradeOffer(seat.state).price),
-            dimsOnRefusal: true,
-            name: (stages) => `Buy ${plural(picksOf(stages, 'scroll').length, 'seal')}`,
-            ghosts: sealGhosts(SeatPlace)
-        },
+        trade: OnTheBoard,
         pull: rowsToScrolls(NoblePullMarkers, 'shows', true),
         push: {
-            // R-4.6-H5 As many as lie on the scrolls, up to the stated number.
+            // R-4.6-H5
             line: ({ state }) =>
                 `Flip ${plural(Math.min(NoblePushSeals, filledScrollSpaces(state).length), 'seal')}`,
             candidates: (seat) => sealCandidates(seat),
@@ -559,7 +495,7 @@ const BenchRows: Readonly<Record<GuildId, Readonly<Record<GuildFunctionName, Ben
         }
     },
     monk: {
-        trade: drawABead,
+        trade: OnTheBoard,
         pull: {
             pickOne: true,
             line: () => 'Flip 1 seal',
@@ -569,12 +505,6 @@ const BenchRows: Readonly<Record<GuildId, Readonly<Record<GuildFunctionName, Ben
         },
         push: drawABead
     }
-}
-
-/** R-4.6.3 The next one of a kind costs what the space it would leave prints. */
-function nextPrice(source: BenchSource, stages: BenchStages, good: Good): number | undefined {
-    const { details } = source.previewOf({ goods: [...goodsOf(stages), good] }) ?? {}
-    return details && 'bought' in details ? details.bought.at(-1)?.price : undefined
 }
 
 function samePick(one: BenchPick, other: BenchPick): boolean {
@@ -593,6 +523,8 @@ function candidateId(pick: BenchPick): string {
             return `row:${pick.row}`
         case 'scroll':
             return `scroll:${pick.spaceId}`
+        case 'bead':
+            return 'bead'
     }
 }
 
@@ -600,7 +532,7 @@ function repeats({ kind }: BenchPick): boolean {
     return kind === 'good' || kind === 'invention'
 }
 
-/** R-4.6.1 A refused pick stays, dimmed, only while staged picks hold its room. */
+/** R-4.6.1 */
 function benchItem(
     row: BenchRow,
     source: BenchSource,
@@ -630,7 +562,7 @@ function benchItem(
         }
     }
     const next = row.pickOne ? [pick] : [...stages.picks, pick]
-    const params = paramsOf({ ...stages, picks: next, sulfur: undefined, count: undefined })
+    const params = paramsOf({ ...stages, picks: next, count: undefined })
     const preview = source.previewOf(params)
     if (!preview || (row.dimsOnRefusal && preview.refused)) {
         const held = picked || (!row.pickOne && stages.picks.length > 0)
@@ -647,35 +579,9 @@ function benchItem(
     }
 }
 
-/** R-4.6.3, R-4.6-H2 The two beads a draw would choose between: lit, nothing to press. */
-function beadItems(preview: BenchPreview | undefined): readonly BenchItem[] {
-    const draw = preview?.beadDraw
-    if (!draw) {
-        return []
-    }
-    const note = preview.payment ? priceNote(preview.payment) : undefined
-    return [...new Set([draw.high, draw.low])].map((sealId) => {
-        const value = Seals.find(({ id }) => id === sealId)?.beadValue
-        assertExists(value, `${sealId} is a bead`)
-        return {
-            id: `bead:${sealId}`,
-            label: `Bead ${value}`,
-            area: 0,
-            role: 'lit',
-            picked: false,
-            ...(note ? { note } : {}),
-            ...(preview.payment ? { price: paymentTotal(preview.payment) } : {})
-        }
-    })
-}
-
 /** R-4.6.2 */
 export function paymentTotal({ members, charity, generalSupply }: PaymentSplit): number {
     return sum(members.map(({ amount }) => amount)) + charity.amount + generalSupply
-}
-
-function priceNote(payment: PaymentSplit): ChipNote {
-    return { kind: 'cost', label: `${paymentTotal(payment)}s` }
 }
 
 function seatWord({ playerId, nameOf }: BenchSeat, id: string): string {
@@ -685,21 +591,6 @@ function seatWord({ playerId, nameOf }: BenchSeat, id: string): string {
 /** R-4.6-H3 */
 function charityWord(id: string): string {
     return `the ${id.split('.').at(-1) ?? id}`
-}
-
-/** R-4.6.2 "1s to Ana, 1s to Ben, 1s to the coffer". */
-function paymentLine(seat: BenchSeat, payment: PaymentSplit): string | undefined {
-    const parts = [
-        ...payment.members.map(({ playerId, amount }) => ({
-            amount,
-            to: seatWord(seat, playerId)
-        })),
-        { amount: payment.charity.amount, to: charityWord(payment.charity.id) },
-        { amount: payment.generalSupply, to: 'the supply' }
-    ].filter(({ amount }) => amount > 0)
-    return parts.length > 0
-        ? parts.map(({ amount, to }) => `${amount}s to ${to}`).join(', ')
-        : undefined
 }
 
 /** R-4.6.5 */
@@ -713,7 +604,7 @@ function splitLine(seat: BenchSeat, { pot, shares, stays }: PotSplit): string | 
     return parts.length > 0 ? parts.join(', ') : undefined
 }
 
-/** R-4.6.1, R-4.6.4, R-4.6.5 Points, and the writs a pull draws; a draw or a flip gives a range. */
+/** R-4.6.1, R-4.6.4, R-4.6.5 */
 function scoringLine(fn: GuildFunctionName, preview: BenchPreview): string {
     const low = preview.beadDraw?.ifLow ?? preview.sealFlip?.ifLowest
     const lowest = Math.min(low?.points ?? preview.points, preview.points)
@@ -728,15 +619,6 @@ function scoringLine(fn: GuildFunctionName, preview: BenchPreview): string {
         : `${points} · no writ`
 }
 
-function tradeLine(preview: BenchPreview): string | undefined {
-    const { trade, payment } = preview
-    if (trade) {
-        return `${trade.sent} sent: ${trade.food} food / ${trade.shillings}s`
-    }
-    return payment ? `${paymentTotal(payment)}s` : undefined
-}
-
-/** R-4.6.1 "3 goods · 1 row, 2 columns", the carts it completed last. */
 function movedLine(row: BenchRow, stages: BenchStages, preview: BenchPreview): string | undefined {
     const goods = goodsOf(stages).length
     const markers = picksOf(stages, 'row').length
@@ -755,7 +637,7 @@ function movedLine(row: BenchRow, stages: BenchStages, preview: BenchPreview): s
     return lines.length > 0 ? `${moved} · ${lines.join(', ')}` : moved
 }
 
-/** R-4.6, R-4.7, R-3.16.3 All from the preview: this restates no rule. */
+/** R-4.6, R-4.7, R-3.16.3 */
 function resultOf(
     seat: BenchSeat,
     source: BenchSource,
@@ -766,16 +648,14 @@ function resultOf(
     if (!preview) {
         return undefined
     }
-    const base = source.fn === 'trade' ? tradeLine(preview) : scoringLine(source.fn, preview)
+    const base = scoringLine(source.fn, preview)
     const feast = preview.feastPoints ? `+${preview.feastPoints} vp feast` : undefined
     const said = [base, feast].filter((part) => part !== undefined).join(' · ')
     const moved = movedLine(row, stages, preview)
-    const payment = preview.payment && paymentLine(seat, preview.payment)
     const split = preview.split && splitLine(seat, preview.split)
     return {
         line: primaryLabel(said, preview),
         ...(moved ? { moved } : {}),
-        ...(payment ? { payment } : {}),
         ...(split ? { split } : {}),
         ...(preview.reevePoints > 0 ? { reeve: `+${preview.reevePoints} vp reeve` } : {})
     }
@@ -785,7 +665,7 @@ function higherCount(rows: number, columns: number): CompletionCount {
     return columns > rows ? 'columns' : 'rows'
 }
 
-/** R-4.6.1 Shown only when both counts were reached. */
+/** R-4.6.1 */
 function countChoices(
     row: BenchRow,
     stages: BenchStages,
@@ -811,161 +691,21 @@ function countChoices(
     return [choice('rows', `Rows (${rows})`), choice('columns', `Columns (${columns})`)]
 }
 
-/** R-4.6.3, R-4.10.2 Of the sulfur bought, each count the logic would take, when there's a choice. */
-function sulfurChoices(
+/** R-4.6.1 */
+function lineValues(
+    row: BenchRow,
     source: BenchSource,
-    stages: BenchStages,
-    presser: BenchPresser
-): readonly BenchChoice[] {
-    if (source.guildId !== 'merchant' || source.fn !== 'trade') {
-        return []
+    params: GuildFunctionParams,
+    preview: BenchPreview | undefined
+): BenchOffer['lines'] {
+    if (row.counts !== 'sets' || preview?.rows === undefined || preview.columns === undefined) {
+        return undefined
     }
-    const bought = goodsOf(stages).filter((good) => good === 'sulfur').length
-    const params = paramsOf(stages)
-    const counts = Array.from({ length: bought + 1 }, (_, count) => count).filter(
-        (count) => !source.previewOf({ ...params, sulfurToBarrel: count })?.refused
-    )
-    if (counts.length < 2) {
-        return []
-    }
-    const chosen = stages.sulfur ?? 0
-    return counts.map((count) => ({
-        label: count === 0 ? 'Keep it' : `Into the barrel: ${count}`,
-        picked: chosen === count,
-        press: () => {
-            presser.sulfur(count)
-        }
-    }))
-}
-
-function monsterWord(monster: MonsterId): string {
-    return spaced(monster)
-}
-
-interface MapStep {
-    readonly collapsed?: string
-    readonly popup?: FlowPopup
-    readonly map?: readonly FlowPick[]
-}
-
-function farmStep(
-    { state, playerId }: BenchSeat,
-    source: BenchSource,
-    stages: BenchStages,
-    presser: BenchPresser
-): MapStep {
-    const offers = farmerTradeOffers(state, playerId)
-    const { farm } = stages
-    if (!farm) {
-        return {
-            collapsed: 'Pick a farm.',
-            map: offers.map(({ spaceId, sent }) => ({
-                target: spaceTarget(spaceId),
-                notes: [{ kind: 'gain', label: `${sent} sent` }],
-                press: () => {
-                    presser.farm(spaceId)
-                }
-            }))
-        }
-    }
-    if (stages.takeFood !== undefined) {
-        return {}
-    }
-    const offer = offers.find(({ spaceId }) => spaceId === farm)
-    const splits = Array.from({ length: (offer?.rewards ?? 0) + 1 }, (_, takeFood) => takeFood)
-    return {
-        collapsed: 'Split.',
-        popup: {
-            anchor: spaceTarget(farm),
-            choices: splits.flatMap((takeFood): PanelChoice[] => {
-                const { trade } = source.previewOf({ farmSpaceId: farm, takeFood }) ?? {}
-                return trade
-                    ? [
-                          {
-                              label: `${trade.sent} sent: ${trade.food} food / ${trade.shillings}s`,
-                              picked: false,
-                              press: () => {
-                                  presser.split(takeFood)
-                              }
-                          }
-                      ]
-                    : []
-            })
-        }
-    }
-}
-
-/** R-4.6.3, R-4.2.4 With enough markers the row asks about a monster; a tame picks its space. */
-function knightStep(
-    { state, playerId }: BenchSeat,
-    stages: BenchStages,
-    presser: BenchPresser
-): MapStep {
-    if (!stages.take) {
-        return {}
-    }
-    const { monsters } = knightTradeOffer(state, playerId)
-    const { monster } = stages
-    if (monsters.length === 0 || monster === 'none') {
-        return {}
-    }
-    if (!monster) {
-        return {
-            popup: {
-                anchor: guildTarget('knight'),
-                choices: [
-                    ...monsters.map(({ monster: id }): PanelChoice => ({
-                        label: `Tame the ${monsterWord(id)}`,
-                        picked: false,
-                        press: () => {
-                            presser.monster(id)
-                        }
-                    })),
-                    {
-                        label: 'No',
-                        picked: false,
-                        press: () => {
-                            presser.monster('none')
-                        }
-                    }
-                ]
-            }
-        }
-    }
-    if (stages.deploy) {
-        return {}
-    }
-    const spaces = monsters.find(({ monster: id }) => id === monster)?.spaces ?? []
-    return {
-        collapsed: 'Pick a space.',
-        map: spaces.map((spaceId) => ({
-            target: spaceTarget(spaceId),
-            press: () => {
-                presser.deploy(spaceId)
-            }
-        }))
-    }
-}
-
-function knightItems(
-    { state, playerId }: BenchSeat,
-    stages: BenchStages,
-    presser: BenchPresser
-): readonly BenchItem[] {
-    const { price, markers } = knightTradeOffer(state, playerId)
-    return [
-        {
-            id: 'row:seat',
-            label: `${price}s: take ${plural(markers, 'marker')}`,
-            area: 0,
-            price,
-            role: stages.take ? 'picked' : 'lit',
-            picked: stages.take === true,
-            press: () => {
-                presser.take()
-            }
-        }
-    ]
+    const valued = (count: CompletionCount, lines: number): LineValue => ({
+        lines,
+        points: source.previewOf({ ...params, count })?.points ?? 0
+    })
+    return { rows: valued('rows', preview.rows), columns: valued('columns', preview.columns) }
 }
 
 function areasOf(guildId: GuildId, fn: GuildFunctionName): readonly GuildId[] {
@@ -980,7 +720,6 @@ function isTradeOf(source: BenchSource, guildId: GuildId): boolean {
     return source.guildId === guildId && source.fn === 'trade'
 }
 
-/** R-4.6 A push's or a pull's picks from its first area, grouped by item in the order first pressed. */
 function stagedPicks(
     candidates: readonly Candidate[],
     stages: BenchStages
@@ -1013,68 +752,50 @@ export function benchOffer(
     const title = `${GuildById[source.guildId].name} ${source.fn}`
     const params = paramsOf(stages)
     const preview = source.previewOf(params)
-    const step = isTradeOf(source, 'farmer')
-        ? farmStep(seat, source, stages, presser)
-        : isTradeOf(source, 'knight')
-          ? knightStep(seat, stages, presser)
-          : {}
     const refused = preview?.refused ?? (preview ? undefined : source.reasonOf(params))
     const ready = row.ready?.(stages) ?? true
-    const completes = preview !== undefined && !refused && ready && !step.popup && !step.map
+    const completes = preview !== undefined && !refused && ready
     const candidates = row.candidates?.(seat, stages, source) ?? []
-    const items = step.collapsed
-        ? []
-        : isTradeOf(source, 'knight')
-          ? knightItems(seat, stages, presser)
-          : isTradeOf(source, 'monk')
-            ? beadItems(preview)
-            : candidates.flatMap((candidate) => {
-                  const item = benchItem(row, source, stages, candidate, presser)
-                  return item ? [item] : []
-              })
-    const staged = source.fn === 'trade' || row.pickOne ? [] : stagedPicks(candidates, stages)
+    const items = candidates.flatMap((candidate) => {
+        const item = benchItem(row, source, stages, candidate, presser)
+        return item ? [item] : []
+    })
+    const staged = row.pickOne ? [] : stagedPicks(candidates, stages)
     const line = row.line?.(seat)
     const result = resultOf(seat, source, row, stages, preview)
     const count = countChoices(row, stages, preview, presser)
+    const lines = lineValues(row, source, params, preview)
     const name = row.name(stages)
-    // R-4.6.2 A trade whose picks add up says their total on its send.
-    const total =
-        source.fn === 'trade' && row.line && stages.picks.length > 0 && preview?.payment
-            ? ` · ${paymentTotal(preview.payment)}s`
-            : ''
     return {
         title,
         guild: source.guildId,
         fn: source.fn,
+        ...(source.feast ? { feast: true } : {}),
         areas: areasOf(source.guildId, source.fn),
         ...(line ? { line } : {}),
-        ...(step.collapsed ? { collapsed: step.collapsed } : {}),
         items,
         ghosts: preview ? (row.ghosts?.(stages, preview) ?? []) : [],
         ...(result ? { result } : {}),
         ...(count ? { count } : {}),
-        rows: sulfurChoices(source, stages, presser),
-        ...(step.popup ? { popup: step.popup } : {}),
-        ...(step.map ? { map: step.map } : {}),
         primary: {
-            label: primaryLabel(`${name}${total}`, preview),
+            label: primaryLabel(name, preview),
             enabled: completes
         },
         fixed: row.fixed === true,
+        pickOne: row.pickOne === true,
         completes,
         params,
         ...(preview ? { preview } : {}),
         ...(refused ? { refused } : {}),
         ...(row.most === undefined ? {} : { most: row.most }),
-        staged
+        staged,
+        ...(lines ? { lines } : {})
     }
 }
 
-/** What a lone legal choice would stage, each read through as `auto` (contract: Pick conventions). */
 export interface LoneChoices {
     readonly farm?: SpaceId
     readonly split?: number
-    readonly deploy?: SpaceId
     readonly picks?: readonly BenchPick[]
     readonly count?: CompletionCount
 }
@@ -1086,18 +807,11 @@ function only<TValue>(values: readonly TValue[]): TValue | undefined {
 function loneFarmer(seat: BenchSeat, stages: BenchStages): Pick<LoneChoices, 'farm' | 'split'> {
     const offers = farmerTradeOffers(seat.state, seat.playerId)
     const farm = stages.farm ?? only(offers.map(({ spaceId }) => spaceId))
-    const rewards = offers.find(({ spaceId }) => spaceId === farm)?.rewards
+    const food = offers.find(({ spaceId }) => spaceId === farm)?.food
     return {
         ...(farm ? { farm } : {}),
-        ...(rewards === 0 ? { split: 0 } : {})
+        ...(food === 0 ? { split: 0 } : {})
     }
-}
-
-/** R-4.2.4 */
-function loneDeploy(seat: BenchSeat, stages: BenchStages): SpaceId | undefined {
-    const { monsters } = knightTradeOffer(seat.state, seat.playerId)
-    const spaces = monsters.find(({ monster }) => monster === stages.monster)?.spaces ?? []
-    return only(spaces)
 }
 
 function lonePicks(
@@ -1124,11 +838,9 @@ export function loneChoices(
 ): LoneChoices {
     const row = BenchRows[source.guildId][source.fn]
     const picks = lonePicks(seat, source, row, stages)
-    const deploy = isTradeOf(source, 'knight') ? loneDeploy(seat, stages) : undefined
     const { rows = 0, columns = 0 } = source.previewOf(paramsOf(stages)) ?? {}
     return {
         ...(isTradeOf(source, 'farmer') ? loneFarmer(seat, stages) : {}),
-        ...(deploy ? { deploy } : {}),
         ...(picks ? { picks } : {}),
         ...(row.counts === 'sets' && rows > 0 && columns > 0
             ? { count: higherCount(rows, columns) }

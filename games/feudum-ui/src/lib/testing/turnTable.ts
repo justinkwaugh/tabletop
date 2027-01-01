@@ -25,7 +25,7 @@ export interface TurnTable {
     readonly other: string
 }
 
-/** R-3.1, R-3.2 The real game up to `PlayingCards`: the seat asked holds `cards`, the others `otherCards`. */
+/** R-3.1, R-3.2 The real game up to `PlayingCards`. */
 export async function atPlayingCards(
     cards: readonly ActionCardKind[],
     { pouchGood, otherCards }: { pouchGood?: PouchGood; otherCards?: ActionCardKind[] } = {},
@@ -58,7 +58,7 @@ export async function atPlayingCards(
     return { host, seat, other }
 }
 
-/** R-1.1 This seat's goods go back to the haversack, keeping the totals. */
+/** R-1.1 To the haversack, keeping the totals. */
 export function returnGoods(state: HydratedFeudumGameState, playerId: string): void {
     const { goods } = state.getPlayerState(playerId)
     for (const good of Goods) {
@@ -71,6 +71,13 @@ export function giveGood(state: HydratedFeudumGameState, playerId: string, good:
     state.getPlayerState(playerId).goods[good] += takeGoodFromHaversack(state, good)
 }
 
+/** R-4.3.3 A tile brings none of it. */
+export function takeEvery(state: HydratedFeudumGameState, good: Good, playerId: string): void {
+    while (state.supply.haversack[good] > 0) {
+        giveGood(state, playerId, good)
+    }
+}
+
 /** R-3.11 */
 export function giveBead(state: HydratedFeudumGameState, playerId: string): void {
     const sealId = state.requireVault().sealPile.pop()
@@ -79,7 +86,7 @@ export function giveBead(state: HydratedFeudumGameState, playerId: string): void
     state.getPlayerState(playerId).beads.push(sealId)
 }
 
-/** R-4.1 The seat's markers out on free outposts, other than those named, till this many are left. */
+/** R-4.1 On free outposts, other than those named. */
 export function spendMarkers(
     state: HydratedFeudumGameState,
     playerId: string,

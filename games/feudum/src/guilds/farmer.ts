@@ -51,10 +51,17 @@ export interface FarmerTradeOffer {
     readonly sent: number
     /** R-4.6.3 Each is 1 food or 1 shilling. */
     readonly rewards: number
+    /** R-1.1-H2 The most of them offered as food: no more than the haversack holds. */
+    readonly food: number
 }
 
 function rewardsFor(sent: number): number {
     return Math.floor(sent / FarmerTradeGoods)
+}
+
+/** R-4.6.3, R-1.1-H2 The food a send is offered: its rewards, as far as the haversack holds food. */
+function foodFor(state: HydratedFeudumGameState, sent: number): number {
+    return Math.min(rewardsFor(sent), state.supply.haversack.food)
 }
 
 /** R-4.6.3 Each farm the seat rules that has goods. */
@@ -66,7 +73,7 @@ export function farmerTradeOffers(
         const { location, goods } = state.spaces[spaceId]
         const sent = goodsTotal(goods)
         return locationKindOf(location) === 'farm' && sent > 0
-            ? [{ spaceId, sent, rewards: rewardsFor(sent) }]
+            ? [{ spaceId, sent, rewards: rewardsFor(sent), food: foodFor(state, sent) }]
             : []
     })
 }
@@ -79,7 +86,7 @@ function shipmentFates(state: HydratedFeudumGameState, sent: number) {
     return { room, surplus, spill }
 }
 
-/** R-4.6.3 The food asked for, as the haversack can give it, and the rest in shillings. */
+/** R-4.6.3, R-1.1-H1, R-1.1-H2 The food asked for, as the haversack can give it, and the rest in shillings. */
 function tradeReward(state: HydratedFeudumGameState, sent: number, takeFood = 0) {
     const rewards = rewardsFor(sent)
     return {
@@ -163,14 +170,13 @@ function performTrade(
 }
 
 const FarmerTrade: GuildFunctionRow = {
-    /** R-4.6.3 */
     reasonClosed(state, { playerId }) {
         return farmerTradeOffers(state, playerId).length > 0
             ? undefined
             : 'You rule no farm with goods.'
     },
 
-    /** R-4.6.3 */
+    /** R-4.6.3, R-1.1-H2 Food asked beyond the haversack is taken as what remains, so it is not refused. */
     reasonRefused(state, { playerId }, { farmSpaceId, takeFood = 0 }) {
         if (!farmSpaceId) {
             return 'Pick a farm you rule.'
@@ -215,7 +221,6 @@ function reachesPullThreshold(sum: number): number {
 }
 
 const FarmerPull: GuildFunctionRow = {
-    /** R-4.6.4, R-4.6-H2 */
     reasonClosed: reasonBeadToChickenClosed,
 
     reasonRefused: reasonBeadToChickenClosed,
@@ -314,7 +319,6 @@ const FarmerPush: GuildFunctionRow = {
         return { details, completions, split, rows: details.rows, columns: details.columns }
     },
 
-    /** R-4.6.5 */
     bestCompletions(state) {
         return bestMarketCompletions(state, state.guilds.farmer.barn, FarmerPushGoods)
     }

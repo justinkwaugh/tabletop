@@ -1,4 +1,4 @@
-import { Visibility } from '@tabletop/common'
+import { latestPlayerUndoTarget, Visibility } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import type { ActionCardKind } from '../data/cards.js'
 import { ActionType } from '../definition/actions.js'
@@ -110,6 +110,18 @@ describe('PlayDefend', () => {
         expect(action.revealsInfo).toBeFalsy()
         expect(table.state.flow.combat).toBeUndefined()
         expect(table.asked).toBe(second)
+    })
+
+    it('R-3.14.1, R-X.2 the vp lands with the card, and Undo stays until the next seat acts', () => {
+        const table = allHolding(HAND)
+        const [first, second] = table.order
+
+        const [action] = table.send(first, { type: ActionType.PlayDefend })
+
+        expect(table.seat(first).score).toBe(1)
+        expect(latestPlayerUndoTarget(table.processed, first)?.index).toBe(action.index)
+        forfeit(table, second, 'move')
+        expect(latestPlayerUndoTarget(table.processed, first)).toBeUndefined()
     })
 
     it('R-3.14.1 is offered and accepted only with Defend in the hand', () => {
@@ -278,7 +290,6 @@ describe('R-3.4, R-3.5 a special is offered only when its need is met', () => {
         expect(reasonSpecialRefused(state, playerId, 'migrate')).toBe(
             'Distant Kin needs an Alchemist pawn on the board.'
         )
-        // tableAtPlayingCards stands a Farmer pawn on the board.
         expect(specialOffered(state, playerId, 'harvest')).toBe(true)
 
         player.pawns[1] = { n: 2, spaceId: 'space.desert.3', character: 'monk' }

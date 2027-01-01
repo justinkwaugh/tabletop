@@ -1,19 +1,34 @@
 import { tick } from 'svelte'
 import { prefersReducedMotion } from 'svelte/motion'
-import type { AnimationContext } from '@tabletop/frontend-components'
+import { ensureDuration, type AnimationContext } from '@tabletop/frontend-components'
 import type { GameAction, Point } from '@tabletop/common'
 import type { GuildId, HydratedFeudumGameState } from '@tabletop/feudum'
 import {
-    guildPoint,
+    isDawnStep,
     planBoardMotion,
-    planDirect,
     ridesOf,
     type BoardMotion,
     type BoardPlan,
+    type DawnTable,
     type MotionTarget,
-    type MotionToken
+    type MotionToken,
+    type StandingSteps
 } from './boardPlan.js'
+import { planMoveBack } from './movesBack.js'
+import type { DawnTally } from '$lib/model/dawnTally.svelte.js'
+import type { WalkedPiece } from '$lib/model/dawnView.js'
 import type { RestingCopy } from './flightAnimator.svelte.js'
+import type { StepRings } from './stepRings.svelte.js'
+import {
+    guildAreaAt,
+    PrintedStand,
+    standsAt,
+    type GuildStand,
+    guildPoint,
+    drawnMiddleAt,
+    Rider
+} from '$lib/utils/boardGeometry.js'
+import { marksBetween, pointAlong } from '$lib/utils/pointAlong.js'
 
 export interface MotionElement {
     readonly parentElement: { getAttribute(name: string): string | null } | null
@@ -29,7 +44,10 @@ interface Pose extends Point {
     rotate: number
     scaleX: number
     scaleY: number
+    size: number
     opacity: number
+    /** R-4.2.2 */
+    drop: number
 }
 
 const WorldPlacement = /translate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)\s*\)/
@@ -38,8 +56,18 @@ export interface BoardChangeArgs {
     readonly to: HydratedFeudumGameState
     readonly from?: HydratedFeudumGameState
     readonly action?: GameAction
+    readonly undone?: GameAction
     readonly animationContext: AnimationContext
     readonly flightRoom?: number
+    readonly walkers?: ReadonlySet<string>
+    readonly standing?: StandingSteps
+}
+
+export interface DawnStage {
+    readonly table: () => DawnTable
+    readonly slideTo: (corner: Point, scale?: number) => void
+    readonly rings: StepRings
+    readonly tally: Pick<DawnTally, 'play'>
 }
 
 /** The presenter publishes state only after the last Action, so poses carry step to step. */
@@ -48,17 +76,26 @@ export class BoardAnimator {
     private earlier: readonly MotionToken[] = []
 
     private surface: MotionSurface | undefined
-    /** Contract, Desk layout: each guild area an open side stands upright, its own svg. */
     private readonly areas = new Map<GuildId, MotionSurface>()
     private generation = 0
     private steps = 0
     private readonly poses = new Map<MotionElement, Pose>()
     private readonly areaPieces = new Map<MotionSurface, Set<MotionElement>>()
+    private walkers: ReadonlySet<string> = new Set()
 
     constructor(
         private readonly reduced: () => boolean = () => prefersReducedMotion.current,
-        private readonly carrier: (piece: string) => RestingCopy | undefined = () => undefined
+        private readonly carrier: (piece: string) => RestingCopy | undefined = () => undefined,
+        /** A board put back stays mounted for 0.4 s; a change meanwhile plays on the table's board. */
+        private readonly reading: (guild: GuildId) => boolean = () => true,
+        private readonly guildStand: (guild: GuildId) => GuildStand = () => PrintedStand,
+        private readonly stage?: DawnStage,
+        private readonly goWith?: (walk: WalkedPiece) => void
     ) {}
+
+    private liveAreas(): [GuildId, MotionSurface][] {
+        return [...this.areas].filter(([guild]) => this.reading(guild))
+    }
 
     readonly attach = (surface: MotionSurface) => {
         this.surface = surface
@@ -70,6 +107,10 @@ export class BoardAnimator {
                 }
             }
         }
+    }
+
+    readsArea(guild: GuildId): boolean {
+        return this.liveAreas().some(([read]) => read === guild)
     }
 
     readonly attachArea = (surface: MotionSurface, guild: GuildId) => {
@@ -89,9 +130,13 @@ export class BoardAnimator {
         to,
         from,
         action,
+        undone,
         animationContext,
-        flightRoom = 0
+        flightRoom = 0,
+        walkers = new Set(),
+        standing
     }: BoardChangeArgs): Promise<number> {
+        this.walkers = walkers
         if (!this.surface || !from) {
             return 0
         }
@@ -99,11 +144,20 @@ export class BoardAnimator {
         if (reduced && !action) {
             return 0
         }
-        const scoreRing = this.surface.querySelector('[data-score-ring]') !== null
-        const apart = [...this.areas.keys()]
+        const apart = this.liveAreas().map(([guild]) => guild)
+        const dawns = action !== undefined && isDawnStep(action)
+        const table = dawns ? this.stage?.table() : undefined
         const built = action
-            ? planBoardMotion({ from, to, action, flightRoom, scoreRing, apart })
-            : planDirect({ from, to }, scoreRing, apart)
+            ? planBoardMotion({
+                  from,
+                  to,
+                  action,
+                  flightRoom,
+                  apart,
+                  ...(table ? { table } : {}),
+                  ...(standing ? { standing } : {})
+              })
+            : planMoveBack({ from, to }, undone, apart)
         const plan = this.withOwnTokens(built)
         const flightsAt = built.flightsAt ?? 0
         const generation = this.generation
@@ -117,6 +171,15 @@ export class BoardAnimator {
             return flightsAt
         }
         const timeline = animationContext.actionTimeline
+        if (table) {
+            this.setTheStage(timeline, built, generation, table)
+        }
+        if (reduced && dawns) {
+            for (const motion of [...plan.motions].sort((a, b) => a.at - b.at)) {
+                this.followWithoutTween(timeline, motion, generation, earlier, motion.at)
+            }
+            return flightsAt
+        }
         if (reduced) {
             const landing = [...plan.motions].sort(
                 (a, b) => a.at + a.duration - (b.at + b.duration)
@@ -124,12 +187,68 @@ export class BoardAnimator {
             for (const motion of landing) {
                 this.followWithoutTween(timeline, motion, generation, earlier)
             }
+            this.goWithTheLast(timeline, landing, generation)
             return 0
         }
         for (const motion of plan.motions) {
             this.schedule(timeline, motion, generation, earlier)
         }
+        if (built.restsUntil !== undefined) {
+            ensureDuration(timeline, built.restsUntil)
+        }
         return flightsAt
+    }
+
+    private walkerOf({ target, path }: BoardMotion): string | undefined {
+        const walks = path && 'piece' in target && !target.part && this.walkers.has(target.piece)
+        return walks ? target.piece : undefined
+    }
+
+    private goWithTheLast(
+        timeline: AnimationContext['actionTimeline'],
+        landing: readonly BoardMotion[],
+        generation: number
+    ) {
+        const last = landing.findLast((motion) => this.walkerOf(motion) !== undefined)
+        const piece = last && this.walkerOf(last)
+        const place = last?.path?.at(-1)
+        if (piece !== undefined && place) {
+            const rides = last?.rides
+            const at = drawnMiddleAt(place, rides)
+            timeline.call(
+                () => {
+                    if (generation === this.generation) {
+                        this.goWith?.({ piece, at, along: 1, rides })
+                    }
+                },
+                undefined,
+                0
+            )
+        }
+    }
+
+    private setTheStage(
+        timeline: AnimationContext['actionTimeline'],
+        { rings = [], slides = [], scores }: BoardPlan,
+        generation: number,
+        { startsAt }: DawnTable
+    ) {
+        // The step before's rings go first, so none is up once the view has moved on.
+        this.stage?.rings.play(timeline, rings, startsAt)
+        for (const { at, corner, scale } of slides) {
+            timeline.call(
+                () => {
+                    if (generation === this.generation) {
+                        this.stage?.slideTo(corner, scale)
+                    }
+                },
+                undefined,
+                at
+            )
+        }
+        if (scores) {
+            this.stage?.tally.play(timeline, scores)
+        }
     }
 
     /** One synchronous stroke, so no frame paints an old pose over the new state. */
@@ -194,15 +313,17 @@ export class BoardAnimator {
         timeline: AnimationContext['actionTimeline'],
         motion: BoardMotion,
         generation: number,
-        earlier: readonly MotionToken[]
+        earlier: readonly MotionToken[],
+        at = 0
     ) {
         const shows =
             motion.path ||
             motion.reveal ||
             motion.opacity !== undefined ||
-            motion.scaleX !== undefined
+            motion.scaleX !== undefined ||
+            motion.size !== undefined
         if (shows) {
-            timeline.call(() => this.land(motion, generation, earlier), undefined, 0)
+            timeline.call(() => this.land(motion, generation, earlier), undefined, at)
         }
     }
 
@@ -223,12 +344,15 @@ export class BoardAnimator {
             return
         }
         const { element, pose, world, frame } = found
+        pose.drop = this.dropOf(motion) ?? pose.drop
         const last = motion.path?.at(-1)
         const end = last && frame(last)
         if (end) {
             pose.x = end.x - world.x
             pose.y = end.y - world.y
+            pose.size = end.size
         }
+        pose.size = motion.size ?? pose.size
         if (motion.reveal) {
             pose.opacity = 1
         }
@@ -258,7 +382,7 @@ export class BoardAnimator {
                     return
                 }
                 if (path) {
-                    carry.moveTo(BoardAnimator.along(path, t))
+                    carry.moveTo(pointAlong(path, t))
                 }
                 if (opacity !== undefined) {
                     carry.fadeTo(from + (opacity - from) * t)
@@ -269,20 +393,26 @@ export class BoardAnimator {
         if (motion.reveal) {
             pose.opacity = 1
         }
+        pose.drop = this.dropOf(motion) ?? pose.drop
         const start = { ...pose }
         const path = motion.path && [
             { x: start.x + world.x, y: start.y + world.y },
             ...motion.path.slice(1).map(frame)
         ]
+        const last = motion.path?.at(-1)
+        const size = motion.size ?? (last ? frame(last).size : start.size)
+        const walker = this.walkerOf(motion)
+        let walked = 0
         return (t) => {
             if (generation !== this.generation || this.poses.get(element) !== pose) {
                 return
             }
             if (path) {
-                const point = BoardAnimator.along(path, t)
+                const point = pointAlong(path, t)
                 pose.x = point.x - world.x
                 pose.y = point.y - world.y
             }
+            pose.size = start.size + (size - start.size) * t
             if (motion.opacity !== undefined) {
                 pose.opacity = start.opacity + (motion.opacity - start.opacity) * t
             }
@@ -299,7 +429,29 @@ export class BoardAnimator {
                 pose.rotate = t < 1 ? 360 * motion.turns * t : 0
             }
             this.draw(element, pose)
+            if (walker !== undefined) {
+                const place = { x: pose.x + world.x, y: pose.y + world.y }
+                const { rides } = motion
+                const passed = path ? marksBetween(path, walked, t) : []
+                walked = t
+                this.goWith?.({
+                    piece: walker,
+                    at: drawnMiddleAt(place, rides),
+                    along: t,
+                    rides,
+                    passed: passed.map((mark) => drawnMiddleAt(mark, rides))
+                })
+            }
         }
+    }
+
+    /** R-4.2.2 */
+    private dropOf({ target, rides }: BoardMotion): number | undefined {
+        if (rides === undefined || !('piece' in target)) {
+            return undefined
+        }
+        const drawnUp = this.find(this.selectorOf({ piece: target.piece, part: 'rides' }))
+        return (drawnUp ? Rider.rise : 0) - (rides ? Rider.rise : 0)
     }
 
     private carried(target: MotionTarget): RestingCopy | undefined {
@@ -309,7 +461,6 @@ export class BoardAnimator {
         return this.carrier(target.part === 'rides' ? ridesOf(target.piece) : target.piece)
     }
 
-    /** Contract, Animation plan: a token an earlier step left stands for its piece before the drawn one. */
     private resolve(target: MotionTarget, earlier: readonly MotionToken[]) {
         const resting = BoardAnimator.restingTokenOf(target, earlier)
         const drawn =
@@ -331,11 +482,14 @@ export class BoardAnimator {
             this.poses.get(element) ?? this.firstPose(resting ? { token: resting.id } : target)
         this.poses.set(element, pose)
         const guild = resting?.guild
-        const frame = (point: Point) => (guild ? guildPoint(guild, point) : point)
+        const onToken = resting !== undefined || 'token' in target
+        const frame = (point: Point): GuildStand => {
+            const at = guild ? guildPoint(guild, point) : point
+            return onToken ? this.standing(at) : { ...at, size: 1 }
+        }
         return { element, pose, world: this.worldOf(element), frame }
     }
 
-    /** Contract, Animation plan: a flight from a piece an earlier step left as a token takes that token. */
     takeResting(piece: string): boolean {
         const resting = this.earlier.findLast(({ rests }) => rests === piece)
         const element = resting && this.find(this.selectorOf({ token: resting.id }))
@@ -351,13 +505,12 @@ export class BoardAnimator {
 
     private find(selector: string): MotionElement | null | undefined {
         return (
-            [...this.areas.values()]
-                .map((area) => area.querySelector(selector))
+            this.liveAreas()
+                .map(([, area]) => area.querySelector(selector))
                 .find((found) => found !== null) ?? this.surface?.querySelector(selector)
         )
     }
 
-    /** Contract, Animation plan: a piece an earlier step's token brought on is that token until the state shows. */
     private static restingTokenOf(
         target: MotionTarget,
         earlier: readonly MotionToken[]
@@ -379,14 +532,23 @@ export class BoardAnimator {
     private firstPose(target: MotionTarget): Pose {
         const token =
             'token' in target ? this.tokens.find(({ id }) => id === target.token) : undefined
+        const place = token && this.standing(token.place)
         return {
-            x: token?.place.x ?? 0,
-            y: token?.place.y ?? 0,
+            x: place?.x ?? 0,
+            y: place?.y ?? 0,
             rotate: 0,
             scaleX: token?.scaleX ?? 1,
             scaleY: 1,
-            opacity: token ? 0 : 1
+            size: token?.size ?? place?.size ?? 1,
+            opacity: token ? 0 : 1,
+            drop: 0
         }
+    }
+
+    private standing(point: Point): GuildStand {
+        const guild = guildAreaAt(point)
+        const stand = guild && !this.readsArea(guild) ? this.guildStand(guild) : PrintedStand
+        return { ...standsAt(stand, point), size: stand.size }
     }
 
     private worldOf(element: MotionElement): Point {
@@ -396,10 +558,10 @@ export class BoardAnimator {
 
     /** The attribute, not GSAP's matrix: Firefox leaves an SVG matrix's offset out of CSS zoom. */
     private draw(element: MotionElement, pose: Pose) {
-        const { x, y, rotate, scaleX, scaleY, opacity } = pose
+        const { x, y, rotate, scaleX, scaleY, size, opacity, drop } = pose
         element.setAttribute(
             'transform',
-            `translate(${this.rounded(x)} ${this.rounded(y)}) rotate(${this.rounded(rotate)}) scale(${this.rounded(scaleX)} ${this.rounded(scaleY)})`
+            `translate(${this.rounded(x)} ${this.rounded(y + drop)}) rotate(${this.rounded(rotate)}) scale(${this.rounded(scaleX * size)} ${this.rounded(scaleY * size)})`
         )
         element.setAttribute('opacity', `${this.rounded(opacity)}`)
     }
@@ -415,23 +577,5 @@ export class BoardAnimator {
 
     private rounded(value: number): number {
         return Math.round(value * 100) / 100
-    }
-
-    private static along(path: readonly Point[], t: number): Point {
-        const lengths = [0]
-        for (let index = 1; index < path.length; index += 1) {
-            const [a, b] = [path[index - 1], path[index]]
-            lengths.push(lengths[index - 1] + Math.hypot(b.x - a.x, b.y - a.y))
-        }
-        const total = lengths[lengths.length - 1]
-        const reached = total * t
-        const segment = Math.max(
-            1,
-            lengths.findIndex((length) => length >= reached)
-        )
-        const [a, b] = [path[segment - 1], path[segment]]
-        const span = lengths[segment] - lengths[segment - 1]
-        const part = span > 0 ? (reached - lengths[segment - 1]) / span : 1
-        return { x: a.x + (b.x - a.x) * part, y: a.y + (b.y - a.y) * part }
     }
 }

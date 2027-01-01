@@ -34,45 +34,53 @@ import {
     type SpaceId,
     type TileId
 } from '@tabletop/feudum'
-import { askedToDefend, type AskTable } from '$lib/testing/askTable.js'
+import { askedToDefend, askedToStarve, type AskTable } from '$lib/testing/askTable.js'
 import { FeudumHost, settled } from '$lib/testing/sessionHarness.js'
 import { atPlayingCards, giveBead } from '$lib/testing/turnTable.js'
 import { spaceTarget } from '$lib/model/boardOffer.js'
+import type { WalkedPiece } from '$lib/model/dawnView.js'
 import type { FeudumGameSession } from '$lib/model/session.svelte.js'
-import { scoreDiscs, seatScores, type SeatScore } from '$lib/model/boardView.js'
 import {
     GuildAreaWidth,
     GuildAreas,
+    ImmunitySealShift,
     GuildBox,
+    GuildScale,
+    GuildSizes,
     guildAreaAt,
+    guildPrinted,
     RoutePaths,
     knightCell,
-    monsterIconMarker,
     routePointAt,
-    scoreDiscAt,
-    spaceGeometry
+    spaceGeometry,
+    vesselTokenAt,
+    type GuildStand
 } from '$lib/utils/boardGeometry.js'
+import { PrintedSizes } from '$lib/utils/printedGuilds.js'
 import { BoardAnimator, type MotionElement, type MotionSurface } from './boardAnimator.svelte.js'
 import type { RestingCopy } from './flightAnimator.svelte.js'
 import { planFlights } from './flightPlan.js'
 import {
-    guildPoint,
     immunityOf,
+    isDawnStep,
     keyOfRef,
+    placedPieces,
     planBoardMotion,
     ridesOf,
+    timedWays,
     planDirect,
     type BoardChange,
     type BoardMotion,
     type BoardPlan,
     type MotionTarget,
     type MotionToken,
-    type PlanRow
+    type PlanRow,
+    TallyRest
 } from './boardPlan.js'
 import { laneOfRow } from '$lib/model/knightLanes.js'
 import { hydrated, anAction } from '$lib/testing/sessionSteps.js'
 
-/** Contract, Fast fallback: stated here apart from the plan's own constant, which it checks. */
+/** Apart from the plan's own constant, which it checks. */
 const ContractFastSeconds = 0.2
 
 class FakeElement implements MotionElement {
@@ -178,14 +186,10 @@ class BoardSurface implements MotionSurface {
     }
 
     private draws(selector: string): boolean {
-        if (selector === '[data-score-ring]') {
-            return true
-        }
         const token = selector.match(/^\[data-transient="([^"]+)"\]$/)?.[1]
         if (token !== undefined) {
             return this.mounted().some(({ id }) => id === token)
         }
-        // The pawns these specs draw ride no vessel of their own: none draws a ride.
         const key = selector.match(/^\[data-motion="([^"]+)"\]$/)?.[1]
         return key !== undefined && this.worlds.has(key)
     }
@@ -413,17 +417,7 @@ const Scenes: Readonly<Record<PlanRow, () => Promise<DrawnScene>>> = {
     },
     die: async () => withFixed((await systemScenes()).die),
     dawn: async () => withFixed((await systemScenes()).dawn),
-    combat: async () => withFixed((await conquerAnswered(['defend', 'tax'], true)).heard),
-    score: async () => {
-        const table = await emptyTable()
-        return {
-            ...changeFrom(table, (to) => {
-                to.getPlayerState(table.seat).score += 12
-            }),
-            drawn: [`score:${table.seat}`],
-            action: anAction(table.seat)
-        }
-    }
+    scores: async () => withFixed((await systemScenes()).dawn)
 }
 
 function withRemovedTile(die: Scene): Scene {
@@ -460,6 +454,24 @@ async function conquerAnswered(cards: Parameters<typeof askedToDefend>[0], flip:
         throw new Error('The answer was heard')
     }
     return { table, heard, answers }
+}
+
+/** R-4.8.2 */
+async function conquerCommitted(): Promise<Captured> {
+    const { table } = await conquerAnswered(['defend', 'tax'], true)
+    const heard = listen(table.session)
+    await table.host.send(table.seat, {
+        type: ActionType.CommitAttack,
+        saltpeter: 0,
+        weapons: [],
+        revealsInfo: true
+    })
+    await settled(table.session)
+    const commit = heard.find(({ action }) => isCommitAttack(action))
+    if (!commit) {
+        throw new Error('The attack was committed')
+    }
+    return commit
 }
 
 function play(context: AnimationContext) {
@@ -499,7 +511,8 @@ function drawn(motion: BoardMotion): boolean {
         motion.path !== undefined ||
         motion.reveal === true ||
         motion.opacity !== undefined ||
-        motion.scaleX !== undefined
+        motion.scaleX !== undefined ||
+        motion.size !== undefined
     )
 }
 
@@ -520,6 +533,40 @@ class FakeResting implements RestingCopy {
     }
 }
 
+describe('Contract, Guild and Feast: a board slid in over the map', () => {
+    it('R-1.1 a good crossing two boards moves where they stand, not where they are printed', async () => {
+        const scene = await Scenes.goods()
+        const places = async (stand: GuildStand) => {
+            const surface = new BoardSurface(scene.drawn)
+            const { animator, context } = await animate(scene, {
+                surface,
+                animator: surface.mount(
+                    new BoardAnimator(
+                        () => false,
+                        undefined,
+                        undefined,
+                        () => stand
+                    )
+                )
+            })
+            const [token] = animator.tokens
+            assertExists(token, 'A good crosses the table')
+            play(context)
+            const at = surface.of({ token: token.id }).attributes.get('transform')
+            const [x, y, , size] = (at?.match(/-?[\d.]+/g) ?? []).map(Number)
+            return { x, y, size }
+        }
+        const printed = await places({ x: 0, y: 0, size: 1 })
+        const slid = await places({ x: 400, y: 0, size: 1 })
+        expect(slid.x - printed.x).toBeCloseTo(400)
+        expect(slid.y).toBeCloseTo(printed.y)
+        const small = await places({ x: 400, y: 100, size: 0.5 })
+        expect(small.x).toBeCloseTo(400 + printed.x / 2, 0)
+        expect(small.y).toBeCloseTo(100 + printed.y / 2, 0)
+        expect(small.size).toBeCloseTo(printed.size / 2)
+    })
+})
+
 describe('Contract, Replay: a piece an earlier Action brought on, not on the board yet', () => {
     it('R-3.7.1 its walk carries the resting copy, where a lookup of the piece finds nothing', async () => {
         const scene = await walkScene()
@@ -534,7 +581,6 @@ describe('Contract, Replay: a piece an earlier Action brought on, not on the boa
                 return resting
             }
         )
-        // As the board's svg does before the state shows the piece: nothing for its key.
         new BoardSurface().mount(animator)
         const context = new AnimationContext()
         await animator.onGameStateChange({ ...scene, animationContext: context })
@@ -763,6 +809,65 @@ describe('Contract, Replay: every piece a replay step puts on the board rests as
         })
     })
 
+    it('R-4.2.2 a ship ridden on one step and left on the next goes from under its pawn to its place on the space, each at its own size', async () => {
+        const scene = await walkScene()
+        const [step] = scene.action.steps
+        const { a, b, id } = scene.route
+        const { tokens, motions } = planBoardMotion({
+            ...scene,
+            action: moved(scene.seat, {
+                steps: [step, { ...step, to: a }],
+                metadata: {
+                    steps: [
+                        { routeId: id, from: a, vessel: 'ship' },
+                        { routeId: id, from: b, left: 'ship' }
+                    ]
+                }
+            })
+        })
+        const [ridden, left] = tokens
+        expect(ridden.face).toMatchObject({ kind: 'vessel', size: 42 })
+        expect(ridden.place.y - spaceGeometry(a).pieceSlots[0].y).toBeCloseTo(1 + 42 / 2)
+        expect(left.face).toEqual({ kind: 'vessel', vessel: 'ship' })
+        expect(left.rests).toBe(`vessel:${b}:ship`)
+        // A token is drawn from half its width over its place, the vessel at rest from a third.
+        const slot = spaceGeometry(b).vessels.ship
+        expect(left.place.x).toBe(slot.x)
+        expect(left.place.y - 36 / 2).toBeCloseTo(slot.y - 36 / 3)
+        const hides = motions.find(
+            ({ target, opacity }) =>
+                'token' in target && target.token === ridden.id && opacity === 0
+        )
+        const shows = motions.find(
+            ({ target, reveal }) => 'token' in target && target.token === left.id && reveal
+        )
+        assertExists(hides, 'The ship leaves the pawn')
+        expect(shows?.at).toBe(hides.at)
+    })
+
+    it('R-4.2.2 a pawn stands up on its vessel as it sails and down as it walks, its vessel over what lies on land', async () => {
+        const scene = await walkScene()
+        const key = `pawn:${scene.seat}:1`
+        const { id, a, b } = scene.route
+        const [step] = scene.action.steps
+        const walk = (way: object) => ({
+            ...scene,
+            action: moved(scene.seat, {
+                steps: [step],
+                metadata: { steps: [{ routeId: id, from: a, ...way }] }
+            })
+        })
+        const landsAt = async (way: object) => {
+            const surface = new BoardSurface([[key, spaceGeometry(a).pieceSlots[0]]])
+            await replay(surface.mount(new BoardAnimator(() => false)), [walk(way)])
+            return surface.piece(key).point
+        }
+        const [end] = spaceGeometry(b).pieceSlots
+        expect((await landsAt({})).y).toBeCloseTo(end.y, 1)
+        expect((await landsAt({ vessel: 'ship' })).y).toBeCloseTo(end.y - 12, 1)
+        expect(planBoardMotion(walk({ vessel: 'ship' })).tokens[0].layer).toBe('riding')
+    })
+
     it('R-4.2.2 the vessel an earlier step put a pawn on rides with the pawn’s next walk', async () => {
         const scene = await walkScene()
         const [step] = scene.action.steps
@@ -805,7 +910,7 @@ describe('Contract, Replay: every piece a replay step puts on the board rests as
         expect(end).not.toEqual(boarded)
     })
 
-    it('R-1.3 a Knight row’s new marker rests as that marker: the next step takes it to the icon', async () => {
+    it('R-1.3 a Knight row’s new marker rests as that marker; a tame after it moves no row marker on the board', async () => {
         const table = await emptyTable()
         const [icon] = KnightMonsterIcons
         table.host.edit((state) => {
@@ -825,6 +930,10 @@ describe('Contract, Replay: every piece a replay step puts on the board rests as
             { rests: `knight:${rowId}:2`, guild: 'knight' },
             { rests: `knight:${rowId}:3`, guild: 'knight' }
         ])
+        const sizes = filled.tokens.map(({ face }) => ('size' in face ? face.size : undefined))
+        const marker = guildPrinted('knight') ? PrintedSizes.knightMarker : GuildSizes.marker
+        const drawn = marker * GuildScale
+        expect(sizes, 'as large as the row draws it').toEqual([drawn, drawn])
         const control = {
             from: fill.to,
             to: copied(fill.to, (to) => {
@@ -835,14 +944,8 @@ describe('Contract, Replay: every piece a replay step puts on the board rests as
             }),
             action: anAction(table.seat)
         }
-        const token = '[data-transient="1-token-1"]'
-        const surface = new BoardSurface()
-        const animator = surface.mount(new BoardAnimator(() => false))
-        await replay(animator, [{ ...fill, action: anAction(table.seat) }, control])
-        const onIcon = guildPoint('knight', monsterIconMarker(icon.id))
-        const landed = surface.elements.get(token)?.point
-        expect(landed?.x).toBeCloseTo(onIcon.x, 1)
-        expect(landed?.y).toBeCloseTo(onIcon.y, 1)
+        // R-4.6.3
+        expect(planBoardMotion(control).motions).toEqual([])
     })
 
     it('R-3.14.2 a crowned seal rests as the seal under its marker; R-1.2 a turned disc as that disc', async () => {
@@ -870,7 +973,7 @@ describe('Contract, Replay: every piece a replay step puts on the board rests as
         )
     })
 
-    it('R-4.7 a reeve placed, and R-3.7.5 a disc put on a track, fade in where they stand and rest as those discs', async () => {
+    it('R-4.7 a reeve placed and R-3.7.5 a voyage disc are each left to their flight from the seat', async () => {
         const table = await emptyTable()
         const [space] = GuildTrackSpaces
         const [voyage] = EpicVoyageTrack
@@ -881,31 +984,14 @@ describe('Contract, Replay: every piece a replay step puts on the board rests as
             delete track.apprentice
             delete state.voyageTrack[table.seat]
         })
-        const { tokens, motions } = planBoardMotion({
+        const { tokens } = planBoardMotion({
             ...changeFrom(table, (to) => {
                 to.guilds.tracks[space.guild][space.rank] = { playerId: table.seat, reeve: true }
                 to.voyageTrack[table.seat] = voyage.id
             }),
             action: anAction(table.seat)
         })
-        const discs = tokens.filter(({ face }) => face.kind === 'disc')
-        expect(discs.map(({ face, rests, guild }) => ({ face, rests, guild }))).toEqual([
-            {
-                face: expect.objectContaining({ playerId: table.seat, reeve: true }),
-                rests: `reeve:${space.id}`,
-                guild: space.guild
-            },
-            {
-                face: expect.objectContaining({ playerId: table.seat, reeve: false }),
-                rests: `voyage:${table.seat}`,
-                guild: undefined
-            }
-        ])
-        for (const disc of discs) {
-            expect(motions).toContainEqual(
-                expect.objectContaining({ target: { token: disc.id }, reveal: true })
-            )
-        }
+        expect(tokens).toEqual([])
     })
 })
 
@@ -953,9 +1039,12 @@ describe('each row of the animation plan inside the board', () => {
                     .every((one: { duration(): number }) => one.duration() === 0)
             ).toBe(true)
             expect(timeline.getChildren(false, true, true)).toHaveLength(shown.length)
-            expect(timeline.duration()).toBe(0)
+            const paced = isDawnStep(scene.action)
+            expect(timeline.duration() > 0).toBe(paced)
             play(context)
-            const landing = [...shown].sort((a, b) => a.at + a.duration - (b.at + b.duration))
+            const landing = [...shown].sort((a, b) =>
+                paced ? a.at - b.at : a.at + a.duration - (b.at + b.duration)
+            )
             expect(firstWrites(surface.log)).toEqual(
                 firstWrites(landing.map(({ target }) => surface.of(target).selector))
             )
@@ -980,6 +1069,90 @@ function sameTarget(a: MotionTarget, b: MotionTarget): boolean {
 function firstWrites(log: readonly string[]): readonly string[] {
     return [...new Set(log)]
 }
+
+describe('Contract, The board’s view: it goes with the pieces its own seat walks', () => {
+    async function wentWith(walkers: readonly string[], reduced = false, way: object = {}) {
+        const walk = await walkScene()
+        const [step] = walk.action.steps
+        const { id: routeId, a: starts } = walk.route
+        const metadata = { steps: [{ routeId, from: starts, ...way }] }
+        const scene = { ...walk, action: moved(walk.seat, { steps: [step], metadata }) }
+        const { a } = scene.route
+        const key = `pawn:${scene.seat}:1`
+        const other = `pawn:${scene.seat}:2`
+        const from = spaceGeometry(a).pieceSlots[0]
+        const surface = new BoardSurface([
+            [key, from],
+            [other, from]
+        ])
+        const went: WalkedPiece[] = []
+        const drawn: Point[] = []
+        const animator = surface.mount(
+            new BoardAnimator(
+                () => reduced,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                (walk) => {
+                    went.push(walk)
+                    drawn.push(surface.piece(walk.piece).point)
+                }
+            )
+        )
+        const context = new AnimationContext()
+        await animator.onGameStateChange({
+            ...scene,
+            animationContext: context,
+            walkers: new Set(walkers.map((which) => `pawn:${scene.seat}:${which}`))
+        })
+        play(context)
+        const lands = spaceGeometry(scene.route.b).pieceSlots[0]
+        return { went, drawn, from, lands, key }
+    }
+
+    it('R-3.7.1 on each frame it is told where the walking piece is drawn, from its slot to the one it lands on', async () => {
+        const { went, drawn, from, lands, key } = await wentWith(['1'])
+        expect(went.length).toBeGreaterThan(10)
+        expect(new Set(went.map(({ piece }) => piece))).toEqual(new Set([key]))
+        for (const [index, { at }] of went.entries()) {
+            expect(Math.hypot(at.x - drawn[index].x, at.y - drawn[index].y)).toBeLessThan(0.02)
+        }
+        const [first] = went
+        expect(Math.hypot(first.at.x - from.x, first.at.y - from.y)).toBeLessThan(5)
+        expect(went.at(-1)).toMatchObject({ piece: key, at: lands, along: 1, rides: false })
+        const along = went.map((walk) => walk.along)
+        expect(along).toEqual(along.toSorted((a, b) => a - b))
+    })
+
+    it('R-3.7.1 it is told of the road between two frames too, with no gap in it', async () => {
+        const { went } = await wentWith(['1'])
+        const road = went.flatMap(({ at, passed = [] }) => [...passed, at])
+        const gaps = road
+            .slice(1)
+            .map((point, index) => Math.hypot(point.x - road[index].x, point.y - road[index].y))
+        expect(Math.max(...gaps)).toBeLessThan(5)
+    })
+
+    it('R-3.7.1 with reduced motion it is told once, where the piece lands', async () => {
+        const { went, lands, key } = await wentWith(['1'], true)
+        expect(went).toEqual([{ piece: key, at: lands, along: 1, rides: false }])
+    })
+
+    it('R-4.2.2 it is told where a pawn stands up on its vessel, sailing or placed at once', async () => {
+        for (const reduced of [false, true]) {
+            const { went, lands, key } = await wentWith(['1'], reduced, { vessel: 'ship' })
+            const up = { x: lands.x, y: lands.y - 12 }
+            expect(went.at(-1)).toMatchObject({ piece: key, at: up, along: 1, rides: true })
+        }
+    })
+
+    it('it is told of no piece but those', async () => {
+        expect((await wentWith([])).went).toEqual([])
+        expect((await wentWith(['2'])).went).toEqual([])
+        expect((await wentWith(['2'], true)).went).toEqual([])
+    })
+})
 
 describe('R-3.7.1 pawns and monsters on a Move', () => {
     it('R-3.7.1 step along the route line, not straight across, from slot to slot', async () => {
@@ -1020,6 +1193,62 @@ describe('R-3.7.1 pawns and monsters on a Move', () => {
             `translate(${Math.round((end.x - slot.x) * 100) / 100} ${Math.round((end.y - slot.y) * 100) / 100})`
         )
         expect(element.writes.every((write) => !write.includes('matrix'))).toBe(true)
+    })
+
+    it('R-3.7.1 a step its seat has seen walk is left out: the piece stands, and the next starts there', async () => {
+        const scene = await walkScene()
+        const [{ target }] = planBoardMotion(scene).motions
+        const piece = `pawn:${scene.seat}:1` as const
+        expect(target).toEqual({ piece })
+        const { a: from, b: to, id: routeId } = scene.route
+        const standing = {
+            steps: 1,
+            staged: [{ target: piece, from, to }],
+            first: new Set([piece])
+        }
+        expect(planBoardMotion({ ...scene, standing }).motions).toEqual([])
+
+        const there = scene.action.steps[0]
+        const action = moved(scene.seat, {
+            steps: [there, { ...there, to: from }],
+            metadata: {
+                steps: [
+                    { routeId, from },
+                    { routeId, from: to }
+                ]
+            }
+        })
+        const { motions } = planBoardMotion({ ...scene, to: scene.from, action, standing })
+        expect(motions).toHaveLength(1)
+        expect(motions[0]).toMatchObject({ target: { piece }, at: 0 })
+        expect(motions[0].path?.[0]).toEqual(spaceGeometry(to).pieceSlots[0])
+        expect(motions[0].path?.at(-1)).toEqual(spaceGeometry(from).pieceSlots[0])
+    })
+
+    it('R-4.2.3 each ferry is paid as its pawn sets off; one walked before, at the send, in turn', async () => {
+        const scene = await walkScene()
+        const { a: from, b: to, id: routeId } = scene.route
+        const there = { ...scene.action.steps[0], ferry: true as const }
+        const action = moved(scene.seat, {
+            steps: [there, { ...there, to: from }],
+            metadata: {
+                steps: [
+                    { routeId, from },
+                    { routeId, from: to }
+                ]
+            }
+        })
+        const change = { ...scene, to: scene.from }
+        const [out, back] = timedWays(action, change)
+        expect([out.paysAt, back.paysAt]).toEqual([out.at, back.at])
+        const seen = timedWays(action, change, {
+            steps: 2,
+            staged: [],
+            first: new Set()
+        })
+        expect(seen.map(({ path }) => path)).toEqual([undefined, undefined])
+        expect(seen[0].paysAt).toBe(0)
+        expect(seen[1].paysAt).toBeGreaterThan(0.3)
     })
 
     it('R-3.7.1 the named pieces go one after another, and R-3.7.3 Godspeed after a pause', async () => {
@@ -1106,7 +1335,7 @@ describe('R-3.7.1 pawns and monsters on a Move', () => {
         })
         expect(leaving.tokens[0]).toMatchObject({
             face: { kind: 'vessel', vessel: 'ship' },
-            place: spaceGeometry(route.a).vessels.ship,
+            place: vesselTokenAt(route.a, 'ship'),
             layer: 'under'
         })
         expect(leaving.motions[0]).toMatchObject({
@@ -1279,113 +1508,18 @@ describe('R-4.1.2 markers inside the board', () => {
         })
     })
 
-    it('R-4.2.4 taking control, a row\u2019s top marker goes on to the monster\u2019s icon', async () => {
+    it('R-4.6.3, R-4.2.4 a monster tamed onto the map is the flight layer’s: the board moves nothing', async () => {
         const table = await emptyTable()
         const [icon] = KnightMonsterIcons
-        table.host.edit((state) => {
-            const row = seatKnightRow(state, table.seat)?.row
-            if (row) {
-                row.markers = 3
-            }
+        const [{ id }] = Spaces
+        const change = changeFrom(table, (to) => {
+            to.monsters[icon.monster] = { playerId: table.seat, spaceId: id }
         })
-        const rowId = seatKnightRow(hydrated(table.host.state), table.seat)?.rowId
-        const { motions } = planBoardMotion({
-            ...changeFrom(table, (to) => {
-                to.monsters[icon.monster] = { playerId: table.seat }
-                const own = seatKnightRow(to, table.seat)?.row
-                if (own) {
-                    own.markers -= 1
-                }
-            }),
-            action: anAction(table.seat)
-        })
-        expect(motions.map(({ target, path }) => [target, path?.at(-1)])).toEqual([
-            [{ piece: `knight:${rowId}:3` }, monsterIconMarker(icon.id)]
-        ])
+        expect(placedPieces(change.to).has(`monster:${icon.monster}`)).toBe(true)
+        expect(planBoardMotion({ ...change, action: anAction(table.seat) }).motions).toEqual([])
     })
 
-    it('Contract, Desk layout: in an open side the marker moves on the upright area’s own svg', async () => {
-        const table = await emptyTable()
-        const [icon] = KnightMonsterIcons
-        table.host.edit((state) => {
-            const row = seatKnightRow(state, table.seat)?.row
-            if (row) {
-                row.markers = 3
-            }
-        })
-        const rowId = seatKnightRow(hydrated(table.host.state), table.seat)?.rowId
-        const scene = {
-            ...changeFrom(table, (to) => {
-                to.monsters[icon.monster] = { playerId: table.seat }
-                const own = seatKnightRow(to, table.seat)?.row
-                if (own) {
-                    own.markers -= 1
-                }
-            }),
-            action: anAction(table.seat)
-        }
-        const key = `knight:${rowId}:3`
-        const marker = `[data-motion="${key}"]`
-        const board = new BoardSurface()
-        const area = new BoardSurface([key])
-        const animator = board.mount(new BoardAnimator(() => false))
-        const open = animator.attachArea(area, 'knight')
-        const { context } = await animate(scene, { animator, surface: board })
-        play(context)
-        expect(area.elements.get(marker)?.writes.length).toBeGreaterThan(0)
-        expect(board.elements.get(marker)).toBeUndefined()
-        open.destroy()
-        animator.settle()
-        const closed = new BoardSurface([key])
-        closed.mount(animator)
-        const again = await animate(scene, { animator, surface: closed })
-        play(again.context)
-        expect(closed.elements.get(marker)?.writes.length).toBeGreaterThan(0)
-    })
-
-    it('Contract, Desk layout: a side closed mid-motion drops its area’s pieces, and the tween writes to them no more', async () => {
-        const table = await emptyTable()
-        const [icon] = KnightMonsterIcons
-        table.host.edit((state) => {
-            const row = seatKnightRow(state, table.seat)?.row
-            if (row) {
-                row.markers = 3
-            }
-        })
-        const scene = {
-            ...changeFrom(table, (to) => {
-                to.monsters[icon.monster] = { playerId: table.seat }
-                const own = seatKnightRow(to, table.seat)?.row
-                if (own) {
-                    own.markers -= 1
-                }
-            }),
-            action: anAction(table.seat)
-        }
-        const rowId = seatKnightRow(hydrated(table.host.state), table.seat)?.rowId
-        const key = `knight:${rowId}:3`
-        const marker = `[data-motion="${key}"]`
-        const board = new BoardSurface()
-        const area = new BoardSurface([key])
-        const animator = board.mount(new BoardAnimator(() => false))
-        const open = animator.attachArea(area, 'knight')
-        const { context, duration } = await animate(scene, { animator, surface: board })
-        const timeline = context.actionTimeline
-        timeline.pause()
-        timeline.time(duration / 2)
-        const drawn = area.elements.get(marker)
-        assertExists(drawn, 'The upright area draws the piece')
-        const written = drawn.writes.length
-        expect(written).toBeGreaterThan(0)
-        open.destroy()
-        timeline.progress(1)
-        expect(drawn.writes.length).toBe(written)
-        drawn.attributes.set('transform', 'kept')
-        animator.settle()
-        expect(drawn.attributes.get('transform')).toBe('kept')
-    })
-
-    it('S38 R-3.14.2 a crowned seal slides in under the serf', async () => {
+    it('S38 R-3.14.2 a crowned seal slides in under the serf, off its centre', async () => {
         const table = await emptyTable()
         const { id } = Spaces[0]
         table.host.edit((state) => {
@@ -1401,7 +1535,7 @@ describe('R-4.1.2 markers inside the board', () => {
         const { serf } = spaceGeometry(id)
         const end = motions[0].path?.at(-1)
         assertExists(end, 'The seal flies a path')
-        expect(end.x).toBe(serf.x)
+        expect(end.x).toBe(serf.x + ImmunitySealShift)
         expect(motions[0].path?.[0].y).toBeGreaterThan(end.y)
     })
 })
@@ -1511,8 +1645,8 @@ describe('R-4.11.1 the die, the tile and R-4.12 the dawn', () => {
         expect(tumbles).toHaveLength(2)
         expect(tumbles[1].at).toBeGreaterThanOrEqual(tumbles[0].at + tumbles[0].duration)
         expect(tokens.map(({ face }) => face)).toEqual([
-            { kind: 'die-face', region: 'desert' },
-            { kind: 'die-face', region: 'forest' }
+            expect.objectContaining({ kind: 'die', number: 4 }),
+            expect.objectContaining({ kind: 'die', number: 3 })
         ])
         const pulse = motions.find(({ pulse: swell }) => swell)
         expect(pulse?.target).toEqual({ piece: 'stack:forest' })
@@ -1534,7 +1668,7 @@ describe('R-4.11.1 the die, the tile and R-4.12 the dawn', () => {
         ).toBe(0)
     })
 
-    it('R-4.12 the epoch marker goes to the next ray and glows, then each row in turn', async () => {
+    it('R-4.12 the epoch marker goes to the next ray and glows; no score disc slides', async () => {
         const { dawn } = await systemScenes()
         if (!isBeginDawn(dawn.action)) {
             throw new Error('A dawn')
@@ -1550,105 +1684,95 @@ describe('R-4.11.1 the die, the tile and R-4.12 the dawn', () => {
         assertExists(epoch, 'R-4.12 The epoch marker moves')
         expect(epoch.duration).toBeGreaterThan(0)
         expect(tokens.map(({ face }) => face.kind)).toContain('glow')
-        const discs = motions.filter(
-            ({ target }) => 'piece' in target && target.piece.startsWith('score:')
-        )
-        expect(discs.map(({ target }) => target)).toEqual(
-            rows.map(({ playerId }) => ({ piece: `score:${playerId}` }))
-        )
-        for (let index = 1; index < discs.length; index += 1) {
-            expect(discs[index].at).toBeGreaterThanOrEqual(
-                discs[index - 1].at + discs[index - 1].duration
-            )
-        }
-        expect(discs[0].at).toBeGreaterThanOrEqual(epoch.at + epoch.duration)
-    })
-
-    it('R-4.9.2 a disloyal seat slides back from what it gained, with a rose chip', async () => {
-        const { dawn } = await systemScenes()
-        if (!isBeginDawn(dawn.action) || !dawn.action.metadata) {
-            throw new Error('A dawn')
-        }
-        const [row] = dawn.action.metadata.sheet
-        const disloyal = { ...row, disloyaltyVp: -2, total: 3 }
-        const action: BeginDawn = {
-            ...dawn.action,
-            metadata: { ...dawn.action.metadata, sheet: [disloyal] }
-        }
-        const { motions, tokens } = planBoardMotion({ ...dawn, action })
-        expect(tokens.map(({ face }) => face)).toContainEqual({
-            kind: 'chip',
-            text: '-2',
-            rose: true
-        })
-        const disc = motions.filter(({ target }) =>
-            sameTarget(target, { piece: `score:${row.playerId}` })
-        )
-        const score = dawn.from.getPlayerState(row.playerId).score
-        const restAt = (gained: number) =>
-            restOf(
-                seatScores(dawn.from).map((seat) =>
-                    seat.playerId === row.playerId ? { ...seat, score: gained } : seat
-                ),
-                row.playerId
-            )
-        expect(disc[0].path?.at(0)).toEqual(restOf(seatScores(dawn.from), row.playerId))
-        expect(disc[0].path?.at(-1)).toEqual(restAt(score + 5))
-        expect(disc[1].path?.at(-1)).toEqual(restAt(score + 3))
-        expect(disc[1].at).toBeGreaterThanOrEqual(disc[0].at + disc[0].duration)
-    })
-
-    it('R-1.2.5 a score walks the ring through the spaces between', async () => {
-        const scene = await Scenes.score()
-        const [walk] = planBoardMotion(scene).motions
-        expect(walk.path).toHaveLength(13)
+        expect(
+            motions.some(({ target }) => 'piece' in target && target.piece.startsWith('score:'))
+        ).toBe(false)
     })
 })
 
 describe('R-4.8.2 combat', () => {
-    it('R-3.14.1 the flipped Defend turns up beside the defender', async () => {
-        const { heard, table } = await conquerAnswered(['defend', 'tax'], true)
-        const { motions, tokens } = planBoardMotion(heard)
-        expect(tokens[0]).toMatchObject({
-            face: { kind: 'defend', playerId: table.other },
-            scaleX: 0
+    it("R-3.14.1 the flipped Defend flies from its seat's hand to the tally, then its vp; the board draws no card", async () => {
+        const { answers, table } = await conquerAnswered(['defend', 'tax'], true)
+        const plans = answers.map((heard) => {
+            assertExists(heard, 'Every seat heard the answer')
+            return planFlights(heard).flights
         })
-        expect(motions[0]).toMatchObject({ reveal: true, scaleX: 1, row: 'combat' })
+        const [card] = plans[0].filter(({ row }) => row === 'cards')
+        expect(card).toMatchObject({
+            face: { kind: 'card', card: 'defend', playerId: table.other },
+            from: { kind: 'hand', playerId: table.other, card: 'defend' },
+            legs: [{ to: { kind: 'board', piece: 'tally:shield' } }]
+        })
+        const score = plans[0].find(({ row }) => row === 'score')
+        assertExists(score, 'The flip scores its vp')
+        expect(score.legs[0].at).toBeGreaterThan(card.legs[0].at)
+        // R-5-H1
+        expect(plans[1]).toEqual(plans[0])
+        expect(plans[2]).toEqual(plans[0])
+        const [heard] = answers
+        assertExists(heard, 'The answer was heard')
+        expect(planBoardMotion(heard).tokens.map(({ face }) => face.kind)).not.toContain('defend')
     })
 
-    it('R-4.8.2 the tally chips rise, then the result, and they go', async () => {
-        const { table } = await conquerAnswered(['defend', 'tax'], true)
+    it('R-4.8.2 the tally rests with both totals, nothing drawn over the space, and what follows waits for it', async () => {
+        const commit = await conquerCommitted()
+        const { action } = commit
+        assertExists(isCommitAttack(action) ? action.metadata : undefined, 'The fight was settled')
+        const { motions, tokens, flightsAt } = planBoardMotion(commit)
+        expect(tokens).toEqual([])
+        expect(motions).toEqual([])
+        expect(flightsAt).toBe(TallyRest)
+        const { duration } = await animate(commit)
+        expect(duration).toBe(TallyRest)
+    })
+})
+
+describe('R-3.14.2 Royal Immunity', () => {
+    async function immunity() {
+        const table = await askedToStarve(['defend', 'tax'])
+        host = table.host
+        const starve = table.session.gameState.flow.starve
+        assertExists(starve, 'The starve is asked')
         const heard = listen(table.session)
-        await table.host.send(table.seat, {
-            type: ActionType.CommitAttack,
-            saltpeter: 0,
-            weapons: [],
+        await table.host.send(table.other, {
+            type: ActionType.AnswerStarve,
+            royalImmunity: true,
             revealsInfo: true
         })
         await settled(table.session)
-        const commit = heard.find(({ action }) => isCommitAttack(action))
-        if (!commit || !isCommitAttack(commit.action) || !commit.action.metadata) {
-            throw new Error('The attack was committed')
-        }
-        const { attack, defence, attackerWins } = commit.action.metadata
-        const { motions, tokens } = planBoardMotion(commit)
-        expect(tokens.slice(0, 3).map(({ face }) => face)).toEqual([
-            { kind: 'chip', text: `${attack.total}`, rose: false },
-            { kind: 'chip', text: `${defence.total}`, rose: false },
-            {
-                kind: 'chip',
-                text: attackerWins ? 'Conquered' : 'Held',
-                rose: !attackerWins
-            }
-        ])
-        const rising = motions.filter(({ row, path }) => row === 'combat' && path)
-        expect(rising).toHaveLength(3)
-        const lift = rising[0].path
-        assertExists(lift, 'The chip rises along a path')
-        expect(lift[1].y).toBeLessThan(lift[0].y)
-        expect(rising[2].at).toBeGreaterThan(rising[0].at)
-        const fades = motions.filter(({ row, opacity }) => row === 'combat' && opacity === 0)
-        expect(fades).toHaveLength(3)
+        const answer = heard.find(({ action }) => action.type === ActionType.AnswerStarve)
+        assertExists(answer, 'The answer was heard')
+        return { table, starve, answer }
+    }
+
+    it('R-3.14.2 the card flies from the hand to the marker first; the food follows; the board waits for the card', async () => {
+        const { table, starve, answer } = await immunity()
+        const { flights } = planFlights(answer)
+        const [card] = flights
+        expect(card).toMatchObject({
+            row: 'cards',
+            face: { kind: 'card', card: 'defend', playerId: table.other },
+            from: { kind: 'hand', playerId: table.other, card: 'defend' },
+            legs: [{ to: { kind: 'board', point: spaceGeometry(starve.spaceId)[starve.role] } }]
+        })
+        const food = flights.find(({ row }) => row === 'goods')
+        assertExists(food, 'A food flies from the panel')
+        expect(food.legs[0].at).toBeGreaterThan(card.legs[0].at)
+        const board = planBoardMotion({ ...answer, flightRoom: planFlights(answer).seconds })
+        expect(board.flightsAt).toBe(0)
+        const seal = board.motions.find(({ row, reveal }) => row === 'markers' && reveal)
+        assertExists(seal, 'The seal drops in')
+        expect(seal.at).toBeGreaterThanOrEqual(card.legs[0].duration)
+    })
+
+    it('R-3.14.2 the seal drops in under the marker, off its centre so its crown shows', async () => {
+        const { starve, answer } = await immunity()
+        const { motions } = planBoardMotion(answer)
+        const seal = motions.find(({ row, reveal }) => row === 'markers' && reveal)
+        const end = seal?.path?.at(-1)
+        assertExists(end, 'The seal slides to its place')
+        const marker = spaceGeometry(starve.spaceId)[starve.role]
+        expect(end.x).toBe(marker.x + ImmunitySealShift)
     })
 })
 
@@ -1659,9 +1783,9 @@ describe('R-5-H1 no motion differs by what another seat holds', () => {
             if (!heard) {
                 throw new Error('Every seat heard the answer')
             }
-            return planBoardMotion(heard)
+            return { board: planBoardMotion(heard), flights: planFlights(heard) }
         })
-        expect(plans[0].motions.length).toBeGreaterThan(0)
+        expect(plans[0].flights.flights.length).toBeGreaterThan(0)
         expect(plans[1]).toEqual(plans[0])
         expect(plans[2]).toEqual(plans[0])
     })
@@ -1733,49 +1857,14 @@ describe('System Actions after one user Action, and the gate', () => {
         expect(gate.every(({ offered }) => offered === 0)).toBe(true)
         const die = surface.log.indexOf('[data-motion="progress-die"]')
         const lastDie = surface.log.lastIndexOf('[data-motion="progress-die"]')
-        const firstDisc = surface.log.findIndex((selector) => selector.includes('"score:'))
+        const epoch = surface.log.indexOf('[data-motion="epoch-marker"]')
         expect(die).toBeGreaterThanOrEqual(0)
-        expect(firstDisc).toBeGreaterThan(lastDie)
+        expect(epoch).toBeGreaterThan(lastDie)
         expect(session.boardAnimator.tokens).toEqual([])
         for (const element of surface.elements.values()) {
             expect(element.attributes.size).toBe(0)
         }
     }, 30000)
-
-    it('R-1.2.5 a later step takes the disc up where the last step left it, state unpublished', async () => {
-        const table = await emptyTable()
-        const { seat } = table
-        const first = changeFrom(table, (to) => {
-            to.getPlayerState(seat).score += 12
-        })
-        const surface = new BoardSurface([`score:${seat}`])
-        const animator = surface.mount(new BoardAnimator(() => false))
-        const earlier = await animate({ ...first, action: anAction(seat) }, { animator, surface })
-        play(earlier.context)
-        const key = `score:${seat}`
-        const left = surface.piece(key).point
-        const firstEnd = walkEnd(first, seat)
-        expect(left.x).toBeCloseTo(firstEnd.x, 1)
-        expect(left.y).toBeCloseTo(firstEnd.y, 1)
-        const further = changeFrom(table, (to) => {
-            to.getPlayerState(seat).score += 17
-        })
-        const context = new AnimationContext()
-        await animator.onGameStateChange({
-            from: first.to,
-            to: further.to,
-            action: anAction(seat),
-            animationContext: context
-        })
-        context.actionTimeline.pause()
-        context.actionTimeline.time(0.001)
-        const taken = surface.piece(key).point
-        expect(Math.hypot(taken.x - left.x, taken.y - left.y)).toBeLessThan(2)
-        context.actionTimeline.progress(1)
-        const furtherEnd = walkEnd(further, seat)
-        expect(surface.piece(key).point.x).toBeCloseTo(furtherEnd.x, 1)
-        expect(surface.piece(key).point.y).toBeCloseTo(furtherEnd.y, 1)
-    })
 
     it("R-3.2 the seat's own Move: the gate is shut from the first write, and the board offers nothing", async () => {
         const table = await emptyTable()
@@ -1807,18 +1896,6 @@ describe('System Actions after one user Action, and the gate', () => {
         expect(session.updatingVisibleState).toBe(false)
     }, 30000)
 })
-
-function walkEnd({ to }: BoardChange, seat: string): Point {
-    return restOf(seatScores(to), seat)
-}
-
-function restOf(scores: readonly SeatScore[], seat: string): Point {
-    const disc = scoreDiscs(scores).find(({ playerId }) => playerId === seat)
-    if (!disc) {
-        throw new Error('No such seat')
-    }
-    return scoreDiscAt(disc.space, disc.index, disc.count)
-}
 
 describe('R-1.2 history and interruption', () => {
     it('R-1.2 a state-only step plays only the interpolation, and no cinematic', async () => {

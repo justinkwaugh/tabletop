@@ -99,11 +99,8 @@ export const MoveStepRecord = Type.Object({
     from: SpaceIdSchema,
     /** R-4.1 The character the pawn shows, for the sentence; absent for a monster. */
     character: Type.Optional(GuildIdSchema),
-    /** R-4.2.2 */
     vessel: Type.Optional(VesselTypeSchema),
-    /** R-4.2.2 */
     left: Type.Optional(VesselTypeSchema),
-    /** R-4.2.3 */
     fare: Type.Optional(Type.Integer({ minimum: 0 }))
 })
 
@@ -204,7 +201,6 @@ function wayOfStep(
         : undefined
 }
 
-/** R-4.2 */
 function reasonNoRoute(medium: RouteMedium): string {
     return medium === 'road'
         ? 'No road joins those spaces.'
@@ -542,7 +538,6 @@ export function reasonMoveRefused(
 
 export interface MovePieceOffer {
     readonly piece: PieceRef
-    /** R-4.2.4 */
     readonly pinned: boolean
     readonly ways: readonly RouteStep[]
 }
@@ -560,13 +555,11 @@ export interface PilferOffer {
 }
 
 export interface MoveOffers {
-    /** R-3.7.1 */
     readonly allowance: number
     readonly stepsLeft: number
     readonly pieces: readonly MovePieceOffer[]
     /** R-3.7.3 Empty without a Monk pawn on the board. */
     readonly godspeed: readonly GodspeedOffer[]
-    /** R-3.7.4 */
     readonly pilfers: readonly PilferOffer[]
 }
 

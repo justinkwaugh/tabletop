@@ -14,7 +14,10 @@ function sessionColours(colour: Color, colorizer = new FeudumGameColorizer()) {
     }
 }
 
-/** A paint names its printed colour only while the seat's fill is that colour's own: the colour-blind palette keeps its own. */
+/**
+ * A paint names its printed colour only while the seat's fill is that colour's own: the
+ * colour-blind palette keeps its own.
+ */
 describe('a seat paint and the printed colours', () => {
     it('the five printed colours are the seat colours', () => {
         expect([...PrintedColours].sort()).toEqual(

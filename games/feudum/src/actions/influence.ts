@@ -34,9 +34,7 @@ export const InfluencePlacement = Type.Object({
 
 export type InfluenceMetadata = Type.Static<typeof InfluenceMetadata>
 export const InfluenceMetadata = Type.Object({
-    /** R-3.8.2 */
     placements: Type.Array(InfluencePlacement),
-    /** R-4.5.4 */
     rankChanges: Type.Array(RankChange)
 })
 
@@ -49,7 +47,7 @@ export const Influence = Type.Evaluate(
             type: Type.Literal(ActionType.Influence),
             playerId: Type.String(),
             metadata: Type.Optional(InfluenceMetadata),
-            /** R-3.8-H1 Only when markers run short: exactly as many as the supply holds. */
+            /** R-3.8-H1 The spaces chosen, any of those open; absent, every one. Needed when markers run short. */
             spaceIds: Type.Optional(Type.Array(SpaceIdSchema)),
             /** R-3.8.3 One merchant only. */
             moneyIsInfluence: Type.Optional(SpaceIdSchema)
@@ -77,7 +75,7 @@ export function influenceSpaceIds(state: HydratedFeudumGameState, playerId: stri
     )
 }
 
-/** R-3.8.1, R-1.1, R-3.8-H1 */
+/** R-3.8.1, R-1.1, R-3.8-H1 Any spaces of those open, none included; all of them when not named. */
 function reasonPlacementsRefused(
     state: HydratedFeudumGameState,
     playerId: string,
@@ -91,20 +89,20 @@ function reasonPlacementsRefused(
     if (markers === 0) {
         return 'You have no influence markers in your supply.'
     }
-    if (open.length <= markers) {
-        return spaceIds
-            ? 'You have a marker for every space: there is nothing to choose.'
-            : undefined
-    }
-    const place = `${markers} of ${open.length} spaces`
     if (!spaceIds) {
-        return `Your markers run short: choose ${place}.`
+        return open.length <= markers
+            ? undefined
+            : `Your markers run short: choose up to ${markers} of ${open.length} spaces.`
     }
-    return spaceIds.length === markers &&
-        new Set(spaceIds).size === markers &&
-        spaceIds.every((spaceId) => open.includes(spaceId))
-        ? undefined
-        : `Your markers run short: choose exactly ${place} holding your pawns.`
+    if (
+        new Set(spaceIds).size !== spaceIds.length ||
+        !spaceIds.every((spaceId) => open.includes(spaceId))
+    ) {
+        return 'Choose each space once, from those holding your pawns that take a marker.'
+    }
+    return spaceIds.length > markers
+        ? `You have ${markers} influence ${markers === 1 ? 'marker' : 'markers'} to place.`
+        : undefined
 }
 
 /** R-3.8.3 `placed` are the spaces this play puts markers on; a space's marker is the one paid. */
@@ -148,7 +146,6 @@ export function reasonInfluenceRefused(
     )
 }
 
-/** R-3.8.3 */
 function moneyPrice(): number {
     const need = cardOf('influence').special.needs.find((row) => row.kind === 'shillings')
     assert(need?.kind === 'shillings', 'R-3.8.3 Money is Influence prints its price')
@@ -188,7 +185,7 @@ function placeOne(
     }
 }
 
-/** R-3.8.1, R-3.8-H1 Every marker goes down, then status recomputes once. */
+/** R-3.8.1, R-3.8-H1 The chosen markers go down, then status recomputes once. */
 function resolveInfluence(
     state: HydratedFeudumGameState,
     playerId: string,
@@ -202,9 +199,8 @@ function resolveInfluence(
 }
 
 export interface InfluenceOffers {
-    /** R-3.8.1 */
     readonly spaces: readonly SpaceId[]
-    /** R-3.8-H1 How many markers go down: all the spaces, or all the markers when short. */
+    /** R-3.8-H1 The most markers that can go down: all the spaces, or all the markers when short. */
     readonly markers: number
     /** R-1.1 The seat must name `spaceIds`. */
     readonly short: boolean

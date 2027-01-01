@@ -3,7 +3,11 @@ import type { ActionCardKind } from '../data/cards.js'
 import { ActionType } from '../definition/actions.js'
 import { tableAtPlayingCards, type Table } from '../testing/table.js'
 import { giveTile, returnAllGoods } from '../testing/atWill.js'
-import { giveGood, setUp, tableImproving } from '../testing/improving.js'
+import { giveGood, rule, setUp, tableImproving } from '../testing/improving.js'
+import { firstPawnAs } from '../testing/guilds.js'
+import { MachineState } from '../definition/states.js'
+import { conservationBreaks } from '../model/conservation.js'
+import { canonicalOf } from '../testing/state.js'
 import {
     cardPlayOffers,
     dejaVuShortKinds,
@@ -174,6 +178,43 @@ describe('asRepeat', () => {
         expect(
             reasonCardPlayRefused(table.hydrated(), playerId, 'move', { asRepeat: 'repeat' })
         ).toBe(undefined)
+    })
+})
+
+describe('R-3.15-H3 a replayed card brings its own special', () => {
+    it('R-3.15-H3 Déjà Vu replays Tax with Reinforcements: the marker comes, the use is recorded', () => {
+        const table = tableAtPlayingCards(() => ({ cards: ['tax', 'repeat', 'migrate'] }), 2)
+        const [first, second] = table.order
+        table.moveTo((state) => {
+            rule(state, first, ['town'])
+            firstPawnAs(state, first, 'knight')
+            giveGood(state, first, 'saltpeter')
+            state.recomputeRanks()
+            return MachineState.PlayingCards
+        })
+        table.send(first, { type: ActionType.Tax, collect: false })
+        table.send(second, { type: ActionType.ForfeitCard, kind: 'migrate' })
+        const { influenceSupply, goods } = table.seat(first)
+        const { saltpeter } = goods
+
+        const [action] = table.send(first, {
+            type: ActionType.Tax,
+            asRepeat: 'deja-vu',
+            collect: true
+        })
+
+        const seat = table.seat(first)
+        expect(seat.influenceSupply).toBe(influenceSupply + 1)
+        expect(seat.goods.saltpeter).toBe(saltpeter - 1)
+        expect(seat.played).toEqual([
+            { kind: 'tax', use: 'regular' },
+            { kind: 'repeat', use: 'special', replayedKind: 'tax', dejaVu: true }
+        ])
+        expect(action).toMatchObject({
+            asRepeat: 'deja-vu',
+            metadata: { reinforcements: 'general-supply' }
+        })
+        expect(conservationBreaks(canonicalOf(table.hydrated()))).toEqual([])
     })
 })
 

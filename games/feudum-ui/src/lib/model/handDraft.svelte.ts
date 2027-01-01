@@ -12,7 +12,7 @@ export interface DraftedHand {
 }
 
 export type HandDraftValues = {
-    /** One stacked stage: a card press keeps the pouch good and a pouch press the cards (S5). */
+    /** One stage: a card press keeps the pouch good and a pouch press the cards. */
     hand: DraftedHand
 }
 
@@ -42,7 +42,7 @@ export function handDraftKey(
     return `round-${round.number}:${playerId}`
 }
 
-/** R-3.1, R-3.3, S4, S9 (contract: Shared visual state) A draft reads back only under its own key. */
+/** R-3.1, R-3.3 A draft reads back only under its own key. */
 export class HandDraft extends StagedDraft<HandDraftValues> {
     constructor(decisionOf: () => string | undefined) {
         super(HandStageOrder, decisionOf)
@@ -52,15 +52,8 @@ export class HandDraft extends StagedDraft<HandDraftValues> {
         return this.value('hand') ?? NoHand
     }
 
-    toggleCard(kind: ActionCardKind): void {
-        const { cards, pouchGood } = this.hand
-        const next = cards.includes(kind) ? cards.filter((card) => card !== kind) : [...cards, kind]
-        this.push('hand', { cards: next, ...(pouchGood ? { pouchGood } : {}) })
-    }
-
-    /** R-3.3 One pouch good; pressing the one already chosen clears it. */
-    choosePouch(good: PouchGood): void {
-        const { cards, pouchGood } = this.hand
-        this.push('hand', { cards, ...(good === pouchGood ? {} : { pouchGood: good }) })
+    /** R-3.1, R-3.3 */
+    take(hand: DraftedHand): void {
+        this.push('hand', hand)
     }
 }

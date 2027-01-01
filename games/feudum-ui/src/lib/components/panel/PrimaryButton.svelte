@@ -20,6 +20,7 @@
           ? `${block.named ?? block.label} · ${block.note}`
           : block.named}
     data-primary
+    data-ready={block.ready ? '' : undefined}
     onclick={() => void block.send()}
     >{#if children}{@render children()}{:else if block.note}<span class="block" data-primary-label
             >{block.label}</span
@@ -30,3 +31,11 @@
                 >{/each}</span
         >{:else}{block.label}{/if}</button
 >
+
+<style>
+    [data-ready] {
+        box-shadow:
+            0 0 0 2px var(--feudum-accent),
+            0 0 10px 2px var(--feudum-accent);
+    }
+</style>

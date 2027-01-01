@@ -2,6 +2,7 @@ import { assert } from '@tabletop/common'
 import * as Type from 'typebox'
 import { Goods, type Good, type GuildId } from '../data/components.js'
 import { FarmerPurse, GuildById, type CharityId } from '../data/guilds.js'
+import type { TileId } from '../data/regionTiles.js'
 import type { HydratedFeudumGameState } from './gameState.js'
 import { goodCounts, GoodSchema, TileIdSchema, type GoodCounts } from './stateSchemas.js'
 import { barrelRoom, returnGoodToHaversack, takeGoodFromHaversack } from './supply.js'
@@ -18,7 +19,6 @@ export const WildTileSpend = Type.Object({
 
 export type GoodPrice = Readonly<Partial<Record<Good, number>>>
 
-/** R-4.6.2 */
 export interface GuildSplit {
     readonly members: { readonly playerId: string; readonly amount: number }[]
     readonly charity: { readonly id: CharityId; readonly amount: number }
@@ -183,4 +183,25 @@ export function payGoods(
         goods[good] -= amount
         returnGoodToHaversack(state, good, amount)
     }
+}
+
+/** R-4.3-H3 A payment the seat's goods fall short of by one good, and the tiles that can cover it. */
+export interface PaymentCover {
+    readonly good: Good
+    /** R-4.10.2 The sulfur goes straight into the barrel, as the Feast's does. */
+    readonly sulfurToBarrel?: true
+    /** R-4.3.3 Any one of them brings the good. */
+    readonly tileIds: readonly TileId[]
+}
+
+/** R-4.3-H3, R-4.3-H2 Every held tile, while the haversack holds the good. Read-only. */
+export function paymentCover(
+    state: HydratedFeudumGameState,
+    playerId: string,
+    good: Good
+): PaymentCover | undefined {
+    const tileIds = state.getPlayerState(playerId).regionTiles
+    return tileIds.length > 0 && state.supply.haversack[good] > 0
+        ? { good, tileIds: [...tileIds] }
+        : undefined
 }

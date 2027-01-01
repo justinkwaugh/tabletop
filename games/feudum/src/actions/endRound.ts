@@ -12,9 +12,7 @@ export type EndRoundMetadata = Type.Static<typeof EndRoundMetadata>
 export const EndRoundMetadata = Type.Object({
     /** R-2.2.5 Who holds the marker for the next round. */
     startingPlayerId: Type.String(),
-    /** R-3.3 */
     pouchesPaid: Type.Array(Type.Object({ playerId: Type.String(), good: PouchGood })),
-    /** R-4.10.2 */
     sobered: Type.Array(Type.Object({ playerId: Type.String(), n: PawnNumberSchema }))
 })
 

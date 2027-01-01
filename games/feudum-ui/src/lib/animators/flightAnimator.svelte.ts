@@ -1,21 +1,31 @@
+import type { GuildId, SpaceId } from '@tabletop/feudum'
 import type { Point } from '@tabletop/common'
 import { tick } from 'svelte'
 import { prefersReducedMotion } from 'svelte/motion'
-import type { AnimationContext } from '@tabletop/frontend-components'
+import { AnimationContext } from '@tabletop/frontend-components'
 import {
     DomFlightStage,
     type FlightStage,
     type HideableSource,
     type StagePlace
 } from './flightAnchors.js'
-import { guildPoint } from './boardPlan.js'
-import { guildAreaAt } from '$lib/utils/boardGeometry.js'
+import type { CardStand } from './cardGlide.js'
+import { tallyThePlate } from './plateTallies.js'
+import {
+    guildAreaAt,
+    LandscapeSize,
+    PrintedStand,
+    spaceGeometry,
+    type GuildStand,
+    guildPoint
+} from '$lib/utils/boardGeometry.js'
 import {
     planDirectFlights,
     planFlights,
     type Flight,
     type FlightChange,
     type FlightEnd,
+    type FlightFace,
     type FlightLeg,
     type FlightPlan
 } from './flightPlan.js'
@@ -29,6 +39,16 @@ export interface FlashElement {
     readonly style: Pick<CSSStyleDeclaration, 'opacity'>
 }
 
+interface BarrelLanding {
+    readonly place: () => Point
+    readonly size: number
+    readonly onCard: boolean
+}
+
+export interface MapTagElement {
+    readonly style: Pick<CSSStyleDeclaration, 'transform'>
+}
+
 export interface CopySide {
     getAttribute(name: string): string | null
     toggleAttribute(name: string, force: boolean): unknown
@@ -36,14 +56,17 @@ export interface CopySide {
 
 interface CopyPose extends Point {
     size: number
+    readonly drawnAt: number
+    /** In radians. */
+    lean: number
     opacity: number
     turn: number
-    turned: boolean
+    side: number
+    squash: number
     flash: number
     visible: boolean
 }
 
-/** Contract, Animation plan: a copy an earlier step left resting, moved in its piece's own frame. */
 export interface RestingCopy {
     readonly opacity: number
     moveTo(point: Point): void
@@ -51,7 +74,11 @@ export interface RestingCopy {
 }
 
 const ArcShare = 0.15
+const SumLands = 0.65
 const DesignSize = 48
+const SquashShare = 0.22
+const PieceStarts = { least: 0.8, most: 1.1 } as const
+const PaidShare = 0.7
 
 export class FlightAnimator {
     flights: readonly Flight[] = $state.raw([])
@@ -62,15 +89,31 @@ export class FlightAnimator {
     private readonly copies = new Map<string, CopyElement>()
     private readonly flashes = new Map<string, FlashElement>()
     private readonly poses = new Map<string, CopyPose>()
+    private readonly leftFrom = new Map<string, StagePlace>()
     private readonly hidden = new Set<HideableSource>()
+    private readonly toDeck = new Set<string>()
+    deckStands = $state(false)
+    private readonly earlier = new Map<string, readonly Flight[]>()
+    barrelled: BarrelLanding | undefined = $state.raw()
 
     constructor(
         private readonly reduced: () => boolean = () => prefersReducedMotion.current,
-        /** Contract, Animation plan: takes the board's token an earlier step left for a piece. */
-        private readonly takeBoardToken: (piece: string) => boolean = () => false
+        private readonly takeBoardToken: (piece: string) => boolean = () => false,
+        private readonly reading: (guild: GuildId) => boolean = () => true,
+        private readonly guildStand: (guild: GuildId) => GuildStand = () => PrintedStand,
+        private readonly writWidth: () => number = () => DesignSize,
+        private readonly deckWidth?: () => number
     ) {}
 
-    readonly attach = (layer: HTMLElement) => this.useStage(new DomFlightStage(layer))
+    readonly drawnSize = (face: FlightFace): number =>
+        face.kind === 'writ' && face.faceShown ? this.writWidth() : DesignSize
+
+    readonly attach = (layer: HTMLElement) =>
+        this.useStage(new DomFlightStage(layer, this.reading, this.guildStand, this.deckWidth))
+
+    readsApart(): readonly GuildId[] {
+        return this.layer?.guildsApart?.() ?? []
+    }
 
     useStage(stage: FlightStage) {
         this.layer = stage
@@ -110,7 +153,6 @@ export class FlightAnimator {
         }
     }
 
-    /** Contract, Animation plan: a piece an earlier Action landed stays its copy until the state shows. */
     carrier(piece: string): RestingCopy | undefined {
         const flight = this.flights.findLast((one) => this.restsAs(one) === piece)
         const end = flight?.legs.at(-1)?.to
@@ -148,26 +190,103 @@ export class FlightAnimator {
         }
     }
 
-    /** docs/hidden-information.md: read off public state and the Action as this seat received it. */
+    cardsOf(playerId: string): CardStand | undefined {
+        return this.layer?.cardsOf?.(playerId)
+    }
+
+    /**
+     * docs/hidden-information.md: read off public state and the Action as this seat received it.
+     */
     plan(change: FlightChange): FlightPlan {
-        const { from, to, action, viewerId } = change
+        const { from, to, action, viewerId, undone } = change
         if (!this.layer || (this.reduced() && !action)) {
-            return { flights: [], seconds: 0 }
+            return {
+                flights: [],
+                seconds: 0,
+                ...(this.layer && undone ? { tallies: tallyThePlate(change, []) } : {})
+            }
         }
-        const scoreFlights = this.layer.scoresFly?.() ?? false
         const apart = this.layer.guildsApart?.() ?? []
         return action
-            ? planFlights({ ...change, scoreFlights, apart })
-            : planDirectFlights({ from, to, viewerId, scoreFlights, apart })
+            ? planFlights({ ...change, apart })
+            : planDirectFlights({ from, to, viewerId, apart, ...(undone ? { undone } : {}) })
+    }
+
+    landsOnGoodsCard({ flights }: FlightPlan): number | undefined {
+        const flight = flights.find(({ legs }) => {
+            const end = legs[legs.length - 1].to
+            return end.kind === 'barrel' && this.layer?.isOnGoodsCard?.(end)
+        })
+        return flight && this.landsAt(flight)
+    }
+
+    readonly overTheBarrel = ({ place, size }: BarrelLanding) =>
+        this.keptAt(() => {
+            const { x, y } = place()
+            return { x, y: y - size / 2 }
+        })
+
+    readonly atTheLandscape = (spaceId: SpaceId) => {
+        const end: FlightEnd = {
+            kind: 'board',
+            point: spaceGeometry(spaceId).landscape,
+            size: LandscapeSize
+        }
+        return this.keptAt(() => {
+            const { x, y, size } = this.place(end)
+            return { x: x + size / 2, y: y - size / 2 }
+        })
+    }
+
+    readonly atTheDeck = this.keptAt(() => this.place({ kind: 'deck', at: 'under' }))
+
+    private keptAt(place: () => Point) {
+        return ({ style }: MapTagElement) => {
+            let frame = 0
+            const follow = () => {
+                const { x, y } = place()
+                style.transform = `translate(${x}px, ${y}px)`
+                frame = requestAnimationFrame(follow)
+            }
+            follow()
+            return () => cancelAnimationFrame(frame)
+        }
+    }
+
+    async playApart(plan: FlightPlan) {
+        if (!this.layer || this.reduced() || plan.flights.length === 0) {
+            return
+        }
+        const flights = this.numbered(plan)
+        const context = new AnimationContext()
+        await this.launchAll(flights, context, 0)
+        await context.play()
+        this.flights = this.flights.filter((flight) => !flights.includes(flight))
+        for (const { id } of flights) {
+            this.poses.delete(id)
+        }
+    }
+
+    private numbered({ flights }: FlightPlan): Flight[] {
+        const step = (this.steps += 1)
+        return flights.map((flight) => ({ ...flight, id: `${step}-${flight.id}` }))
     }
 
     async play(plan: FlightPlan, animationContext: AnimationContext, startsAt: number) {
-        if (plan.flights.length === 0) {
-            return
+        if (plan.flights.length > 0) {
+            await this.launchAll(this.numbered(plan), animationContext, startsAt)
         }
-        const step = (this.steps += 1)
-        const flights = plan.flights.map((flight) => ({ ...flight, id: `${step}-${flight.id}` }))
+    }
+
+    private async launchAll(
+        flights: readonly Flight[],
+        animationContext: AnimationContext,
+        startsAt: number
+    ) {
         const generation = this.generation
+        for (const { id } of flights) {
+            this.earlier.set(id, this.flights)
+        }
         this.flights = [...this.flights, ...flights]
         await tick()
         if (generation !== this.generation) {
@@ -177,7 +296,9 @@ export class FlightAnimator {
         if (this.reduced()) {
             const landing = [...flights].sort((a, b) => this.landsAt(a) - this.landsAt(b))
             for (const flight of landing) {
-                this.followWithoutTween(timeline, flight, generation)
+                // R-3.11.2 A split's goods are gone once it has stood, not before.
+                const at = flight.from.kind === 'popup' ? startsAt : 0
+                this.followWithoutTween(timeline, flight, generation, at)
             }
             return
         }
@@ -193,8 +314,15 @@ export class FlightAnimator {
             element.style.removeProperty('visibility')
         }
         this.hidden.clear()
+        this.earlier.clear()
         this.poses.clear()
+        this.leftFrom.clear()
+        this.toDeck.clear()
+        this.deckStands = false
         this.layer?.forget()
+        if (this.barrelled?.onCard) {
+            this.barrelled = undefined
+        }
         if (this.flights.length > 0) {
             this.flights = []
         }
@@ -211,17 +339,20 @@ export class FlightAnimator {
         }
         const start = this.place(flight.from)
         const tookResting = this.leaveResting(flight)
-        if (!tookResting && start.source && 'hide' in flight.from && flight.from.hide) {
-            start.source.style.visibility = 'hidden'
-            this.hidden.add(start.source)
+        if (!tookResting && 'hide' in flight.from && flight.from.hide) {
+            this.hide(start.source)
         }
+        this.hide(this.waitingBefore(flight))
         const pose: CopyPose = {
             x: start.x,
             y: start.y,
             size: start.size,
+            drawnAt: this.drawnSize(flight.face),
+            lean: start.lean ?? 0,
             opacity: 1,
             turn: 1,
-            turned: false,
+            side: 0,
+            squash: 0,
             flash: 0,
             visible: true
         }
@@ -229,16 +360,33 @@ export class FlightAnimator {
         return pose
     }
 
-    /** Contract, Animation plan: a flight from a piece an earlier step left as a copy takes that copy away. */
+    private hide(source: HideableSource | undefined) {
+        if (source) {
+            source.style.visibility = 'hidden'
+            this.hidden.add(source)
+        }
+    }
+
+    private waitingBefore({ face, legs }: Flight): HideableSource | undefined {
+        const { to } = legs[legs.length - 1]
+        const guild = to.kind === 'board' ? guildAreaAt(to.point) : undefined
+        return guild && face.kind === 'marker' && face.rank
+            ? this.layer?.waitingMarker?.(guild, face.playerId)
+            : undefined
+    }
+
+    /**
+     * R-4.5.3 A copy of the same step that takes the piece's place, as a rank's new holder does,
+     * stays.
+     */
     private leaveResting(flight: Flight): boolean {
         const { from } = flight
         if (from.kind !== 'board' || !from.piece) {
             return false
         }
-        const before = this.flights.slice(0, this.flights.indexOf(flight))
-        const resting = before.findLast(
-            (one) => this.restsAs(one) === from.piece && this.poses.get(one.id)?.visible
-        )
+        const resting = this.earlier
+            .get(flight.id)
+            ?.findLast((one) => this.restsAs(one) === from.piece && this.poses.get(one.id)?.visible)
         const pose = resting && this.poses.get(resting.id)
         if (resting && pose) {
             pose.visible = false
@@ -281,9 +429,52 @@ export class FlightAnimator {
                 startsAt + flash.at
             )
         }
+        const [first] = flight.legs
+        const leaves = startsAt + first.at
+        const standsAt = flight.from.kind === 'popup' ? startsAt : 0
+        if (flight.standsOver && flight.from.kind === 'popup') {
+            timeline.call(
+                () => {
+                    if (generation === this.generation) {
+                        this.leftFrom.set(flight.id, this.place(flight.from))
+                    }
+                },
+                undefined,
+                startsAt
+            )
+        }
+        // R-6.2 A stage's tabs are gone as its sums leave, so where they stood is read then.
+        if (flight.from.kind === 'stage') {
+            timeline.call(
+                () => {
+                    if (generation === this.generation) {
+                        this.leftFrom.set(flight.id, this.place(flight.from))
+                    }
+                },
+                undefined,
+                leaves
+            )
+        }
+        if (flight.standsOver && leaves > standsAt) {
+            timeline.to(
+                {},
+                {
+                    duration: leaves - standsAt,
+                    onUpdate: () => {
+                        if (generation === this.generation) {
+                            this.fly(flight, flight.from, first, 0, 0)
+                        }
+                    }
+                },
+                standsAt
+            )
+        }
         let from = flight.from
+        let sides = 0
         for (const leg of flight.legs) {
             const source = from
+            const side = leg.turnTo ? (sides += 1) : sides
+            const isLast = leg === flight.legs.at(-1)
             const clock = { t: 0 }
             timeline.to(
                 clock,
@@ -293,7 +484,10 @@ export class FlightAnimator {
                     ease: 'power1.inOut',
                     onUpdate: () => {
                         if (generation === this.generation) {
-                            this.fly(flight, source, leg, clock.t)
+                            this.fly(flight, source, leg, clock.t, side)
+                            if (isLast && clock.t >= 1) {
+                                this.takeIn(flight)
+                            }
                         }
                     }
                 },
@@ -303,29 +497,93 @@ export class FlightAnimator {
         }
     }
 
-    private fly(flight: Flight, source: FlightEnd, leg: FlightLeg, t: number) {
+    private fly(flight: Flight, source: FlightEnd, leg: FlightLeg, t: number, side: number) {
         const pose = this.launch(flight)
-        const from = this.place(source)
+        const lay = source === flight.from ? this.leftFrom.get(flight.id) : undefined
+        const from = lay ?? this.place(source)
         const to = this.place(leg.to)
         const rise = leg.arc ? Math.hypot(to.x - from.x, to.y - from.y) * ArcShare : 0
         pose.x = this.lerp(from.x, to.x, t)
         pose.y = this.lerp(from.y, to.y, t) - rise * Math.sin(Math.PI * t)
-        pose.size = this.lerp(from.size, to.size, t)
+        pose.size = this.lerp(
+            this.sizeAt(flight, source, from.size, source !== flight.from),
+            this.sizeAt(flight, leg.to, to.size, true),
+            t
+        )
+        pose.lean = this.lerp(from.lean ?? 0, to.lean ?? 0, t)
         pose.flash = 0
+        if (leg.clear) {
+            pose.y = Math.min(pose.y, this.layer?.lowestToDeck?.(pose.x, pose.size) ?? Infinity)
+        }
+        if (leg.to.kind === 'deck') {
+            this.toDeck.add(flight.id)
+            this.deckStands = true
+        }
         if (leg.turnTo) {
-            pose.turned = t >= 0.5
+            pose.side = t >= 0.5 ? side : side - 1
             pose.turn = t >= 1 ? 1 : Math.abs(1 - 2 * t)
         }
+        pose.squash = leg.squash ? Math.sin(Math.PI * t) : 0
         if (leg.fade) {
             pose.opacity = 1 - t
         }
         this.redraw(flight, pose)
     }
 
+    private sizeAt(flight: Flight, end: FlightEnd, size: number, arrives: boolean): number {
+        if (flight.face.kind === 'sum') {
+            return arrives ? DesignSize * SumLands : DesignSize
+        }
+        const full = this.isPiece(flight) ? this.layer?.pieceSize?.() : undefined
+        const isDrawnThere = end.kind === 'popup' || (end.kind === 'board' && end.rests)
+        if (full === undefined || isDrawnThere) {
+            return size
+        }
+        if (end.kind === 'seat' || end.kind === 'barrel') {
+            return full
+        }
+        return arrives
+            ? full * PaidShare
+            : Math.min(full * PieceStarts.most, Math.max(full * PieceStarts.least, size))
+    }
+
+    private goesUnder({ legs }: Flight): boolean {
+        return legs.at(-1)?.to.kind === 'deck'
+    }
+
+    private isPiece({ face }: Flight): boolean {
+        return ['good', 'shilling', 'marker', 'target'].includes(face.kind)
+    }
+
+    private takeIn(flight: Flight) {
+        const pose = this.poses.get(flight.id)
+        const { to } = flight.legs[flight.legs.length - 1]
+        if (pose && to.kind === 'barrel') {
+            const place = this.layer?.followBarrel?.(to)
+            const onCard = this.layer?.isOnGoodsCard?.(to) ?? false
+            this.barrelled = place && { place, size: pose.size, onCard }
+        }
+        const joinsPlate = flight.face.kind === 'tile' && this.layer?.isOnPlate?.(to) === true
+        const goesHome = flight.row === 'pawns' && to.kind === 'seat'
+        const isUnder = this.goesUnder(flight)
+        const isCounted = flight.face.kind === 'sum'
+        const isTaken = this.isPiece(flight) || joinsPlate || goesHome || isUnder || isCounted
+        const lies = this.restsAs(flight) || to.kind === 'popup'
+        if (isUnder) {
+            this.toDeck.delete(flight.id)
+            this.deckStands = this.toDeck.size > 0
+        }
+        if (pose && isTaken && !lies) {
+            pose.visible = false
+            this.redraw(flight, pose)
+        }
+    }
+
     private followWithoutTween(
         timeline: AnimationContext['actionTimeline'],
         flight: Flight,
-        generation: number
+        generation: number,
+        at: number
     ) {
         const last = flight.legs[flight.legs.length - 1]
         timeline.call(
@@ -337,13 +595,15 @@ export class FlightAnimator {
                 const end = this.place(last.to)
                 pose.x = end.x
                 pose.y = end.y
-                pose.size = end.size
-                pose.turned = flight.legs.some(({ turnTo }) => turnTo)
+                pose.size = this.sizeAt(flight, last.to, end.size, true)
+                pose.lean = end.lean ?? 0
+                pose.side = flight.legs.filter(({ turnTo }) => turnTo).length
                 pose.opacity = last.fade ? 0 : 1
                 this.redraw(flight, pose)
+                this.takeIn(flight)
             },
             undefined,
-            0
+            at
         )
     }
 
@@ -351,14 +611,19 @@ export class FlightAnimator {
         const { style } = element
         style.visibility = pose.visible ? 'visible' : 'hidden'
         style.opacity = `${pose.opacity}`
-        const scale = pose.size / DesignSize
-        style.transform = `translate(${pose.x}px, ${pose.y}px) scale(${scale * pose.turn}, ${scale})`
+        const scale = pose.size / pose.drawnAt
+        const lean = pose.lean === 0 ? '' : `rotate(${pose.lean}rad) `
+        const wide = 1 + SquashShare * pose.squash
+        const low = 1 - SquashShare * pose.squash
+        style.transform = `translate(${pose.x}px, ${pose.y}px) ${lean}scale(${scale * pose.turn * wide}, ${scale * low})`
         if (flash) {
             flash.style.opacity = `${pose.flash}`
         }
         for (const side of element.querySelectorAll('[data-flight-side]')) {
-            const first = side.getAttribute('data-flight-side') === 'first'
-            side.toggleAttribute('hidden', first === pose.turned)
+            side.toggleAttribute(
+                'hidden',
+                Number(side.getAttribute('data-flight-index')) !== pose.side
+            )
         }
     }
 

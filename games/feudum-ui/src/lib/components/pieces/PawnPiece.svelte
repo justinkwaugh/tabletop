@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Character } from '@tabletop/feudum'
+    import PieceVeil from '$lib/components/map/PieceVeil.svelte'
     import type { SeatPaint } from '$lib/model/seatPaint.js'
     import { DropPath, GuildIconPaths, PawnCube } from '$lib/utils/pieceShapes.js'
 
@@ -10,7 +11,8 @@
         drunk = false,
         size = 44,
         x,
-        y
+        y,
+        dim = false
     }: {
         paint: SeatPaint
         character?: Character
@@ -18,11 +20,13 @@
         size?: number
         x?: number
         y?: number
+        dim?: boolean
     } = $props()
 
     const Margin = 2
     const OutlineWidth = 5
     const ShadowDrop = 3
+    const DropAt = 'translate(27 -3) scale(0.5)'
     const { box, front, top, side, outline, edges, face } = PawnCube
 
     let label = $derived(
@@ -83,14 +87,20 @@
                 data-cube-face
             ></path>
         {/if}
+        {#if dim}
+            <PieceVeil shape={outline} />
+        {/if}
     </g>
     {#if drunk}
         <path
             d={DropPath}
-            transform="translate(27 -3) scale(0.5)"
+            transform={DropAt}
             fill="var(--feudum-good-sulfur)"
             stroke="var(--feudum-map-ink)"
             stroke-width="1.5"
         ></path>
+        {#if dim}
+            <PieceVeil shape={DropPath} transform={DropAt} />
+        {/if}
     {/if}
 </svg>

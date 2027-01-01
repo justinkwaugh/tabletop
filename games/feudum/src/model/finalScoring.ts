@@ -10,13 +10,11 @@ import { voyageSpaceOf } from './tracks.js'
 import { locationKindOf } from './locationDiscs.js'
 import { sum } from './collections.js'
 
-/** R-6.2 */
 export type FinalSheetRow = Type.Static<typeof FinalSheetRow>
 export const FinalSheetRow = Type.Object({
     playerId: Type.String(),
     /** R-6.2 `space` is absent with no disc on the track. */
     voyage: Type.Object({ space: Type.Optional(VoyageSpaceIdSchema), vp: ComponentCount }),
-    /** R-6.2 */
     largeEmpire: Type.Object({
         outposts: ComponentCount,
         farms: ComponentCount,
@@ -25,9 +23,7 @@ export const FinalSheetRow = Type.Object({
         sets: ComponentCount,
         vp: ComponentCount
     }),
-    /** R-6.2 */
     shillings: Type.Object({ held: ComponentCount, vp: ComponentCount }),
-    /** R-4.4.3, R-6.2 */
     charters: Type.Array(Type.Object({ writId: WritIdSchema, vp: ComponentCount })),
     total: ComponentCount,
     /** R-6.3 The seat's score once the row is added. */

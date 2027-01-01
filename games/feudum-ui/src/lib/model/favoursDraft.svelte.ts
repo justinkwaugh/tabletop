@@ -1,70 +1,28 @@
-import type { StagedSelectionState } from '@tabletop/frontend-components'
 import {
     ChooseFavours,
     chooseFavoursOffer,
-    type Good,
-    type GoodCounts,
     goodCountsOf,
-    goodsTotal,
-    Goods,
     reasonChooseFavoursRefused
 } from '@tabletop/feudum'
-import type { FlowPlay } from './cardFlows.js'
+import { spaceTarget } from './boardOffer.js'
+import type { FlowPlay, FlowPopup } from './cardFlows.js'
 import type { TurnContext } from './cardModes.js'
-import {
-    DeciderDraft,
-    draftChoice,
-    heldChoice,
-    playUnless,
-    type DraftChoice
-} from './deciderDraft.svelte.js'
-import { withLoneChoice } from './stagedDraft.svelte.js'
-import type { TurnPrimary } from './turnDraft.svelte.js'
+import { DeciderDraft, playUnless } from './deciderDraft.svelte.js'
+import { favoursCost, favoursDealt, type DealtGood } from './harvestDeal.js'
 
 export type FavoursValues = {
-    /** R-3.11.3 Stacked: each press one good, in press order. */
-    goods: readonly Good[]
-    /** R-4.10.2 How many sulfur taken go straight in the barrel. */
+    /** R-3.11.3 */
+    goods: readonly DealtGood[]
+    /** R-4.10.2 */
     barrel: number
 }
 
 export const FavoursStageOrder: readonly (keyof FavoursValues)[] = ['goods', 'barrel']
 
-export interface FavourRow extends DraftChoice {
-    readonly good: Good
-    readonly count: number
-    readonly taken: number
-}
-
-export interface FavoursPanel {
-    readonly line: string
-    readonly goods: readonly FavourRow[]
-    readonly noFavours: string
-    readonly barrel?: readonly DraftChoice[]
-    /** R-3.11.2 */
-    readonly note?: string
-    readonly primary: TurnPrimary
-}
-
-/** R-3.11.3 The inspector's favours among the goods in the open. */
+/** R-3.11.3 */
 export class FavoursDraft extends DeciderDraft<FavoursValues> {
     constructor(contextOf: () => TurnContext | undefined, decisionOf?: () => string | undefined) {
         super(FavoursStageOrder, contextOf, decisionOf)
-    }
-
-    protected override withAutos(
-        stored: StagedSelectionState<FavoursValues>,
-        { state, playerId }: TurnContext
-    ): StagedSelectionState<FavoursValues> {
-        const offer = chooseFavoursOffer(state, playerId)
-        return offer
-            ? withLoneChoice<FavoursValues, 'goods'>(
-                  stored,
-                  FavoursStageOrder,
-                  'goods',
-                  this.loneFavours(offer.drawn, offer.favours)
-              )
-            : stored
     }
 
     play: FlowPlay | undefined = $derived.by(() => {
@@ -72,7 +30,7 @@ export class FavoursDraft extends DeciderDraft<FavoursValues> {
         if (!context) {
             return undefined
         }
-        const favours = goodCountsOf(this.value('goods') ?? [])
+        const favours = goodCountsOf((this.value('goods') ?? []).map(({ good }) => good))
         const barrel = this.value('barrel') ?? 0
         return playUnless(
             reasonChooseFavoursRefused(context.state, context.playerId, favours, barrel),
@@ -84,87 +42,72 @@ export class FavoursDraft extends DeciderDraft<FavoursValues> {
         )
     })
 
-    private pressGood(good: Good, picks: readonly Good[], taken: number, room: boolean) {
-        if (taken < 1 || (room && taken < (this.drawnOf(good) ?? 0))) {
-            this.push('goods', [...picks, good])
-            return
-        }
-        const last = picks.lastIndexOf(good)
-        this.push('goods', picks.toSpliced(last, 1))
-    }
-
-    private drawnOf(good: Good): number | undefined {
+    /** R-3.11.3 Nothing is taken for the seat, however few ways there are. */
+    goodsPopup: FlowPopup | undefined = $derived.by(() => {
         const context = this.contextOf()
-        return context && chooseFavoursOffer(context.state, context.playerId)?.drawn[good]
-    }
+        const offer = context && chooseFavoursOffer(context.state, context.playerId)
+        const picks = this.value('goods') ?? []
+        return (
+            offer &&
+            favoursDealt(context.state, context.playerId, offer, picks, (dealt) => {
+                const others = picks.filter(({ row }) => row !== dealt.row)
+                if (others.length < picks.length || picks.length < offer.favours) {
+                    this.push('goods', others.length < picks.length ? others : [...picks, dealt])
+                }
+            })
+        )
+    })
 
-    panel: FavoursPanel | undefined = $derived.by(() => {
+    /** R-4.10.2 */
+    popup: FlowPopup | undefined = $derived.by(() => {
         const context = this.contextOf()
         const offer = context && chooseFavoursOffer(context.state, context.playerId)
         if (!offer) {
             return undefined
         }
         const picks = this.value('goods') ?? []
-        const room = picks.length < offer.favours
-        const sulfurTaken = picks.filter((good) => good === 'sulfur').length
-        const mostInBarrel = room ? 0 : Math.min(sulfurTaken, offer.sulfurToBarrel)
+        const barrelRoom = this.barrelRoom(picks, offer.favours, offer.sulfurToBarrel)
+        if (barrelRoom === 0) {
+            return this.goodsPopup
+        }
         const barrel = this.value('barrel')
         return {
-            line: `Take ${offer.favours}`,
-            goods: Goods.filter((good) => offer.drawn[good] > 0).map((good) => {
-                const count = offer.drawn[good]
-                const taken = picks.filter((one) => one === good).length
-                // R-3.11.3 With the favours all picked, the others stand dimmed until one goes.
-                return {
-                    good,
-                    count,
-                    taken,
-                    ...(taken === 0 && !room
-                        ? heldChoice(`${good} ${count}`, false)
-                        : draftChoice(`${good} ${count}`, taken > 0, () => {
-                              this.pressGood(good, picks, taken, room)
-                          })),
-                    shown: String(count)
+            anchor: spaceTarget(offer.spaceId),
+            cost: favoursCost(context.state, context.playerId, offer, picks.length),
+            choices: Array.from({ length: barrelRoom + 1 }, (_, count) => ({
+                label: count === 0 ? 'Keep it all' : `${count} into the barrel`,
+                picked: barrel === count,
+                press: () => {
+                    this.set('barrel', count)
                 }
-            }),
-            noFavours: 'No favours',
-            ...(mostInBarrel > 0
-                ? {
-                      barrel: Array.from({ length: mostInBarrel + 1 }, (_, count) =>
-                          draftChoice(
-                              count === 0 ? 'Keep it all' : `${count} into the barrel`,
-                              barrel === count,
-                              () => {
-                                  this.set('barrel', count)
-                              }
-                          )
-                      )
-                  }
-                : {}),
-            ...(offer.beads > 0 ? { note: this.beadsTurn(offer.beads) } : {}),
-            primary: { label: `Take ${offer.favours}`, enabled: this.play !== undefined }
+            }))
         }
     })
 
-    /** R-3.11.2 What taking them costs: the seat's beads turn to seals. */
-    private beadsTurn(beads: number): string {
-        return beads === 1 ? '1 bead turns to a seal' : `${beads} beads turn to seals`
+    /** R-3.11-H1 All or none. */
+    get declinable(): boolean {
+        return (this.value('goods') ?? []).length === 0
     }
 
-    /** R-3.11.3 One way alone to take them: all that was drawn, or all of a single good. */
-    private loneFavours(
-        drawn: Readonly<GoodCounts>,
-        favours: number
-    ): readonly (readonly Good[])[] {
-        const kinds = Goods.filter((good) => drawn[good] > 0)
-        const total = goodsTotal(drawn)
-        if (kinds.length !== 1 && total !== favours) {
-            return []
+    /** R-3.11.3 */
+    sendsNow: FlowPlay | undefined = $derived.by(() => {
+        const context = this.contextOf()
+        const offer = context && chooseFavoursOffer(context.state, context.playerId)
+        if (!offer || !this.allManual) {
+            return undefined
         }
-        return [
-            kinds.flatMap((good) =>
-                Array.from({ length: Math.min(drawn[good], favours) }, () => good)
-            )
-        ]
+        const picks = this.value('goods') ?? []
+        const asks = this.barrelRoom(picks, offer.favours, offer.sulfurToBarrel) > 0
+        return picks.length === offer.favours && (!asks || this.value('barrel') !== undefined)
+            ? this.play
+            : undefined
+    })
+
+    /** R-4.10.2 */
+    private barrelRoom(picks: readonly DealtGood[], favours: number, most: number): number {
+        if (picks.length < favours) {
+            return 0
+        }
+        return Math.min(picks.filter(({ good }) => good === 'sulfur').length, most)
     }
 }

@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { ActionCards, Charters, GuildById, GuildIds, Mandates, RoyalWrits } from '@tabletop/feudum'
-import { NotedIds, RulesNotes, rulesNoteOf } from './rulesText.js'
+import { RulesNotes, rulesNoteOf } from './rulesText.js'
 import { assertExists } from '@tabletop/common'
 
 const paint = { fill: '#336699', ink: '#000', edge: '#000', owner: "Ana's" }
+
+const NotedIds: readonly string[] = [
+    ...ActionCards.map(({ id }) => id),
+    ...RoyalWrits.map(({ id }) => id),
+    ...GuildIds.map((guild) => `guild.${guild}`)
+]
 
 /** The data's own wording, which is the rulebook's: no note repeats it. */
 const PrintedWording: readonly string[] = [
@@ -21,8 +27,8 @@ const lines = (id: string) => {
 }
 
 describe('the rules beside an enlarged piece (contract: Card preview)', () => {
-    it('R-3.5, R-4.4, R-4.6 every card, writ and guild that can be enlarged face up reads a note', () => {
-        expect(NotedIds).toHaveLength(11 + RoyalWrits.length + GuildIds.length)
+    it('R-3.5, R-4.4, R-4.6 every card, writ and guild that can be read face up has a note', () => {
+        expect(NotedIds).toHaveLength(ActionCards.length + RoyalWrits.length + GuildIds.length)
         for (const id of NotedIds) {
             const note = RulesNotes[id]
             assertExists(note, id)
@@ -62,6 +68,32 @@ describe('the rules beside an enlarged piece (contract: Card preview)', () => {
         }
     })
 
+    it('R-3.13.1 a card says it may not be the last exactly where it carries the sign, for either use', () => {
+        for (const card of ActionCards) {
+            const last = lines(card.id).filter(({ text }) => /last card/.test(text))
+            expect(last.map(({ term }) => term)).toEqual(card.symbols.notLast ? ['Last card'] : [])
+            if (card.symbols.notLast) {
+                expect(last[0]?.text).toMatch(/^Neither/)
+            }
+        }
+    })
+
+    it('R-3.7, R-3.8, R-3.9, R-3.12, R-3.13 a card says what is a choice, and what is kept from it', () => {
+        const said = (id: string, term: string) =>
+            lines(id).find((line) => line.term === term)?.text ?? ''
+        expect(said('card.action.influence', 'Action')).toMatch(/^You may/)
+        expect(said('card.action.influence', 'Money is Influence')).toMatch(
+            /one Merchant pawn .* you may pay 1 shilling/
+        )
+        expect(said('card.action.move', 'Action')).toMatch(
+            /not from a farm you rule or a landscape your serf tends/
+        )
+        expect(said('card.action.move', 'Godspeed')).toMatch(/may take .* moved or not/)
+        expect(said('card.action.improve', 'Action')).toMatch(/still to come.* score nothing/)
+        expect(said('card.action.tax', 'Reinforcements')).toMatch(/you may also/)
+        expect(said('card.action.conquer', 'Action')).toMatch(/you may take military service/)
+    })
+
     it('R-3.5 a card names its special ability by its printed title', () => {
         for (const card of ActionCards) {
             expect(lines(card.id).map(({ term }) => term)).toContain(card.special.name)
@@ -93,27 +125,39 @@ describe('the rules beside an enlarged piece (contract: Card preview)', () => {
         }
     })
 
-    it('R-6.2-H1 a kingdom charter names each space it counts', () => {
+    it('R-4.4.2 a mandate is named by its kind, with no number of the deck', () => {
+        for (const { id } of Mandates) {
+            expect(RulesNotes[id]?.title).toBe('Mandate')
+        }
+    })
+
+    it('R-6.2-H1 a kingdom charter says how it scores; what each number pays, and its spaces’ names, to a screen reader alone', () => {
         for (const charter of Charters) {
             if (charter.kind === 'kingdom') {
-                const [first] = lines(charter.id)
+                const [first, ...others] = lines(charter.id)
                 assertExists(first, `${charter.id} reads its scores`)
-                const scores = first.text
-                expect(scores).toContain(charter.vpByLocationsRuled.join(' / '))
-                expect(scores.match(/[A-Z][a-z]+ \d/g)).toHaveLength(charter.spaces.length)
+                expect(others).toEqual([])
+                expect(first.text).toBe(
+                    'Rule the ringed spaces. Scores at the end, with a king’s seal.'
+                )
+                expect(first.spoken).toContain(charter.vpByLocationsRuled.join(' / '))
+                expect(first.spoken?.match(/the \w+ \w+ from the left/g)).toHaveLength(
+                    charter.spaces.length
+                )
             }
         }
     })
 
-    it('R-4.4.4, R-5.1 a back, a tile and a bead read none; a face its own', () => {
+    it('R-3.5, R-4.4.4, R-5.1 a back, a tile and a bead read none; a card and a writ their own', () => {
         expect(rulesNoteOf({ kind: 'card', faceShown: false, paint })).toBeUndefined()
+        expect(rulesNoteOf({ kind: 'card', faceShown: false, card: 'tax', paint })).toBeUndefined()
         expect(rulesNoteOf({ kind: 'card', faceShown: true, card: 'tax', paint })?.title).toBe(
             'Tax'
         )
         expect(rulesNoteOf({ kind: 'writ', faceShown: false })).toBeUndefined()
         expect(
             rulesNoteOf({ kind: 'writ', faceShown: true, writId: 'writ.mandate.6' })?.title
-        ).toBe('Mandate 6')
+        ).toBe('Mandate')
         expect(rulesNoteOf({ kind: 'tile', faceShown: true, epoch: 1 })).toBeUndefined()
         expect(rulesNoteOf({ kind: 'bead', faceShown: true, beadValue: 2 })).toBeUndefined()
     })

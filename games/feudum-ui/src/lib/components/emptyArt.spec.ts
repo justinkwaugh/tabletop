@@ -8,7 +8,6 @@ import GoodToken from './pieces/GoodToken.svelte'
 import PawnPiece from './pieces/PawnPiece.svelte'
 import SeatToken from './pieces/SeatToken.svelte'
 import TokenText from './pieces/TokenText.svelte'
-import GuildFaces from './table/GuildFaces.svelte'
 import { GuildIconPaths, PawnCube } from '$lib/utils/pieceShapes.js'
 import { assertExists } from '@tabletop/common'
 
@@ -22,7 +21,6 @@ const paint = {
     owner: "Ana's"
 }
 
-/** The state of the tree until the commit that adds the title's art: an empty folder. */
 describe('with the asset folder empty', () => {
     it('no id has a file', () => {
         expect(AssetIds.filter((id) => assetUrl(id) !== undefined)).toEqual([])
@@ -45,14 +43,6 @@ describe('with the asset folder empty', () => {
         ].join('')
         expect(markup).not.toContain('<image')
         expect(markup).toMatch(/aria-label="iron"/)
-    })
-
-    it('a guild button leaves its faces out: no face and no image', () => {
-        for (const side of ['west', 'east'] as const) {
-            const markup = render(GuildFaces, { props: { side } }).body
-            expect(markup).not.toContain('<image')
-            expect(markup).not.toContain('data-guild-face')
-        }
     })
 })
 

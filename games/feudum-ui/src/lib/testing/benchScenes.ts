@@ -1,7 +1,6 @@
 import {
     giveTile,
     type GoodAmounts,
-    ruleFarm,
     setBarn,
     setBeads,
     setCarts,
@@ -24,7 +23,7 @@ import type {
     SpaceId
 } from '@tabletop/feudum'
 import { type GuildArrange, seatRowIndex } from './guildTable.js'
-import { emptySpace, returnGoods, ruleTown } from './turnTable.js'
+import { returnGoods, ruleTown } from './turnTable.js'
 
 export const AllCarts: GoodAmounts = { wood: 3, iron: 3, food: 3, sulfur: 3, saltpeter: 3 }
 const FullMarket: GoodAmounts = { saltpeter: 3, sulfur: 3, iron: 1, wood: 3, food: 3 }
@@ -38,6 +37,23 @@ export interface BenchScene {
     readonly guild?: GuildId
     readonly fn?: GuildFunctionName
     readonly cards?: readonly ActionCardKind[]
+}
+
+/**
+ * R-3.16.3 The seat and the opponent who is `master` share a space, and the seat holds a barrel of
+ * sulfur: a Feast there is the only way a pull or a push opens the bench.
+ */
+function feastWith(state: HydratedFeudumGameState, seat: string, other: string, master: GuildId) {
+    setPawns(state, seat, ['monk', 'monk'])
+    setMaster(state, other, master)
+    const [, second] = state.getPlayerState(seat).pawns
+    const [, otherSecond] = state.getPlayerState(other).pawns
+    assertExists(second, 'The seat has a second pawn')
+    assertExists(otherSecond, 'The opponent has a second pawn')
+    second.spaceId = FeastSpace
+    otherSecond.spaceId = FeastSpace
+    state.supply.haversack.sulfur -= 1
+    state.getPlayerState(seat).barrel = 1
 }
 
 function feastTable(state: HydratedFeudumGameState, seat: string, other: string, third: string) {
@@ -82,11 +98,9 @@ export const BenchScenes = {
             setBarn(state, { iron: 1 })
         }
     },
-    farmerPush: {
-        guild: 'farmer',
-        fn: 'push',
-        arrange: (state, { seat }) => {
-            setMaster(state, seat, 'farmer')
+    feastFarmerPush: {
+        arrange: (state, { seat, other }) => {
+            feastWith(state, seat, other, 'farmer')
             setBarn(state, { iron: 2, wood: 1 })
             setMarket(state, FullMarket)
         }
@@ -138,19 +152,9 @@ export const BenchScenes = {
             ruleTown(state, seat)
         }
     },
-    farmerTrade: {
-        guild: 'farmer',
-        fn: 'trade',
-        arrange: (state, { seat }) => {
-            ruleFarm(state, seat, emptySpace(state, 'farm'), { food: 4 })
-            ruleFarm(state, seat, emptySpace(state, 'farm'), { wood: 4 })
-        }
-    },
-    knightPush: {
-        guild: 'knight',
-        fn: 'push',
-        arrange: (state, { seat }) => {
-            setMaster(state, seat, 'knight')
+    feastKnightPush: {
+        arrange: (state, { seat, other }) => {
+            feastWith(state, seat, other, 'knight')
             setRowMarkers(state, [1, 1, 1])
             setScrolls(state, [R1C3])
         }
@@ -212,14 +216,13 @@ export const BenchScenes = {
             setMaster(state, other, 'merchant')
             setMarket(state, { wood: 2 })
             state.getPlayerState(seat).barrel = 0
-            giveTile(state, seat)
             const markers = [0, 0, 0, 0]
             markers[seatRowIndex(state, seat)] = 2
             setRowMarkers(state, markers)
             setShillings(state, seat, 9)
         }
     },
-    /** R-3.15 Repeat after Guild, Move and Influence: Repeat replays the Guild into a Knight trade. */
+    /** R-3.15 Repeat replays the Guild into a Knight trade. */
     repeatKnightTrade: {
         guild: 'knight',
         fn: 'trade',
@@ -238,10 +241,11 @@ export const BenchScenes = {
         cards: ['tax', 'influence', 'move', 'explore'],
         arrange: () => {}
     },
-    migrateShort: {
+    migrateShortTwoTiles: {
         cards: ['migrate', 'tax'],
         arrange: (state, { seat }) => {
             returnGoods(state, seat)
+            giveTile(state, seat)
             giveTile(state, seat)
         }
     },

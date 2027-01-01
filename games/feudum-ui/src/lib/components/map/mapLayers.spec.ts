@@ -218,10 +218,9 @@ describe('what lies on a space', () => {
         expect(markup(host.state)).not.toContain(`data-goods-plate="${id}"`)
     })
 
-    it('R-4.1 a disc with nothing lit on it opens its site card on a press, and a lit one does not', () => {
+    it('R-4.1 a disc with nothing lit on it opens under the glass on a press, and a lit one does not', () => {
         const { host } = table
         const opened: SpaceId[] = []
-        const hovered: (SpaceId | undefined)[] = []
         const [lit, plain] = [Spaces[0].id, Spaces[1].id]
         const html = markup(host.state, {
             ...PlainChrome,
@@ -230,8 +229,7 @@ describe('what lies on a space', () => {
                 dimsRest: true
             },
             press: () => {},
-            openSite: (id) => opened.push(id),
-            hoverSite: (id) => hovered.push(id)
+            openSite: (id) => opened.push(id)
         })
         expect(html).toContain(`data-open-site="${plain}"`)
         expect(html).toContain(`aria-label="What is at ${spaceLabel(plain)}"`)

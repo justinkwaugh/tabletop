@@ -22,7 +22,6 @@ export function showOnStacks(state: HydratedFeudumGameState, tops: readonly Stac
     })
 }
 
-/** R-4.3.1 */
 export function firstEpochRegions(state: HydratedFeudumGameState): RegionId[] {
     return RegionIds.filter((id) => stackTop(state, id)?.epoch === 1)
 }

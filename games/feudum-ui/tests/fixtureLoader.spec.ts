@@ -3,9 +3,9 @@ import { openFixture } from './scenarioTable.js'
 
 test('a fixture opens by name, its real table on its seat', async ({ page }) => {
     await openFixture(page, 'hands-second-sulfur')
-    await expect(page.locator('[data-action-panel] [data-hand-count]')).toHaveText('0 of 4')
-    await expect(page.locator('[data-finalise-seat="Ana"]')).toBeVisible()
-    await expect(page.locator('[data-finalise-seat="Bram"]')).toBeVisible()
+    await expect(page.locator('[data-bottom-hand]')).toHaveAttribute('data-hand-mode', 'drafting')
+    await expect(page.locator('[data-bottom-hand] [data-hand-card]')).toHaveCount(11)
+    await expect(page.locator('[data-sulfur-token]')).toHaveAttribute('data-sulfur-token', 'off')
 })
 
 test('a name that is no fixture fails loudly, naming those that are', async ({ page }) => {

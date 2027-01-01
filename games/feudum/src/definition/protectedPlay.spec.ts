@@ -39,7 +39,6 @@ import type { Table } from '../testing/table.js'
 import type { GameWalk, WalkStep } from '../testing/walk.js'
 import { ActionType } from './actions.js'
 import { FeudumRuntime } from './runtime.js'
-import { MachineState } from './states.js'
 
 const engine = new GameEngine(FeudumRuntime)
 
@@ -60,17 +59,9 @@ function sealLeftVault(before: FeudumVault, after: FeudumVault): boolean {
     return concealedSeals(before).some((sealId) => !remaining.has(sealId))
 }
 
-/** R-X.2, DM §6 */
+/** R-X.2 */
 function revealed({ action, before, after }: Transition): boolean {
     if (AlwaysBarriers.includes(action.type)) {
-        return true
-    }
-    if (
-        (action.type === ActionType.Conquer &&
-            after.machineState === MachineState.AwaitingDefence) ||
-        (action.type === ActionType.StarveThePeople &&
-            after.machineState === MachineState.AwaitingImmunity)
-    ) {
         return true
     }
     const cursor = ({ protectedPrng }: Transition['before']) => {

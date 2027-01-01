@@ -9,9 +9,7 @@ import { handFaceShown, sealFaceShown, writFaceShown } from '$lib/model/perspect
 import { faceTier, shortName } from '$lib/utils/cardShape.js'
 import { everyAssetSupplied } from '$lib/testing/fakeArt.js'
 import ActionCardFace from './pieces/ActionCardFace.svelte'
-import BoardMotionLayer from './map/BoardMotionLayer.svelte'
 import MonsterToken from './pieces/MonsterToken.svelte'
-import RoseChip from './pieces/RoseChip.svelte'
 import SealFace from './pieces/SealFace.svelte'
 import SeatToken from './pieces/SeatToken.svelte'
 import TileFace from './pieces/TileFace.svelte'
@@ -212,7 +210,7 @@ describe('printed action cards (R-3.1)', () => {
         folder.files = everyAssetSupplied()
     })
 
-    /** The print's band and foot, measured on it: one flat colour a printed colour (`print-frame`). */
+    /** Measured on the print: one flat colour a printed colour (`print-frame`). */
     const Band = {
         [Color.Red]: 'var(--feudum-print-frame-red)',
         [Color.Blue]: 'var(--feudum-print-frame-blue)',
@@ -221,7 +219,7 @@ describe('printed action cards (R-3.1)', () => {
         [Color.Yellow]: 'var(--feudum-print-frame-yellow)'
     } as const
 
-    /** Each kind's art in its print (580 x 938 px), found by matching it to the printed card: 0.9 of the file's size. */
+    /** Found by matching each art to the printed card (580 x 938 px): 0.9 of the file's size. */
     const ArtAt: Record<(typeof ActionCardKinds)[number], readonly [number, number]> = {
         conquer: [14, 4],
         defend: [13, -3],
@@ -266,7 +264,8 @@ describe('printed action cards (R-3.1)', () => {
             /<g transform="translate\(7\.51\d* 0\) scale\(0\.405\d*\)"[^>]*data-print/
         )
         const clipId = face.match(/<clipPath id="([^"]+)"/)?.[1]
-        // An id from the component's own instance ($props.id), so two faces on a page never share it.
+        // An id from the component's own instance ($props.id), so two faces on a page never share
+        // it.
         expect(clipId).toMatch(/^s\d+-art$/)
         expect(face).toContain(`clip-path="url(#${clipId})"`)
     })
@@ -418,37 +417,4 @@ describe('a controlled monster (R-4.2.4)', () => {
             expect(monster).toMatch(/aria-label="Ana's behemoth"/)
         }
     )
-})
-
-describe('rose chips', () => {
-    it('Contract, palette: a rose chip always has a label and the halo', () => {
-        const chip = render(RoseChip, { props: { label: '2s' } }).body
-        expect(chip).toContain('2s')
-        expect(chip).toContain('feudum-halo')
-        expect(chip).toContain('feudum-danger')
-    })
-
-    it('Contract, palette: a rose chip in flight keeps its label over the halo', () => {
-        const flying = render(BoardMotionLayer, {
-            props: {
-                tokens: [
-                    {
-                        id: 'disloyal',
-                        face: { kind: 'chip', text: '-2', rose: true },
-                        place: { x: 0, y: 0 },
-                        layer: 'over'
-                    }
-                ],
-                paintOf: () => paint,
-                colourPaintOf: () => paint
-            }
-        }).body
-        expect(flying).toContain('-2')
-        expect(flying).toMatch(/<rect[^>]*stroke="var\(--feudum-halo\)"/)
-        expect(flying).not.toMatch(/<rect[^>]*stroke="var\(--feudum-danger\)"/)
-    })
-
-    it('Contract, palette: an empty label is refused rather than drawn as a bare shape', () => {
-        expect(() => render(RoseChip, { props: { label: ' ' } }).body).toThrow('label')
-    })
 })

@@ -61,7 +61,7 @@ export class HydratedForfeitCard
         super(data, ForfeitCardValidator)
     }
 
-    /** R-3.2 The card is played and does nothing. The input names every fact its line needs. */
+    /** R-3.2 The card is played and does nothing. */
     apply(state: HydratedFeudumGameState, _context?: MachineContext) {
         const reason = reasonForfeitRefused(state, this.playerId, this.kind, this)
         if (reason) {

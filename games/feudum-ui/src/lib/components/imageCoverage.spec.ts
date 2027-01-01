@@ -19,13 +19,14 @@ import {
     CoverAsset,
     MapAsset,
     PrintedColours,
-    ringPartAsset,
     ReeveAsset,
     SealAsset,
     TargetAsset,
     WritBackAsset,
     beadAsset,
     cardAsset,
+    SuppliedWeapons,
+    weaponAsset,
     cardBackAsset,
     goodAsset,
     guildPanelAsset,
@@ -39,8 +40,8 @@ import {
 } from '$lib/art/assetMap.js'
 import { everyAssetSupplied } from '$lib/testing/fakeArt.js'
 import GuildPanel from './guilds/GuildPanel.svelte'
-import GuildFaces from './table/GuildFaces.svelte'
 import MapGround from './map/MapGround.svelte'
+import WeaponPicture from './pieces/WeaponPicture.svelte'
 import ActionCardFace from './pieces/ActionCardFace.svelte'
 import ArcheryTarget from './pieces/ArcheryTarget.svelte'
 import GoodToken from './pieces/GoodToken.svelte'
@@ -52,8 +53,6 @@ import ShillingToken from './pieces/ShillingToken.svelte'
 import TileFace from './pieces/TileFace.svelte'
 import VesselToken from './pieces/VesselToken.svelte'
 import WritFace from './pieces/WritFace.svelte'
-import BoardFrame from './tracks/BoardFrame.svelte'
-import { RingParts } from '$lib/art/ringPieces.js'
 
 const folder = vi.hoisted(() => {
     const files: Record<string, string> = {}
@@ -72,13 +71,8 @@ const paint = {
     owner: "Ana's"
 }
 
-/** Every id's component, built from the logic's data, so a new component id must appear here. */
 const shownBy = new Map<string, () => string>([
     [MapAsset, () => render(MapGround, { props: {} }).body],
-    ...RingParts.map(({ part }): [string, () => string] => [
-        ringPartAsset(part),
-        () => render(BoardFrame, { props: {} }).body
-    ]),
     ...GuildIds.map((guild): [string, () => string] => [
         guildPanelAsset(guild),
         () => render(GuildPanel, { props: { guild } }).body
@@ -140,13 +134,16 @@ const shownBy = new Map<string, () => string>([
         locationAsset('feudum', guild),
         () => render(LocationDisc, { props: { kind: 'feudum', guild } }).body
     ]),
+    ...SuppliedWeapons.map((weapon): [string, () => string] => [
+        weaponAsset(weapon),
+        () => render(WeaponPicture, { props: { weapon } }).body
+    ]),
     ...RoyalWrits.map(({ id }): [string, () => string] => [
         id,
         () => render(WritFace, { props: { faceShown: true, writId: id, width: 200 } }).body
     ])
 ])
 
-/** Readiness gate on images. */
 describe('image coverage (R-1.1)', () => {
     beforeEach(() => {
         folder.files = {}
@@ -154,21 +151,6 @@ describe('image coverage (R-1.1)', () => {
 
     it('the map holds exactly the components that can be shown, plus the cover', () => {
         expect(new Set(AssetIds)).toEqual(new Set([...shownBy.keys(), CoverAsset]))
-    })
-
-    it('a guild button crops each face from its guild’s print when the folder holds it, and draws no face without; a face is decoration, with no label of its own', () => {
-        const faces = () =>
-            (['west', 'east'] as const)
-                .map((side) => render(GuildFaces, { props: { side } }).body)
-                .join('')
-        expect(faces()).not.toContain('<image')
-        folder.files = everyAssetSupplied()
-        const markup = faces()
-        for (const guild of GuildIds) {
-            expect(markup).toContain(`href="/art/${guildPanelAsset(guild)}.webp"`)
-        }
-        expect(markup).not.toContain('<img')
-        expect(markup).not.toMatch(/aria-label/)
     })
 
     it('no id repeats', () => {
@@ -239,7 +221,6 @@ function webpChunks(file: Buffer): string[] {
 
 const suppliedCover = new URL('../art/supplied/cover.webp', import.meta.url)
 
-/** The catalog's one cover is the publisher's, checked where the folder holds it; none is drawn. */
 describe('the supplied cover', () => {
     const here = existsSync(suppliedCover)
     const cover = () => readFileSync(suppliedCover)
@@ -266,7 +247,9 @@ describe('the supplied cover', () => {
 const suppliedFolder = new URL('../art/supplied/', import.meta.url)
 const suppliedHere = existsSync(suppliedFolder)
 
-/** The long side, in CSS px, at which each supplied picture is drawn largest: the art plan's table gives each. */
+/**
+ * The long side, in CSS px, at which each supplied picture is drawn largest: the art plan's table.
+ */
 const LargestRender: readonly [prefix: string, px: number][] = [
     ['card.action.', 640],
     ['card.back.', 640],
@@ -274,7 +257,6 @@ const LargestRender: readonly [prefix: string, px: number][] = [
     ['tile.', 420],
     ['bead.', 420],
     ['seal', 420],
-    ['board.ring', 2500],
     ['board.map', 1598],
     ['board.guild.', 640],
     ['cover', 340],
@@ -284,10 +266,11 @@ const LargestRender: readonly [prefix: string, px: number][] = [
     ['monster.', 67],
     ['vessel.', 40],
     ['target.', 34],
-    ['piece.reeve', 15]
+    ['piece.reeve', 15],
+    ['weapon.', 28]
 ]
 
-/** Readiness gate on images: about twice the largest render serves a HiDPI screen; more is waste. */
+/** About twice the largest render serves a HiDPI screen; more is waste. */
 describe.skipIf(!suppliedHere)('the supplied pictures', () => {
     const files = suppliedHere
         ? readdirSync(suppliedFolder).filter((file) => file.endsWith('.webp'))
@@ -310,7 +293,7 @@ describe.skipIf(!suppliedHere)('the supplied pictures', () => {
         }
     )
 
-    // An sRGB profile tells the browser only what it assumes already: each file ships without one.
+    // An sRGB profile tells the browser only what it assumes already.
     it.each(files)('%s carries no colour profile', (file) => {
         const bytes = readFileSync(new URL(file, suppliedFolder))
         expect(webpChunks(bytes)).not.toContain('ICCP')
@@ -321,7 +304,9 @@ describe.skipIf(!suppliedHere)('the supplied pictures', () => {
         }
     })
 
-    /** The publisher's files carry the print's bleed and its cut line; each is cut just inside it, every back to the card art's proportion. */
+    /**
+     * The publisher's files carry the print's bleed and its cut line; each is cut just inside it.
+     */
     type Cut = [id: string, width: number, height: number]
     const cutInsideTheLine: readonly Cut[] = [
         ...PrintedColours.map((colour): Cut => [cardBackAsset(colour), 580, 938]),
@@ -333,14 +318,6 @@ describe.skipIf(!suppliedHere)('the supplied pictures', () => {
         (id, width, height) => {
             const file = readFileSync(new URL(`${id}.webp`, suppliedFolder))
             expect(webpSize(file)).toMatchObject({ width, height })
-        }
-    )
-
-    it.each(RingParts)(
-        'R-1.1 the ring part $part: its file holds only that part',
-        ({ part, file }) => {
-            const bytes = readFileSync(new URL(`${ringPartAsset(part)}.webp`, suppliedFolder))
-            expect(webpSize(bytes)).toMatchObject({ width: file.width, height: file.height })
         }
     )
 })

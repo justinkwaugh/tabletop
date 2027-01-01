@@ -1,4 +1,5 @@
 import * as Type from 'typebox'
+import type { WildTileSpend } from '../model/payments.js'
 import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction, MachineContext } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
@@ -8,6 +9,7 @@ import { seatKnightRow } from '../model/knightRows.js'
 import { payShillingsFromSupply } from '../model/supply.js'
 import {
     CardPlayFields,
+    CardTileFields,
     playCard,
     reasonCardPlayRefused,
     reasonSpecialRefused,
@@ -37,6 +39,7 @@ export const Tax = Type.Evaluate(
     Type.Intersect([
         Type.Omit(GameAction, ['playerId']),
         CardPlayFields,
+        CardTileFields,
         Type.Object({
             type: Type.Literal(ActionType.Tax),
             playerId: Type.String(),
@@ -163,6 +166,7 @@ export class HydratedTax extends HydratableAction<typeof Tax> implements Tax {
     declare metadata?: TaxMetadata
     declare asRepeat?: RepeatMode
     declare secondCard?: true
+    declare wildTiles?: WildTileSpend[]
 
     constructor(data: Tax) {
         super(data, TaxValidator)
@@ -175,7 +179,7 @@ export class HydratedTax extends HydratableAction<typeof Tax> implements Tax {
             throw Error(reason)
         }
         const collect = this.collect === true
-        playCard(state, this.playerId, 'tax', collect ? 'special' : 'regular', this)
+        playCard(state, this.playerId, 'tax', collect ? 'special' : 'regular', this, this.wildTiles)
         this.metadata = resolveTax(state, this.playerId, collect)
     }
 }

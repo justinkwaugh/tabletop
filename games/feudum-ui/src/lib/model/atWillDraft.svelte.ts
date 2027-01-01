@@ -1,12 +1,11 @@
-import type { StagedSelectionState } from '@tabletop/frontend-components'
 import {
     ActionType,
     DiscardAnyTime,
     DiscardWrit,
     discardWritOffers,
     type Good,
-    goodsShort,
     type GuildId,
+    type HydratedFeudumGameState,
     MachineState,
     type MandateAlternativeId,
     type PawnNumber,
@@ -14,119 +13,181 @@ import {
     placeVesselOffers,
     PlayMandate,
     playMandateOffers,
-    priceOfGoods,
+    type PlayMandateOffer,
     reasonPlayMandateRefused,
-    ReclaimImmunitySeal,
-    reclaimImmunitySealOffers,
     spaced,
-    type SpaceId,
     SpendRegionTile,
     spendRegionTileOffers,
-    type StarveRole,
-    sum,
     type TileId,
     type VesselType,
-    type WritId
+    type WritId,
+    WritLimit
 } from '@tabletop/feudum'
-import { markerTarget, pawnTarget, type BoardTarget, type StagePick } from './boardOffer.js'
+import {
+    clearStagedSelectionAtOrAfter,
+    getStagedSelectionValue,
+    setStagedSelectionValue,
+    type StagedSelectionState
+} from '@tabletop/frontend-components'
+import { pawnTarget, type BoardTarget, type StagePick } from './boardOffer.js'
 import type { FlowPick, FlowPlay } from './cardFlows.js'
 import type { TurnContext } from './cardModes.js'
 import { primaryLabel, sendsOnPress } from './confirmingSend.js'
-import {
-    coverChoices,
-    DeciderDraft,
-    draftChoice,
-    playUnless,
-    type DraftArt,
-    type DraftChoice
-} from './deciderDraft.svelte.js'
-import { withLoneChoice } from './stagedDraft.svelte.js'
-import { coverNeeds, coverSpends, loneCover } from './tileCover.js'
-import { tileArt, tileName } from './tileName.js'
+import { DeciderDraft, draftChoice, playUnless, type DraftChoice } from './deciderDraft.svelte.js'
+import type { PlateGood } from './ownPlate.js'
+import { coverSpends, shortGoods, type TilePayment } from './tileCover.js'
+import { tileName } from './tileName.js'
 import type { TurnPrimary } from './turnDraft.svelte.js'
+import { printedPart, sideOf } from './writHalves.js'
 import { mandateChoiceLabel, writName } from './writLabels.js'
-
-export type AtWillList = 'writs' | 'tiles' | 'vessels' | 'immunity'
+import {
+    halfKey,
+    halfTilesPay,
+    mandatePayment,
+    rewardPieces,
+    turnedInPieces,
+    type MatHalf,
+    type MatView,
+    type RaisedWrit
+} from './writMat.js'
 
 export interface MandatePick {
     readonly writId: WritId
     readonly alternative?: MandateAlternativeId
     readonly rewardGuild?: GuildId
-    /** R-4.4-H4 The vessel an any-vessel reward takes. */
+    /** R-4.4-H4 */
     readonly vessel?: VesselType
 }
 
-export interface SealPick {
-    readonly spaceId: SpaceId
-    readonly role: StarveRole
-}
-
 export type AtWillValues = {
-    list: AtWillList
+    writ: WritId
     mandate: MandatePick
-    /** R-4.4-H1 Stacked: each tile brings the next good owed. */
+    /** R-4.4-H1 */
     cover: readonly TileId[]
     discard: WritId
     tile: TileId
     good: { readonly good: Good; readonly sulfurToBarrel?: true }
     vessel: VesselType
     pawn: PawnNumber
-    seal: SealPick
 }
 
 export const AtWillStageOrder: readonly (keyof AtWillValues)[] = [
-    'list',
+    'writ',
     'mandate',
     'cover',
     'discard',
     'tile',
     'good',
     'vessel',
-    'pawn',
-    'seal'
+    'pawn'
 ]
 
 export interface AtWillContext extends TurnContext {
     readonly offered: readonly ActionType[]
+    /** R-4.4-H1 */
+    readonly cardPicked?: boolean
+    /** R-4.3.3 */
+    readonly tilesFeed?: boolean
 }
 
 export interface AtWillPanel {
-    readonly chips: readonly (DraftChoice & { readonly list: AtWillList })[]
-    readonly writs?: readonly {
-        readonly writId: WritId
-        readonly name: string
-        readonly choices: readonly DraftChoice[]
-    }[]
-    readonly tiles?: readonly (DraftChoice & { readonly tileId: TileId })[]
-    readonly goods?: readonly (DraftChoice & { readonly good: Good })[]
-    readonly vessels?: readonly (DraftChoice & { readonly vesselType: VesselType })[]
-    readonly covers?: readonly DraftChoice[]
-    readonly line?: string
-    readonly primary?: TurnPrimary
+    readonly primary: TurnPrimary
 }
 
-type WritRow = NonNullable<AtWillPanel['writs']>[number]
-
-/** Contract, At-will actions: what a seat may do any time its window is open (R-4.4-H1). */
+/** R-4.4-H1 */
 export class AtWillDraft extends DeciderDraft<AtWillValues, AtWillContext> {
     constructor(contextOf: () => AtWillContext | undefined, decisionOf?: () => string | undefined) {
         super(AtWillStageOrder, contextOf, decisionOf)
     }
 
-    /** R-4.4.2 What a held mandate can do now; an alternative the logic refuses is not drawn. */
+    /** R-4.3.3 */
+    protected override withAutos(
+        stages: StagedSelectionState<AtWillValues>,
+        { tilesFeed }: AtWillContext
+    ): StagedSelectionState<AtWillValues> {
+        const staged = getStagedSelectionValue<AtWillValues, 'tile'>(stages, 'tile') !== undefined
+        const chosen = getStagedSelectionValue<AtWillValues, 'good'>(stages, 'good') !== undefined
+        return tilesFeed && staged && !chosen
+            ? clearStagedSelectionAtOrAfter(stages, AtWillStageOrder, 'tile')
+            : stages
+    }
+
+    letTileGo() {
+        if (this.value('good') === undefined) {
+            this.clearFrom('tile')
+        }
+    }
+
+    /** R-4.4.2, R-4.4-H1 */
     private mandateOffers({ state, playerId }: AtWillContext) {
         return playMandateOffers(state, playerId).filter(({ refused }) => !refused)
     }
 
-    /** R-4.4.4 While the limit asks this seat for a discard, its own panel is where it is pressed. */
-    private discardOffers({ state, playerId, offered }: AtWillContext): readonly WritId[] {
-        const asked =
-            state.machineState === MachineState.DiscardingWrits &&
-            state.activePlayerIds.includes(playerId)
-        return offered.includes(ActionType.DiscardWrit) && !asked
-            ? discardWritOffers(state, playerId)
-            : []
+    /** R-4.4.2 What the logic refuses for a reason other than its goods is not drawn. */
+    private halfOffers(context: AtWillContext, writId: WritId): readonly PlayMandateOffer[] {
+        const { state, playerId } = context
+        return playMandateOffers(state, playerId).filter(
+            (offer) =>
+                offer.writId === writId &&
+                printedPart(writId, offer) !== undefined &&
+                (!offer.refused ||
+                    (!offer.wildTileNeeded &&
+                        mandatePayment(state, playerId, offer).needs.length > 0))
+        )
     }
+
+    /** R-4.4-H1 */
+    private halfPaidByTiles(context: AtWillContext): PlayMandateOffer | undefined {
+        const writId = this.value('writ')
+        const mandate = this.value('mandate')
+        const halves = writId ? this.halfOffers(context, writId) : []
+        return halfTilesPay(
+            halves,
+            mandate && halves.find((offer) => AtWillDraft.sameMandate(mandate, offer))
+        )
+    }
+
+    /** R-4.4.2 */
+    private mandateNow(context: AtWillContext): MandatePick | undefined {
+        const mandate = this.value('mandate')
+        const paid = !mandate && this.value('cover') ? this.halfPaidByTiles(context) : undefined
+        return paid ? AtWillDraft.mandatePickOf(paid) : mandate
+    }
+
+    /** R-4.4-H1 */
+    tilePayment: TilePayment | undefined = $derived.by(() => {
+        const context = this.contextOf()
+        const half = context && this.halfPaidByTiles(context)
+        return (
+            half && {
+                ...mandatePayment(context.state, context.playerId, half, this.value('cover')),
+                stage: (cover) => {
+                    if (cover.length > 0) {
+                        this.push('cover', cover)
+                    } else {
+                        this.clearFrom('cover')
+                    }
+                }
+            }
+        )
+    })
+
+    private discardOffers({ state, playerId, offered }: AtWillContext): readonly WritId[] {
+        return offered.includes(ActionType.DiscardWrit) ? discardWritOffers(state, playerId) : []
+    }
+
+    /** R-4.4.4 */
+    overLimit: number | undefined = $derived.by(() => {
+        const context = this.contextOf()
+        if (!context) {
+            return undefined
+        }
+        const { state, playerId } = context
+        return state.machineState === MachineState.DiscardingWrits &&
+            state.activePlayerIds.includes(playerId)
+            ? state.getPlayerState(playerId).writCount - WritLimit
+            : undefined
+    })
 
     private tileOffers({ state, playerId, offered }: AtWillContext) {
         return offered.includes(ActionType.SpendRegionTile)
@@ -138,75 +199,33 @@ export class AtWillDraft extends DeciderDraft<AtWillValues, AtWillContext> {
         return offered.includes(ActionType.PlaceVessel) ? placeVesselOffers(state, playerId) : []
     }
 
-    private sealOffers({ state, playerId, offered }: AtWillContext) {
-        return offered.includes(ActionType.ReclaimImmunitySeal)
-            ? reclaimImmunitySealOffers(state, playerId)
-            : []
-    }
-
-    private needsOf(context: AtWillContext, picked: MandatePick | undefined): readonly Good[] {
-        const offer = picked
-            ? this.mandateOffers(context).find((row) => AtWillDraft.sameMandate(picked, row))
-            : undefined
-        return offer
-            ? coverNeeds(goodsShort(context.state, context.playerId, priceOfGoods(offer.turnedIn)))
-            : []
-    }
-
-    protected override withAutos(
-        stored: StagedSelectionState<AtWillValues>,
-        context: AtWillContext
-    ): StagedSelectionState<AtWillValues> {
-        const list = stored.list?.value
-        if (list === 'tiles') {
-            return withLoneChoice<AtWillValues, 'tile'>(
-                stored,
-                AtWillStageOrder,
-                'tile',
-                this.tileOffers(context).map(({ tileId }) => tileId)
-            )
-        }
-        if (list === 'vessels') {
-            return withLoneChoice<AtWillValues, 'vessel'>(
-                stored,
-                AtWillStageOrder,
-                'vessel',
-                this.vesselOffers(context).map(({ vesselType }) => vesselType)
-            )
-        }
-        const needs = list === 'writs' ? this.needsOf(context, stored.mandate?.value) : []
-        return needs.length > 0
-            ? withLoneChoice<AtWillValues, 'cover'>(
-                  stored,
-                  AtWillStageOrder,
-                  'cover',
-                  loneCover(context.state, context.playerId, needs)
-              )
-            : stored
-    }
-
     play: FlowPlay | undefined = $derived.by(() => {
         const context = this.contextOf()
         if (!context) {
             return undefined
         }
-        switch (this.value('list')) {
-            case 'writs':
-                return this.writPlay(context)
-            case 'tiles':
-                return this.tilePlay()
-            case 'vessels':
-                return this.vesselPlay()
-            case 'immunity':
-                return this.sealPlay()
-            default:
-                return undefined
+        if (this.ofAWrit) {
+            return this.writPlay(context)
         }
+        return this.value('tile') ? this.tilePlay() : this.vesselPlay()
     })
 
-    /** The press that completes an undoable Action sends at once (contract: Pick conventions). */
+    get answersLimit(): boolean {
+        return this.overLimit !== undefined && this.value('discard') !== undefined
+    }
+
+    sent() {
+        this.clearFrom('discard')
+    }
+
+    /** Its send has no button: a writ's half, its place under the deck, or its last answer sends. */
+    get ofAWrit(): boolean {
+        return this.value('writ') !== undefined || this.value('discard') !== undefined
+    }
+
+    /** R-X.2 A press sends even where it reveals: that Action is then where Undo stops. */
     sendsNow: FlowPlay | undefined = $derived.by(() =>
-        this.play && sendsOnPress(this, this.play) ? this.play : undefined
+        this.play && (this.ofAWrit || sendsOnPress(this, this.play)) ? this.play : undefined
     )
 
     private writPlay(context: AtWillContext): FlowPlay | undefined {
@@ -220,27 +239,25 @@ export class AtWillDraft extends DeciderDraft<AtWillValues, AtWillContext> {
         return this.mandatePlay(context)
     }
 
-    /** R-4.4.2, R-4.4-H1 Once every short good has its tile. */
+    /** R-4.4.2 */
     private mandatePlay(context: AtWillContext): FlowPlay | undefined {
-        const mandate = this.value('mandate')
+        const { state, playerId } = context
+        const mandate = this.mandateNow(context)
         const offer =
             mandate &&
             this.mandateOffers(context).find((row) => AtWillDraft.sameMandate(mandate, row))
-        if (!mandate || !offer) {
+        const payment = offer && mandatePayment(state, playerId, offer, this.value('cover'))
+        if (!mandate || !offer || !payment || shortGoods(payment).length > 0) {
             return undefined
         }
-        const needs = this.needsOf(context, mandate)
-        const cover = this.value('cover') ?? []
-        if (cover.length !== needs.length) {
-            return undefined
-        }
-        const data = {
+        const { needs, cover } = payment
+        const input = {
             ...mandate,
-            ...(cover.length > 0 ? { wildTiles: coverSpends(cover, needs) } : {})
+            ...(needs.length > 0 ? { wildTiles: coverSpends(cover, needs) } : {})
         }
         return playUnless(
-            reasonPlayMandateRefused(context.state, context.playerId, data),
-            (maker) => maker.createPlayerAction(PlayMandate, data),
+            reasonPlayMandateRefused(state, playerId, input),
+            (maker) => maker.createPlayerAction(PlayMandate, input),
             { revealsInfo: offer.revealsInfo }
         )
     }
@@ -263,303 +280,159 @@ export class AtWillDraft extends DeciderDraft<AtWillValues, AtWillContext> {
             : undefined
     }
 
-    private sealPlay(): FlowPlay | undefined {
-        const seal = this.value('seal')
-        return seal
-            ? { build: (maker) => maker.createPlayerAction(ReclaimImmunitySeal, { ...seal }) }
-            : undefined
-    }
-
-    /** Contract, Pick conventions: pressing a pick again unpicks it. */
-    private toggle<TStage extends 'list' | 'discard' | 'tile' | 'vessel'>(
+    private pressPiece<TStage extends 'tile' | 'vessel'>(
         stage: TStage,
         value: AtWillValues[TStage]
     ) {
-        if (this.value(stage) === value) {
-            this.clearFrom(stage)
-        } else {
+        const picked = this.value(stage) === value
+        this.clearFrom('writ')
+        if (!picked) {
             this.set(stage, value)
         }
     }
 
-    private pressMandate(mandate: MandatePick) {
-        if (AtWillDraft.sameMandate(this.value('mandate'), mandate)) {
-            this.clearFrom('mandate')
-        } else {
+    private pressWrit(writId: WritId) {
+        const raised = this.value('writ') === writId
+        this.clearFrom('writ')
+        if (!raised) {
+            this.set('writ', writId)
+        }
+    }
+
+    /** R-4.4.4 */
+    private pressDiscard(writId: WritId) {
+        if (this.value('writ') !== writId) {
+            this.clearFrom('writ')
+        }
+        this.set('discard', writId)
+    }
+
+    /** R-4.4.2 */
+    private pressMandate(context: AtWillContext, mandate: MandatePick) {
+        const picked = AtWillDraft.sameMandate(this.mandateNow(context), mandate)
+        this.clearFrom('mandate')
+        if (!picked) {
             this.set('mandate', mandate)
         }
     }
 
-    /** R-4.4.2 Which writ is pressed ends whichever else was picked on the list. */
-    private pressDiscard(writId: WritId) {
-        this.clearFrom('mandate')
-        this.toggle('discard', writId)
-    }
-
-    private chips(context: AtWillContext): AtWillPanel['chips'] {
-        const open = this.value('list')
-        const writs = new Set<WritId>([
-            ...this.mandateOffers(context).map(({ writId }) => writId),
-            ...this.discardOffers(context)
-        ])
-        const { vessels } = context.state.getPlayerState(context.playerId)
-        const tiles = this.tileOffers(context)
-        const vesselOffers = this.vesselOffers(context)
-        // Contract, At-will actions: each chip is its piece and its count; the words its name.
-        const [firstTile] = tiles
-        const [firstVessel] = vesselOffers
-        const counts: readonly (readonly [AtWillList, string, number, DraftArt | undefined])[] = [
-            ['writs', 'Writs', writs.size, { kind: 'writ-back' }],
-            ['tiles', 'Tiles', tiles.length, firstTile && tileArt(context.state, firstTile.tileId)],
-            [
-                'vessels',
-                'Vessels',
-                sum(vesselOffers.map(({ vesselType }) => vessels[vesselType])),
-                firstVessel && { kind: 'vessel', vessel: firstVessel.vesselType }
-            ],
-            ['immunity', 'Immunity', this.sealOffers(context).length, { kind: 'seal' }]
-        ]
-        return counts
-            .filter(([, , count]) => count > 0)
-            .map(([list, name, count, art]) => ({
-                list,
-                ...draftChoice(`${name} ${count}`, open === list, () => {
-                    this.toggle('list', list)
-                }),
-                ...(art ? { art, shown: String(count) } : {}),
-                ...this.chipLights(list, context)
-            }))
-    }
-
-    private writRows(context: AtWillContext): readonly WritRow[] {
-        const mandates = this.mandateOffers(context)
-        const discards = this.discardOffers(context)
-        const ids = [...new Set<WritId>([...mandates.map(({ writId }) => writId), ...discards])]
-        const picked = this.value('mandate')
-        return ids.map((writId) => ({
-            writId,
-            name: writName(writId),
-            choices: [
-                ...mandates
-                    .filter((offer) => offer.writId === writId)
-                    .map((offer) =>
-                        draftChoice(
-                            mandateChoiceLabel(offer, context.state.supply),
-                            AtWillDraft.sameMandate(picked, offer),
-                            () => {
-                                this.pressMandate({
-                                    writId,
-                                    ...(offer.alternative
-                                        ? { alternative: offer.alternative }
-                                        : {}),
-                                    ...(offer.rewardGuild
-                                        ? { rewardGuild: offer.rewardGuild }
-                                        : {}),
-                                    ...(offer.vessel ? { vessel: offer.vessel } : {})
-                                })
-                            }
-                        )
-                    ),
-                ...discards
-                    .filter((id) => id === writId)
-                    .map(() =>
-                        draftChoice('Discard', this.value('discard') === writId, () => {
-                            this.pressDiscard(writId)
-                        })
-                    )
-            ]
-        }))
-    }
-
-    private writsPanel(context: AtWillContext): Partial<AtWillPanel> {
-        const needs = this.needsOf(context, this.value('mandate'))
-        const { regionTiles } = context.state.getPlayerState(context.playerId)
-        return {
-            writs: this.writRows(context),
-            ...(needs.length > 0 && regionTiles.length !== needs.length
-                ? {
-                      covers: coverChoices(
-                          context.state,
-                          regionTiles,
-                          this.value('cover') ?? [],
-                          needs,
-                          (after) => {
-                              this.push('cover', after)
-                          }
-                      )
-                  }
-                : {})
-        }
-    }
-
-    private tilesPanel(context: AtWillContext): Partial<AtWillPanel> {
-        const offers = this.tileOffers(context)
+    /** R-4.3.3, R-4.10.2 */
+    plateGoods: readonly PlateGood[] | undefined = $derived.by(() => {
+        const context = this.contextOf()
         const tile = this.value('tile')
-        const offer = offers.find(({ tileId }) => tileId === tile)
+        if (!context || !tile) {
+            return undefined
+        }
+        const offer = this.tileOffers(context).find(({ tileId }) => tileId === tile)
         const chosen = this.value('good')
         const { haversack } = context.state.supply
-        return {
-            // R-4.3.3 Each row is its tile, drawn, reading "Spend"; its name stays the row's name.
-            tiles: offers.map(({ tileId }) => ({
-                tileId,
-                ...draftChoice(`Spend ${tileName(tileId)}`, tile === tileId, () => {
-                    this.toggle('tile', tileId)
-                }),
-                art: tileArt(context.state, tileId),
-                shown: 'Spend'
-            })),
-            ...(offer
-                ? {
-                      goods: [
-                          ...offer.goods.map((good) => ({
-                              good,
-                              ...draftChoice(
-                                  `${good} ${haversack[good]}`,
-                                  chosen?.good === good && !chosen.sulfurToBarrel,
-                                  () => {
-                                      this.set('good', { good })
-                                  }
-                              ),
-                              // R-4.3.3 The good is its cube beside the haversack's count.
-                              shown: String(haversack[good])
-                          })),
-                          ...(offer.sulfurToBarrel
-                              ? [
-                                    {
-                                        good: 'sulfur' as const,
-                                        ...draftChoice(
-                                            'Into the barrel',
-                                            chosen?.sulfurToBarrel === true,
-                                            () => {
-                                                this.set('good', {
-                                                    good: 'sulfur',
-                                                    sulfurToBarrel: true
-                                                })
-                                            }
-                                        )
-                                    }
-                                ]
-                              : [])
-                      ]
-                  }
-                : {})
-        }
+        return offer?.goods.flatMap((good): PlateGood[] => [
+            {
+                good,
+                ...draftChoice(
+                    `${good} ${haversack[good]}`,
+                    chosen?.good === good && !chosen.sulfurToBarrel,
+                    () => {
+                        this.set('good', { good })
+                    }
+                )
+            },
+            ...(good === 'sulfur' && offer.sulfurToBarrel
+                ? [
+                      {
+                          good,
+                          intoBarrel: true as const,
+                          ...draftChoice('Into the barrel', chosen?.sulfurToBarrel === true, () => {
+                              this.set('good', { good, sulfurToBarrel: true })
+                          })
+                      }
+                  ]
+                : [])
+        ])
+    })
+
+    /** R-4.3.3 */
+    spend(tile: TileId, good: AtWillValues['good']) {
+        const bare = clearStagedSelectionAtOrAfter(this.read(), AtWillStageOrder, 'writ')
+        const staged = setStagedSelectionValue(bare, AtWillStageOrder, 'tile', tile, 'manual')
+        this.write(setStagedSelectionValue(staged, AtWillStageOrder, 'good', good, 'manual'))
     }
 
-    /** R-4.2.2, R-3.14.2 A chip that leads to the map brightens what its list would light. */
-    private chipLights(list: AtWillList, context: AtWillContext): Pick<DraftChoice, 'lights'> {
-        const { playerId } = context
-        if (list === 'vessels') {
-            const pawns = this.vesselOffers(context).flatMap((offer) => offer.pawns)
-            return { lights: () => [...new Set(pawns)].map((n) => pawnTarget(playerId, n)) }
-        }
-        if (list === 'immunity') {
-            const seals = this.sealOffers(context)
-            return {
-                lights: () =>
-                    seals.map(({ spaceId, role }) => markerTarget(spaceId, playerId, role))
-            }
-        }
-        return {}
+    get spendsTile(): boolean {
+        return this.sendsNow !== undefined && this.value('tile') !== undefined
     }
 
-    private vesselsPanel(context: AtWillContext): Partial<AtWillPanel> {
-        const vessel = this.value('vessel')
+    unspend() {
+        this.clearFrom('tile')
+    }
+
+    /** R-4.2.2 */
+    plateChoice(
+        piece: { readonly tileId: TileId } | { readonly vessel: VesselType }
+    ): DraftChoice | undefined {
+        const context = this.contextOf()
+        if (!context || context.cardPicked || this.value('writ')) {
+            return undefined
+        }
+        if ('tileId' in piece) {
+            const { tileId } = piece
+            return this.tileOffers(context).some((offer) => offer.tileId === tileId)
+                ? draftChoice(`Spend ${tileName(tileId)}`, this.value('tile') === tileId, () => {
+                      this.pressPiece('tile', tileId)
+                  })
+                : undefined
+        }
+        const offer = this.vesselOffers(context).find(
+            ({ vesselType }) => vesselType === piece.vessel
+        )
+        if (!offer) {
+            return undefined
+        }
         return {
-            vessels: this.vesselOffers(context).map(({ vesselType, pawns }) => ({
-                vesselType,
-                ...draftChoice(spaced(vesselType), vessel === vesselType, () => {
-                    this.toggle('vessel', vesselType)
-                }),
-                art: { kind: 'vessel', vessel: vesselType },
-                lights: () => pawns.map((n) => pawnTarget(context.playerId, n))
-            }))
+            ...draftChoice(
+                `Place ${spaced(piece.vessel)}`,
+                this.value('vessel') === piece.vessel,
+                () => {
+                    this.pressPiece('vessel', piece.vessel)
+                }
+            ),
+            lights: () => offer.pawns.map((n) => pawnTarget(context.playerId, n))
         }
     }
 
     panel: AtWillPanel | undefined = $derived.by(() => {
-        const context = this.contextOf()
-        if (!context) {
-            return undefined
-        }
-        const chips = this.chips(context)
-        if (chips.length === 0) {
-            return undefined
-        }
-        return {
-            chips,
-            ...this.openList(context),
-            ...this.primaryOf()
-        }
+        const primary = this.primaryOf()
+        return primary ? { primary } : undefined
     })
 
-    private openList(context: AtWillContext): Partial<AtWillPanel> {
-        switch (this.value('list')) {
-            case 'writs':
-                return this.writsPanel(context)
-            case 'tiles':
-                return this.tilesPanel(context)
-            case 'vessels':
-                return this.vesselsPanel(context)
-            case 'immunity':
-                return { line: 'Pick a marker.' }
-            default:
-                return {}
-        }
-    }
-
-    /** R-X.2 Only for a send a press doesn't make: an auto stage, or something it would reveal. */
-    private primaryOf(): Pick<AtWillPanel, 'primary'> {
+    /** R-X.2 */
+    private primaryOf(): TurnPrimary | undefined {
         const { play } = this
-        const list = this.value('list')
-        if (!play) {
-            return {}
+        if (!play || this.sendsNow || this.ofAWrit) {
+            return undefined
         }
-        const names: Record<AtWillList, string> = {
-            writs: 'Play',
-            tiles: 'Spend',
-            vessels: 'Place',
-            immunity: 'Take back the seal'
-        }
-        if (!list) {
-            return {}
-        }
-        const label = primaryLabel(names[list], play)
+        const vessel = this.value('vessel') !== undefined
         return {
-            primary: {
-                label,
-                ...(list === 'vessels' ? { named: primaryLabel('Place vessel', play) } : {}),
-                enabled: true
-            }
+            label: primaryLabel(vessel ? 'Place' : 'Spend', play),
+            ...(vessel ? { named: primaryLabel('Place vessel', play) } : {}),
+            enabled: true
         }
     }
 
-    /** R-4.2.2, R-3.14.2 What the open list lights on the map. */
+    /** R-4.2.2 */
     private picks: readonly FlowPick[] = $derived.by(() => {
         const context = this.contextOf()
-        if (!context) {
+        const vessel = this.value('vessel')
+        if (!context || !vessel) {
             return []
         }
-        const list = this.value('list')
-        if (list === 'vessels') {
-            const vessel = this.value('vessel')
-            const offer = this.vesselOffers(context).find(({ vesselType }) => vesselType === vessel)
-            return (offer?.pawns ?? []).map((n) => ({
-                target: pawnTarget(context.playerId, n),
-                press: () => {
-                    this.set('pawn', n)
-                }
-            }))
-        }
-        if (list === 'immunity') {
-            return this.sealOffers(context).map(({ spaceId, role }) => ({
-                target: markerTarget(spaceId, context.playerId, role),
-                press: () => {
-                    this.set('seal', { spaceId, role })
-                }
-            }))
-        }
-        return []
+        const offer = this.vesselOffers(context).find(({ vesselType }) => vesselType === vessel)
+        return (offer?.pawns ?? []).map((n) => ({
+            target: pawnTarget(context.playerId, n),
+            press: () => {
+                this.set('pawn', n)
+            }
+        }))
     })
 
     get pick(): StagePick | undefined {
@@ -570,6 +443,123 @@ export class AtWillDraft extends DeciderDraft<AtWillValues, AtWillContext> {
 
     pickOf(target: BoardTarget): FlowPick | undefined {
         return this.picks.find((pick) => pick.target === target)
+    }
+
+    private static mandatePickOf(offer: PlayMandateOffer): MandatePick {
+        return {
+            writId: offer.writId,
+            ...(offer.alternative ? { alternative: offer.alternative } : {}),
+            ...(offer.rewardGuild ? { rewardGuild: offer.rewardGuild } : {}),
+            ...(offer.vessel ? { vessel: offer.vessel } : {})
+        }
+    }
+
+    /** R-4.4.2, R-4.3.3 */
+    private halvesOf(context: AtWillContext, writId: WritId): readonly MatHalf[] {
+        const { state, playerId } = context
+        const picked = this.mandateNow(context)
+        const paid = this.halfPaidByTiles(context)
+        return this.halfOffers(context, writId).flatMap((offer): MatHalf[] => {
+            const box = printedPart(writId, offer)
+            if (!box) {
+                return []
+            }
+            const pick = AtWillDraft.mandatePickOf(offer)
+            const isPicked = AtWillDraft.sameMandate(picked, pick)
+            const cover = isPicked ? this.value('cover') : undefined
+            return [
+                {
+                    key: halfKey(offer),
+                    box,
+                    side: sideOf(box),
+                    costs: turnedInPieces(
+                        offer.turnedIn,
+                        mandatePayment(state, playerId, offer, cover)
+                    ),
+                    gives: rewardPieces(offer.reward),
+                    label: `${writName(writId)}, ${mandateChoiceLabel(offer, context.state.supply)}`,
+                    picked: isPicked,
+                    ...(paid && AtWillDraft.sameMandate(pick, paid)
+                        ? { awaited: true as const }
+                        : {}),
+                    ...(offer.refused
+                        ? {}
+                        : {
+                              press: () => {
+                                  this.pressMandate(context, pick)
+                              }
+                          })
+                }
+            ]
+        })
+    }
+
+    private raisedOf(context: AtWillContext | undefined): RaisedWrit | undefined {
+        const writId = this.value('writ')
+        if (!context || !writId) {
+            return undefined
+        }
+        return {
+            writId,
+            label: writName(writId),
+            halves: this.halvesOf(context, writId),
+            ...(this.discardOffers(context).includes(writId)
+                ? {
+                      under: () => {
+                          this.set('discard', writId)
+                      }
+                  }
+                : {}),
+            lower: () => {
+                this.clearFrom('writ')
+            }
+        }
+    }
+
+    /** docs/hidden-information.md: read from the seat's own projection alone. */
+    matOf(state: HydratedFeudumGameState, playerId: string): MatView | undefined {
+        const writs = state.getPlayerState(playerId).writs ?? []
+        if (writs.length === 0) {
+            return undefined
+        }
+        const context = this.contextOf()
+        const live = context?.playerId === playerId ? context : undefined
+        const playable = new Set(
+            live
+                ? this.mandateOffers(live)
+                      .filter((offer) => printedPart(offer.writId, offer))
+                      .map(({ writId }) => writId)
+                : []
+        )
+        const discards = live ? this.discardOffers(live) : []
+        const raised = this.raisedOf(live)
+        return {
+            playerId,
+            writs: writs.map((writId) => ({
+                writId,
+                label: writName(writId),
+                raised: raised?.writId === writId,
+                ...(live && (playable.has(writId) || discards.includes(writId))
+                    ? {
+                          press: () => {
+                              this.pressWrit(writId)
+                          }
+                      }
+                    : {}),
+                ...(this.overLimit !== undefined && discards.includes(writId)
+                    ? {
+                          discard: () => {
+                              this.pressDiscard(writId)
+                          }
+                      }
+                    : {})
+            })),
+            ...(raised ? { raised } : {})
+        }
+    }
+
+    get raised(): WritId | undefined {
+        return this.value('writ')
     }
 
     private static sameMandate(a: MandatePick | undefined, b: MandatePick): boolean {

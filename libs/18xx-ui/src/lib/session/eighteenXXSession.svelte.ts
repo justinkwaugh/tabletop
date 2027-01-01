@@ -558,9 +558,15 @@ export class EighteenXXSession<
         )
         return this.#instructedRuns
     }
+    private get someRunCompelled(): boolean {
+        return this.operatingOrder.some((companyId) =>
+            this.rules.routeRules.runCompelled?.(this.gameState, companyId)
+        )
+    }
     // Starts off the main thread, so the first move after an Autorun is set doesn't wait for it.
     private warmRouteSolver() {
-        if (this.myPlayer && this.gameState.runInstructions?.length) this.instructedRuns?.warm()
+        if (this.myPlayer && (this.gameState.runInstructions?.length || this.someRunCompelled))
+            this.instructedRuns?.warm()
     }
     readonly runInstructions = new RunInstructionModule(
         this.moduleSession,

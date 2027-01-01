@@ -9,10 +9,9 @@ const href = 'data:image/png;base64,AAAA'
 const RulebookCover = { width: 613, height: 859 }
 const RulebookTitle = { top: 0.55, bottom: 0.68 }
 
-/** The box front, landscape, with FEUDUM printed across 58 % of its width. */
+/** The box front has FEUDUM printed across 58 % of its width. */
 const BoxFront = { width: 2400, height: 1618 }
 
-/** The parchment band and its title, which the cover script draws over a scene that has no title. */
 const band = /<rect y="478"/
 const title = />Feudum</
 
@@ -25,7 +24,8 @@ describe('the cover page', () => {
     })
 
     it('a scene without a title covers the page at the scale the page sets, not by slice fitting', () => {
-        // Browsers disagree on preserveAspectRatio="slice": the cover is sized here and the page's edge crops it.
+        // Browsers disagree on preserveAspectRatio="slice": the cover is sized here and the page's
+        // edge crops it.
         const placed = (size: RectangleDimensions) => {
             const svg = coverSvg({ href, titled: false, size }, token)
             expect(svg).not.toContain('slice')

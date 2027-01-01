@@ -3,6 +3,7 @@
     import { assetUrl, cardAsset, cardBackAsset } from '$lib/art/assetMap.js'
     import type { SeatPaint } from '$lib/model/seatPaint.js'
     import {
+        actionCardName,
         CardArt,
         CardBox,
         faceTier,
@@ -49,9 +50,7 @@
     let height = $derived((width * CardBox.height) / CardBox.width)
     let viewBox = `0 0 ${CardBox.width} ${CardBox.height}`
     let card = $derived(faceShown && kind ? cardOf(kind) : undefined)
-    let label = $derived(
-        card ? `${paint.owner} ${card.printedName} card` : `${paint.owner} card back`
-    )
+    let label = $derived(actionCardName(paint.owner, card?.kind))
     let url = $derived(card ? assetUrl(cardAsset(card.kind)) : undefined)
     let printedBackUrl = $derived(
         !card && paint.printed ? assetUrl(cardBackAsset(paint.printed)) : undefined
@@ -65,7 +64,7 @@
     const artClip = `${uid}-art`
     const bars = printFrameRect(PrintFrame.bar / 2)
     const lightBar = printFrameRect(PrintFrame.bar / 2 - 1)
-    const rosettes = printRosettes()
+    const { discs, rings } = printRosettes()
     const Body = { x: CardArt.x + 10, right: CardArt.x + CardArt.width - 10 }
     let actionRows = $derived(card ? wrapLines(card.regularAction, 26) : [])
     let effectRows = $derived(card ? wrapLines(card.special.effect, 28) : [])
@@ -129,15 +128,13 @@
                 height={PrintedArtFile.height * PrintedArtScale}
                 clip-path="url(#{artClip})"
             ></image>
-            {#each rosettes as { disc, rings }, index (index)}
-                <path d={disc} fill="var(--feudum-print-corner)"></path>
-                <path d={rings[0]} fill="none" stroke="var(--feudum-print-line)" stroke-width="3"
-                ></path>
-                <path d={rings[1]} fill="none" stroke="var(--feudum-print-gold)" stroke-width="5"
-                ></path>
-                <path d={rings[2]} fill="none" stroke="var(--feudum-print-line)" stroke-width="3"
-                ></path>
-            {/each}
+            <path d={discs} fill="var(--feudum-print-corner)"></path>
+            <path d={rings[0]} fill="none" stroke="var(--feudum-print-line)" stroke-width="3"
+            ></path>
+            <path d={rings[1]} fill="none" stroke="var(--feudum-print-gold)" stroke-width="5"
+            ></path>
+            <path d={rings[2]} fill="none" stroke="var(--feudum-print-line)" stroke-width="3"
+            ></path>
         </g>
     {:else}
         <rect

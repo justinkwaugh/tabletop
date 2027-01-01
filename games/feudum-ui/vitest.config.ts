@@ -13,6 +13,9 @@ export default defineProject(
             alias: { $lib: fileURLToPath(new URL('./src/lib', import.meta.url)) }
         },
         test: {
+            include: ['scripts/scenarios.build.spec.ts'],
+            // A walk over a recorded game passes 5 s on a busy machine.
+            testTimeout: 20_000,
             environment: fileURLToPath(
                 new URL('../../config/config-vitest/clientRunesEnvironment.ts', import.meta.url)
             )

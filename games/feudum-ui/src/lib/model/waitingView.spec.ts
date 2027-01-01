@@ -1,6 +1,6 @@
 import { buildFeudum, giveSeal, holdWrit } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
     ActionType,
     DiscardAnyTime,
@@ -11,12 +11,13 @@ import {
     placeMarker,
     type WritId
 } from '@tabletop/feudum'
-import { ActionSource, assertExists } from '@tabletop/common'
-import { blockOf, linesOf, primaryNamed, primaryLabels } from '$lib/testing/actionPanelView.js'
+import { assertExists } from '@tabletop/common'
+import { AnimationContext } from '@tabletop/frontend-components'
+import { blockOf, linesOf } from '$lib/testing/actionPanelView.js'
 import {
     askedToDefend,
     askedToStarve,
-    stagedConquer,
+    pickedConquer,
     type AskTable
 } from '$lib/testing/askTable.js'
 import {
@@ -32,9 +33,10 @@ import { describeAction } from './actionDescription.js'
 import { settled, type FeudumHost } from '$lib/testing/sessionHarness.js'
 import { atPlayingCards, emptySpaces, giveGood, returnGoods } from '$lib/testing/turnTable.js'
 
+import { dawnTableRows, ScoreColumns, scoresIn } from './dawnScores.js'
 import { tileName } from './tileName.js'
-import type { ActionPanelView } from './actionPanel.js'
 import type { FeudumGameSession } from './session.svelte.js'
+import { answerOnBoard } from '$lib/testing/sessionSteps.js'
 
 /** R-4.11 */
 function rollLinesOf(view: Parameters<typeof linesOf>[0]): readonly string[] {
@@ -54,7 +56,10 @@ afterEach(() => {
     }
 })
 
-/** Differ between any two tables: the checksum hashes each Action's generated id and index (`calculateActionChecksum`). */
+/**
+ * Differ between any two tables: the checksum hashes each Action's generated id and index
+ * (`calculateActionChecksum`).
+ */
 const Generated = ['id', 'createdAt', 'updatedAt', 'actionChecksum']
 
 function isChecksumPatch(entry: unknown): boolean {
@@ -82,7 +87,10 @@ function seen(session: FeudumGameSession, order: readonly string[]) {
     return plain({
         panel: session.actionPanel,
         watching: session.watchingPanel,
-        tally: session.combatTally,
+        band: session.bandWaiting,
+        tally: session.boardFight?.tally,
+        answer: session.boardAnswer,
+        hand: session.bottomHand,
         board: session.boardOffer,
         seats: order.map((playerId) => session.seatPanel(playerId)),
         isMyTurn: session.isMyTurn,
@@ -94,14 +102,17 @@ function seen(session: FeudumGameSession, order: readonly string[]) {
     })
 }
 
-/** R-4.4-H5 A writ its holder may discard at any time. */
+/** R-4.4-H5 Its holder may discard it at any time. */
 const AnyTimeWrit: WritId = 'writ.mandate.1'
 
 /** R-3.14-H1 The asked seat's hand is the one difference: the hand's size is the same. */
 const Held = ['defend', 'tax'] as const
 const NotHeld = ['tax', 'guild'] as const
 
-/** One world at a time: the harness's notification service is shared, so two open tables would hear each other. */
+/**
+ * One world at a time: the harness's notification service is shared, so two open tables would hear
+ * each other.
+ */
 async function worldOf<T extends { host: FeudumHost }, R>(
     build: () => Promise<T>,
     read: (table: T) => R | Promise<R>
@@ -116,20 +127,21 @@ describe('S34, R-3.14-H1 no other seat depends on whether Defend is held', () =>
     const others = ({ session, third, host }: AskTable) =>
         [session, third].map((seat) => seen(seat, host.order))
 
-    it('S34 before the send: the attacker reads the same chip and primary', async () => {
+    it('S34 before the send: the attacker reads the same chip and board offer, which send the ask', async () => {
         const read = ({ session, host }: AskTable) => ({
-            primary: primaryLabels(session.actionPanel),
+            board: plain(session.boardOffer),
             seen: seen(session, host.order)
         })
-        const held = await worldOf(() => stagedConquer(Held), read)
-        const not = await worldOf(() => stagedConquer(NotHeld), read)
+        const held = await worldOf(() => pickedConquer(Held), read)
+        const not = await worldOf(() => pickedConquer(NotHeld), read)
+        expect(JSON.stringify(held.board)).toMatch(/attack \d+ against defence \d+/)
         expect(not).toEqual(held)
     })
 
     it('S34 while asked: the attacker and the third seat derive the same in every field', async () => {
         const read = (table: AskTable) => ({
             others: others(table),
-            asked: primaryLabels(table.asked.actionPanel)
+            asked: plain(table.asked.boardAnswer)
         })
         const held = await worldOf(() => askedToDefend(Held), read)
         const not = await worldOf(() => askedToDefend(NotHeld), read)
@@ -139,7 +151,7 @@ describe('S34, R-3.14-H1 no other seat depends on whether Defend is held', () =>
 
     it('S34 once it stands: the same, whichever hand let it stand', async () => {
         const read = async (table: AskTable) => {
-            await primaryNamed(table.asked.actionPanel, /^Let it stand/).send()
+            await answerOnBoard(table.asked, 'cross')
             await settled(table.asked)
             await settled(table.session)
             await settled(table.third)
@@ -153,7 +165,7 @@ describe('S34, R-3.14-H1 no other seat depends on whether Defend is held', () =>
     it('S38 starving: the attacker and the third seat derive the same in every field', async () => {
         const read = (table: AskTable) => ({
             others: others(table),
-            asked: primaryLabels(table.asked.actionPanel)
+            asked: plain(table.asked.boardAnswer)
         })
         const held = await worldOf(() => askedToStarve(Held), read)
         const not = await worldOf(() => askedToStarve(NotHeld), read)
@@ -163,7 +175,7 @@ describe('S34, R-3.14-H1 no other seat depends on whether Defend is held', () =>
 
     it('S38 once let go: the same, whichever hand let it go', async () => {
         const read = async (table: AskTable) => {
-            await primaryNamed(table.asked.actionPanel, /^Let it go/).send()
+            await answerOnBoard(table.asked, 'cross')
             await settled(table.asked)
             await settled(table.session)
             await settled(table.third)
@@ -198,20 +210,25 @@ describe('S34, R-3.14-H1 no other seat depends on whether Defend is held', () =>
     })
 })
 
-function sharedOf(view: ActionPanelView) {
-    return view.blocks.filter(({ kind }) =>
-        ['tally', 'order-row', 'finalise', 'dawn-sheet'].includes(kind)
+/** A spoken one is a screen reader's alone. */
+function drawnLines({ actionPanel }: FeudumGameSession): readonly string[] {
+    return actionPanel.blocks.flatMap((block) =>
+        block.kind === 'line' && block.role !== 'spoken' ? [block.text] : []
     )
 }
 
 describe('Render ownership: each shared row reads the same for every seat', () => {
-    it('the combat tally: the same block for attacker, defender and third seat', async () => {
+    it('the combat tally at the fight: the same for attacker, defender and third seat', async () => {
         const table = hold(await askedToDefend(Held))
         const { session, asked, third } = table
-        const block = blockOf(third.actionPanel, 'tally')
-        expect(block?.lines.at(-1)?.source).toBe('total')
-        expect(plain(blockOf(session.actionPanel, 'tally'))).toEqual(plain(block))
-        expect(plain(blockOf(asked.actionPanel, 'tally'))).toEqual(plain(block))
+        const tally = third.boardFight?.tally
+        expect(tally?.attack.length).toBeGreaterThan(0)
+        expect(plain(session.boardFight?.tally)).toEqual(plain(tally))
+        expect(plain(asked.boardFight?.tally)).toEqual(plain(tally))
+        // R-4.8.2
+        for (const seat of [session, asked, third]) {
+            expect(seat.actionPanel.blocks.map(({ kind }) => kind)).not.toContain('tally')
+        }
     })
 
     it('R-3.14.1 "Waiting on" the defender reads once for every seat but the defender, who reads it nowhere', async () => {
@@ -232,20 +249,16 @@ describe('Render ownership: each shared row reads the same for every seat', () =
             })
         )
         const { session, asked, third } = table
-        await primaryNamed(asked.actionPanel, /^Flip Defend/).send()
+        await answerOnBoard(asked, 'chip')
         await settled(asked)
         await settled(session)
         await settled(third)
-        const line = blockOf(third.actionPanel, 'tally')?.lines.find(
-            ({ source }) => source === 'defend'
-        )
-        expect(line?.defence).toBe(1)
-        expect(plain(blockOf(asked.actionPanel, 'tally'))).toEqual(
-            plain(blockOf(third.actionPanel, 'tally'))
-        )
+        const defend = third.boardFight?.tally.defence.find(({ art }) => art.kind === 'defend')
+        expect(defend?.value).toBe(1)
+        expect(plain(asked.boardFight?.tally)).toEqual(plain(third.boardFight?.tally))
     })
 
-    it('S53 the nourish row: ticks and "nothing to decide", the same above the panel and in waiting', async () => {
+    it('S53 R-4.10-H4 while a seat feeds the band names it, and no panel says anything', async () => {
         const table = hold(
             await atNourishing((state, { seat }) => {
                 threePawns(state, seat)
@@ -255,61 +268,65 @@ describe('Render ownership: each shared row reads the same for every seat', () =
         )
         const other = await table.host.openSeat(table.other)
         await settled(other)
-        const row = blockOf(other.actionPanel, 'order-row')
-        expect(row?.step).toBe('nourish')
-        expect(row?.entries.map(({ playerId }) => playerId)).toEqual(table.host.order)
-        expect(row?.entries.find(({ playerId }) => playerId === table.seat)).toMatchObject({
-            deciding: true,
-            done: false
-        })
-        expect(row?.entries.find(({ playerId }) => playerId === table.other)?.done).toBe(true)
-        const own = blockOf(table.session.actionPanel, 'order-row')
-        expect(plain(own)).toEqual(plain(row))
+        expect(other.bandWaiting).toEqual([table.seat])
         const name = other.getPlayerName(table.seat)
-        expect(linesOf(other.actionPanel, 'waiting')[0]).toBe(`Waiting on ${name}.`)
-        expect(other.actionPanel.blocks[0]).toMatchObject({ kind: 'line', role: 'waiting' })
+        expect(linesOf(other.actionPanel, 'spoken')[0]).toBe(`Waiting on ${name}.`)
+        expect(
+            other.actionPanel.blocks.every(
+                (block) => block.kind === 'line' && block.role === 'spoken'
+            )
+        ).toBe(true)
+        expect(table.session.bandWaiting).toBeUndefined()
+        expect(table.session.actionPanel.blocks).toEqual([])
     })
 
-    it('S55 the landscapes row: the same above the panel and in waiting', async () => {
+    it('S55 a seat collecting has no list, nor has one who waits: the band names who still collects', async () => {
         const table = hold(await atCollecting())
         const other = await table.host.openSeat(table.other)
         await settled(other)
-        const row = blockOf(other.actionPanel, 'order-row')
-        expect(row?.step).toBe('landscapes')
-        const own = blockOf(table.session.actionPanel, 'order-row')
-        expect(plain(own)).toEqual(plain(row))
+        expect(table.session.actionPanel.blocks).toEqual([])
+        const name = other.getPlayerName(table.seat)
+        expect(linesOf(other.actionPanel, 'spoken')[0]).toBe(`Waiting on ${name}.`)
+        expect(
+            other.actionPanel.blocks.every(
+                (block) => block.kind === 'line' && block.role === 'spoken'
+            )
+        ).toBe(true)
+        expect(table.session.bandWaiting).toBeUndefined()
+        expect(other.bandWaiting).toEqual([table.seat])
     })
 
-    it('R-3.1 the finalise row: the same for the finaliser and those waiting', async () => {
+    it('R-3.1-H1 the seats waited on: the same for a seat that has finalised and a watcher', async () => {
         const { host } = await atPlayingCards(['move', 'tax'])
         hosts.push(host)
+        const [first, ...rest] = host.order
         host.edit((state) => {
-            state.flow.selection = { finalised: [] }
+            state.flow.selection = { finalised: [first] }
             state.machineState = MachineState.SelectingHands
-            state.activePlayerIds = [host.order[0]]
+            state.activePlayerIds = rest
         })
-        const first = await host.openSeat(host.order[0])
-        const second = await host.openSeat(host.order[1])
-        await settled(first)
-        await settled(second)
-        expect(blockOf(first.actionPanel, 'finalise')).toBeDefined()
-        const yous = (session: typeof first) => {
-            const block = blockOf(session.actionPanel, 'finalise')
-            return block?.entries.filter((entry) => entry.you).map((entry) => entry.playerId)
-        }
-        expect([yous(first), yous(second)]).toEqual([[host.order[0]], [host.order[1]]])
-        const unseen = (session: typeof first) => {
-            const block = blockOf(session.actionPanel, 'finalise')
-            return {
-                ...block,
-                entries: block?.entries.map((entry) => ({ ...entry, you: undefined }))
-            }
-        }
-        expect(plain(unseen(second))).toEqual(plain(unseen(first)))
+        const done = await host.openSeat(first)
+        const watching = await host.openSpectator()
+        await settled(done)
+        await settled(watching)
+        expect(done.handPanel?.waitingOn).toEqual(rest)
+        expect(watching.handPanel?.waitingOn).toEqual(rest)
+        expect(done.actionPanel.blocks.some(({ kind }) => kind === 'line')).toBe(false)
     })
 })
 
 describe('R-X.1 the waiting view names who decides and what', () => {
+    it('S32 the asked seat, never the one whose turn it is, for the attacker and the third seat', async () => {
+        const table = hold(await askedToDefend(Held))
+        const { session, asked, third } = table
+        expect(session.bandWaiting).toEqual([table.other])
+        expect(third.bandWaiting).toEqual([table.other])
+        expect(asked.bandWaiting).toBeUndefined()
+        for (const seat of [session, asked, third]) {
+            expect(drawnLines(seat)).toEqual([])
+        }
+    })
+
     it('S18 the drawn count as backs, "keeps 1"; a hidden hand gives no line', async () => {
         const table = hold(
             await seatedAtCards(['explore', 'tax'], (state, { seat }) => {
@@ -326,9 +343,7 @@ describe('R-X.1 the waiting view names who decides and what', () => {
         await settled(table.session)
         await settled(other)
         expect(blockOf(other.actionPanel, 'backs')?.count).toBe(3)
-        expect(linesOf(other.actionPanel, 'waiting')[0]).toBe(
-            `Waiting on ${other.getPlayerName(table.seat)}.`
-        )
+        expect(other.bandWaiting).toEqual([table.seat])
     })
 
     it.each([
@@ -344,53 +359,26 @@ describe('R-X.1 the waiting view names who decides and what', () => {
         })
         const other = await table.host.openSeat(table.other)
         await settled(other)
+        expect(other.bandWaiting).toEqual([table.seat])
+        expect(drawnLines(other)).toEqual([])
         const name = other.getPlayerName(table.seat)
-        expect(linesOf(other.actionPanel, 'waiting')).toEqual([`Waiting on ${name}.`])
+        expect(linesOf(other.actionPanel, 'spoken')[0]).toBe(`Waiting on ${name}.`)
     })
 })
 
-function sameForAll(sessions: readonly FeudumGameSession[]) {
-    const [first, ...rest] = sessions.map((session) =>
-        plain(sharedOf(session.actionPanel).filter(({ kind }) => kind === 'dawn-sheet'))
-    )
-    for (const other of rest) {
-        expect(other).toEqual(first)
-    }
-    return first
-}
-
-function dawnOf(session: FeudumGameSession) {
-    const sheet = blockOf(session.actionPanel, 'dawn-sheet')?.sheet
-    assertExists(sheet, 'The action area shows the dawn sheet')
-    return sheet
-}
-
-describe('S54 R-4.11, R-4.12 the progress line and the dawn sheet', () => {
-    it('S54 every seat reads the sheet: ranks, landscapes, regions, disloyalty and total, from the Action', async () => {
-        const table = hold(await playOutRound(2))
-        const { session, sessions, host } = table
+describe('S54 R-4.11, R-4.12 the round’s end and the dawn', () => {
+    it('S54 every seat’s places in the dawn’s table add up to its Action’s points', async () => {
+        const { host } = hold(await playOutRound(2))
         const dawn = host.actions.find((action) => isBeginDawn(action))
-        assertExists(dawn, 'The dawn played')
-        expect(isBeginDawn(dawn) && dawn.metadata?.epoch).toBe('track.epoch.ii')
-        sameForAll(sessions)
-        const sheet = dawnOf(session)
-        expect(sheet.epoch).toBe(2)
-        expect(sheet.rows.map(({ playerId }) => playerId)).toEqual(
-            isBeginDawn(dawn) ? dawn.metadata?.sheet.map(({ playerId }) => playerId) : []
+        const record = isBeginDawn(dawn) ? dawn.metadata : undefined
+        assertExists(record, 'The dawn played')
+        expect(record.epoch).toBe('track.epoch.ii')
+        const scores = ScoreColumns.flatMap((column) => scoresIn(record, column))
+        const rows = dawnTableRows(record, scores, ScoreColumns)
+        expect(rows.map(({ total }) => total)).toEqual(record.sheet.map(({ total }) => total))
+        expect(rows.map(({ playerId }) => playerId)).toEqual(
+            record.sheet.map(({ playerId }) => playerId)
         )
-        for (const row of sheet.rows) {
-            const source = isBeginDawn(dawn)
-                ? dawn.metadata?.sheet.find(({ playerId }) => playerId === row.playerId)
-                : undefined
-            expect(row).toMatchObject({
-                ranks: source?.ranks,
-                landscapes: source?.landscapes,
-                activeRegions: source?.activeRegions,
-                disloyaltyVp: source?.disloyaltyVp,
-                total: source?.total
-            })
-        }
-        expect(rollLinesOf(session.actionPanel)).toEqual([])
     })
 
     it('S54 the roll that takes a tile is told in the history, not the panel, to every seat', async () => {
@@ -413,12 +401,9 @@ describe('S54 R-4.11, R-4.12 the progress line and the dawn sheet', () => {
         }
     })
 
-    it("R-4.12.4 the map's new goods and (III) the guild refill read in the history, not on the sheet", async () => {
+    it("R-4.12.4 the map's new goods and (III) the guild refill read in the history", async () => {
         const table = hold(await playOutRound(3))
         const { session, host } = table
-        const sheet = dawnOf(session)
-        expect(sheet.epoch).toBe(3)
-        expect(Object.keys(sheet)).not.toContain('notes')
         const told = (type: ActionType) => {
             const action = host.actions.findLast((each) => each.type === type)
             assertExists(action, `The dawn played ${type}`)
@@ -432,7 +417,7 @@ describe('S54 R-4.11, R-4.12 the progress line and the dawn sheet', () => {
         expect(told(ActionType.ReplenishGuilds)).toMatch(/guilds refilled/i)
     })
 
-    it('R-4.12.3 the sheet stays through the collecting, with the order row over it', async () => {
+    it('R-4.12.3 a serf asked to collect has no table of the dawn, and its place is kept till all have answered', async () => {
         const table = hold(
             await playOutRound(2, (state, { seat, other }) => {
                 tendLandscape(state, other, seat)
@@ -440,20 +425,68 @@ describe('S54 R-4.11, R-4.12 the progress line and the dawn sheet', () => {
         )
         const { session, sessions } = table
         expect(session.gameState.machineState).toBe(MachineState.CollectingLandscapes)
-        expect(blockOf(session.actionPanel, 'order-row')?.step).toBe('landscapes')
-        sameForAll(sessions)
-        expect(dawnOf(session).fills.length).toBeGreaterThan(0)
-        await primaryNamed(session.actionPanel, /^(Leave|Collect)/).send()
+        expect(session.dawnTable).toBeUndefined()
+        expect(session.dawnPlaceKept).toBe(true)
+        for (const spaceId of session.landscapes.open) {
+            await session.pressCollect(spaceId, 'leave')
+        }
         for (const seat of sessions) {
             await settled(seat)
         }
         flushSync()
         expect(session.gameState.machineState).toBe(MachineState.SelectingHands)
-        sameForAll(sessions)
-        dawnOf(session)
+        expect(session.dawnPlaceKept).toBe(false)
     })
 
-    it('R-4.4-H5, R-4.12.3 a writ discarded at any time while a serf collects leaves the sheet standing', async () => {
+    it('R-4.12.3 two serfs asked at once: every other seat reads whom it waits on, and after one answers the other alone', async () => {
+        const table = hold(
+            await playOutRound(2, (state, { seat, other }) => {
+                const ruler = state.players.find(
+                    ({ playerId }) => ![seat, other].includes(playerId)
+                )
+                assertExists(ruler, 'R-1.4 A third seat rules them')
+                tendLandscape(state, ruler.playerId, seat)
+                tendLandscape(state, ruler.playerId, other)
+            })
+        )
+        const { host, seat, other, sessions } = table
+        const sessionOf = (playerId: string) => {
+            const own = sessions.find(({ myPlayerId }) => myPlayerId === playerId)
+            assertExists(own, 'Each seat has its screen')
+            return own
+        }
+        const [first, last] = host.order.filter((playerId) => [seat, other].includes(playerId))
+        const third = sessions.find(({ myPlayerId }) => ![first, last].includes(myPlayerId ?? ''))
+        assertExists(third, 'A third seat watches')
+        const nameOf = (playerId: string) => third.getPlayerName(playerId)
+        expect(third.gameState.machineState).toBe(MachineState.CollectingLandscapes)
+        expect(third.bandWaiting).toEqual([first, last])
+        expect(linesOf(third.actionPanel, 'spoken')).toContain(
+            `Waiting on ${nameOf(first)} and ${nameOf(last)}.`
+        )
+        for (const [asked, awaited] of [
+            [first, last],
+            [last, first]
+        ]) {
+            expect(sessionOf(asked).watchingPanel?.waitingOn).toEqual([awaited])
+            expect(sessionOf(asked).isMyTurn).toBe(true)
+            expect(sessionOf(asked).bandWaiting).toBeUndefined()
+        }
+
+        await host.send(first, { type: ActionType.CollectLandscapes, spaceIds: [] })
+        for (const one of sessions) {
+            await settled(one)
+        }
+        flushSync()
+
+        expect(third.gameState.machineState).toBe(MachineState.CollectingLandscapes)
+        expect(third.bandWaiting).toEqual([last])
+        expect(sessionOf(first).bandWaiting).toEqual([last])
+        expect(sessionOf(last).watchingPanel).toBeUndefined()
+        expect(sessionOf(last).isMyTurn).toBe(true)
+    })
+
+    it('R-4.4-H5, R-4.12.3 a writ discarded at any time while a serf collects leaves the collecting as it was', async () => {
         const table = hold(
             await playOutRound(2, (state, { seat, other }) => {
                 tendLandscape(state, other, seat)
@@ -463,7 +496,6 @@ describe('S54 R-4.11, R-4.12 the progress line and the dawn sheet', () => {
         const { session, sessions, host, other } = table
         expect(session.gameState.machineState).toBe(MachineState.CollectingLandscapes)
         const lines = rollLinesOf(session.actionPanel)
-        expect(dawnOf(session).epoch).toBe(2)
 
         await host.send(other, {
             type: ActionType.DiscardWrit,
@@ -476,78 +508,48 @@ describe('S54 R-4.11, R-4.12 the progress line and the dawn sheet', () => {
         flushSync()
         expect(host.actions.at(-1)).toMatchObject({ type: ActionType.DiscardWrit, playerId: other })
         expect(session.gameState.machineState).toBe(MachineState.CollectingLandscapes)
-        for (const seat of sessions) {
-            expect(dawnOf(seat).epoch).toBe(2)
-        }
         expect(rollLinesOf(session.actionPanel)).toEqual(lines)
-        sameForAll(sessions)
     })
 
-    it('R-4.12 "until the next decision": the first press of the next round closes it, for every seat', async () => {
-        const table = hold(await playOutRound(2))
-        const { session, sessions, host } = table
-        expect(session.gameState.machineState).toBe(MachineState.SelectingHands)
-        // R-3.1-H1 Any seat may finalise first: the first in turn order does here.
-        const nextId = session.handPanel?.finaliseRow[0]?.playerId
-        const next = sessions.find((seat) => seat.myPlayerId === nextId)
-        assertExists(next, 'A seat finalises')
-        const drafting = next.handPanel?.drafting
-        assertExists(drafting, 'R-3.1 The seat drafts its hand')
-        const kinds = drafting.cards.map(({ kind }) => kind)
-        for (const seat of sessions) {
-            dawnOf(seat)
-        }
-        for (const kind of kinds) {
-            if (next.handPanel?.drafting?.primary.enabled) {
-                break
-            }
-            next.toggleHandCard(kind)
-            flushSync()
-        }
-        await next.finaliseHand()
-        for (const seat of sessions) {
-            await settled(seat)
-        }
-        flushSync()
-        expect(host.actions.findLast(({ source }) => source === ActionSource.User)?.type).toBe(
-            ActionType.FinaliseHand
-        )
-        for (const seat of sessions) {
-            expect(blockOf(seat.actionPanel, 'dawn-sheet')).toBeUndefined()
-            expect(rollLinesOf(seat.actionPanel)).toEqual([])
-        }
-    })
-
-    it('R-X.1 History View draws no sheet', async () => {
+    it('R-X.1 History View draws no table of the dawn', async () => {
         const table = hold(await playOutRound(2))
         await table.session.history.goToPreviousAction()
         await settled(table.session)
-        expect(table.session.roundEnd).toBeUndefined()
+        expect(table.session.dawnTable).toBeUndefined()
+        expect(table.session.dawnPlaceKept).toBe(false)
     })
 })
 
-describe('S56 R-6.2, R-6.3 the game-end summary', () => {
+describe('S56 R-6.2, R-6.3 the end table', () => {
     const finalEpoch: DawnEpoch = 5
+    const clock = () => new AnimationContext().actionTimeline.parent
 
-    it('S56 it replaces the panel for every seat, one column per seat, from ScoreGame', async () => {
+    // The final scores play for some seconds, so their clock runs faster here.
+    beforeEach(() => {
+        clock()?.timeScale(40)
+    })
+    afterEach(() => {
+        clock()?.timeScale(1)
+    })
+
+    it('S56 it is the same for every seat, one row per seat, from ScoreGame, and leaves the panel empty', async () => {
         const table = hold(await playOutRound(finalEpoch))
         const { sessions, session, host } = table
         expect(session.gameState.machineState).toBe(MachineState.EndOfGame)
         const score = host.actions.find((action) => isScoreGame(action))
         assertExists(score, 'The game was scored')
-        const first = plain(session.actionPanel)
+        const { gameEnd: end } = session
+        assertExists(end, 'The end table sums the game')
         for (const seat of sessions) {
-            expect(plain(seat.actionPanel)).toEqual(first)
-            expect(seat.actionPanel.blocks.map(({ kind }) => kind)).toEqual(['game-end'])
+            expect(seat.gameEnd).toEqual(end)
+            expect(seat.actionPanel.blocks).toEqual([])
         }
-        const summary = blockOf(session.actionPanel, 'game-end')?.summary
-        assertExists(summary, 'The game-end block sums the game')
         const rows = isScoreGame(score) ? score.metadata?.sheet : undefined
         assertExists(rows, 'ScoreGame carries the sheet')
-        expect(summary.columns.map(({ playerId }) => playerId)).toEqual(
-            rows.map(({ playerId }) => playerId)
+        expect(end.rows.map(({ playerId }) => playerId).toSorted()).toEqual(
+            rows.map(({ playerId }) => playerId).toSorted()
         )
-        for (const column of summary.columns) {
+        for (const column of end.rows) {
             const row = rows.find(({ playerId }) => playerId === column.playerId)
             expect(column.voyage.vp).toBe(row?.voyage.vp)
             expect(column.largeEmpire.vp).toBe(row?.largeEmpire.vp)
@@ -557,13 +559,13 @@ describe('S56 R-6.2, R-6.3 the game-end summary', () => {
             expect(column.fifthDawn).toBeTypeOf('number')
         }
         const winners = isScoreGame(score) ? score.metadata?.winners : []
-        expect(
-            summary?.columns.filter(({ winner }) => winner).map(({ playerId }) => playerId)
-        ).toEqual(winners)
-        expect(summary?.winners).toEqual(winners)
+        expect(end.rows.filter(({ winner }) => winner).map(({ playerId }) => playerId)).toEqual(
+            winners
+        )
+        expect(end.winners).toEqual(winners)
     })
 
-    it('S56 R-6.3 every column adds up to its total, with what was scored before the V dawn', async () => {
+    it('S56 R-6.3 every row adds up to its total, with what was scored before the V dawn', async () => {
         const Banked = 11
         const table = hold(
             await playOutRound(finalEpoch, (state) => {
@@ -572,12 +574,12 @@ describe('S56 R-6.2, R-6.3 the game-end summary', () => {
                 }
             })
         )
-        const summary = blockOf(table.session.actionPanel, 'game-end')?.summary
-        assertExists(summary, 'The game was scored')
-        for (const column of summary.columns) {
+        const end = table.session.gameEnd
+        assertExists(end, 'The game was scored')
+        for (const column of end.rows) {
             const rows = [
                 column.beforeDawn,
-                column.fifthDawn,
+                column.fifthDawn ?? 0,
                 column.voyage.vp,
                 column.largeEmpire.vp,
                 column.shillings.vp,
@@ -588,7 +590,7 @@ describe('S56 R-6.2, R-6.3 the game-end summary', () => {
         }
     })
 
-    it('S56 R-4.4.3 a charter held with a seal is sealed at the end, face up with its score, for every seat', async () => {
+    it('S56 R-4.4.3 a charter held with a seal is sealed at the end, and its points are in the table for every seat', async () => {
         const Sealed = 'writ.charter.monster-defeat'
         const table = hold(
             await playOutRound(finalEpoch, (state, { seat }) => {
@@ -597,8 +599,7 @@ describe('S56 R-6.2, R-6.3 the game-end summary', () => {
             })
         )
         for (const seat of table.sessions) {
-            const summary = blockOf(seat.actionPanel, 'game-end')?.summary
-            const column = summary?.columns.find(({ playerId }) => playerId === table.seat)
+            const column = seat.gameEnd?.rows.find(({ playerId }) => playerId === table.seat)
             expect(column?.charters.map(({ writId }) => writId)).toEqual([Sealed])
             expect(column?.charters[0].vp).toBeTypeOf('number')
         }
@@ -630,13 +631,28 @@ describe('S56 R-6.2, R-6.3 the game-end summary', () => {
         const barrel = metadata.barrelTieBreak.find(({ playerId }) => playerId === table.seat)
         expect(barrel?.barrel).toBeGreaterThan(0)
         for (const seat of table.sessions) {
-            const summary = blockOf(seat.actionPanel, 'game-end')?.summary
+            const summary = seat.gameEnd
             expect(summary?.tieBreak?.broken).toBe(true)
             expect(summary?.tieBreak?.seats).toContainEqual({
                 playerId: table.seat,
                 barrel: barrel?.barrel
             })
             expect(summary?.winners).toEqual([table.seat])
+            expect(seat.endWinners).toEqual([table.seat])
         }
+    })
+
+    it('S56 R-6.3 one step back in History has no table and names no winner; the last step has both', async () => {
+        const { session } = hold(await playOutRound(finalEpoch))
+        const { gameEnd, endWinners } = session
+        assertExists(gameEnd, 'The game was scored')
+        await session.history.goToPreviousAction()
+        await settled(session)
+        expect(session.gameEnd).toBeUndefined()
+        expect(session.endWinners).toEqual([])
+        await session.history.goToNextAction()
+        await settled(session)
+        expect(session.gameEnd).toEqual(gameEnd)
+        expect(session.endWinners).toEqual(endWinners)
     })
 })

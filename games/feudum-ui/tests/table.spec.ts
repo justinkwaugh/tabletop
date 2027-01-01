@@ -4,16 +4,22 @@ import { expect, test } from './errorWatch.js'
 import {
     boxOf,
     createGame,
+    declineAfterSteps,
+    grown,
+    playFromHand,
     playToCards,
     playToPawn,
+    pressInView,
     scoreSpacesCovered,
     settled,
     shot,
+    wholeLog,
     zoomToLowerLeft
 } from './helpers.js'
 import { panel, lit, bright, enlarged, popup, seatLayer, surface } from './locators.js'
+import { openFixture } from './scenarioTable.js'
 
-/** A real session in a browser: what the specs on the session cannot see. */
+/** What the specs on the session cannot see. */
 
 const problems = new WeakMap<Page, string[]>()
 
@@ -32,25 +38,23 @@ test.afterEach(({ page }) => {
     expect(problems.get(page)).toEqual([])
 })
 
-const stackLayer = (page: Page) => page.locator('[data-table-layer="stack"]')
-const eastGuilds = (scope: Page | Locator) =>
-    scope.getByRole('button', { name: 'East guilds', exact: true })
+const guildBoard = (scope: Page | Locator, guild: string) =>
+    scope.locator(`[data-board-surface] [data-guild-board="${guild}"]`)
+const guildRead = (scope: Page | Locator, guild: string) =>
+    scope.locator(`[data-guild-read="${guild}"]`)
 
-async function pressRow(page: Page, label: string) {
-    await panel(page).getByRole('button', { name: label, exact: true }).click()
-}
-
-test('the board fits the table beside the panel, and scales down with it', async ({ page }) => {
+test('the board fits the view’s height beside the panel, centred across', async ({ page }) => {
     await createGame(page)
     await settled(page)
     const row = await boxOf(page.locator('[data-board-row]'))
-    expect(row.x).toBeGreaterThanOrEqual(330 + 40)
-    expect(row.x + row.width).toBeLessThanOrEqual(1280 - 40)
-    expect(row.width).toBeGreaterThan(800)
-    expect(row.width).toBeLessThan(900)
+    const view = await boxOf(page.locator('[data-board-view]'))
+    expect(view.x).toBeGreaterThanOrEqual(330)
+    expect(view.x + view.width).toBeLessThanOrEqual(1280)
+    expect(Math.abs(row.height - view.height)).toBeLessThanOrEqual(1)
+    expect(Math.abs(row.x + row.width / 2 - (view.x + view.width / 2))).toBeLessThanOrEqual(1)
     const box = await boxOf(surface(page))
-    // R-1.2; Contract, Supply; Desk layout: nothing under the board, so the map's own proportions.
-    expect(box.width / box.height).toBeCloseTo(1598 / 833, 1)
+    // R-1.2
+    expect(box.width / box.height).toBeCloseTo(2388 / 841, 1)
     const noPageScroll = await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth
     )
@@ -58,84 +62,45 @@ test('the board fits the table beside the panel, and scales down with it', async
     await shot(page, 'fit-1280')
 })
 
-test('S59 a stack, a tile in it and a bead enlarge; Escape closes one layer at a time', async ({
-    page
-}) => {
+test('S59 a read guild and a stack’s fan; Escape closes one layer at a time', async ({ page }) => {
     await createGame(page)
     await playToCards(page)
     const before = await page.evaluate(() => JSON.stringify(window.feudumSession.gameState))
 
-    await eastGuilds(page).click()
-    await page.locator('[data-enlarge="bead"]').first().click()
-    await expect(enlarged(page)).toHaveAttribute('data-enlarged', 'bead')
-    await shot(page, 'enlarged-bead')
+    await pressInView(page, guildBoard(page, 'monk'))
+    await expect(guildRead(page, 'monk')).toBeVisible()
+    await shot(page, 'read-monk')
     await page.keyboard.press('Escape')
-    await expect(enlarged(page)).toHaveCount(0)
-    await expect(page.locator('[data-guild-view="east"]')).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(page.locator('[data-guild-view]')).toHaveCount(0)
+    await expect(guildRead(page, 'monk')).toHaveCount(0)
 
     await page.locator('[data-open-stack]').first().click()
-    await expect(stackLayer(page)).toBeVisible()
+    await expect(enlarged(page)).toHaveAttribute('data-enlarged', 'stack')
     await settled(page)
-    await shot(page, 'stack-view')
-    await stackLayer(page).locator('[data-enlarge="tile back"]').first().click()
-    await expect(enlarged(page)).toHaveAttribute('data-enlarged', 'tile')
-    await shot(page, 'enlarged-tile')
+    await shot(page, 'stack-fan')
     await page.keyboard.press('Escape')
     await expect(enlarged(page)).toHaveCount(0)
-    await expect(stackLayer(page)).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(stackLayer(page)).toHaveCount(0)
-
-    // Contract, Supply
-    await page.locator('[data-supply-toggle]').click()
-    await expect(page.locator('[data-supply-card] [data-open-stack]')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Writ reference', exact: true }).click()
-    await expect(page.locator('[data-supply-card]')).toHaveCount(0)
-    const writs = page.locator('[data-table-layer="writs"]')
-    await expect(writs).toBeVisible()
-    await expect(writs.locator('[data-reference-writ]')).toHaveCount(16)
-    await settled(page)
-    await shot(page, 'writ-reference')
-    await writs.locator('[data-enlarge]').first().click()
-    await expect(enlarged(page)).toHaveAttribute('data-enlarged', 'writ')
-    await expect(page.locator('[data-rules-note]')).not.toBeEmpty()
-    await page.keyboard.press('Escape')
-    await expect(enlarged(page)).toHaveCount(0)
-    await expect(writs).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(writs).toHaveCount(0)
-    await page.locator('[data-supply-toggle]').click()
-    await page.getByRole('button', { name: 'Writ reference', exact: true }).click()
-    await writs.locator('[data-backdrop]').click({ position: { x: 5, y: 5 } })
-    await expect(writs).toHaveCount(0)
 
     expect(await page.evaluate(() => JSON.stringify(window.feudumSession.gameState))).toBe(before)
 })
 
-test('S59 a press on the enlarged piece closes it, as a press beside it does; no close button stands over it', async ({
+test('S59 a press on the piece read puts it back, as Enter on it and a press beside it do', async ({
     page
 }) => {
-    await createGame(page)
-    await playToCards(page)
+    await openFixture(page, 'seats-five')
     const before = await page.evaluate(() => JSON.stringify(window.feudumSession.gameState))
     const layer = page.locator('[data-table-layer="enlarged"]')
-    const close = layer.getByRole('button', { name: 'Close', exact: true })
 
-    await eastGuilds(page).click()
-    await page.locator('[data-enlarge="bead"]').first().click()
+    await page.locator('[data-seat-panel] [data-enlarge]').first().click()
     await expect(enlarged(page)).toBeVisible()
-    await expect(layer.getByText('Close', { exact: true })).toHaveCount(0)
+    await expect(layer.getByText(/Close/)).toHaveCount(0)
     await enlarged(page).click()
     await expect(enlarged(page)).toHaveCount(0)
 
-    await page.locator('[data-enlarge="bead"]').first().click()
-    await expect(close).toBeVisible()
-    await close.press('Enter')
+    await page.locator('[data-seat-panel] [data-enlarge]').first().click()
+    await enlarged(page).press('Enter')
     await expect(enlarged(page)).toHaveCount(0)
 
-    await page.locator('[data-enlarge="bead"]').first().click()
+    await page.locator('[data-seat-panel] [data-enlarge]').first().click()
     await layer.locator('[data-backdrop]').click({ position: { x: 5, y: 5 } })
     await expect(enlarged(page)).toHaveCount(0)
 
@@ -146,7 +111,7 @@ for (const viewport of [
     { width: 1440, height: 900 },
     { width: 1440, height: 640 }
 ]) {
-    test(`R-1.2.5 a desk's board draws no score track, so the zoom row covers none, at ${viewport.width} x ${viewport.height}, at rest or zoomed to the corner`, async ({
+    test(`R-1.2.5 the board draws no score track, so the zoom row covers none, at ${viewport.width} x ${viewport.height}, at rest or zoomed to the corner`, async ({
         page
     }) => {
         await page.setViewportSize(viewport)
@@ -168,49 +133,44 @@ for (const viewport of [
     })
 }
 
-test('S59 R-1.3 a press on a guild area behind its desk button enlarges it with its state; a press on it closes it', async ({
+test('S59, S82 R-1.3 a press on a guild board reads it over the map, upright, with its state and its seats’ stars; a press puts it back', async ({
     page
 }) => {
     await createGame(page)
     await playToCards(page)
     const before = await page.evaluate(() => JSON.stringify(window.feudumSession.gameState))
-    await page.getByRole('button', { name: 'West guilds', exact: true }).click()
-    const area = page.locator('[data-guild-view] [data-enlarge="Merchant guild"]')
-
-    await area.click({ position: { x: 12, y: 12 } })
-    await expect(enlarged(page)).toHaveAttribute('data-enlarged', 'guild')
-    await expect(enlarged(page).locator('[data-guild="merchant"]')).toBeVisible()
-    const box = await boxOf(enlarged(page))
-    // Upright, as the trade picker shows it: the long side stands, 640 px.
-    expect(box.height).toBeCloseTo(640, 0)
-    expect(box.width).toBeCloseTo((640 * 354) / 500, 0)
-    // No piece inside answers the pointer, so no piece's name (its SVG title) rises over the art.
-    const hit = await page.evaluate(
-        ({ x, y }) => {
-            const under = document.elementFromPoint(x, y)
-            return {
-                svg: under?.closest('svg') !== null,
-                close: under?.closest('[data-enlarged]') !== null
-            }
-        },
-        { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-    )
-    expect(hit).toEqual({ svg: false, close: true })
+    // A guild where a starting pawn placed a rank, so its chip has a seat in it.
+    const rank = await page
+        .locator('[data-board-surface] [data-world^="rank:guild."]')
+        .first()
+        .getAttribute('data-world')
+    const guild = rank?.split('.')[1] ?? 'none'
+    const board = guildBoard(page, guild)
+    await pressInView(page, board)
+    const slot = await boxOf(board)
+    const read = guildRead(page, guild)
+    await expect(read).toBeVisible()
+    await grown(read)
+    const box = await boxOf(read)
+    expect(box.height).toBeGreaterThan(box.width)
+    const view = await boxOf(page.locator('[data-board-view]'))
+    expect(box.height).toBeGreaterThan(slot.width)
+    expect(Math.abs(box.height - (view.height - 52))).toBeLessThan(2)
+    await expect(page.locator(`[data-guild-slot="${guild}"]`)).toBeVisible()
+    await expect(read.locator(`[data-guild="${guild}"]`)).toBeVisible()
+    await expect(page.locator('[data-guild-read-chip] [data-read-seat]')).not.toHaveCount(0)
     // R-4.6
-    const note = page.locator('[data-rules-note]')
-    await expect(note).toContainText('Trade (anyone)')
-    const beside = await note.boundingBox()
-    expect(beside?.x).toBeGreaterThanOrEqual(box.x + box.width)
-    await note.click()
-    await expect(enlarged(page)).toBeVisible()
-    await shot(page, 'enlarged-guild')
-    await enlarged(page).click()
-    await expect(enlarged(page)).toHaveCount(0)
+    await expect(page.locator('[data-rules-note]')).toHaveCount(0)
+    await expect(read).toHaveAccessibleDescription(/Trade \(anyone\)/)
+    await shot(page, 'read-guild')
+    await read.click()
+    await expect(read).toHaveCount(0)
+    await expect(page.locator('[data-guild-slot]')).toHaveCount(0)
 
     expect(await page.evaluate(() => JSON.stringify(window.feudumSession.gameState))).toBe(before)
 })
 
-test('a popup sits beside its anchor; a press outside does nothing; Undo removes it', async ({
+test('a popup sits beside its anchor; the starting pawn’s moves to another lit space pressed; Undo removes it', async ({
     page
 }) => {
     await createGame(page)
@@ -231,12 +191,21 @@ test('a popup sits beside its anchor; a press outside does nothing; Undo removes
     if (!anchor || !box) {
         throw new Error('no box')
     }
-    const beside = box.x >= anchor.x + anchor.width || box.x + box.width <= anchor.x
+    const beside =
+        box.x >= anchor.x + anchor.width ||
+        box.x + box.width <= anchor.x ||
+        box.y >= anchor.y + anchor.height ||
+        box.y + box.height <= anchor.y
     expect(beside).toBe(true)
     expect(Math.abs(box.y - anchor.y)).toBeLessThan(anchor.height + box.height)
 
-    await spaces.nth(1).click({ force: true })
-    await expect(popup(page)).toHaveAttribute('data-board-popup', anchorName)
+    const next = spaces.nth(1)
+    const nextName = await next.evaluate(
+        (space) => space.closest('[data-pick]')?.getAttribute('data-pick') ?? ''
+    )
+    expect(nextName).not.toBe(anchorName)
+    await next.click({ force: true })
+    await expect(popup(page)).toHaveAttribute('data-board-popup', nextName)
 
     await page.getByRole('button', { name: 'Undo', exact: true }).click()
     await expect(popup(page)).toHaveCount(0)
@@ -248,7 +217,9 @@ test('S60 hover on a mode brightens what its press would light, and only that', 
     await createGame(page)
     await playToCards(page)
     await expect(bright(page)).toHaveCount(0)
-    const moveRow = panel(page).getByRole('button', { name: 'Move', exact: true })
+    const moveRow = page.locator(
+        '[data-hand-mode="playing"] [data-hand-card] button.face[aria-label="Move"]'
+    )
     await moveRow.hover()
     await expect.poll(() => bright(page).count()).toBeGreaterThan(0)
     const hovered = await bright(page).evaluateAll((nodes) =>
@@ -273,16 +244,12 @@ test('S61 History View of a turn with a Move offers no choices; enlarge and open
 }) => {
     await createGame(page)
     await playToCards(page)
-    await panel(page).getByRole('button', { name: 'Move', exact: true }).click()
+    await playFromHand(page, 'Move')
     await settled(page)
     await lit(page).first().locator('[role="button"]').click()
     await settled(page)
     await shot(page, 'move-step')
-    await pressRow(page, 'No pilfer')
-    await settled(page)
-    await shot(page, 'move-pilfer-answered')
-    await panel(page).locator('[data-primary]').click()
-    await settled(page)
+    await declineAfterSteps(page)
     await shot(page, 'move-sent')
     await expect(page.locator('button[aria-label="step backwards"]:visible')).toBeEnabled()
 
@@ -297,8 +264,7 @@ test('S61 History View of a turn with a Move offers no choices; enlarge and open
     await settled(page)
     await shot(page, 'history')
 
-    await eastGuilds(page).click()
-    await page.locator('[data-enlarge="bead"]').first().click()
+    await page.locator('[data-seat-panel] [data-enlarge]').first().click()
     await expect(enlarged(page)).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(enlarged(page)).toHaveCount(0)
@@ -315,34 +281,32 @@ test('R-X.1 the log has a line for each Action, spoken, with no raw name in it',
 }) => {
     await createGame(page)
     await playToCards(page)
-    await panel(page).getByRole('button', { name: 'Move', exact: true }).click()
+    await playFromHand(page, 'Move')
     await settled(page)
     await lit(page).first().locator('[role="button"]').click()
     await settled(page)
-    await pressRow(page, 'No pilfer')
-    await settled(page)
-    await panel(page).locator('[data-primary]').click()
-    await settled(page)
+    await declineAfterSteps(page)
 
     await page.getByRole('tab', { name: 'History' }).click()
-    const log = page.locator('[data-action-line]')
-    await expect(log.first()).toBeVisible()
+    // An Action with no row of its own is told by its entry's name.
+    const log = (await wholeLog(page)).locator(
+        '[data-action-line], [data-history-entry][role="group"]'
+    )
     await shot(page, 'log')
     const lines = await log.evaluateAll((nodes) =>
         nodes.map((node) => {
-            const line = node.getAttribute('data-action-line')
+            const line = node.getAttribute('data-action-line') ?? node.getAttribute('aria-label')
             if (line === null) {
-                throw new Error('The locator matched an action line')
+                throw new Error('The locator matched an action line or a named entry')
             }
             return line
         })
     )
     const held = await page.evaluate(() => {
         const session = window.feudumSession
-        // Contract, Grouping
         return session.actions
             .filter(({ type }) => type !== 'StartRound' && type !== 'AdvanceTurn')
-            .map((action) => session.actionLine(action) ?? '')
+            .map((action) => session.actionName(action, session.historyLog.viewerId) ?? '')
     })
 
     expect(lines.toSorted()).toEqual(held.filter(Boolean).toSorted())
@@ -368,57 +332,21 @@ test('S70 smoke: full screen holds the panel in the toolbar and Escape leaves it
     await settled(page)
     await shot(page, 'full-screen')
 
-    await eastGuilds(modal).click()
-    await modal.locator('[data-enlarge="bead"]').first().click()
-    await expect(modal.locator('[data-enlarged]')).toBeVisible()
-    await shot(page, 'full-screen-enlarged')
+    await pressInView(page, guildBoard(modal, 'monk'))
+    await expect(guildRead(modal, 'monk')).toBeVisible()
+    await shot(page, 'full-screen-read')
     await page.keyboard.press('Escape')
-    await expect(enlarged(page)).toHaveCount(0)
-    await expect(modal).toHaveCount(1)
-    await page.keyboard.press('Escape')
-    await expect(modal.locator('[data-guild-view]')).toHaveCount(0)
+    await expect(guildRead(page, 'monk')).toHaveCount(0)
     await expect(modal).toHaveCount(1)
     await page.keyboard.press('Escape')
     await expect(modal).toHaveCount(0)
     await expect(panel(page)).toBeVisible()
 })
 
-for (const [card, toggle, open] of [
-    ['Key', '[data-symbol-key-toggle]', '#feudum-symbol-key'],
-    ['Supply', '[data-supply-toggle]', '#feudum-supply']
-] as const) {
-    test(`Contract, Coexistence and precedence: in full screen, Escape leaves full screen with the ${card} card open; the next closes it`, async ({
-        page
-    }) => {
-        await createGame(page)
-        await playToCards(page)
-        await page
-            .locator('button[aria-label*="full" i]:visible, button[title*="full" i]:visible')
-            .first()
-            .click()
-        const modal = page.locator('dialog:modal')
-        await expect(modal).toHaveCount(1)
-        await settled(page)
-        await modal.locator(toggle).click()
-        await expect(modal.locator(open)).toBeVisible()
-
-        await modal.locator(toggle).focus()
-        await expect(modal.locator(toggle)).toBeFocused()
-        await page.keyboard.press('Escape')
-        await expect(modal).toHaveCount(0)
-        await expect(page.locator(open)).toBeVisible()
-        await expect(page.locator(toggle)).toHaveAttribute('aria-expanded', 'true')
-
-        await page.keyboard.press('Escape')
-        await expect(page.locator(open)).toHaveCount(0)
-        await expect(page.locator(toggle)).toHaveAttribute('aria-expanded', 'false')
-    })
-}
-
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
 
-    test('S60 the board rests at a cover fit; a tap on a card stands in for hover', async ({
+    test('S60 the table rests at a cover fit; a tap on a card stands in for hover', async ({
         page
     }) => {
         await createGame(page)
@@ -428,9 +356,9 @@ test.describe('on a phone', () => {
         expect(box?.width).toBeGreaterThan(600)
         await shot(page, 'phone-cover')
 
-        await expect(panel(page).locator('[data-preview="Move"]')).toBeHidden()
+        await expect(page.locator('[data-preview]')).toHaveCount(0)
         await expect(bright(page)).toHaveCount(0)
-        await panel(page).locator('button.face[aria-label="Move"]').tap()
+        await playFromHand(page, 'Move')
         await expect.poll(() => lit(page).count()).toBeGreaterThan(0)
         await shot(page, 'phone-preview')
     })

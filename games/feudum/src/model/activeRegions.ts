@@ -1,6 +1,12 @@
 import { Spaces } from '../data/board.js'
 import { RegionIds, type RegionId } from '../data/regionTiles.js'
-import { DisloyaltyDawns, MilitaryServiceTrack, type Epoch } from '../data/tracks.js'
+import {
+    DisloyaltyDawns,
+    MilitaryServiceTrack,
+    type Epoch,
+    type MilitaryServiceSpace,
+    type MilitarySpaceId
+} from '../data/tracks.js'
 import type { HydratedFeudumGameState } from './gameState.js'
 import { coveredServiceSpaces } from './tracks.js'
 import { sum } from './collections.js'
@@ -22,19 +28,33 @@ export function activeRegionVp(state: HydratedFeudumGameState, playerId: string)
     return ActiveRegionScores[activeRegionIds(state, playerId).length]
 }
 
+/** R-4.9.2, R-4.9-H2 The service spaces due at this dawn that the vassal's discs leave uncovered. */
+function uncoveredDue(
+    state: HydratedFeudumGameState,
+    playerId: string,
+    dawn: Epoch
+): MilitaryServiceSpace[] {
+    if (!DisloyaltyDawns.includes(dawn) || !state.isVassal(playerId)) {
+        return []
+    }
+    const covered = coveredServiceSpaces(state, playerId)
+    return MilitaryServiceTrack.filter((space) => space.dueFrom <= dawn && !covered.includes(space))
+}
+
 /** R-4.9.2, R-4.9-H2 Negative, or 0. */
 export function disloyaltyVp(
     state: HydratedFeudumGameState,
     playerId: string,
     dawn: Epoch
 ): number {
-    if (!DisloyaltyDawns.includes(dawn) || !state.isVassal(playerId)) {
-        return 0
-    }
-    const covered = coveredServiceSpaces(state, playerId)
-    return sum(
-        MilitaryServiceTrack.filter(
-            (space) => space.dueFrom <= dawn && !covered.includes(space)
-        ).map((space) => space.penalty)
-    )
+    return sum(uncoveredDue(state, playerId, dawn).map((space) => space.penalty))
+}
+
+/** R-4.9.2 The first space the disloyalty counts from, when there is any. */
+export function disloyaltySpace(
+    state: HydratedFeudumGameState,
+    playerId: string,
+    dawn: Epoch
+): MilitarySpaceId | undefined {
+    return uncoveredDue(state, playerId, dawn)[0]?.id
 }

@@ -1,75 +1,96 @@
 import { flushSync } from 'svelte'
-import { ActionSource, assertExists, type GameAction, type Visibility } from '@tabletop/common'
+import {
+    ActionSource,
+    assert,
+    assertExists,
+    type GameAction,
+    type Visibility
+} from '@tabletop/common'
 import {
     ActionType,
     cardTurnSeat,
     type RowFill,
     DiscardAnyTime,
     MachineState,
+    regionOf,
     RoyalWrits,
     type ActionCardKind,
-    type AdvanceTurn,
     type AnswerAttack,
     type AnswerStarve,
     type BeginDawn,
-    type ChooseFavours,
-    type ChooseStartingGoods,
     type CollectLandscapes,
     type CommitAttack,
-    type Conquer,
-    type DiscardWrit,
-    type EndRound,
     type Explore,
-    type Feast,
+    fillLandscape,
+    isAnswerAttack,
+    isScoreGame,
+    type HydratedFeudumGameState,
+    type SpaceId,
+    type TileId,
     type FinaliseHand,
-    type ForfeitCard,
     type GuildAction,
-    type Harvest,
     type Improve,
-    type Influence,
     type KeepWrits,
-    type Migrate,
     type Move,
     type Nourish,
     type NourishPawns,
     type PlaceDisc,
-    type PlaceStartingPawn,
-    type PlaceVessel,
-    type PlayDefend,
     type PlayMandate,
-    type RankChange,
-    type ReclaimImmunitySeal,
-    type ReplenishGuilds,
-    type ReplenishMap,
     type RevealPouches,
     type RollProgressDie,
-    type ScoreGame,
-    type SpendRegionTile,
-    type StartRound,
     type StarveThePeople,
     type Tax,
     type TendLandscape,
     type WritId
 } from '@tabletop/feudum'
 import {
+    giveMonster,
     giveSeal,
     holdWrit,
+    landscapeOn,
     perspectivesOf,
     processedOf,
     realGames,
     recordFor,
+    ruleFarm,
+    serfOn,
+    setBarn,
+    setBeads,
+    setCarts,
+    setJourneyman,
+    setMarket,
+    setMaster,
+    setPawns,
+    setShillings,
+    setVesselsForSale,
     Spectator,
+    StandingSpace,
     writsNamedIn
 } from '@tabletop/feudum/testing'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { AnimationContext } from '@tabletop/frontend-components'
 import { describeAction, type ActionLineView } from '$lib/model/actionDescription.js'
-import { linesOf, primaryNamed } from '$lib/testing/actionPanelView.js'
+import { spaceLabel } from '$lib/model/cardFlows.js'
+import { linesOf } from '$lib/testing/actionPanelView.js'
+import {
+    ActionSamples,
+    Base,
+    EmptyGoods,
+    MerchantRanks,
+    NoRanks,
+    Outcome,
+    sample,
+    System
+} from '$lib/testing/actionSamples.js'
 import { askedToDefend, askedToStarve, type AskTable } from '$lib/testing/askTable.js'
-import { seatedAtCards } from '$lib/testing/followUpTable.js'
+import { atNourishing, holdFood, seatedAtCards } from '$lib/testing/followUpTable.js'
+import { guildTable } from '$lib/testing/guildTable.js'
 import { playOutRound } from '$lib/testing/roundEndTable.js'
 import { FeudumHost, settled } from '$lib/testing/sessionHarness.js'
 import type { FeudumGameSession } from '$lib/model/session.svelte.js'
-import { atPlayingCards } from '$lib/testing/turnTable.js'
+import { atPlayingCards, emptySpace, giveGood, returnGoods } from '$lib/testing/turnTable.js'
+import { answerOnBoard } from '$lib/testing/sessionSteps.js'
+import { isHistoryGroup } from '$lib/utils/actionAggregator.js'
 
 const Names: Readonly<Record<string, string>> = { p1: 'Ana', p2: 'Ben', p3: 'Cy' }
 
@@ -77,38 +98,10 @@ function viewOf(viewerId: string | undefined, hostView = false): ActionLineView 
     return { viewerId, hostView, nameOf: (id) => Names[id] ?? id, dummyName: String }
 }
 
-const Base = { id: 'a', gameId: 'g', source: ActionSource.User, playerId: 'p1' }
-const SystemSource: ActionSource.System = ActionSource.System
-const System = { id: 'a', gameId: 'g', source: SystemSource }
-
-function sample<T extends GameAction>(action: T): GameAction {
-    return action
-}
-
 function line(action: GameAction, viewerId: string | undefined, hostView = false): string {
     return describeAction(action, viewOf(viewerId, hostView)) ?? 'no line'
 }
 
-const NoRanks = { rankChanges: [] }
-
-const EmptyGoods = { saltpeter: 0, sulfur: 0, iron: 0, wood: 0, food: 0 }
-
-const MerchantRanks: { rankChanges: RankChange[] } = {
-    rankChanges: [
-        { guildId: 'merchant', playerId: 'p1', from: 'journeyman', to: 'master' },
-        { guildId: 'merchant', playerId: 'p2', from: 'master', to: 'journeyman' }
-    ]
-}
-
-const Outcome = {
-    points: 0,
-    reevePoints: 0,
-    reeveOffered: false,
-    drawnWritIds: [],
-    rankChanges: []
-}
-
-/** The contract's list: each type's line for its actor and for another seat, stated here. */
 const Lines: Readonly<
     Record<
         ActionType,
@@ -116,623 +109,208 @@ const Lines: Readonly<
     >
 > = {
     [ActionType.ChooseStartingGoods]: {
-        action: sample<ChooseStartingGoods>({
-            ...Base,
-            type: ActionType.ChooseStartingGoods,
-            goods: ['wood', 'wood', 'sulfur'],
-            sulfurToBarrel: true
-        }),
+        action: ActionSamples[ActionType.ChooseStartingGoods],
         actor: 'You chose 2 wood, 1 sulfur · sulfur to the barrel',
         other: 'Ana chose 2 wood, 1 sulfur · sulfur to the barrel'
     },
     [ActionType.PlaceStartingPawn]: {
-        action: sample<PlaceStartingPawn>({
-            ...Base,
-            type: ActionType.PlaceStartingPawn,
-            character: 'merchant',
-            spaceId: 'space.desert.3',
-            metadata: {
-                rankChanges: [{ guildId: 'merchant', playerId: 'p1', to: 'journeyman' }]
-            }
-        }),
-        actor: 'You placed a merchant at Desert 3 · You became Merchant journeyman',
-        other: 'Ana placed a merchant at Desert 3 · Ana became Merchant journeyman'
+        action: ActionSamples[ActionType.PlaceStartingPawn],
+        actor: 'You placed a merchant at desert · You became Merchant journeyman',
+        other: 'Ana placed a merchant at desert · Ana became Merchant journeyman'
     },
     [ActionType.FinaliseHand]: {
-        action: sample<FinaliseHand>({
-            ...Base,
-            type: ActionType.FinaliseHand,
-            revealsInfo: true,
-            cards: ['move', 'tax'],
-            pouchGood: 'sulfur'
-        }),
+        action: ActionSamples[ActionType.FinaliseHand],
         actor: 'You finalised · pouch sulfur · Move, Tax',
         other: 'Ana finalised'
     },
     [ActionType.ForfeitCard]: {
-        action: sample<ForfeitCard>({
-            ...Base,
-            type: ActionType.ForfeitCard,
-            kind: 'conquer',
-            secondCard: true
-        }),
+        action: ActionSamples[ActionType.ForfeitCard],
         actor: 'You forfeited Conquer · second card declared',
         other: 'Ana forfeited Conquer · second card declared'
     },
     [ActionType.PlayDefend]: {
-        action: sample<PlayDefend>({
-            ...Base,
-            type: ActionType.PlayDefend,
-            metadata: { vp: 2 }
-        }),
+        action: ActionSamples[ActionType.PlayDefend],
         actor: 'You played Defend · +2 vp',
         other: 'Ana played Defend · +2 vp'
     },
     [ActionType.PlaceDisc]: {
-        action: sample<PlaceDisc>({
-            ...Base,
-            type: ActionType.PlaceDisc,
-            place: true,
-            metadata: { disc: 'reeve', guildId: 'monk', reevePoints: 2 }
-        }),
+        action: ActionSamples[ActionType.PlaceDisc],
         actor: 'You placed a reeve on the Monk guild · +2 vp',
         other: 'Ana placed a reeve on the Monk guild · +2 vp'
     },
     [ActionType.Move]: {
-        action: sample<Move>({
-            ...Base,
-            type: ActionType.Move,
-            steps: [
-                {
-                    piece: { kind: 'pawn', playerId: 'p1', n: 1 },
-                    to: 'space.island.1',
-                    medium: 'ship',
-                    ferry: true
-                },
-                {
-                    piece: { kind: 'pawn', playerId: 'p1', n: 1 },
-                    to: 'space.island.2',
-                    medium: 'road'
-                }
-            ],
-            pilfer: {
-                piece: { kind: 'pawn', playerId: 'p1', n: 1 },
-                from: 'farm',
-                resource: 'iron'
-            },
-            metadata: {
-                steps: [
-                    {
-                        routeId: 'route.road.forest-1--forest-2',
-                        from: 'space.forest.2',
-                        character: 'monk',
-                        fare: 2
-                    },
-                    {
-                        routeId: 'route.road.forest-2--forest-3',
-                        from: 'space.island.1',
-                        character: 'monk'
-                    }
-                ],
-                pilfer: { spaceId: 'space.island.2' }
-            }
-        }),
-        actor: 'You moved monk Forest 2 → Island 1 by ferry (2s) → Island 2 by road · pilfered iron from the farm at Island 2',
-        other: 'Ana moved monk Forest 2 → Island 1 by ferry (2s) → Island 2 by road · pilfered iron from the farm at Island 2'
+        action: ActionSamples[ActionType.Move],
+        actor: 'You moved monk forest → island by ferry (2s) → island by road · pilfered iron from the farm at island',
+        other: 'Ana moved monk forest → island by ferry (2s) → island by road · pilfered iron from the farm at island'
     },
     [ActionType.Migrate]: {
-        action: sample<Migrate>({
-            ...Base,
-            type: ActionType.Migrate,
-            pawn: 2,
-            onto: { character: 'knight', spaceId: 'space.desert.1' },
-            distantKin: true,
-            metadata: {
-                left: { spaceId: 'space.forest.1', character: 'monk', vessel: 'ship', wine: true },
-                ...NoRanks
-            }
-        }),
-        actor: 'You migrated the monk off Forest 1 and a knight onto Desert 1 · ship left at Forest 1 · sulfur to the haversack · Distant Kin',
-        other: 'Ana migrated the monk off Forest 1 and a knight onto Desert 1 · ship left at Forest 1 · sulfur to the haversack · Distant Kin'
+        action: ActionSamples[ActionType.Migrate],
+        actor: 'You migrated the monk off forest and a knight onto desert · ship left at forest · sulfur to the haversack · Distant Kin',
+        other: 'Ana migrated the monk off forest and a knight onto desert · ship left at forest · sulfur to the haversack · Distant Kin'
     },
     [ActionType.Influence]: {
-        action: sample<Influence>({
-            ...Base,
-            type: ActionType.Influence,
-            moneyIsInfluence: 'space.desert.2',
-            metadata: {
-                placements: [
-                    { spaceId: 'space.forest.2', role: 'ruler' },
-                    { spaceId: 'space.desert.2', role: 'serf', displacedPlayerId: 'p2' }
-                ],
-                ...NoRanks
-            }
-        }),
-        actor: 'You placed 2 markers: ruler of Forest 2, serf of Desert 2 (displacing Ben) · Money is Influence at Desert 2',
-        other: 'Ana placed 2 markers: ruler of Forest 2, serf of Desert 2 (displacing Ben) · Money is Influence at Desert 2'
+        action: ActionSamples[ActionType.Influence],
+        actor: 'You placed 2 markers: ruler of forest, serf of desert (displacing Ben) · Money is Influence at desert',
+        other: 'Ana placed 2 markers: ruler of forest, serf of desert (displacing Ben) · Money is Influence at desert'
     },
     [ActionType.Tax]: {
-        action: sample<Tax>({
-            ...Base,
-            type: ActionType.Tax,
-            metadata: { shillings: 5, reinforcements: 'knight-row', ...MerchantRanks }
-        }),
+        action: ActionSamples[ActionType.Tax],
         actor: 'You taxed 5s · Reinforcements marker from the Knight row · You became Merchant master; Ben dropped to journeyman',
         other: 'Ana taxed 5s · Reinforcements marker from the Knight row · Ana became Merchant master; Ben dropped to journeyman'
     },
     [ActionType.GuildAction]: {
-        action: sample<GuildAction>({
-            ...Base,
-            type: ActionType.GuildAction,
-            guildId: 'merchant',
-            fn: 'pull',
-            params: { goods: ['iron'] },
-            metadata: {
-                ...Outcome,
-                details: {
-                    kind: 'merchant-pull',
-                    spaces: ['guild.merchant.space.iron-2'],
-                    rows: 1,
-                    columns: 2
-                },
-                completions: 2,
-                points: 3,
-                reevePoints: 1,
-                drawnCount: 2,
-                keep: 1,
-                drawnWritIds: ['writ.mandate.1', 'writ.mandate.2'],
-                payment: {
-                    members: [{ playerId: 'p2', amount: 1 }],
-                    charity: { id: 'guild.merchant', amount: 1 },
-                    generalSupply: 1
-                },
-                rankChanges: []
-            }
-        }),
+        action: ActionSamples[ActionType.GuildAction],
         actor: 'You used Merchant pull: filled iron 2 on the market · 1 row, 2 columns · 2 completions · +3 vp · paid Ben 1s, charity 1s, general supply 1s · reeve +1 vp · drew 2 writs, to keep 1: Mandate 1, Mandate 2',
         other: 'Ana used Merchant pull: filled iron 2 on the market · 1 row, 2 columns · 2 completions · +3 vp · paid Ben 1s, charity 1s, general supply 1s · reeve +1 vp · drew 2 writs, to keep 1'
     },
     [ActionType.Feast]: {
-        action: sample<Feast>({
-            ...Base,
-            type: ActionType.Feast,
-            spaceId: 'space.desert.2',
-            opponentId: 'p2',
-            guildId: 'monk',
-            params: {},
-            metadata: {
-                ...Outcome,
-                fn: 'pull',
-                feastPoints: 2,
-                details: { kind: 'monk-pull', sealIds: ['seal.1'], rosaryTotal: 9 },
-                points: 1
-            }
-        }),
-        actor: 'You feasted with Ben at Desert 2, using Monk pull: flipped a seal to bead +2 · rosary now 9 · +1 vp · feast +2 vp',
-        other: 'Ana feasted with Ben at Desert 2, using Monk pull: flipped a seal to bead +2 · rosary now 9 · +1 vp · feast +2 vp'
+        action: ActionSamples[ActionType.Feast],
+        actor: 'You feasted with Ben at desert, using Monk pull: flipped a seal to bead +2 · rosary now 9 · +1 vp · feast +2 vp',
+        other: 'Ana feasted with Ben at desert, using Monk pull: flipped a seal to bead +2 · rosary now 9 · +1 vp · feast +2 vp'
     },
     [ActionType.Explore]: {
-        action: sample<Explore>({
-            ...Base,
-            type: ActionType.Explore,
-            revealsInfo: true,
-            metadata: {
-                drawnCount: 3,
-                keep: 1,
-                drawnWritIds: ['writ.mandate.1', 'writ.mandate.2', 'writ.mandate.3']
-            }
-        }),
+        action: ActionSamples[ActionType.Explore],
         actor: 'You drew 3 writs, to keep 1: Mandate 1, Mandate 2, Mandate 3',
         other: 'Ana drew 3 writs, to keep 1'
     },
     [ActionType.KeepWrits]: {
-        action: sample<KeepWrits>({
-            ...Base,
-            type: ActionType.KeepWrits,
-            keep: ['writ.mandate.1'],
-            metadata: {
-                keptCount: 1,
-                returnedCount: 2,
-                returned: [
-                    { slot: 0, writId: 'writ.mandate.2' },
-                    { slot: 1, writId: 'writ.mandate.3' }
-                ]
-            }
-        }),
+        action: ActionSamples[ActionType.KeepWrits],
         actor: 'You drew 3, kept 1: Mandate 1; 2 under the deck: Mandate 2, Mandate 3',
         other: 'Ana drew 3, kept 1, 2 under the deck'
     },
     [ActionType.DiscardWrit]: {
-        action: sample<DiscardWrit>({
-            ...Base,
-            type: ActionType.DiscardWrit,
-            writId: 'writ.mandate.7',
-            ...DiscardAnyTime,
-            metadata: { slot: 2 }
-        }),
+        action: ActionSamples[ActionType.DiscardWrit],
         actor: 'You discarded Mandate 7 under the deck',
         other: 'Ana discarded a writ under the deck'
     },
     [ActionType.Improve]: {
-        action: sample<Improve>({
-            ...Base,
-            type: ActionType.Improve,
-            spaceId: 'space.forest.2',
-            metadata: {
-                from: 'outpost',
-                to: 'farm',
-                discId: 'disc.double.9',
-                tile: { tileId: 'tile.forest.ii', landscape: 'sulfur-mine', vp: 3 },
-                ...NoRanks
-            }
-        }),
-        actor: 'You improved Forest 2 from outpost to farm · disc outpost/farm · took Forest II (sulfur mine) · +3 vp',
-        other: 'Ana improved Forest 2 from outpost to farm · disc outpost/farm · took Forest II (sulfur mine) · +3 vp'
+        action: ActionSamples[ActionType.Improve],
+        actor: 'You improved forest from outpost to farm · disc outpost/farm · took Forest II (sulfur mine) · +3 vp',
+        other: 'Ana improved forest from outpost to farm · disc outpost/farm · took Forest II (sulfur mine) · +3 vp'
     },
     [ActionType.TendLandscape]: {
-        action: sample<TendLandscape>({
-            ...Base,
-            type: ActionType.TendLandscape,
-            tileId: 'tile.forest.ii',
-            spaceId: 'space.forest.2',
-            collect: true,
-            metadata: {
-                landscape: 'sulfur-mine',
-                filled: 2,
-                vp: 1,
-                collected: { kept: 2, paid: 1, rulerId: 'p2' },
-                ...NoRanks
-            }
-        }),
-        actor: 'You tended the sulfur mine at Forest 2 · filled 2 · +1 vp · collected: kept 2, paid Ben 1',
-        other: 'Ana tended the sulfur mine at Forest 2 · filled 2 · +1 vp · collected: kept 2, paid Ben 1'
+        action: ActionSamples[ActionType.TendLandscape],
+        actor: 'You tended the sulfur mine at forest · filled 2 · +1 vp · collected: kept 2, paid Ben 1',
+        other: 'Ana tended the sulfur mine at forest · filled 2 · +1 vp · collected: kept 2, paid Ben 1'
     },
     [ActionType.Harvest]: {
-        action: sample<Harvest>({
-            ...Base,
-            type: ActionType.Harvest,
-            revealsInfo: true,
-            spaceId: 'space.forest.2',
-            mode: 'favours',
-            metadata: {
-                total: 3,
-                drawn: { ...EmptyGoods, wood: 2, iron: 1 },
-                vp: 1,
-                favours: { ...EmptyGoods, wood: 1 },
-                beadsFlipped: 1
-            }
-        }),
-        actor: 'You harvested Forest 2 · drew 1 iron, 2 wood · +1 vp · favours 1 wood · 1 bead flipped',
-        other: 'Ana harvested Forest 2 · drew 1 iron, 2 wood · +1 vp · favours 1 wood · 1 bead flipped'
+        action: ActionSamples[ActionType.Harvest],
+        actor: 'You harvested forest · drew 1 iron, 2 wood · +1 vp · favours 1 wood · 1 bead flipped',
+        other: 'Ana harvested forest · drew 1 iron, 2 wood · +1 vp · favours 1 wood · 1 bead flipped'
     },
     [ActionType.Conquer]: {
-        action: sample<Conquer>({
-            ...Base,
-            type: ActionType.Conquer,
-            spaceId: 'space.desert.3',
-            target: { kind: 'pawn', playerId: 'p2', n: 1 },
-            metadata: { defenderId: 'p2', character: 'knight', asked: true }
-        }),
-        actor: "You attacked Ben's knight at Desert 3 and asked Ben to answer",
-        other: "Ana attacked Ben's knight at Desert 3 and asked Ben to answer"
+        action: ActionSamples[ActionType.Conquer],
+        actor: "You attacked Ben's knight at desert and asked Ben to answer",
+        other: "Ana attacked Ben's knight at desert and asked Ben to answer"
     },
     [ActionType.AnswerAttack]: {
-        action: sample<AnswerAttack>({
-            ...Base,
-            playerId: 'p2',
-            type: ActionType.AnswerAttack,
-            revealsInfo: true,
-            flipDefend: true,
-            metadata: { vp: 2 }
-        }),
+        action: ActionSamples[ActionType.AnswerAttack],
         actor: 'Ben flipped Defend · +2 vp',
         other: 'Ben flipped Defend · +2 vp'
     },
     [ActionType.CommitAttack]: {
-        action: sample<CommitAttack>({
-            ...Base,
-            type: ActionType.CommitAttack,
-            saltpeter: 2,
-            weapons: [{ writId: 'writ.mandate.1', alternative: 'writ.mandate.1.alt.2' }],
-            metadata: {
-                defenderId: 'p2',
-                spaceId: 'space.desert.3',
-                target: { kind: 'pawn', playerId: 'p2', n: 1 },
-                defendFlipped: true,
-                attack: { pawns: 2, monsters: 0, saltpeter: 2, weapons: 2, serf: 0, total: 6 },
-                defence: { pawns: 1, monsters: 0, feudum: 0, subject: 0, defend: 2, total: 3 },
-                attackerWins: true,
-                vp: 3,
-                rankChanges: [{ guildId: 'knight', playerId: 'p2', from: 'master' }],
-                conquered: { kind: 'pawn', n: 1, character: 'knight' },
-                weaponStrengths: [{ writId: 'writ.mandate.1', attack: 2, slot: 0 }]
-            }
-        }),
+        action: ActionSamples[ActionType.CommitAttack],
         actor: "You added 2 saltpeter and Mandate 1 (+2 attack) · attack 6, defence 3: the attack won · +3 vp · Ben's knight went home · Ben left the Knight guild",
         other: "Ana added 2 saltpeter and Mandate 1 (+2 attack) · attack 6, defence 3: the attack won · +3 vp · Ben's knight went home · Ben left the Knight guild"
     },
     [ActionType.StarveThePeople]: {
-        action: sample<StarveThePeople>({
-            ...Base,
-            type: ActionType.StarveThePeople,
-            spaceId: 'space.desert.3',
-            targetPlayerId: 'p2',
-            role: 'serf',
-            metadata: {
-                asked: false,
-                starved: { beads: ['seal.1', 'seal.2'], rankChanges: [] }
-            }
-        }),
-        actor: "You starved Ben's serf at Desert 3 · 2 chicken beads returned",
-        other: "Ana starved Ben's serf at Desert 3 · 2 chicken beads returned"
+        action: ActionSamples[ActionType.StarveThePeople],
+        actor: "You starved Ben's serf at desert · 2 chicken beads returned",
+        other: "Ana starved Ben's serf at desert · 2 chicken beads returned"
     },
     [ActionType.AnswerStarve]: {
-        action: sample<AnswerStarve>({
-            ...Base,
-            playerId: 'p2',
-            type: ActionType.AnswerStarve,
-            revealsInfo: true,
-            royalImmunity: true,
-            metadata: { actorId: 'p1', spaceId: 'space.desert.3', role: 'serf', cancelled: true }
-        }),
-        actor: 'Ben played Royal Immunity at Desert 3',
-        other: 'Ben played Royal Immunity at Desert 3'
+        action: ActionSamples[ActionType.AnswerStarve],
+        actor: 'Ben played Royal Immunity at desert',
+        other: 'Ben played Royal Immunity at desert'
     },
     [ActionType.ReclaimImmunitySeal]: {
-        action: sample<ReclaimImmunitySeal>({
-            ...Base,
-            type: ActionType.ReclaimImmunitySeal,
-            spaceId: 'space.desert.3',
-            role: 'serf'
-        }),
-        actor: 'You took back the Royal Immunity seal from the serf at Desert 3',
-        other: 'Ana took back the Royal Immunity seal from the serf at Desert 3'
+        action: ActionSamples[ActionType.ReclaimImmunitySeal],
+        actor: 'You took back the Royal Immunity seal from the serf at desert',
+        other: 'Ana took back the Royal Immunity seal from the serf at desert'
     },
     [ActionType.ChooseFavours]: {
-        action: sample<ChooseFavours>({
-            ...Base,
-            type: ActionType.ChooseFavours,
-            favours: { ...EmptyGoods, food: 1 },
-            metadata: {
-                spaceId: 'space.forest.2',
-                drawn: { ...EmptyGoods, food: 1, iron: 1 },
-                favours: { ...EmptyGoods, food: 1 },
-                beadsFlipped: 1
-            }
-        }),
+        action: ActionSamples[ActionType.ChooseFavours],
         actor: 'You took favours 1 food · 1 bead flipped',
         other: 'Ana took favours 1 food · 1 bead flipped'
     },
     [ActionType.PlayMandate]: {
-        action: sample<PlayMandate>({
-            ...Base,
-            type: ActionType.PlayMandate,
-            writId: 'writ.mandate.7',
-            alternative: 'writ.mandate.7.alt.1',
-            wildTiles: [{ tileId: 'tile.forest.ii', good: 'iron' }],
-            metadata: { slot: 3, received: { kind: 'shillings', amount: 3 } }
-        }),
+        action: ActionSamples[ActionType.PlayMandate],
         actor: 'You played Mandate 7 for 3s · used Forest II for iron',
         other: 'Ana played Mandate 7 for 3s · used Forest II for iron'
     },
     [ActionType.SpendRegionTile]: {
-        action: sample<SpendRegionTile>({
-            ...Base,
-            type: ActionType.SpendRegionTile,
-            tileId: 'tile.forest.ii',
-            good: 'iron'
-        }),
+        action: ActionSamples[ActionType.SpendRegionTile],
         actor: 'You used Forest II for iron',
         other: 'Ana used Forest II for iron'
     },
     [ActionType.PlaceVessel]: {
-        action: sample<PlaceVessel>({
-            ...Base,
-            type: ActionType.PlaceVessel,
-            vesselType: 'flying-machine',
-            pawn: 1,
-            metadata: { spaceId: 'space.desert.3' }
-        }),
-        actor: 'You placed a flying machine at Desert 3',
-        other: 'Ana placed a flying machine at Desert 3'
+        action: ActionSamples[ActionType.PlaceVessel],
+        actor: 'You placed a flying machine at desert',
+        other: 'Ana placed a flying machine at desert'
     },
     [ActionType.Nourish]: {
-        action: sample<Nourish>({
-            ...Base,
-            type: ActionType.Nourish,
-            wineFed: [2],
-            unfed: [3],
-            metadata: {
-                foodFed: [1],
-                returned: [{ n: 3, left: { spaceId: 'space.forest.2', character: 'monk' } }],
-                ...NoRanks
-            }
-        }),
-        actor: 'You fed 1 food, 1 wine · unfed: the monk from Forest 2 returned',
-        other: 'Ana fed 1 food, 1 wine · unfed: the monk from Forest 2 returned'
+        action: ActionSamples[ActionType.Nourish],
+        actor: 'You fed 1 food, 1 wine · unfed: the monk from forest returned',
+        other: 'Ana fed 1 food, 1 wine · unfed: the monk from forest returned'
     },
     [ActionType.CollectLandscapes]: {
-        action: sample<CollectLandscapes>({
-            ...Base,
-            type: ActionType.CollectLandscapes,
-            spaceIds: ['space.forest.2'],
-            metadata: {
-                collections: [
-                    {
-                        spaceId: 'space.forest.2',
-                        landscape: 'archery-butt',
-                        collected: {
-                            kept: 2,
-                            paid: 1,
-                            rulerId: 'p2',
-                            seatMarkers: 2,
-                            rulerMarkers: 1
-                        }
-                    }
-                ],
-                ...NoRanks
-            }
-        }),
-        actor: 'You collected the archery butt at Forest 2: kept 2, paid Ben 1, markers 2 and 1',
-        other: 'Ana collected the archery butt at Forest 2: kept 2, paid Ben 1, markers 2 and 1'
+        action: ActionSamples[ActionType.CollectLandscapes],
+        actor: 'You collected the archery butt at forest: kept 2, paid Ben 1, markers 2 and 1',
+        other: 'Ana collected the archery butt at forest: kept 2, paid Ben 1, markers 2 and 1'
     },
     [ActionType.StartRound]: {
-        action: sample<StartRound>({
-            ...System,
-            type: ActionType.StartRound,
-            metadata: { round: 3, drunk: [{ playerId: 'p1', n: 1 }] }
-        }),
+        action: ActionSamples[ActionType.StartRound],
         actor: 'Round 3 began · 1 pawn drunk',
         other: 'Round 3 began · 1 pawn drunk'
     },
     [ActionType.RevealPouches]: {
-        action: sample<RevealPouches>({
-            ...System,
-            type: ActionType.RevealPouches,
-            revealsInfo: true,
-            metadata: { pouches: [{ playerId: 'p1', good: 'sulfur' }] }
-        }),
+        action: ActionSamples[ActionType.RevealPouches],
         actor: 'All finalised · pouch goods revealed: You sulfur 2 in a row',
         other: 'All finalised · pouch goods revealed: Ana sulfur 2 in a row'
     },
     [ActionType.AdvanceTurn]: {
-        action: sample<AdvanceTurn>({
-            ...System,
-            type: ActionType.AdvanceTurn,
-            metadata: { outcome: 'next-seat', turnPlayerId: 'p1' }
-        }),
+        action: ActionSamples[ActionType.AdvanceTurn],
         actor: 'The turn passed to you',
         other: 'The turn passed to Ana'
     },
     [ActionType.NourishPawns]: {
-        action: sample<NourishPawns>({
-            ...System,
-            type: ActionType.NourishPawns,
-            metadata: {
-                fed: [
-                    {
-                        playerId: 'p1',
-                        wineFed: [2],
-                        foodFed: [1],
-                        returned: []
-                    }
-                ],
-                rankChanges: []
-            }
-        }),
+        action: ActionSamples[ActionType.NourishPawns],
         actor: 'Pawns ate: You 1 food, 1 wine',
         other: 'Pawns ate: Ana 1 food, 1 wine'
     },
     [ActionType.RollProgressDie]: {
-        action: sample<RollProgressDie>({
-            ...System,
-            type: ActionType.RollProgressDie,
-            metadata: {
-                faces: ['sea', 'forest'],
-                removed: { region: 'forest', tileId: 'tile.forest.ii', landscape: 'orchard' },
-                epochTriggered: 'track.epoch.iii'
-            }
-        }),
+        action: ActionSamples[ActionType.RollProgressDie],
         actor: 'The progress die rolled Sea, Forest · Forest II removed · Epoch III dawned',
         other: 'The progress die rolled Sea, Forest · Forest II removed · Epoch III dawned'
     },
     [ActionType.BeginDawn]: {
-        action: sample<BeginDawn>({
-            ...System,
-            type: ActionType.BeginDawn,
-            metadata: {
-                epoch: 'track.epoch.iii',
-                sheet: [
-                    {
-                        playerId: 'p1',
-                        ranks: [{ guild: 'monk', rank: 'master', vp: 3 }],
-                        landscapes: { empty: 1, filled: 1, vp: 2 },
-                        activeRegions: { regions: ['forest'], vp: 1 },
-                        disloyaltyVp: -1,
-                        total: 5
-                    }
-                ],
-                fills: [{ spaceId: 'space.forest.2', landscape: 'orchard', added: 1 }]
-            }
-        }),
-        actor: 'Dawn of epoch III: You +5 vp (ranks 3, landscapes 2, regions 1, disloyalty -1) · Forest 2: orchard +1',
-        other: 'Dawn of epoch III: Ana +5 vp (ranks 3, landscapes 2, regions 1, disloyalty -1) · Forest 2: orchard +1'
+        action: ActionSamples[ActionType.BeginDawn],
+        actor: 'Dawn of epoch III: You +5 vp (ranks 3, landscapes 2, regions 1, disloyalty -1) · forest: orchard +1',
+        other: 'Dawn of epoch III: Ana +5 vp (ranks 3, landscapes 2, regions 1, disloyalty -1) · forest: orchard +1'
     },
     [ActionType.ReplenishMap]: {
-        action: sample<ReplenishMap>({
-            ...System,
-            type: ActionType.ReplenishMap,
-            revealsInfo: true,
-            metadata: { goods: [{ spaceId: 'space.forest.2', good: 'wood' }] }
-        }),
-        actor: 'New goods: wood at Forest 2',
-        other: 'New goods: wood at Forest 2'
+        action: ActionSamples[ActionType.ReplenishMap],
+        actor: 'New goods: wood at forest',
+        other: 'New goods: wood at forest'
     },
     [ActionType.ReplenishGuilds]: {
-        action: sample<ReplenishGuilds>({
-            ...System,
-            type: ActionType.ReplenishGuilds,
-            revealsInfo: true,
-            metadata: {
-                market: ['guild.merchant.space.iron-2'],
-                carts: [],
-                vessels: ['ship'],
-                knightRows: [],
-                scrolls: ['guild.noble.scroll.r1c1'],
-                rosary: ['seal.1'],
-                chickens: [],
-                barn: ['wood']
-            }
-        }),
+        action: ActionSamples[ActionType.ReplenishGuilds],
         actor: 'The guilds refilled: 1 market good, 1 vessel, 1 seal, 1 barn good · beads flipped: bead +2',
         other: 'The guilds refilled: 1 market good, 1 vessel, 1 seal, 1 barn good · beads flipped: bead +2'
     },
     [ActionType.EndRound]: {
-        action: sample<EndRound>({
-            ...System,
-            type: ActionType.EndRound,
-            metadata: {
-                startingPlayerId: 'p2',
-                pouchesPaid: [{ playerId: 'p1', good: 'sulfur' }],
-                sobered: []
-            }
-        }),
+        action: ActionSamples[ActionType.EndRound],
         actor: 'The round ended · pouches paid: You sulfur · start player passed to Ben',
         other: 'The round ended · pouches paid: Ana sulfur · start player passed to Ben'
     },
     [ActionType.ScoreGame]: {
-        action: sample<ScoreGame>({
-            ...System,
-            type: ActionType.ScoreGame,
-            revealsInfo: true,
-            metadata: {
-                sheet: [
-                    {
-                        playerId: 'p1',
-                        voyage: { space: 'track.voyage.2', vp: 5 },
-                        largeEmpire: {
-                            outposts: 1,
-                            farms: 1,
-                            towns: 1,
-                            feudums: 1,
-                            sets: 1,
-                            vp: 6
-                        },
-                        shillings: { held: 9, vp: 3 },
-                        charters: [{ writId: 'writ.charter.sulfur-barrel', vp: 5 }],
-                        total: 19,
-                        score: 60
-                    }
-                ],
-                winners: ['p1']
-            }
-        }),
-        actor: 'Final scores: You 60 (voyage 5, empire 6, shillings 3, End game with 2 or 3 sulfur in barrel: 5/7 vp +5) · won by You',
-        other: 'Final scores: Ana 60 (voyage 5, empire 6, shillings 3, End game with 2 or 3 sulfur in barrel: 5/7 vp +5) · won by Ana'
+        action: ActionSamples[ActionType.ScoreGame],
+        actor: 'Final scores: You +19 (voyage 5, empire 6, shillings 3, End game with 2 or 3 sulfur in barrel: 5/7 vp +5) → 60 · won by You',
+        other: 'Final scores: Ana +19 (voyage 5, empire 6, shillings 3, End game with 2 or 3 sulfur in barrel: 5/7 vp +5) → 60 · won by Ana'
     }
 }
 
-/** A writ as a table reads it, stated from the printed writ and not from the UI's own label. */
+/** Stated from the printed writ and not from the UI's own label. */
 function writWords(writId: string): string {
     const writ = RoyalWrits.find(({ id }) => id === writId)
     if (!writ) {
@@ -740,6 +318,16 @@ function writWords(writId: string): string {
     }
     return 'number' in writ ? `Mandate ${writ.number}` : writ.text
 }
+
+const clock = () => new AnimationContext().actionTimeline.parent
+
+beforeAll(() => {
+    clock()?.timeScale(40)
+})
+
+afterAll(() => {
+    clock()?.timeScale(1)
+})
 
 describe('R-X.1 Every action type has its line (contract: Game log and history)', () => {
     it('The logic package lists 40 types, and each has a line', () => {
@@ -775,6 +363,26 @@ describe('R-X.1 Every action type has its line (contract: Game log and history)'
 
     it.each(Object.values(ActionType))('%s reads for a spectator as for another seat', (type) => {
         expect(line(Lines[type].action, undefined)).toBe(Lines[type].other)
+    })
+
+    it('A space is its region alone, for the board prints no number; an accessible name says which', () => {
+        const numbered = /\b(?:sea|island|forest|desert|badlands|mountain) \d/i
+        const placed = /\bthe \w+ (?:sea|island|forest|desert|badlands|mountain) from the left/
+        const names = Object.values(ActionType).map((type) => {
+            const { action } = Lines[type]
+            const read = line(action, 'p3')
+            expect(read, type).not.toMatch(numbered)
+            expect(read, type).not.toMatch(placed)
+            const spoken = describeAction(action, { ...viewOf('p3'), placeName: spaceLabel }) ?? ''
+            expect(spoken, type).not.toMatch(numbered)
+            return spoken
+        })
+        expect(names.filter((name) => placed.test(name)).length).toBeGreaterThan(12)
+        expect(names).toContain('Ana used Forest II for iron')
+        expect(names).toContain('New goods: wood at the second forest from the left')
+        expect(names.find((name) => name.includes(' by ferry'))).toContain(
+            'monk the second forest from the left → the third island from the left by ferry (2s) → the fourth island from the left by road'
+        )
     })
 
     it('An unknown type has no line, so the shared fallback can take it', () => {
@@ -870,9 +478,9 @@ describe("The contract's own wording", () => {
         )
     })
 
-    it('R-4.2.3 A path with its ways, the space as region and number', () => {
+    it('R-4.2.3 A path with its ways, each space as its region', () => {
         expect(line(Lines[ActionType.Move].action, 'p2')).toContain(
-            'monk Forest 2 → Island 1 by ferry (2s) → Island 2 by road'
+            'monk forest → island by ferry (2s) → island by road'
         )
     })
 
@@ -887,10 +495,10 @@ describe("The contract's own wording", () => {
                 'p2'
             )
         expect(untaken('prohibited')).toBe(
-            'Ana improved Forest 2 from outpost to farm · disc outpost/farm · Forest tile not yet legal, none taken'
+            'Ana improved forest from outpost to farm · disc outpost/farm · Forest tile not yet legal, none taken'
         )
         expect(untaken('empty')).toBe(
-            'Ana improved Forest 2 from outpost to farm · disc outpost/farm · no tile left'
+            'Ana improved forest from outpost to farm · disc outpost/farm · no tile left'
         )
     })
 
@@ -1216,7 +824,7 @@ describe('R-X.2, R-4.4.1, R-4.4.3 A line reads the Action as this seat received 
 })
 
 describe('R-X.2 The description cannot fall back on the state', () => {
-    // Walked here, not in the spec below: the corpus takes most of a spec's time limit alone.
+    // Walked here: the corpus takes most of a spec's time limit alone.
     const game = realGames()[0]
 
     it('It takes the Action and who looks, and asks that look for nothing else', () => {
@@ -1230,8 +838,14 @@ describe('R-X.2 The description cannot fall back on the state', () => {
         for (const type of Object.values(ActionType)) {
             describeAction(Lines[type].action, view)
         }
-        // The seats, fixed when the game is made, belong to the look as the names do.
-        expect([...asked].toSorted()).toEqual(['hostView', 'nameOf', 'seats', 'viewerId'])
+        expect([...asked].toSorted()).toEqual([
+            'hostView',
+            'nameOf',
+            'placeName',
+            'plainPlaces',
+            'seats',
+            'viewerId'
+        ])
     })
 
     it('R-4.4.4 The same record reads the same whatever this seat holds in its state', async () => {
@@ -1423,7 +1037,7 @@ describe('R-4.8-H2 A feudum falls: the flip, the markers home, the serf now ruli
 
     it('S37 Each seat reads it', () => {
         expect(line(fell, 'p3')).toContain(
-            'the feudum at Desert 3 fell to an outpost · markers home: Ben 2 · Ana became ruler of the outpost'
+            'the feudum at desert fell to an outpost · markers home: Ben 2 · Ana became ruler of the outpost'
         )
         expect(line(fell, 'p1')).toContain('You became ruler of the outpost')
         expect(line(fell, 'p2')).toContain('markers home: you 2')
@@ -1435,10 +1049,10 @@ describe('R-X.1 Another seat reads its own piece as its own', () => {
         const attacked = Lines[ActionType.Conquer].action
 
         expect(line(attacked, 'p2')).toBe(
-            'Ana attacked your knight at Desert 3 and asked you to answer'
+            'Ana attacked your knight at desert and asked you to answer'
         )
         expect(line(attacked, 'p3')).toBe(
-            "Ana attacked Ben's knight at Desert 3 and asked Ben to answer"
+            "Ana attacked Ben's knight at desert and asked Ben to answer"
         )
     })
 })
@@ -1507,11 +1121,14 @@ describe('R-3.14-H1 A real answer reads the same whichever hand gave it', () => 
     const Held = ['defend', 'tax'] as const
     const NotHeld = ['tax', 'guild'] as const
 
-    async function answered(build: () => Promise<AskTable>, answer: RegExp) {
+    async function answered(
+        build: () => Promise<AskTable>,
+        answer: (asked: AskTable['asked']) => Promise<void>
+    ) {
         const table = await build()
         const { asked, session, third, host } = table
         try {
-            await primaryNamed(asked.actionPanel, answer).send()
+            await answer(asked)
             await settled(asked)
             await settled(session)
             await settled(third)
@@ -1521,29 +1138,40 @@ describe('R-3.14-H1 A real answer reads the same whichever hand gave it', () => 
                 assertExists(last, 'The seat answered')
                 return seat.actionLine(last)
             }
-            return { own: said(asked), attacker: said(session), third: said(third) }
+            const rows = [asked, session, third].map(({ historyLog }) => {
+                const turn = historyLog.entries.filter(isHistoryGroup).at(-1)
+                assertExists(turn, 'The answer is told in an entry')
+                return historyLog
+                    .rowsOf(turn)
+                    .lines.flatMap(({ actions }) => actions.map(({ picture }) => picture))
+            })
+            return { own: said(asked), attacker: said(session), third: said(third), rows }
         } finally {
             host.close()
         }
     }
 
     it('An attack let stand', async () => {
-        const held = await answered(() => askedToDefend(Held), /^Let it stand/)
-        const not = await answered(() => askedToDefend(NotHeld), /^Let it stand/)
+        const standing = (asked: AskTable['asked']) => answerOnBoard(asked, 'cross')
+        const held = await answered(() => askedToDefend(Held), standing)
+        const not = await answered(() => askedToDefend(NotHeld), standing)
 
         expect(held.own).toMatch(/^You let it stand/)
         expect(held.attacker).toMatch(/^Player \d let it stand/)
         expect(held.third).toMatch(/^Player \d let it stand/)
+        expect(held.rows[2][1]).toBeDefined()
         expect(not).toEqual(held)
     })
 
     it('A starving let go', async () => {
-        const held = await answered(() => askedToStarve(Held), /^Let it go/)
-        const not = await answered(() => askedToStarve(NotHeld), /^Let it go/)
+        const going = (asked: AskTable['asked']) => answerOnBoard(asked, 'cross')
+        const held = await answered(() => askedToStarve(Held), going)
+        const not = await answered(() => askedToStarve(NotHeld), going)
 
         expect(held.own).toMatch(/^You let it go/)
         expect(held.attacker).toMatch(/^Player \d let it go/)
         expect(held.third).toMatch(/^Player \d let it go/)
+        expect(held.rows[2][1]).toBeDefined()
         expect(not).toEqual(held)
     })
 })
@@ -1600,7 +1228,11 @@ async function settledAll(...sessions: readonly FeudumGameSession[]) {
     flushSync()
 }
 
-describe('R-X.1 The waiting view ends with what the previous seat just did', () => {
+function previousLines({ actionPanel }: FeudumGameSession): readonly string[] {
+    return linesOf(actionPanel, 'spoken').filter((text) => !text.startsWith('Waiting on '))
+}
+
+describe('R-X.1 The waiting view’s spoken line ends with what the previous seat just did', () => {
     const hosts: FeudumHost[] = []
     afterEach(() => {
         for (const host of hosts.splice(0)) {
@@ -1619,24 +1251,39 @@ describe('R-X.1 The waiting view ends with what the previous seat just did', () 
         return { session, third, asked, host, last }
     }
 
+    it('R-3.14.1 Defend played in turn leaves no line: the card and its +1 say it, History keeps it', async () => {
+        const turn = await atPlayingCards(['defend', 'tax'])
+        hosts.push(turn.host)
+        const actor = await turn.host.openSeat(turn.seat)
+        const watcher = await turn.host.openSeat(turn.other)
+        await actor.playFromHand('defend')
+        await settledAll(actor, watcher)
+        expect(actor.gameState.getPlayerState(turn.seat).played).toEqual([
+            { kind: 'defend', use: 'regular' }
+        ])
+        for (const session of [actor, watcher]) {
+            expect(previousLines(session)).toEqual([])
+        }
+    })
+
     it("From the same line this seat's log reads", async () => {
         const { third, asked, last } = await watching(['defend', 'tax'])
-        const said = third.actionLine(last)
+        const said = third.actionName(last, third.myPlayerId)
         assertExists(said, 'The third seat reads the attack')
 
         expect(said).toMatch(/^Player \d attacked /)
-        expect(linesOf(third.actionPanel, 'previous')).toEqual([said])
-        expect(linesOf(asked.actionPanel, 'previous')).toEqual([])
+        expect(previousLines(third)).toEqual([said])
+        expect(previousLines(asked)).toEqual([])
     })
 
     it('The same whichever hand the asked seat holds', async () => {
         const held = await watching(['defend', 'tax'])
-        const heldLine = linesOf(held.third.actionPanel, 'previous')
+        const heldLine = previousLines(held.third)
         held.host.close()
         hosts.length = 0
         const notHeld = await watching(['tax', 'guild'])
 
-        expect(linesOf(notHeld.third.actionPanel, 'previous')).toEqual(heldLine)
+        expect(previousLines(notHeld.third)).toEqual(heldLine)
     })
 
     it('A System Action after it does not take its place', async () => {
@@ -1650,9 +1297,7 @@ describe('R-X.1 The waiting view ends with what the previous seat just did', () 
         flushSync()
 
         expect(third.actions.at(-1)?.source).toBe(ActionSource.System)
-        expect(linesOf(third.actionPanel, 'previous')).toEqual([
-            `${third.getPlayerName(seat)} forfeited Move`
-        ])
+        expect(previousLines(third)).toEqual([`${third.getPlayerName(seat)} forfeited Move`])
     })
 
     it('R-4.4-H5 a writ another seat discards at any time does not take its place', async () => {
@@ -1665,9 +1310,9 @@ describe('R-X.1 The waiting view ends with what the previous seat just did', () 
         hosts.push(host)
         assertExists(third.myPlayerId, 'A third seat')
         await settledAll(session, third, asked)
-        const attack = linesOf(session.actionPanel, 'previous')
+        const attack = previousLines(session)
         expect(attack.join()).toMatch(/^You attacked /)
-        const seen = linesOf(third.actionPanel, 'previous')
+        const seen = previousLines(third)
 
         const writId = third.gameState.getPlayerState(third.myPlayerId).writs?.[0]
         assertExists(writId, 'The third seat holds a writ')
@@ -1680,8 +1325,8 @@ describe('R-X.1 The waiting view ends with what the previous seat just did', () 
 
         expect(session.actions.at(-1)).toMatchObject({ type: ActionType.DiscardWrit })
         expect(session.gameState.machineState).toBe(MachineState.AwaitingDefence)
-        expect(linesOf(session.actionPanel, 'previous')).toEqual(attack)
-        expect(linesOf(third.actionPanel, 'previous')).toEqual(seen)
+        expect(previousLines(session)).toEqual(attack)
+        expect(previousLines(third)).toEqual(seen)
     })
 
     it('R-4.4-H9 the turn player discarding down to the writ limit is what it just did', async () => {
@@ -1713,7 +1358,7 @@ describe('R-X.1 The waiting view ends with what the previous seat just did', () 
         flushSync()
 
         expect(cardTurnSeat(watcher.gameState)).not.toBe(seat)
-        expect(linesOf(watcher.actionPanel, 'previous')).toEqual([
+        expect(previousLines(watcher)).toEqual([
             `${watcher.getPlayerName(seat)} discarded a writ under the deck`
         ])
     })
@@ -1819,6 +1464,338 @@ describe('R-X.2 Whole games at 2 to 5 seats, every Action from every perspective
     })
 })
 
+function playedLast(host: FeudumHost, type: ActionType): GameAction {
+    const action = host.actions.findLast((played) => played.type === type)
+    assertExists(action, `${type} was played`)
+    return action
+}
+
+function emptyBarrel(state: HydratedFeudumGameState, playerId: string): void {
+    const seat = state.getPlayerState(playerId)
+    state.supply.haversack.sulfur += seat.barrel
+    seat.barrel = 0
+}
+
+function holdSulfurMine(state: HydratedFeudumGameState, playerId: string): TileId {
+    const spare = emptySpace(state, 'outpost')
+    landscapeOn(state, spare, 'sulfur-mine', 0)
+    const tileId = state.spaces[spare].landscape?.tileId
+    assertExists(tileId, 'R-1.4 A sulfur mine was taken from its stack')
+    delete state.spaces[spare].landscape
+    state.getPlayerState(playerId).regionTiles.push(tileId)
+    return tileId
+}
+
+function seatOf(host: FeudumHost, playerId: string) {
+    const seat = host.state.players.find((player) => player.playerId === playerId)
+    assertExists(seat, `${playerId} is seated`)
+    return seat
+}
+
+/** R-3.14.1, R-4.8-H5 The attacker can add nothing, so the answer settles the combat. */
+async function answeredOutright(
+    cards: readonly ActionCardKind[],
+    answer: 'chip' | 'cross',
+    arrange?: (state: HydratedFeudumGameState, seat: string, spaceId: SpaceId) => void
+) {
+    const table = await askedToDefend(cards, (state, seat) => {
+        const at = state
+            .getPlayerState(seat)
+            .pawns.find(({ character }) => character === 'knight')?.spaceId
+        assertExists(at, "The attacker's knight stands at the space")
+        for (const pawn of state.getPlayerState(seat).pawns.slice(0, 3)) {
+            pawn.spaceId = at
+            pawn.character = 'knight'
+        }
+        returnGoods(state, seat)
+        arrange?.(state, seat, at)
+    })
+    const { asked, session, third, host } = table
+    try {
+        await answerOnBoard(asked, answer)
+        await settledAll(asked, session, third)
+        const answered = playedLast(host, ActionType.AnswerAttack)
+        assert(isAnswerAttack(answered), 'The defender answered')
+        const said = (seat: FeudumGameSession) => {
+            const own = seat.actions.findLast(({ type }) => type === ActionType.AnswerAttack)
+            assertExists(own, 'The seat received the answer')
+            return seat.actionLine(own) ?? ''
+        }
+        return {
+            answered,
+            defender: session.getPlayerName(table.other),
+            own: said(asked),
+            attackers: said(session),
+            third: said(third)
+        }
+    } finally {
+        host.close()
+    }
+}
+
+describe('R-X.1 A line says what happened, on real Actions', () => {
+    let host: FeudumHost | undefined
+    afterEach(() => {
+        host?.close()
+        host = undefined
+    })
+
+    it("R-4.6.3 a Farmer trade's goods past the barn go back to the haversack: no spill", async () => {
+        let farmSpaceId: SpaceId = 'space.desert.1'
+        const turn = await guildTable((state, { seat }) => {
+            setBeads(state, { rosary: [2, 3], chickens: [] })
+            farmSpaceId = ruleFarm(state, seat, emptySpace(state, 'farm'), { wood: 3, iron: 2 })
+            setBarn(state, { food: 8 })
+        })
+        host = turn.host
+        await host.send(turn.seat, {
+            type: ActionType.GuildAction,
+            guildId: 'farmer',
+            fn: 'trade',
+            params: { farmSpaceId }
+        })
+        const trade = playedLast(host, ActionType.GuildAction)
+
+        expect(trade).toMatchObject({ metadata: { details: { toHaversack: { wood: 3 } } } })
+        expect(line(trade, turn.seat)).toContain(' · haversack 3 wood')
+        expect(line(trade, turn.seat)).not.toContain('spilt')
+    })
+
+    it("R-6.2 final scores: each seat's gain, with parts that add up to it, then its score", async () => {
+        const round = await playOutRound(5)
+        host = round.host
+        const scoring = playedLast(host, ActionType.ScoreGame)
+        assert(isScoreGame(scoring) && scoring.metadata !== undefined, 'The game was scored')
+        const { sheet } = scoring.metadata
+        const [scores] = line(scoring, undefined)
+            .replace(/^Final scores: /, '')
+            .split(' · ')
+        const rows = scores.split('; ')
+
+        expect(sheet.some(({ total }) => total > 0)).toBe(true)
+        expect(rows).toHaveLength(sheet.length)
+        sheet.forEach(({ playerId, total, score, charters }, index) => {
+            expect(charters).toEqual([])
+            const shown = /^(\S+) \+(\d+)(?: \((.+)\))? → (\d+)$/.exec(rows[index])
+            assertExists(shown, rows[index])
+            const parts = (shown[3] ?? '').split(', ').filter(Boolean)
+            const added = parts.reduce((sum, part) => sum + Number(/(\d+)$/.exec(part)?.[1]), 0)
+            expect(shown[1]).toBe(Names[playerId])
+            expect(Number(shown[2])).toBe(total)
+            expect(added).toBe(total)
+            expect(Number(shown[4])).toBe(score)
+        })
+    })
+
+    it('R-3.7 a Move with no step says it was played, with no empty path', async () => {
+        const turn = await atPlayingCards(['move', 'tax', 'guild'])
+        host = turn.host
+        await host.send(turn.seat, { type: ActionType.Move, steps: [] })
+        const move = playedLast(host, ActionType.Move)
+
+        expect(line(move, turn.seat)).toBe('You played Move')
+        expect(line(move, undefined)).toBe(`${Names[turn.seat]} played Move`)
+    })
+
+    it('R-3.7.3 a Move of Godspeed alone leads with the Godspeed', async () => {
+        const turn = await atPlayingCards(['move', 'tax', 'guild'])
+        host = turn.host
+        host.edit((state) => {
+            const [monk] = state.getPlayerState(turn.seat).pawns
+            monk.spaceId = 'space.desert.3'
+            monk.character = 'monk'
+            state.recomputeRanks()
+        })
+        await host.send(turn.seat, {
+            type: ActionType.Move,
+            steps: [],
+            godspeed: { pawn: 1, to: 'space.desert.4', medium: 'road' }
+        })
+        const move = playedLast(host, ActionType.Move)
+
+        expect(line(move, turn.seat)).toBe('You used Godspeed: monk desert → desert by road')
+    })
+
+    it('R-4.8.3 an answer that settles the combat gives its points to the attacker, from each seat', async () => {
+        const { answered, own, attackers, third } = await answeredOutright(
+            ['tax', 'guild'],
+            'cross'
+        )
+        const combat = answered.metadata?.combat
+        assertExists(combat, 'The answer settled the combat')
+
+        expect(combat.attackerWins).toBe(true)
+        expect(answered.metadata?.vp).toBe(0)
+        expect(own).toMatch(/^You let it stand · /)
+        for (const text of [own, third, attackers]) {
+            expect(text.split(' · ')).toContain(`+${combat.vp} vp to the attacker`)
+            expect(text.split(' · ')).not.toContain(`+${combat.vp} vp`)
+        }
+    })
+
+    it('R-3.14.1, R-4.8.3 a flipped Defend that still loses reads as two scorers', async () => {
+        const { answered, defender, own, attackers, third } = await answeredOutright(
+            ['defend', 'tax'],
+            'chip',
+            (state, seat, spaceId) => giveMonster(state, seat, 'behemoth', spaceId)
+        )
+        const combat = answered.metadata?.combat
+        const defendVp = answered.metadata?.vp ?? 0
+        assertExists(combat, 'The answer settled the combat')
+
+        expect(combat.attackerWins).toBe(true)
+        expect(defendVp).toBeGreaterThan(0)
+        expect(own).toMatch(new RegExp(`^You flipped Defend · \\+${defendVp} vp · `))
+        expect(third).toMatch(new RegExp(`^${defender} flipped Defend · \\+${defendVp} vp · `))
+        expect(attackers).toMatch(new RegExp(`^${defender} flipped Defend · \\+${defendVp} vp · `))
+        for (const text of [own, third, attackers]) {
+            expect(text.split(' · ')).toContain(`+${combat.vp} vp to the attacker`)
+        }
+    })
+
+    it('R-4.10.1 an unfed pawn leaves its vessel at its space, worded as Migrate words it', async () => {
+        const table = await atNourishing((state, { seat }) => {
+            setPawns(state, seat, ['farmer'])
+            holdFood(state, seat, 0)
+            emptyBarrel(state, seat)
+            state.recomputeRanks()
+            state.supply.vessels.ship -= 1
+            state.getPlayerState(seat).pawns[0].vessel = 'ship'
+        })
+        host = table.host
+        await host.send(table.seat, { type: ActionType.Nourish, wineFed: [], unfed: [1] })
+        const nourish = playedLast(host, ActionType.Nourish)
+
+        expect(nourish).toMatchObject({ metadata: { returned: [{ left: { vessel: 'ship' } }] } })
+        expect(line(nourish, table.seat).split(' · ')).toContain(
+            `ship left at ${regionOf(StandingSpace)}`
+        )
+    })
+
+    it('R-4.2-H4 a vessel placed under a pawn on a vessel says the old one was left', async () => {
+        const turn = await atPlayingCards(['improve', 'move', 'tax', 'guild'])
+        host = turn.host
+        host.edit((state) => {
+            setPawns(state, turn.seat, ['farmer'])
+            state.recomputeRanks()
+            state.supply.vessels.ship -= 1
+            state.getPlayerState(turn.seat).pawns[0].vessel = 'ship'
+            state.supply.vessels['flying-machine'] -= 1
+            state.getPlayerState(turn.seat).vessels['flying-machine'] += 1
+        })
+        await host.send(turn.seat, {
+            type: ActionType.PlaceVessel,
+            vesselType: 'flying-machine',
+            pawn: 1
+        })
+        const placed = playedLast(host, ActionType.PlaceVessel)
+
+        expect(placed).toMatchObject({ metadata: { left: 'ship' } })
+        const at = regionOf(StandingSpace)
+        expect(line(placed, turn.seat)).toBe(
+            `You placed a flying machine at ${at} · ship left at ${at}`
+        )
+        expect(line(placed, turn.other)).toContain(` · ship left at ${at}`)
+    })
+
+    it('R-4.3.4, R-4.10.2 a tended landscape collected with sulfur to the barrel says so', async () => {
+        let tileId: TileId = 'tile.sea.i'
+        let spaceId: SpaceId = 'space.desert.1'
+        const turn = await atPlayingCards(['improve', 'move', 'tax', 'guild'])
+        host = turn.host
+        host.edit((state) => {
+            spaceId = emptySpace(state, 'farm')
+            serfOn(state, spaceId, turn.other, turn.seat)
+            state.recomputeRanks()
+            giveGood(state, turn.seat, 'wood')
+            emptyBarrel(state, turn.seat)
+            tileId = holdSulfurMine(state, turn.seat)
+        })
+        await host.send(turn.seat, {
+            type: ActionType.TendLandscape,
+            tileId,
+            spaceId,
+            collect: true,
+            sulfurToBarrel: 2
+        })
+
+        expect(seatOf(host, turn.seat).barrel).toBe(2)
+        expect(line(playedLast(host, ActionType.TendLandscape), turn.seat).split(' · ')).toContain(
+            '2 sulfur to the barrel'
+        )
+    })
+
+    it('R-4.3.4, R-4.10.2 landscapes collected with sulfur to the barrel say so', async () => {
+        let spaceId: SpaceId = 'space.desert.1'
+        const turn = await atPlayingCards(['move', 'tax', 'guild'])
+        host = turn.host
+        host.edit((state) => {
+            spaceId = emptySpace(state, 'farm')
+            serfOn(state, spaceId, turn.other, turn.seat)
+            landscapeOn(state, spaceId, 'sulfur-mine', 0)
+            fillLandscape(state, spaceId)
+            emptyBarrel(state, turn.seat)
+            state.recomputeRanks()
+            state.flow.turn = undefined
+            state.flow.landscapes = { pending: [turn.seat] }
+            state.machineState = MachineState.CollectingLandscapes
+            state.activePlayerIds = [turn.seat]
+        })
+        await host.send(turn.seat, {
+            type: ActionType.CollectLandscapes,
+            spaceIds: [spaceId],
+            sulfurToBarrel: 1
+        })
+
+        expect(seatOf(host, turn.seat).barrel).toBe(1)
+        expect(
+            line(playedLast(host, ActionType.CollectLandscapes), turn.seat).split(' · ')
+        ).toContain('1 sulfur to the barrel')
+    })
+
+    it('R-4.6.3, R-4.10.2 a Merchant trade with its sulfur to the barrel says so', async () => {
+        const turn = await guildTable((state, { seat }) => {
+            setMaster(state, seat, 'merchant')
+            setMarket(state, { sulfur: 3, iron: 2 })
+            setShillings(state, seat, 20)
+            emptyBarrel(state, seat)
+        })
+        host = turn.host
+        await host.send(turn.seat, {
+            type: ActionType.GuildAction,
+            guildId: 'merchant',
+            fn: 'trade',
+            params: { goods: ['sulfur', 'sulfur'], sulfurToBarrel: 2 }
+        })
+
+        expect(seatOf(host, turn.seat).barrel).toBe(2)
+        expect(line(playedLast(host, ActionType.GuildAction), turn.seat).split(' · ')).toContain(
+            '2 sulfur to the barrel'
+        )
+    })
+
+    it('R-4.6.4 a Knight pull uses goods from the Alchemist carts: the seat turned none in', async () => {
+        const turn = await guildTable((state, { seat, other }) => {
+            setJourneyman(state, seat, 'knight', other)
+            setCarts(state, { food: 1, wood: 2 })
+            setVesselsForSale(state, [])
+        })
+        host = turn.host
+        const goods = { ...seatOf(host, turn.seat).goods }
+        await host.send(turn.seat, {
+            type: ActionType.GuildAction,
+            guildId: 'knight',
+            fn: 'pull',
+            params: { inventions: ['ship'] }
+        })
+        const pull = playedLast(host, ActionType.GuildAction)
+
+        expect(seatOf(host, turn.seat).goods).toEqual(goods)
+        expect(line(pull, turn.seat)).not.toContain('turned in')
+        expect(line(pull, turn.seat)).toMatch(/^You used Knight pull: \S.* from the carts · /)
+    })
+})
+
 function rankChangesIn(value: unknown): string[] {
     if (Array.isArray(value)) {
         return value.flatMap(rankChangesIn)
@@ -1839,3 +1816,59 @@ function rankChangesIn(value: unknown): string[] {
             : rankChangesIn(inner)
     )
 }
+
+describe('R-3.7-H1 The voyage step taken unasked reads as a step, not a choice', () => {
+    const step = sample<PlaceDisc>({
+        ...Base,
+        source: ActionSource.System,
+        type: ActionType.PlaceDisc,
+        place: true,
+        metadata: { disc: 'voyage', space: 'track.voyage.3' }
+    })
+    const drawing = sample<PlaceDisc>({
+        ...Base,
+        source: ActionSource.System,
+        type: ActionType.PlaceDisc,
+        place: true,
+        metadata: {
+            disc: 'voyage',
+            space: 'track.voyage.2',
+            drawnCount: 2,
+            drawnWritIds: ['writ.mandate.7', 'writ.mandate.8']
+        }
+    })
+
+    it('for its seat and for another', () => {
+        expect(line(step, 'p1')).toBe('Your disc stepped on to voyage space 3')
+        expect(line(step, 'p3')).toBe("Ana's disc stepped on to voyage space 3")
+    })
+
+    it('with its draw, counted for another seat', () => {
+        expect(line(drawing, 'p3')).toBe("Ana's disc stepped on to voyage space 2 · drew 2 writs")
+    })
+
+    it('beside its picture, which has the number, it is told in plain words', () => {
+        const plain = (action: GameAction) =>
+            describeAction(action, { ...viewOf('p3'), plainPlaces: true })
+        const asked = (metadata: PlaceDisc['metadata']) =>
+            sample<PlaceDisc>({ ...Base, type: ActionType.PlaceDisc, place: true, metadata })
+        const voyage = asked({ disc: 'voyage', space: 'track.voyage.1' })
+        const service = asked({ disc: 'military', space: 'track.military.2' })
+        expect(plain(step)).toBe("Ana's disc stepped on to voyage")
+        expect(plain(drawing)).toBe("Ana's disc stepped on to voyage · drew 2 writs")
+        expect(plain(voyage)).toBe('Ana took a voyage space')
+        expect(plain(service)).toBe('Ana took a service space')
+        expect(line(voyage, 'p3')).toBe('Ana took voyage space 1')
+        expect(line(service, 'p3')).toBe('Ana took service space 2')
+    })
+
+    it('the first placement, asked, still reads as taken', () => {
+        const placed = sample<PlaceDisc>({
+            ...Base,
+            type: ActionType.PlaceDisc,
+            place: true,
+            metadata: { disc: 'voyage', space: 'track.voyage.1' }
+        })
+        expect(line(placed, 'p3')).toBe('Ana took voyage space 1')
+    })
+})

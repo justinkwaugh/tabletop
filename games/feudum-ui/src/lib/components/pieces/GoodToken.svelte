@@ -1,19 +1,35 @@
 <script lang="ts">
     import type { Good } from '@tabletop/feudum'
     import { assetUrl, goodAsset } from '$lib/art/assetMap.js'
+    import { goodOutline } from '$lib/model/pieceOutline.js'
     import { GoodPaths } from '$lib/utils/pieceShapes.js'
     import PieceFrame from './PieceFrame.svelte'
 
-    /** Contract, Palette: its own silhouette as well as its colour, so no good is told by colour alone. */
-    let { good, size = 24, x, y }: { good: Good; size?: number; x?: number; y?: number } = $props()
+    /** Its own silhouette as well as its colour, so no good is told by colour alone. */
+    let {
+        good,
+        size = 24,
+        x,
+        y,
+        dim = false
+    }: {
+        good: Good
+        size?: number
+        x?: number
+        y?: number
+        dim?: boolean
+    } = $props()
+
+    let url = $derived(assetUrl(goodAsset(good)))
 </script>
 
 <PieceFrame
     label={good}
-    url={assetUrl(goodAsset(good))}
+    {url}
     width={size}
     height={size}
     viewBox="0 0 24 24"
+    veil={dim ? goodOutline(good) : undefined}
     {x}
     {y}
 >

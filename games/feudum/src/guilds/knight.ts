@@ -53,7 +53,6 @@ export interface MonsterOffer {
 export interface KnightTradeOffer {
     readonly price: number
     readonly markers: number
-    /** R-4.6.3, R-4.6-H10 */
     readonly monsters: readonly MonsterOffer[]
 }
 
@@ -114,7 +113,6 @@ function tradeDetails(
 }
 
 const KnightTrade: GuildFunctionRow = {
-    /** R-4.6.3, R-4.6.2 */
     reasonClosed(state, { playerId }) {
         if (markersInRow(state, playerId) === 0) {
             return 'Your Knight row holds no markers.'
@@ -205,7 +203,6 @@ const KnightPull: GuildFunctionRow = {
         return performPull(new HydratedFeudumGameState(state.dehydrate()), params)
     },
 
-    /** R-4.6.4 */
     bestCompletions(state) {
         return mostInventions(state, KnightPullInventions)
     }

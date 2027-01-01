@@ -1,36 +1,18 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './errorWatch.js'
-import { boxOf, pressGuildArea, settled, shot, openBenchTable } from './helpers.js'
+import { boxOf, openBenchTable, playFromHand, settled, shot } from './helpers.js'
 import { panel } from './locators.js'
 
-/** Contract, Playing a card */
-
-const hand = (page: Page) => panel(page).locator('[data-hand-line]')
 const tray = (page: Page) => panel(page).locator('[data-card-tray]')
+const played = (page: Page) => page.locator('[data-played-slot]')
 
 async function pressCard(page: Page, name: RegExp) {
-    await hand(page).getByRole('button', { name }).first().click()
-    await settled(page)
+    await playFromHand(page, name)
 }
 
-async function cardsBut(page: Page, picked: string): Promise<Record<string, string>> {
-    return hand(page)
-        .locator('.hand-card [data-row]')
-        .evaluateAll(
-            (rows, skip) =>
-                Object.fromEntries(
-                    rows
-                        .filter((row) => row.getAttribute('data-row') !== skip)
-                        .map((row) => {
-                            const { x, y } = row.getBoundingClientRect()
-                            return [
-                                row.getAttribute('data-row'),
-                                `${Math.round(x)},${Math.round(y)}`
-                            ]
-                        })
-                ),
-            picked
-        )
+async function playedAt(page: Page): Promise<string> {
+    const { x, y } = await boxOf(played(page).locator('[data-played-card]').first())
+    return `${Math.round(x)},${Math.round(y)}`
 }
 
 async function trayFit(box: Locator) {
@@ -49,63 +31,45 @@ async function trayFit(box: Locator) {
     })
 }
 
-test('Playing a card: a tray of mode buttons is as wide as they are, and the cards stay put as its step changes', async ({
+test('Playing a card: a tray of mode buttons is as wide as they are, and the played card stays put as a Move step changes its pips', async ({
     page
 }) => {
     await openBenchTable(page, 'cardTray')
-    await pressCard(page, /^Influence/)
+    await pressCard(page, /^Explore/)
     await expect(tray(page)).toBeVisible()
-    await expect(tray(page).getByRole('button', { name: 'Forfeit', exact: true })).toBeVisible()
+    await expect(tray(page).getByRole('button', { name: 'Forfeit', exact: true })).toHaveCount(0)
     const fit = await trayFit(tray(page))
     expect(fit.width).toBeLessThanOrEqual(fit.content + 2)
-    const line = await boxOf(hand(page))
-    const last = await boxOf(hand(page).locator('.hand-card').last())
-    expect(Math.abs(last.x + last.width - (line.x + line.width))).toBeLessThanOrEqual(1)
     await shot(page, 'tray-two-buttons')
 
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
     await pressCard(page, /^Move/)
-    const before = await cardsBut(page, 'Move')
-    const step = await tray(page).innerText()
+    const before = await playedAt(page)
+    await expect(tray(page)).toHaveCount(0)
+    const pips = played(page).locator('[data-steps-left]')
+    const step = await pips.getAttribute('data-steps-left')
     await page
         .locator('[data-board-surface] [data-pick^="space:"][data-pick-role="lit"]')
         .first()
         .click()
     await settled(page)
-    expect(await tray(page).innerText()).not.toBe(step)
-    expect(await cardsBut(page, 'Move')).toEqual(before)
-})
-
-test('Playing a card: the trade picker’s tray still takes the line’s room', async ({ page }) => {
-    await openBenchTable(page, 'merchantTrade')
-    await pressCard(page, /^Guild/)
-    if ((await page.locator('[data-board-popup]').count()) === 0) {
-        await pressGuildArea(page, 'merchant')
-    }
-    await page
-        .locator('[data-board-popup] button')
-        .filter({ hasText: /^\s*Trade/ })
-        .first()
-        .click()
-    await settled(page)
-    const box = await boxOf(tray(page))
-    expect(box.width).toBeGreaterThan(600)
-    await shot(page, 'tray-trade-picker')
+    expect(await pips.getAttribute('data-steps-left')).not.toBe(step)
+    expect(await playedAt(page)).toEqual(before)
 })
 
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-    test('Playing a card: the tray takes the line under the hand, and the cards stay put', async ({
+    test('Playing a card: the played card takes the hand’s place, the hand hidden, and the tray stays in the panel', async ({
         page
     }) => {
         await openBenchTable(page, 'cardTray')
-        const before = await cardsBut(page, 'Influence')
-        await pressCard(page, /^Influence/)
+        await pressCard(page, /^Explore/)
         await expect(tray(page)).toBeVisible()
-        expect(await cardsBut(page, 'Influence')).toEqual(before)
-        const cards = await boxOf(hand(page).locator('.hand-card').last())
-        const box = await boxOf(tray(page))
-        expect(box.y).toBeGreaterThan(cards.y + cards.height - 6)
+        await expect(page.locator('[data-bottom-hand]')).toHaveCount(0)
+        const slot = page.locator('[data-played-in-hand] [data-played-slot]')
+        await expect(slot.locator('[data-played-card="explore"]')).toBeVisible()
+        await expect(panel(page).locator('[data-played-slot]')).toHaveCount(0)
         await shot(page, 'tray-two-buttons-phone')
     })
 })

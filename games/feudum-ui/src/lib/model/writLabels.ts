@@ -14,20 +14,20 @@ import {
 
 type SupplyCounts = Pick<HydratedFeudumGameState['supply'], 'vessels'>
 
-/** R-7 What a writ is called in a row: a mandate by its number, a charter by its wording. */
+/** R-7 A mandate by its number, a charter by its wording. */
 export function writName(writId: WritId): string {
     const writ = RoyalWrits.find(({ id }) => id === writId)
     assertExists(writ, `R-7 ${writId} is a writ`)
     return 'number' in writ ? `Mandate ${writ.number}` : writ.text
 }
 
-/** R-4.4.2 A turn-in mandate's alternatives as printed, A first. */
+/** R-4.4.2 As printed, A first. */
 function printedAlternatives(writId: WritId): readonly MandateAlternative[] {
     const mandate = Mandates.find(({ id }) => id === writId)
     return mandate?.kind === 'turn-in' ? mandate.alternatives : []
 }
 
-/** R-4.8.2 A weapon's alternative, in the rulebook's words. */
+/** R-4.8.2 In the rulebook's words. */
 export function weaponLabel(writId: WritId, alternative: MandateAlternativeId): string {
     const printed = printedAlternatives(writId).find(({ id }) => id === alternative)
     assertExists(printed, `${writId} prints ${alternative}`)
@@ -48,7 +48,6 @@ function rewardText(reward: PlayMandateOffer['reward'], supply?: SupplyCounts): 
             return `+${reward.amount} attack`
         case 'vessel': {
             const name = spaced(reward.vessel)
-            // Contract, Supply: a vessel reward says how many the general supply has left.
             return supply ? `${name} · ${supply.vessels[reward.vessel]} left` : name
         }
         case 'goods':
@@ -59,7 +58,7 @@ function rewardText(reward: PlayMandateOffer['reward'], supply?: SupplyCounts): 
     }
 }
 
-/** R-4.4.2 S50 "A: 1 food → 3s": the letter and what is turned in, or the guild, and the reward. */
+/** R-4.4.2 "A: 1 food → 3s" */
 export function mandateChoiceLabel(
     { writId, alternative, turnedIn, reward, rewardGuild }: PlayMandateOffer,
     supply?: SupplyCounts

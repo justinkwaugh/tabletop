@@ -11,6 +11,7 @@ import {
 import {
     RunInstructionStopReason,
     declaredRunInstructionFor,
+    dropBroughtRuns,
     removeRunInstruction,
     type RunInstructionState
 } from './instructedRuns.js'
@@ -49,5 +50,7 @@ export class HydratedStopRunInstruction
         assertExists(declared, 'There is no run instruction to stop')
         if (this.reason === 'president-changed') removeRunInstruction(state, this.companyId)
         else declared.stopReason = this.reason
+        // The president took the turn back, so a run the rules make must not take it again.
+        if (this.reason === 'undone') dropBroughtRuns(state, this.companyId)
     }
 }

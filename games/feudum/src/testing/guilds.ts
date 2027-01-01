@@ -119,7 +119,7 @@ export function setCoffer(state: HydratedFeudumGameState, amount: number): void 
     state.guilds.monk.coffer = amount
 }
 
-/** R-4.6-H3 The pot each guild's charity names is provisional, so a spec reads both together. */
+/** R-4.6.2 Both charity pots together, for a spec that counts the share wherever it goes (R-4.6-H3). */
 export function charityTotal(state: HydratedFeudumGameState): number {
     return state.guilds.farmer.purse + state.guilds.monk.coffer
 }
@@ -252,7 +252,6 @@ export function tableAtGuild(
     return { table, playerId, others }
 }
 
-/** R-3.16.1 */
 export function ruleFarm(
     state: HydratedFeudumGameState,
     playerId: string,

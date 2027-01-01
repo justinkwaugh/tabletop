@@ -1,4 +1,5 @@
 import * as Type from 'typebox'
+import type { WildTileSpend } from '../model/payments.js'
 import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction, MachineContext, Visibility } from '@tabletop/common'
 import type { WritId } from '../data/writs.js'
@@ -9,6 +10,7 @@ import { ComponentCount, WritIdSchema } from '../model/stateSchemas.js'
 import { writDeckCount } from '../model/writDeck.js'
 import {
     CardPlayFields,
+    CardTileFields,
     playCard,
     reasonCardPlayRefused,
     type CardPlayInput,
@@ -37,6 +39,7 @@ export const Explore = Type.Evaluate(
     Type.Intersect([
         Type.Omit(GameAction, ['playerId', 'revealsInfo']),
         CardPlayFields,
+        CardTileFields,
         Type.Object({
             type: Type.Literal(ActionType.Explore),
             playerId: Type.String(),
@@ -76,10 +79,8 @@ export function reasonExploreRefused(
 }
 
 export interface ExploreOffer {
-    /** R-4.4-H2 */
     readonly drawCount: number
     readonly keep: number
-    /** R-X.2 */
     readonly revealsInfo: true
 }
 
@@ -103,6 +104,7 @@ export class HydratedExplore extends HydratableAction<typeof Explore> implements
     declare metadata?: ExploreMetadata
     declare asRepeat?: RepeatMode
     declare secondCard?: true
+    declare wildTiles?: WildTileSpend[]
 
     constructor(data: Explore) {
         super(data, ExploreValidator)
@@ -114,7 +116,7 @@ export class HydratedExplore extends HydratableAction<typeof Explore> implements
         if (reason) {
             throw Error(reason)
         }
-        playCard(state, this.playerId, 'explore', 'regular', this)
+        playCard(state, this.playerId, 'explore', 'regular', this, this.wildTiles)
         const drawnCount = drawWritsToKeep(
             state,
             { draw: exploreDrawCount(state, this.playerId), keep: ExploreKeep },

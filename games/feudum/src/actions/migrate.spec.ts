@@ -35,7 +35,6 @@ function offBoard(state: HydratedFeudumGameState, playerId: string): void {
     pawn.character = undefined
 }
 
-/** R-1.1 */
 function allOnBoard(state: HydratedFeudumGameState, playerId: string): void {
     for (const pawn of state.getPlayerState(playerId).pawns) {
         pawn.spaceId ??= HOME
@@ -49,7 +48,6 @@ function turnFoodIn(state: HydratedFeudumGameState, playerId: string): void {
     goods.food = 0
 }
 
-/** R-4.3.3 */
 function collectTile(state: HydratedFeudumGameState, playerId: string): void {
     const tileId = state.regionStacks.sea.shift()
     assertExists(tileId, 'R-4.3.1 The sea stack holds a tile')
@@ -242,6 +240,26 @@ describe('Migrate onto the board: R-3.6.1 (S13)', () => {
         expect(table.state.tilesOutOfGame).toContain(tileId)
         expect(seat.goods.food).toBe(0)
         expect(table.state.supply.haversack.food).toBe(haversack)
+    })
+
+    it('R-4.3-H3 a stored migrate with a tile past the food short still replays as before', () => {
+        const { table, playerId } = tableWith((state, id) => {
+            turnFoodIn(state, id)
+            collectTile(state, id)
+            collectTile(state, id)
+        })
+        const [first, second] = table.seat(playerId).regionTiles
+        const onto = { character: 'monk', spaceId: HOME } as const
+        const wildTiles = [
+            { tileId: first, good: 'food' as const },
+            { tileId: second, good: 'food' as const }
+        ]
+        expect(
+            reasonMigrateRefused(table.hydrated(), playerId, { pawn: 2, onto, wildTiles })
+        ).toBeUndefined()
+        table.send(playerId, { type: ActionType.Migrate, pawn: 2, onto, wildTiles })
+        expect(table.seat(playerId).regionTiles).toEqual([])
+        expect(table.seat(playerId).goods.food).toBe(1)
     })
 
     it('R-4.3.3 refuses a tile the seat does not hold, with the reason', () => {

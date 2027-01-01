@@ -10,6 +10,7 @@ import {
 import { instructedRunsOf } from '../actions/eighteenXXPlayerAction.js'
 import {
     attachInstructedRuns,
+    keepBroughtRuns,
     declaredRunInstructionFor,
     type InstructedRunRules,
     type RunInstructionState,
@@ -46,8 +47,20 @@ export class InstructedRunsHandler<S extends State> implements MachineStateHandl
             new Set(companyIds).size === companyIds.length &&
             companyIds.every(
                 (companyId) =>
-                    !!declaredRunInstructionFor(state, companyId) || declaredHere(companyId)
+                    !!declaredRunInstructionFor(state, companyId) ||
+                    declaredHere(companyId) ||
+                    this.mayBeCompelled(companyId, state)
             )
+        )
+    }
+
+    /**
+     * The Action's own cascade may float the company or compel its run, so a run may come for any.
+     */
+    private mayBeCompelled(companyId: string, state: S): boolean {
+        return (
+            !!this.rules?.routeRules.runCompelled &&
+            state.companies.some((company) => company.id === companyId)
         )
     }
 
@@ -99,6 +112,8 @@ export class InstructedRunsHandler<S extends State> implements MachineStateHandl
             : this.handler.onAction(action, context)
         const attachments = instructedRunsOf(action)
         if (attachments) attachInstructedRuns(state, attachments)
+        if (this.rules?.routeRules.runCompelled && action.source === ActionSource.User)
+            keepBroughtRuns(state, attachments)
         return next
     }
 }

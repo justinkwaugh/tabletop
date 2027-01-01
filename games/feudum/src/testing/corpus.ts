@@ -70,7 +70,6 @@ export const AtWill = registered.filter(isTiming('at-will')).flatMap(({ writId, 
     })
 )
 
-/** R-4.4-H1 */
 export const WeaponBonuses = registered.filter(isTiming('attack')).flatMap(({ writId, bonuses }) =>
     bonuses.map(({ alternative, turnedIn, attack }) => ({
         name: writKey(writId, { alternative }),
@@ -90,7 +89,6 @@ export function setStars(state: HydratedFeudumGameState, seat: string, guild?: G
     }
 }
 
-/** R-4.4.3, R-6.2 */
 export const TopScore: Readonly<Record<CharterId, number>> = {
     'writ.charter.sulfur-barrel': 7,
     'writ.charter.eastern-kingdom': 9,

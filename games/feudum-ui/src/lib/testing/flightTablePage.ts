@@ -32,11 +32,12 @@ export interface FlightFrame {
 
 export type Box = Readonly<Point> & Pick<DOMRectReadOnly, 'left' | 'right' | 'top' | 'bottom'>
 
-function seenCopies(): SeenCopy[] {
+/** `all` counts one hidden as it landed too, where it lies. */
+function seenCopies(all = false): SeenCopy[] {
     return [...document.querySelectorAll('[data-flight]')].flatMap((copy) => {
         const side = copy.querySelector('[data-flight-side]:not([hidden])')
         const box = side?.getBoundingClientRect()
-        if (!box || getComputedStyle(copy).visibility === 'hidden') {
+        if (!box || (!all && getComputedStyle(copy).visibility === 'hidden')) {
             return []
         }
         return [
@@ -146,15 +147,22 @@ export async function openFlightTable(viewer: 'drawer' | 'other') {
         edit(to)
         const animationContext = new AnimationContext()
         const frames = await framesOf(async () => {
-            await session.onGameStateChange({ from, to, action, animationContext })
+            await session.onGameStateChange({
+                kind: 'own-action',
+                from,
+                to,
+                action,
+                animationContext
+            })
             await animationContext.play()
         }, midway)
         const last = frameOf(performance.now())
+        const landed = seenCopies(true)
         const boardEnd = boardEndOnScreen(session)
         session.beforeNewState({ kind: 'own-action', actions: [], intent: 'actions' })
         const hiddenAfter = hiddenByHand()
         flushSync()
-        return { frames, last, boardEnd, hiddenAfter, copiesAfter: seenCopies().length }
+        return { frames, last, landed, boardEnd, hiddenAfter, copiesAfter: seenCopies().length }
     }
 
     const pawnHome = (to: HydratedFeudumGameState) => {
@@ -167,6 +175,11 @@ export async function openFlightTable(viewer: 'drawer' | 'other') {
     const goodLeaves = (to: HydratedFeudumGameState) => {
         to.getPlayerState(seat).goods.food = 0
         to.supply.haversack.food += 1
+    }
+
+    const goodOntoSpace = (to: HydratedFeudumGameState) => {
+        to.getPlayerState(seat).goods.food -= 1
+        to.spaces['space.desert.3'].goods.food += 1
     }
 
     const flightTable = {
@@ -208,12 +221,19 @@ export async function openFlightTable(viewer: 'drawer' | 'other') {
                     ?.click()
             }),
         goodLeaves: () => stage(goodLeaves),
+        goodOntoSpace: () => stage(goodOntoSpace),
         async holdPawnHome() {
             const from = hydrated(session)
             const to = hydrated(session)
             pawnHome(to)
             const animationContext = new AnimationContext()
-            await session.onGameStateChange({ from, to, action, animationContext })
+            await session.onGameStateChange({
+                kind: 'own-action',
+                from,
+                to,
+                action,
+                animationContext
+            })
             const timeline = animationContext.actionTimeline
             timeline.pause()
             timeline.time(timeline.duration() * 0.6)
@@ -231,6 +251,7 @@ export async function openFlightTable(viewer: 'drawer' | 'other') {
             const animationContext = new AnimationContext()
             const drawnWritIds = RoyalWrits.slice(0, 3).map(({ id }) => id)
             await session.onGameStateChange({
+                kind: 'own-action',
                 from,
                 to,
                 action: {
@@ -250,7 +271,7 @@ export async function openFlightTable(viewer: 'drawer' | 'other') {
                 await host.send(seat, { type: ActionType.Explore, revealsInfo: true })
                 await settled(session)
             }),
-        /** S66 The keep arrives while the draw is still in the air. */
+        /** The keep arrives while the draw is still in the air. */
         exploreThenKeep: () =>
             framesOf(async () => {
                 const sent = host.send(seat, { type: ActionType.Explore, revealsInfo: true })
@@ -275,7 +296,7 @@ export async function openFlightTable(viewer: 'drawer' | 'other') {
     return flightTable
 }
 
-/** R-1.4 A pawn just placed: a step back in history takes it off the board. */
+/** R-1.4 */
 export async function openHistoryTable() {
     const host = new FeudumHost()
     await host.playStartingGoods()

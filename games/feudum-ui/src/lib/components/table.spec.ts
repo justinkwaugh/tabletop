@@ -1,5 +1,6 @@
 import { giveSeal } from '@tabletop/feudum/testing'
 import { flushSync } from 'svelte'
+import { SvelteMap } from 'svelte/reactivity'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
     ActionType,
@@ -13,19 +14,18 @@ import { NoBoardOffer, spaceTarget } from '$lib/model/boardOffer.js'
 import type { BoardOffer, BoardTarget } from '$lib/model/boardOffer.js'
 import { stackTilesByEpoch } from '$lib/model/boardView.js'
 import type { FeudumGameSession } from '$lib/model/session.svelte.js'
-import type { PickFrame, PlacedArea } from '$lib/model/boardFocus.svelte.js'
-import { boardFloatOf, TableLayers, type EnlargedFace } from '$lib/model/tableLayers.svelte.js'
-import { OpenPick } from '$lib/testing/openPick.svelte.js'
+import { TableLayers, type EnlargedFace } from '$lib/model/tableLayers.svelte.js'
 import { FeudumHost, settled } from '$lib/testing/sessionHarness.js'
 import { atPlayingCards, ruleTown } from '$lib/testing/turnTable.js'
 import { assertExists } from '@tabletop/common'
 
-function frameOn(key: string, ...holds: PlacedArea[]): PickFrame {
-    return { key, rect: { x: 0, y: 0, width: 1, height: 1 }, holds }
-}
-
 const Back: EnlargedFace = { kind: 'tile', faceShown: false, epoch: 1 }
 const Bead: EnlargedFace = { kind: 'bead', faceShown: true, beadValue: 4 }
+const Forest: EnlargedFace = {
+    kind: 'stack',
+    region: 'forest',
+    epochs: [{ epoch: 2, count: 1 }]
+}
 const A = StartingSpaceIds[0]
 const B = StartingSpaceIds[1]
 
@@ -37,19 +37,19 @@ function shown(session: FeudumGameSession): BoardTarget[] {
 }
 
 describe('S59 Enlarge and the layers over the table (contract: Coexistence and precedence)', () => {
-    it('R-X.1 Escape closes the enlarged piece, then a seat or a stack, then nothing; it chooses nothing', () => {
+    it('R-X.1 Escape closes the enlarged piece, then a seat, then nothing; it chooses nothing', () => {
         const layers = new TableLayers()
         layers.openSeat('p1')
         layers.enlarge({}, () => Back)
 
-        expect(layers.escape(false)).toBe(true)
+        expect(layers.escape()).toBe(true)
         expect(layers.enlarged).toBeUndefined()
         expect(layers.openSeatId).toBe('p1')
 
-        expect(layers.escape(false)).toBe(true)
+        expect(layers.escape()).toBe(true)
         expect(layers.openSeatId).toBeUndefined()
 
-        expect(layers.escape(false)).toBe(false)
+        expect(layers.escape()).toBe(false)
     })
 
     it('R-4.4.4 It reads its owner, so a back stays a back, and ends with its owner', () => {
@@ -69,150 +69,54 @@ describe('S59 Enlarge and the layers over the table (contract: Coexistence and p
         expect(layers.enlarged).toBeUndefined()
     })
 
-    it('R-5.1 A seat and a stack view replace each other; only one is open', () => {
+    it('What is drawn under it reads it as it was taken up, not from an owner leaving the table', () => {
         const layers = new TableLayers()
-        layers.openSeat('p1')
-        layers.openStack({ kind: 'region', region: RegionIds[0] })
-        expect(layers.openSeatId).toBeUndefined()
-        layers.openSeat('p2')
-        expect(layers.stackView).toBeUndefined()
+        const owner = {}
+        let leaves = false
+        const face = (): EnlargedFace => {
+            if (leaves) {
+                throw new Error('Its owner is gone')
+            }
+            return Bead
+        }
+        layers.enlarge(owner, face)
+        leaves = true
+        expect(layers.takenUp).toEqual(Bead)
+        layers.ownerGone(owner)
+        expect(layers.takenUp).toBeUndefined()
     })
 
-    it('Contract, Supply: the writ reference replaces a seat or stack view; Escape closes it', () => {
+    it('Contract, Coexistence and precedence: a piece, a place or a seat read covers the popup over the board', () => {
         const layers = new TableLayers()
-        layers.openSeat('p1')
-        layers.openWrits()
-        expect(layers.writsOpen).toBe(true)
-        expect(layers.openSeatId).toBeUndefined()
-        layers.openStack({ kind: 'region', region: RegionIds[0] })
-        expect(layers.writsOpen).toBe(false)
-        layers.openWrits()
-        expect(layers.stackView).toBeUndefined()
-        layers.enlarge({}, () => Bead)
-        expect(layers.escape(false)).toBe(true)
-        expect(layers.writsOpen).toBe(true)
-        expect(layers.escape(false)).toBe(true)
-        expect(layers.writsOpen).toBe(false)
-        expect(layers.escape(false)).toBe(false)
-    })
-
-    it('Contract, Coexistence and precedence: one card floats over the board, a popup or the site card, and no layer over the board shows either', () => {
-        const pick = new OpenPick()
-        const layers = new TableLayers(pick.read)
-        const west = { anchor: 'guild:merchant' as const, choices: [] }
-        const onMap = { anchor: spaceTarget(A), choices: [] }
-        const desk = { bench: false, benchCovers: false, desk: true }
-        expect(boardFloatOf(layers, { ...desk, popup: onMap })).toEqual({
-            kind: 'popup',
-            popup: onMap
-        })
-        layers.openSite(A)
-        expect(boardFloatOf(layers, { ...desk, popup: west })).toEqual({ kind: 'site', spaceId: A })
-        expect(boardFloatOf(layers, { ...desk, popup: west, desk: false })).toMatchObject({
-            kind: 'popup'
-        })
-        layers.toggleGuildSide('west')
-        expect(boardFloatOf(layers, { ...desk, popup: west })).toMatchObject({ kind: 'popup' })
-        layers.closeGuildSide()
-        expect(boardFloatOf(layers, { ...desk, popup: west, benchCovers: true })).toMatchObject({
-            kind: 'popup'
-        })
-        layers.openSite(A)
-        expect(boardFloatOf(layers, { ...desk, bench: true })).toBeUndefined()
-        expect(boardFloatOf(layers, desk)).toEqual({ kind: 'site', spaceId: A })
         const covers = [
             () => layers.enlarge({}, () => Bead),
-            () => layers.openSeat('p1'),
-            () => layers.openStack({ kind: 'region', region: RegionIds[0] }),
-            () => layers.openTracks(),
-            () => layers.openGuilds(),
-            () => layers.openWrits()
+            () => layers.readPlace(() => Forest),
+            () => layers.openSeat('p1')
         ]
         for (const cover of covers) {
+            expect(layers.covering).toBe(false)
             cover()
-            expect(boardFloatOf(layers, { ...desk, popup: onMap })).toBeUndefined()
+            expect(layers.covering).toBe(true)
             layers.closeEnlarged()
-            layers.closeSeatOrStack()
+            layers.closeSeat()
         }
     })
 
-    it('Contract, Coexistence and precedence: an open Key or Supply card closes last; in full screen, after full screen', () => {
+    it('Contract, Reading a guild: one board read at a time, putting a stack back; Escape puts it back', () => {
         const layers = new TableLayers()
-        layers.toggleCorner('key')
-        layers.openSite('space.desert.1')
-        expect(layers.escape(true)).toBe(true)
-        expect(layers.site).toBeUndefined()
-        expect(layers.corner).toBe('key')
-        // Full screen takes this Escape; the card stays open.
-        expect(layers.escape(true)).toBe(false)
-        expect(layers.corner).toBe('key')
-        expect(layers.escape(false)).toBe(true)
-        expect(layers.corner).toBeUndefined()
-        layers.toggleCorner('supply')
-        layers.toggleCorner('key')
-        expect(layers.corner).toBe('key')
-        layers.toggleCorner('key')
-        expect(layers.corner).toBeUndefined()
-    })
+        layers.readPlace(() => Forest)
+        layers.readGuild('merchant')
+        expect(layers.guildRead).toBe('merchant')
+        expect(layers.read).toBeUndefined()
+        layers.readGuild('monk')
+        expect(layers.guildRead).toBe('monk')
+        layers.putGuildBack()
+        expect(layers.guildRead).toBeUndefined()
 
-    it('Contract, Desk layout: one guild side at a time; its button again, or Escape, closes it', () => {
-        const layers = new TableLayers()
-        layers.toggleGuildSide('west')
-        expect(layers.guildSide).toBe('west')
-        layers.toggleGuildSide('east')
-        expect(layers.guildSide).toBe('east')
-        layers.toggleGuildSide('east')
-        expect(layers.guildSide).toBeUndefined()
-        layers.toggleGuildSide('west')
-        layers.closeGuildSide()
-        expect(layers.guildSide).toBeUndefined()
-
-        layers.toggleGuildSide('west')
-        layers.enlarge({}, () => Bead)
-        expect(layers.escape(false)).toBe(true)
-        expect(layers.guildSide).toBe('west')
-        expect(layers.escape(false)).toBe(true)
-        expect(layers.guildSide).toBeUndefined()
-        expect(layers.escape(false)).toBe(false)
-    })
-
-    it('Contract, Pick framing: a pick wholly on one side opens it once; one in both sides opens nothing; the map’s closes it', () => {
-        const pick = new OpenPick()
-        const layers = new TableLayers(pick.read)
-        pick.frame = frameOn('guild:merchant', 'west')
-        expect(layers.guildSide).toBe('west')
-        layers.closeGuildSide()
-        pick.frame = frameOn('guild:merchant', 'west')
-        expect(layers.guildSide).toBeUndefined()
-        pick.frame = frameOn('guild:knight', 'east')
-        expect(layers.guildSide).toBe('east')
-        pick.frame = frameOn('guild:knight guild:merchant', 'east', 'west')
-        expect(layers.guildSide).toBeUndefined()
-        layers.toggleGuildSide('east')
-        pick.frame = frameOn('guild:knight guild:merchant guild:monk', 'east', 'west')
-        expect(layers.guildSide).toBe('east')
-        layers.closeGuildSide()
-        pick.frame = frameOn('guild:knight guild:monk', 'east', 'west')
-        expect(layers.guildSide).toBeUndefined()
-        layers.toggleGuildSide('west')
-        pick.frame = frameOn('space:a', 'map')
-        expect(layers.guildSide).toBeUndefined()
-        layers.toggleGuildSide('west')
-        pick.frame = undefined
-        expect(layers.guildSide).toBeUndefined()
-        layers.toggleGuildSide('east')
-        pick.frame = undefined
-        expect(layers.guildSide).toBe('east')
-    })
-
-    it('Contract, Site card: a pick that opens a guild side closes the site card; a map pick leaves it', () => {
-        const pick = new OpenPick()
-        const layers = new TableLayers(pick.read)
-        layers.openSite(A)
-        pick.frame = frameOn('space:a', 'map')
-        expect(layers.site).toBe(A)
-        pick.frame = frameOn('guild:merchant', 'west')
-        expect(layers.site).toBeUndefined()
+        layers.readGuild('farmer')
+        expect(layers.escape()).toBe(true)
+        expect(layers.guildRead).toBeUndefined()
+        expect(layers.escape()).toBe(false)
     })
 
     it('R-4.3.1 A stack view names epochs and counts: nothing of a landscape reaches it', async () => {
@@ -227,6 +131,135 @@ describe('S59 Enlarge and the layers over the table (contract: Coexistence and p
         for (const group of groups) {
             expect(Object.keys(group).toSorted()).toEqual(['count', 'epoch'])
         }
+    })
+})
+
+describe('Reading a piece where it lies (contract: Card preview)', () => {
+    const writ = (writId: 'writ.mandate.1' | 'writ.mandate.3' | 'writ.mandate.5') => ({
+        kind: 'writ' as const,
+        faceShown: true,
+        writId
+    })
+    const Hand = {}
+
+    function laidOut(viewer: () => string | undefined = () => 'p1') {
+        const layers = new TableLayers(() => undefined, viewer)
+        const put: string[] = []
+        const hand = { owner: {}, held: ['a', 'b'] }
+        const mat = {}
+        layers.lay(hand.owner, {
+            set: Hand,
+            pieces: () => hand.held.map((key) => ({ key, face: () => writ('writ.mandate.1') })),
+            stands: () => undefined,
+            putBack: (key) => {
+                put.push(key)
+                return undefined
+            }
+        })
+        layers.lay(mat, {
+            set: Hand,
+            pieces: () => [{ key: 'c', face: () => writ('writ.mandate.3') }],
+            stands: () => undefined
+        })
+        const read = () => layers.enlarge(hand.owner, () => writ('writ.mandate.1'), { key: 'b' })
+        return { layers, hand, mat, put, read }
+    }
+
+    it('steps round its set, over every part of it, and tells the part which piece went back', () => {
+        const { layers, put, read } = laidOut()
+        read()
+        const { opening } = layers.read ?? {}
+        expect(layers.read).toMatchObject({ at: 1, of: 3 })
+        layers.step(1)
+        expect(layers.enlarged).toEqual(writ('writ.mandate.3'))
+        expect(layers.read?.opening).toBe(opening)
+        layers.step(1)
+        expect(layers.read).toMatchObject({ at: 0, of: 3 })
+        layers.step(-1)
+        layers.step(-1)
+        expect(layers.read).toMatchObject({ at: 1, of: 3 })
+        layers.closeEnlarged()
+        expect(put).toEqual(['b'])
+        expect(layers.goesHome).toBeDefined()
+    })
+
+    it('R-4.4 a raised writ is read in its place among the hand, and alone where the hand is away', () => {
+        const { layers, mat } = laidOut()
+        const lens = {}
+        const raise = () =>
+            layers.enlarge(lens, () => writ('writ.mandate.3'), { key: 'c', among: Hand })
+        raise()
+        expect(layers.read).toMatchObject({ at: 2, of: 3 })
+        layers.ownerGone(lens)
+        expect(layers.read).toBeDefined()
+        layers.lay(mat, { set: Hand, pieces: () => [], stands: () => undefined })
+        expect(layers.read).toBeUndefined()
+        raise()
+        expect(layers.read).toMatchObject({ at: 0, of: 1 })
+        layers.ownerGone(lens)
+        expect(layers.read).toBeUndefined()
+    })
+
+    it('R-5.1 a part that leaves the table takes the piece read with it', () => {
+        const { layers, mat } = laidOut()
+        const leave = layers.lay(mat, {
+            set: Hand,
+            pieces: () => [{ key: 'c', face: () => writ('writ.mandate.3') }],
+            stands: () => undefined
+        })
+        layers.enlarge(mat, () => writ('writ.mandate.3'), { key: 'c' })
+        leave()
+        expect(layers.read).toBeUndefined()
+        expect(layers.goesHome).toBeUndefined()
+    })
+
+    it('a piece in no set is read alone', () => {
+        const { layers } = laidOut()
+        layers.enlarge({}, () => Bead)
+        expect(layers.read).toMatchObject({ at: 0, of: 1 })
+        layers.step(1)
+        expect(layers.enlarged).toEqual(Bead)
+    })
+
+    it('R-5.1 a piece a step takes from its seat is gone at once, and is not read again as it comes back', () => {
+        const { layers, hand, read } = laidOut()
+        read()
+        const { opening } = layers.read ?? {}
+        assertExists(opening, 'It is read')
+        layers.lay(hand.owner, {
+            set: Hand,
+            pieces: () => [{ key: 'a', face: () => writ('writ.mandate.1') }],
+            stands: () => undefined
+        })
+        expect(layers.read).toBeUndefined()
+        expect(layers.goesHome).toBeUndefined()
+        layers.forget(opening)
+        layers.closeEnlarged()
+        expect(layers.goesHome).toBeUndefined()
+    })
+
+    it('R-5.1 no other seat reads on what one had taken up, nor sees it go back', () => {
+        const seat = new SvelteMap([['viewer', 'p1']])
+        const { layers, read } = laidOut(() => seat.get('viewer'))
+        read()
+        seat.set('viewer', 'p2')
+        expect(layers.read).toBeUndefined()
+        expect(layers.covering).toBe(false)
+        seat.set('viewer', 'p1')
+        layers.closeEnlarged()
+        expect(layers.goesHome).toBeDefined()
+        seat.set('viewer', 'p2')
+        expect(layers.goesHome).toBeUndefined()
+    })
+
+    it('a guild and a piece are never read together: each puts the other back', () => {
+        const { layers, read } = laidOut()
+        layers.readGuild('farmer')
+        read()
+        expect(layers.guildRead).toBeUndefined()
+        layers.readGuild('monk')
+        expect(layers.read).toBeUndefined()
+        expect(layers.guildRead).toBe('monk')
     })
 })
 

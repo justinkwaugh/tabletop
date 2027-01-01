@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { BoundingBox } from '@tabletop/common'
     import type { Snippet } from 'svelte'
+    import PieceVeil from '$lib/components/map/PieceVeil.svelte'
 
     let {
         label,
@@ -12,6 +13,7 @@
         y,
         artBox,
         opacity,
+        veil,
         children,
         over
     }: {
@@ -24,6 +26,7 @@
         y?: number
         artBox?: BoundingBox
         opacity?: number
+        veil?: string
         children: Snippet
         over?: Snippet
     } = $props()
@@ -51,5 +54,10 @@
     {:else}
         {@render children()}
     {/if}
-    {@render over?.()}
+    {#if veil || over}
+        {#if veil}
+            <PieceVeil shape={veil} />
+        {/if}
+        {@render over?.()}
+    {/if}
 </svg>

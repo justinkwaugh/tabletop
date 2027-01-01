@@ -1,10 +1,10 @@
 import * as Type from 'typebox'
 import * as Value from 'typebox/value'
 import { EarningsChoice } from '../earnings/earningsDistribution.js'
-import { TrainRoute } from './route.js'
+import { TrainRoute, type TrainRunningState } from './route.js'
 import { orderedSubset } from '../game/orderedSubset.js'
 import { controllingOwner, type FinancialState } from '../finance/finance.js'
-import type { OperatingRules } from '../operating/operatingSet.js'
+import type { OperatingRules, OperatingState } from '../operating/operatingSet.js'
 import type { RouteRules } from './routeEvaluation.js'
 
 const Id = Type.String({ minLength: 1 })
@@ -68,7 +68,16 @@ export type StandingRunInstruction = Type.Static<typeof StandingRunInstruction>
 export const RunInstructionFields = {
     runInstructions: Type.Optional(Type.Array(StandingRunInstruction))
 }
-export type RunInstructionState = Type.Static<Type.TObject<typeof RunInstructionFields>>
+/**
+ * The runs the last User Action brought for the turns it led to, replaced by the next one's. Only
+ * a title whose route rules compel runs declares the field.
+ */
+export const CompelledRunFields = {
+    compelledRuns: Type.Optional(InstructedRunAttachments)
+}
+export type RunInstructionState = Type.Static<
+    Type.TObject<typeof RunInstructionFields & typeof CompelledRunFields>
+>
 
 export type InstructedRunRules = {
     routeRules: RouteRules
@@ -168,10 +177,100 @@ export function isInstructedPayout(
     return !!standing && standing.playerId === action.playerId && standing.payout === action.choice
 }
 
+type CompelledRunRules = Pick<RouteRules, 'runCompelled'>
+
+/**
+ * Whether the rules make the company's run for it. A Run Instruction comes first: it makes the
+ * run, or stops, and one whose player no longer presides is removed.
+ */
+function runIsCompelled(
+    state: TrainRunningState & RunInstructionState,
+    rules: CompelledRunRules,
+    companyId: string
+): boolean {
+    const declared = declaredRunInstructionFor(state, companyId)
+    const settled =
+        !declared ||
+        (!!declared.stopReason &&
+            controllingOwner(state, companyId)?.playerId === declared.playerId)
+    return settled && !!rules.runCompelled?.(state, companyId)
+}
+
+function broughtRunsFor(
+    state: RunInstructionState,
+    companyId: string
+): InstructedRunAttachment | undefined {
+    return state.compelledRuns?.find((brought) => brought.companyId === companyId)
+}
+
+export function nextBroughtRun(
+    state: RunInstructionState,
+    companyId: string
+): InstructedRun | undefined {
+    return broughtRunsFor(state, companyId)?.runs[0]
+}
+
+export function nextCompelledRun(
+    state: TrainRunningState & RunInstructionState,
+    rules: CompelledRunRules,
+    companyId: string
+): SolvedRun | undefined {
+    const run = nextBroughtRun(state, companyId)
+    return run && isSolvedRun(run) && runIsCompelled(state, rules, companyId) ? run : undefined
+}
+
+export function isCompelledRun(
+    state: TrainRunningState & RunInstructionState,
+    rules: CompelledRunRules,
+    action: { companyId: string; routes: readonly TrainRoute[] }
+): boolean {
+    const run = nextCompelledRun(state, rules, action.companyId)
+    return !!run && Value.Equal(run.routes, action.routes)
+}
+
+/** The companies still to operate this round whose runs the rules make, in operating order. */
+export function compelledRunsAhead(
+    state: TrainRunningState & RunInstructionState & OperatingState,
+    rules: CompelledRunRules
+): string[] {
+    const set = state.operatingSet
+    return (set?.companyOrder ?? []).filter(
+        (companyId) =>
+            !set?.completedCompanyIds.includes(companyId) && runIsCompelled(state, rules, companyId)
+    )
+}
+
+/** The company whose compelled run the game waits for, none having been brought that it can make. */
+export function awaitedCompelledRun(
+    state: TrainRunningState & RunInstructionState & { machineState: string },
+    rules: CompelledRunRules
+): string | undefined {
+    const step = state.machineState === 'RunningTrains' ? state.routeStep : undefined
+    return step && !step.result && runIsCompelled(state, rules, step.companyId)
+        ? step.companyId
+        : undefined
+}
+
 /** The last run stays for a later turn whose client attached none. */
 export function consumeInstructedRun(state: RunInstructionState, companyId: string): void {
-    const declared = declaredRunInstructionFor(state, companyId)
-    if (declared && declared.runs.length > 1) declared.runs = declared.runs.slice(1)
+    const holders = [declaredRunInstructionFor(state, companyId), broughtRunsFor(state, companyId)]
+    for (const holder of holders)
+        if (holder && holder.runs.length > 1) holder.runs = holder.runs.slice(1)
+}
+
+export function keepBroughtRuns(
+    state: RunInstructionState,
+    attachments: readonly InstructedRunAttachment[] = []
+): void {
+    if (attachments.length > 0) state.compelledRuns = structuredClone([...attachments])
+    else delete state.compelledRuns
+}
+
+export function dropBroughtRuns(state: RunInstructionState, companyId: string): void {
+    keepBroughtRuns(
+        state,
+        state.compelledRuns?.filter((brought) => brought.companyId !== companyId)
+    )
 }
 
 export function attachInstructedRuns(

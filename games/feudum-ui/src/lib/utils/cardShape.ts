@@ -1,5 +1,5 @@
 import { Color, type Point } from '@tabletop/common'
-import type { ActionCardKind } from '@tabletop/feudum'
+import { type ActionCardKind, cardOf } from '@tabletop/feudum'
 import type { PrintedColour } from '$lib/art/assetMap.js'
 
 export const CardBox = { width: 250, height: 380 }
@@ -56,7 +56,8 @@ export const PrintedArtAt: Record<ActionCardKind, Point> = {
 }
 export const PrintedArtFile = { width: 618, height: 1000 } as const
 
-export function printRosettes(): { disc: string; rings: [string, string, string] }[] {
+/** The four corners in one path a colour, so a card costs no element for each. */
+export function printRosettes(): { discs: string; rings: [string, string, string] } {
     const { x, y, width, height, bar, rosette } = PrintFrame
     const left = x + bar
     const right = x + width - bar
@@ -68,14 +69,17 @@ export function printRosettes(): { disc: string; rings: [string, string, string]
         [left, foot, 1, -1],
         [right, foot, -1, -1]
     ] as const
-    return corners.map(([cx, cy, sx, sy]) => {
-        const arc = (r: number) =>
-            `M${cx + sx * r} ${cy}A${r} ${r} 0 0 ${sx * sy > 0 ? 1 : 0} ${cx} ${cy + sy * r}`
-        return {
-            disc: `${arc(rosette)}L${cx} ${cy}Z`,
-            rings: [arc(rosette - 3), arc(rosette - 8), arc(rosette - 13)]
-        }
-    })
+    const arcs = (r: number, close = false) =>
+        corners
+            .map(
+                ([cx, cy, sx, sy]) =>
+                    `M${cx + sx * r} ${cy}A${r} ${r} 0 0 ${sx * sy > 0 ? 1 : 0} ${cx} ${cy + sy * r}${close ? `L${cx} ${cy}Z` : ''}`
+            )
+            .join('')
+    return {
+        discs: arcs(rosette, true),
+        rings: [arcs(rosette - 3), arcs(rosette - 8), arcs(rosette - 13)]
+    }
 }
 
 export type FaceTier = 'compact' | 'standard' | 'full'
@@ -103,4 +107,9 @@ export function wrapLines(text: string, charactersPerRow: number): string[] {
 
 export function shortName(name: string, characters = 6): string {
     return name.length <= characters ? name : `${name.slice(0, characters - 1)}.`
+}
+
+/** docs/hidden-information.md: with no kind, a back, which names no card. */
+export function actionCardName(owner: string, kind?: ActionCardKind): string {
+    return kind ? `${owner} ${cardOf(kind).printedName} card` : `${owner} card back`
 }

@@ -46,7 +46,6 @@ export const CommitAttack = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.CommitAttack),
             playerId: Type.String(),
-            /** R-4.8.2 */
             saltpeter: ComponentCount,
             weapons: Type.Array(WeaponPlay),
             /** R-4.4-H1, R-4.8-H6 Tiles cover the saltpeter or a weapon's turn-in. */
@@ -77,7 +76,6 @@ function commitmentPrice({ saltpeter, weapons }: CommitAttackInput): GoodPrice {
     ])
 }
 
-/** R-4.8.2 */
 function weaponsAttack(weapons: CommitAttack['weapons']): number {
     return sum(
         weapons.map(
@@ -129,7 +127,6 @@ export function reasonCommitAttackRefused(
     )
 }
 
-/** R-4.4-H1 */
 export interface WeaponOffer {
     readonly writId: WritId
     readonly alternative: MandateAlternativeId
@@ -186,7 +183,6 @@ export function commitAttackOffer(
 export interface CommitAttackPreview {
     readonly refused?: string
     readonly strength: CombatStrength
-    /** R-3.13.1 */
     readonly vp: number
 }
 

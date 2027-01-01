@@ -1,3 +1,9 @@
+import {
+    ActionSource,
+    latestPlayerUndoTarget,
+    playerUndoRestriction,
+    PlayerUndoRestriction
+} from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import type { RouteMedium, SpaceId } from '../data/board.js'
 import type { ActionCardKind } from '../data/cards.js'
@@ -14,6 +20,9 @@ import { tableAtPlayingCards, type Table } from '../testing/table.js'
 import { moveAllowance, moveOffers, reasonMoveRefused, type MoveStep } from './move.js'
 import { showLocation } from '../testing/improving.js'
 import { abandonVessel, giveVessel, landscapeOn, sellOut, serfOn } from '../testing/move.js'
+import { setMaster } from '../testing/guilds.js'
+import { queueFollowUp } from '../model/followUps.js'
+import { placeDiscOffer } from './placeDisc.js'
 
 const Start: SpaceId = 'space.desert.3'
 
@@ -61,14 +70,12 @@ function standMonster(
     state.getPlayerState(playerId).influenceSupply -= 1
 }
 
-/** R-1.1 */
 function holdShillings(state: HydratedFeudumGameState, playerId: string, amount: number) {
     const player = state.getPlayerState(playerId)
     state.supply.shillings += player.shillings - amount
     player.shillings = amount
 }
 
-/** R-1.4.4 */
 function goodOnSpace(state: HydratedFeudumGameState, spaceId: SpaceId) {
     state.supply.haversack.iron -= 1
     state.spaces[spaceId].goods.iron += 1
@@ -1066,6 +1073,80 @@ describe('Move: successful moves', () => {
         send(table, playerId, { asRepeat: 'repeat' })
         expect(table.seat(playerId).successfulMoves).toBe(1)
         expect(table.state.machineState).toBe(MachineState.PlayingCards)
+    })
+
+    /** R-3.7-H1 The round's first move made, with the seat's disc on the voyage track. */
+    function onTheTrack(
+        space: number,
+        edit: (state: HydratedFeudumGameState, playerId: string) => void = () => {}
+    ) {
+        const { table, playerId } = repeated(out)
+        table.moveTo((state) => {
+            state.voyageTrack[playerId] = `track.voyage.${space}`
+            edit(state, playerId)
+            return state.machineState
+        })
+        return { table, playerId }
+    }
+
+    it('R-3.7-H1 the second, with a disc on the track, steps it in the Move’s cascade', () => {
+        const { table, playerId } = onTheTrack(2)
+        const actions = send(table, playerId, { steps: back(playerId), asRepeat: 'repeat' })
+        expect(actions.slice(0, 2)).toMatchObject([
+            { type: ActionType.Move, source: ActionSource.User, playerId },
+            {
+                type: ActionType.PlaceDisc,
+                source: ActionSource.System,
+                playerId,
+                place: true,
+                metadata: { disc: 'voyage', space: 'track.voyage.3' }
+            }
+        ])
+        expect(table.hydrated().voyageTrack[playerId]).toBe('track.voyage.3')
+        expect(table.state.machineState).toBe(MachineState.PlayingCards)
+        expect(table.asked).not.toBe(playerId)
+        // R-3.7-H1 The Move itself still touches only what is public.
+        expect(actions[0].revealsInfo).toBeFalsy()
+    })
+
+    it('R-3.7-H1, R-3.2-H3 with a reeve queued, the reeve is asked first and the step follows its answer', () => {
+        const { table, playerId } = onTheTrack(2, (state, seat) => {
+            setMaster(state, seat, 'farmer')
+            state.getPlayerState(seat).pawns[0].spaceId = 'space.desert.4'
+            queueFollowUp(state, { kind: 'reeve', guildId: 'farmer' })
+        })
+        const moved = send(table, playerId, { steps: back(playerId), asRepeat: 'repeat' })
+        expect(moved.map(({ type }) => type)).toEqual([ActionType.Move])
+        expect(table.state.machineState).toBe(MachineState.PlacingDisc)
+        expect(table.asked).toBe(playerId)
+        expect(placeDiscOffer(table.hydrated(), playerId)).toMatchObject({ disc: 'reeve' })
+        expect(table.hydrated().voyageTrack[playerId]).toBe('track.voyage.2')
+
+        const answered = table.send(playerId, { type: ActionType.PlaceDisc, place: false })
+        expect(answered.slice(0, 2)).toMatchObject([
+            { source: ActionSource.User, metadata: { disc: 'reeve' } },
+            { source: ActionSource.System, metadata: { disc: 'voyage', space: 'track.voyage.3' } }
+        ])
+        expect(table.hydrated().voyageTrack[playerId]).toBe('track.voyage.3')
+    })
+
+    it('R-3.7-H1, R-X.2 the Move stays undoable after a step onto 3', () => {
+        const { table, playerId } = onTheTrack(2)
+        const [move] = send(table, playerId, { steps: back(playerId), asRepeat: 'repeat' })
+        expect(table.hydrated().voyageTrack[playerId]).toBe('track.voyage.3')
+        const target = latestPlayerUndoTarget(table.processed, playerId)
+        expect(target).toMatchObject({ type: ActionType.Move, id: move.id })
+    })
+
+    it('R-3.7-H1, R-X.2 a step onto 2 draws, so the Move can’t be undone', () => {
+        const { table, playerId } = onTheTrack(1)
+        const actions = send(table, playerId, { steps: back(playerId), asRepeat: 'repeat' })
+        const [move] = actions
+        expect(table.state.machineState).toBe(MachineState.KeepingWrits)
+        expect(latestPlayerUndoTarget(table.processed, playerId)).toBeUndefined()
+        expect(playerUndoRestriction(actions, move, playerId)).toBe(
+            PlayerUndoRestriction.RevealsInformation
+        )
     })
 })
 

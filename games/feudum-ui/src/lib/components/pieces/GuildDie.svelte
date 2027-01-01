@@ -3,32 +3,38 @@
     import { RankBadges, type DieRank } from '$lib/model/guildDie.js'
     import { GuildIconPaths } from '$lib/utils/pieceShapes.js'
 
-    /** Contract, Phone layout: a phone drops the caption; the name stays accessible. */
     let {
         guild,
         rank,
         size = 72,
         phoneSize = Math.min(size, 50),
         picked = false,
-        caption = false
+        dark = false,
+        caption = false,
+        named = false,
+        small = false
     }: {
         guild: GuildId
         rank?: DieRank
         size?: number
         phoneSize?: number
         picked?: boolean
+        dark?: boolean
         caption?: boolean
+        named?: boolean
+        small?: boolean
     } = $props()
 </script>
 
 <span
     class="die-face"
+    class:small
     style:--die-desk="{size}px"
     style:--die-phone="{phoneSize}px"
     data-die={guild}
     data-rank={rank}
 >
-    <span class="die" class:picked>
+    <span class="die" class:picked class:dark>
         <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d={GuildIconPaths[guild]} fill-rule="evenodd"></path>
         </svg>
@@ -37,7 +43,7 @@
         {/if}
     </span>
     {#if caption}
-        <span class="caption" data-die-caption>{GuildById[guild].name}</span>
+        <span class="caption" class:named data-die-caption>{GuildById[guild].name}</span>
     {/if}
 </span>
 
@@ -77,6 +83,16 @@
         outline-offset: 2px;
     }
 
+    .die.dark {
+        background: color-mix(in srgb, var(--feudum-parchment) 45%, var(--feudum-surface));
+        box-shadow: none;
+    }
+
+    .dark .badge {
+        border-color: color-mix(in srgb, var(--feudum-accent) 50%, var(--feudum-surface));
+        color: color-mix(in srgb, var(--feudum-accent) 50%, var(--feudum-surface));
+    }
+
     .badge {
         position: absolute;
         right: -7px;
@@ -107,12 +123,27 @@
         color: var(--feudum-text-muted);
     }
 
-    @media (max-width: 40rem), (max-height: 520px) and (orientation: landscape) {
+    .die-face.small {
+        width: 44px;
+        height: 44px;
+        justify-content: center;
+    }
+
+    .small .badge {
+        right: -3px;
+        bottom: -3px;
+    }
+
+    .small .caption {
+        display: none;
+    }
+
+    @media (width < 40rem), (max-height: 520px) and (orientation: landscape) {
         .die-face {
             --die: var(--die-phone);
         }
 
-        .caption {
+        .caption:not(.named) {
             display: none;
         }
     }

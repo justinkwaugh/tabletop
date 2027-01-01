@@ -1,0 +1,1018 @@
+{
+ "game": {
+  "id": "scenario-card-move-when-pinned",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "feudum",
+  "deleted": false,
+  "name": "Feudum: card move when pinned",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "p1",
+    "name": "Ana",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p2",
+    "name": "Bram",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p3",
+    "name": "Cleo",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 3367980177,
+  "activePlayerIds": [
+   "p1"
+  ],
+  "createdAt": "2026-01-01T12:00:00.000Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-01-01T12:00:00.000Z",
+  "protectedInformation": true,
+  "progress": {
+   "fraction": 0,
+   "label": "Epoch I · Setup"
+  }
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "state-card-move-when-pinned",
+  "gameId": "scenario-card-move-when-pinned",
+  "seed": 3367980177,
+  "prng": {
+   "seed": 3367980177,
+   "invocations": 76
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+   "invocations": 96
+  },
+  "masterSeed": "0123456789abcdef0123456789abcdef",
+  "activePlayerIds": [
+   "p1"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "p1",
+    "color": "blue",
+    "score": 0,
+    "shillings": 7,
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 1,
+     "wood": 1,
+     "food": 8
+    },
+    "barrel": 0,
+    "influenceSupply": 6,
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    },
+    "pawns": [
+     {
+      "n": 1,
+      "character": "farmer",
+      "spaceId": "space.forest.3"
+     },
+     {
+      "n": 2,
+      "spaceId": "space.desert.3",
+      "character": "farmer"
+     },
+     {
+      "n": 3,
+      "spaceId": "space.forest.1",
+      "character": "farmer"
+     }
+    ],
+    "regionTiles": [],
+    "beads": [],
+    "sealCount": 0,
+    "writCount": 0,
+    "writs": [],
+    "sealedCharterCount": 0,
+    "sealedCharters": [],
+    "deckKnowledge": [],
+    "handCount": 4,
+    "hand": [
+     "move",
+     "tax",
+     "guild",
+     "harvest"
+    ],
+    "played": [],
+    "sequentialUsed": false,
+    "repeatUsed": false,
+    "guildsUsed": [],
+    "successfulMoves": 0,
+    "defeatedMonster": false
+   },
+   {
+    "playerId": "p2",
+    "color": "purple",
+    "score": 0,
+    "shillings": 7,
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 1,
+     "wood": 1,
+     "food": 8
+    },
+    "barrel": 0,
+    "influenceSupply": 5,
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    },
+    "pawns": [
+     {
+      "n": 1,
+      "character": "monk",
+      "spaceId": "space.forest.2"
+     },
+     {
+      "n": 2
+     },
+     {
+      "n": 3
+     }
+    ],
+    "regionTiles": [],
+    "beads": [],
+    "sealCount": 0,
+    "writCount": 0,
+    "writs": [],
+    "sealedCharterCount": 0,
+    "sealedCharters": [],
+    "deckKnowledge": [],
+    "handCount": 4,
+    "hand": [
+     "tax",
+     "guild",
+     "harvest",
+     "migrate"
+    ],
+    "played": [],
+    "sequentialUsed": false,
+    "repeatUsed": false,
+    "guildsUsed": [],
+    "successfulMoves": 0,
+    "defeatedMonster": false
+   },
+   {
+    "playerId": "p3",
+    "color": "red",
+    "score": 0,
+    "shillings": 7,
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 1,
+     "wood": 1,
+     "food": 8
+    },
+    "barrel": 0,
+    "influenceSupply": 6,
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    },
+    "pawns": [
+     {
+      "n": 1,
+      "character": "monk",
+      "spaceId": "space.forest.2"
+     },
+     {
+      "n": 2
+     },
+     {
+      "n": 3
+     }
+    ],
+    "regionTiles": [],
+    "beads": [],
+    "sealCount": 0,
+    "writCount": 0,
+    "writs": [],
+    "sealedCharterCount": 0,
+    "sealedCharters": [],
+    "deckKnowledge": [],
+    "handCount": 4,
+    "hand": [
+     "tax",
+     "guild",
+     "harvest",
+     "migrate"
+    ],
+    "played": [],
+    "sequentialUsed": false,
+    "repeatUsed": false,
+    "guildsUsed": [],
+    "successfulMoves": 0,
+    "defeatedMonster": false
+   }
+  ],
+  "machineState": "PlayingCards",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 0
+    }
+   ],
+   "turnOrder": [
+    "p1",
+    "p2",
+    "p3"
+   ],
+   "turnCounts": {
+    "p1": 2,
+    "p2": 2,
+    "p3": 2
+   }
+  },
+  "roundManager": {
+   "series": [
+    {
+     "type": "round",
+     "start": 0,
+     "number": 1
+    }
+   ]
+  },
+  "phaseManager": {
+   "series": [
+    {
+     "type": "phase",
+     "start": 0,
+     "name": "Cards"
+    }
+   ]
+  },
+  "feudumRevision": 1,
+  "epoch": "track.epoch.i",
+  "spaces": {
+   "space.sea.1": {
+    "location": {
+     "discId": "disc.start.16"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 1,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.sea.2": {
+    "location": {
+     "discId": "disc.start.10"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.sea.3": {
+    "location": {
+     "discId": "disc.start.19"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.island.1": {
+    "location": {
+     "discId": "disc.start.17"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 1,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.island.2": {
+    "location": {
+     "discId": "disc.start.21"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.island.3": {
+    "location": {
+     "discId": "disc.start.9"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.island.4": {
+    "location": {
+     "discId": "disc.start.15"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.forest.1": {
+    "location": {
+     "discId": "disc.start.11"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 1,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.forest.2": {
+    "location": {
+     "discId": "disc.start.6"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.forest.3": {
+    "location": {
+     "discId": "disc.start.3"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.desert.1": {
+    "location": {
+     "discId": "disc.start.13"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 1,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.desert.2": {
+    "location": {
+     "discId": "disc.start.22"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.desert.3": {
+    "location": {
+     "discId": "disc.start.1"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.desert.4": {
+    "location": {
+     "discId": "disc.start.2"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.desert.5": {
+    "location": {
+     "discId": "disc.start.12"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.badlands.1": {
+    "location": {
+     "discId": "disc.start.5"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 1
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.badlands.2": {
+    "location": {
+     "discId": "disc.start.14"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.badlands.3": {
+    "location": {
+     "discId": "disc.start.18"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.badlands.4": {
+    "location": {
+     "discId": "disc.start.4"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.badlands.5": {
+    "location": {
+     "discId": "disc.start.20"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.mountain.1": {
+    "location": {
+     "discId": "disc.start.8"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 1,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   },
+   "space.mountain.2": {
+    "location": {
+     "discId": "disc.start.7"
+    },
+    "goods": {
+     "saltpeter": 0,
+     "sulfur": 0,
+     "iron": 0,
+     "wood": 0,
+     "food": 0
+    },
+    "vessels": {
+     "ship": 0,
+     "submersible": 0,
+     "flying-machine": 0
+    }
+   }
+  },
+  "monsters": {
+   "behemoth": {
+    "playerId": "p2",
+    "spaceId": "space.forest.3"
+   },
+   "sea-serpent": {}
+  },
+  "guilds": {
+   "tracks": {
+    "farmer": {
+     "master": {
+      "playerId": "p1",
+      "reeve": false
+     }
+    },
+    "merchant": {},
+    "alchemist": {},
+    "knight": {},
+    "noble": {},
+    "monk": {
+     "master": {
+      "playerId": "p2",
+      "reeve": false
+     },
+     "journeyman": {
+      "playerId": "p3",
+      "reeve": false
+     }
+    }
+   },
+   "farmer": {
+    "barn": {
+     "saltpeter": 2,
+     "sulfur": 4,
+     "iron": 1,
+     "wood": 0,
+     "food": 3
+    },
+    "chickens": {
+     "guild.farmer.chicken.1": "seal.16",
+     "guild.farmer.chicken.2": null,
+     "guild.farmer.chicken.3": null,
+     "guild.farmer.chicken.4": null
+    },
+    "purse": 0
+   },
+   "merchant": {
+    "market": {
+     "guild.merchant.space.saltpeter-1": true,
+     "guild.merchant.space.saltpeter-2": true,
+     "guild.merchant.space.saltpeter-3": true,
+     "guild.merchant.space.saltpeter-4": false,
+     "guild.merchant.space.sulfur-1": true,
+     "guild.merchant.space.sulfur-2": true,
+     "guild.merchant.space.sulfur-3": true,
+     "guild.merchant.space.sulfur-4": false,
+     "guild.merchant.space.iron-1": true,
+     "guild.merchant.space.iron-2": true,
+     "guild.merchant.space.iron-3": true,
+     "guild.merchant.space.iron-4": true,
+     "guild.merchant.space.wood-1": true,
+     "guild.merchant.space.wood-2": true,
+     "guild.merchant.space.wood-3": true,
+     "guild.merchant.space.wood-4": true,
+     "guild.merchant.space.food-1": true,
+     "guild.merchant.space.food-2": true,
+     "guild.merchant.space.food-3": true,
+     "guild.merchant.space.food-4": true
+    }
+   },
+   "alchemist": {
+    "carts": {
+     "guild.alchemist.cart.wood-1": true,
+     "guild.alchemist.cart.wood-2": true,
+     "guild.alchemist.cart.wood-3": true,
+     "guild.alchemist.cart.iron-1": true,
+     "guild.alchemist.cart.iron-2": true,
+     "guild.alchemist.cart.iron-3": true,
+     "guild.alchemist.cart.food-1": true,
+     "guild.alchemist.cart.food-2": false,
+     "guild.alchemist.cart.food-3": false,
+     "guild.alchemist.cart.sulfur-1": true,
+     "guild.alchemist.cart.sulfur-2": false,
+     "guild.alchemist.cart.sulfur-3": false,
+     "guild.alchemist.cart.saltpeter-1": true,
+     "guild.alchemist.cart.saltpeter-2": true,
+     "guild.alchemist.cart.saltpeter-3": true
+    },
+    "vesselsForSale": [
+     "flying-machine",
+     "submersible"
+    ]
+   },
+   "knight": {
+    "rows": {
+     "knight-row-1": {
+      "owner": {
+       "playerId": "p1"
+      },
+      "markers": 2
+     },
+     "knight-row-2": {
+      "owner": {
+       "playerId": "p2"
+      },
+      "markers": 2
+     },
+     "knight-row-3": {
+      "owner": {
+       "playerId": "p3"
+      },
+      "markers": 2
+     },
+     "knight-row-4": {
+      "owner": {
+       "dummy": true
+      },
+      "markers": 2
+     }
+    }
+   },
+   "noble": {
+    "scrolls": {
+     "guild.noble.scroll.r1c1": true,
+     "guild.noble.scroll.r1c2": false,
+     "guild.noble.scroll.r1c3": true,
+     "guild.noble.scroll.r2c1": false,
+     "guild.noble.scroll.r2c2": true,
+     "guild.noble.scroll.r3c1": true
+    }
+   },
+   "monk": {
+    "rosary": [
+     "seal.17",
+     "seal.9",
+     "seal.10",
+     "seal.2"
+    ],
+    "coffer": 0
+   }
+  },
+  "regionStacks": {
+   "sea": [
+    "tile.sea.i",
+    "tile.sea.ii",
+    "tile.sea.iii",
+    "tile.sea.iv"
+   ],
+   "island": [
+    "tile.island.i",
+    "tile.island.ii",
+    "tile.island.iii",
+    "tile.island.iv"
+   ],
+   "forest": [
+    "tile.forest.i",
+    "tile.forest.ii",
+    "tile.forest.iii",
+    "tile.forest.iv"
+   ],
+   "desert": [
+    "tile.desert.i",
+    "tile.desert.ii",
+    "tile.desert.iii",
+    "tile.desert.iv"
+   ],
+   "badlands": [
+    "tile.badlands.i",
+    "tile.badlands.ii",
+    "tile.badlands.iii",
+    "tile.badlands.iv"
+   ],
+   "mountain": [
+    "tile.mountain.i",
+    "tile.mountain.ii",
+    "tile.mountain.iii",
+    "tile.mountain.iv"
+   ]
+  },
+  "tilesOutOfGame": [],
+  "tileLandscapes": {},
+  "supply": {
+   "haversack": {
+    "saltpeter": 22,
+    "sulfur": 21,
+    "iron": 16,
+    "wood": 19,
+    "food": 17
+   },
+   "shillings": 57,
+   "influence": {
+    "p1": 11,
+    "p2": 11,
+    "p3": 11
+   },
+   "dummyInfluence": {
+    "knight-row-4": 18
+   },
+   "vessels": {
+    "ship": 3,
+    "submersible": 2,
+    "flying-machine": 2
+   },
+   "targets": 12,
+   "discs": [
+    "disc.double.1",
+    "disc.double.2",
+    "disc.double.3",
+    "disc.double.4",
+    "disc.double.5",
+    "disc.double.6",
+    "disc.double.7",
+    "disc.double.8",
+    "disc.double.9",
+    "disc.double.10",
+    "disc.feudum.farmer-1",
+    "disc.feudum.farmer-2",
+    "disc.feudum.merchant-1",
+    "disc.feudum.merchant-2",
+    "disc.feudum.alchemist-1",
+    "disc.feudum.alchemist-2",
+    "disc.feudum.knight-1",
+    "disc.feudum.knight-2",
+    "disc.feudum.noble-1",
+    "disc.feudum.noble-2",
+    "disc.feudum.monk-1",
+    "disc.feudum.monk-2"
+   ],
+   "sealPileCount": 8
+  },
+  "writDeck": {
+   "top": 0,
+   "nextBottom": 16
+  },
+  "publicDeckWrits": [],
+  "voyageTrack": {},
+  "militaryService": {},
+  "vault": {
+   "writDeck": [
+    {
+     "slot": 0,
+     "writId": "writ.mandate.2"
+    },
+    {
+     "slot": 1,
+     "writId": "writ.charter.central-kingdom"
+    },
+    {
+     "slot": 2,
+     "writId": "writ.mandate.3"
+    },
+    {
+     "slot": 3,
+     "writId": "writ.mandate.6"
+    },
+    {
+     "slot": 4,
+     "writId": "writ.charter.northern-kingdom"
+    },
+    {
+     "slot": 5,
+     "writId": "writ.mandate.4"
+    },
+    {
+     "slot": 6,
+     "writId": "writ.mandate.8"
+    },
+    {
+     "slot": 7,
+     "writId": "writ.charter.monster-defeat"
+    },
+    {
+     "slot": 8,
+     "writId": "writ.mandate.5"
+    },
+    {
+     "slot": 9,
+     "writId": "writ.charter.western-kingdom"
+    },
+    {
+     "slot": 10,
+     "writId": "writ.mandate.7"
+    },
+    {
+     "slot": 11,
+     "writId": "writ.charter.sulfur-barrel"
+    },
+    {
+     "slot": 12,
+     "writId": "writ.charter.isolated-kingdom"
+    },
+    {
+     "slot": 13,
+     "writId": "writ.charter.eastern-kingdom"
+    },
+    {
+     "slot": 14,
+     "writId": "writ.charter.southern-kingdom"
+    },
+    {
+     "slot": 15,
+     "writId": "writ.mandate.1"
+    }
+   ],
+   "sealPile": [
+    "seal.13",
+    "seal.1",
+    "seal.12",
+    "seal.11",
+    "seal.4",
+    "seal.5",
+    "seal.3",
+    "seal.7"
+   ],
+   "scrollSeals": {
+    "guild.noble.scroll.r1c1": "seal.6",
+    "guild.noble.scroll.r1c3": "seal.15",
+    "guild.noble.scroll.r2c2": "seal.8",
+    "guild.noble.scroll.r3c1": "seal.14"
+   },
+   "heldSeals": {
+    "p1": [],
+    "p2": [],
+    "p3": []
+   },
+   "charterSeals": {
+    "p1": [],
+    "p2": [],
+    "p3": []
+   },
+   "immunitySeals": {},
+   "tileLandscapes": {
+    "tile.sea.i": "archery-butt",
+    "tile.sea.ii": "archery-butt",
+    "tile.sea.iii": "sulfur-mine",
+    "tile.sea.iv": "archery-butt",
+    "tile.island.i": "orchard",
+    "tile.island.ii": "archery-butt",
+    "tile.island.iii": "orchard",
+    "tile.island.iv": "archery-butt",
+    "tile.forest.i": "silver-mine",
+    "tile.forest.ii": "orchard",
+    "tile.forest.iii": "silver-mine",
+    "tile.forest.iv": "sulfur-mine",
+    "tile.desert.i": "silver-mine",
+    "tile.desert.ii": "sulfur-mine",
+    "tile.desert.iii": "silver-mine",
+    "tile.desert.iv": "sulfur-mine",
+    "tile.badlands.i": "orchard",
+    "tile.badlands.ii": "silver-mine",
+    "tile.badlands.iii": "orchard",
+    "tile.badlands.iv": "orchard",
+    "tile.mountain.i": "sulfur-mine",
+    "tile.mountain.ii": "sulfur-mine",
+    "tile.mountain.iii": "archery-butt",
+    "tile.mountain.iv": "silver-mine"
+   }
+  },
+  "flow": {
+   "turn": {
+    "secondCard": false,
+    "followUps": []
+   }
+  }
+ },
+ "actions": []
+}

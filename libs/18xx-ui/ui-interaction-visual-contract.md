@@ -2273,6 +2273,11 @@ records an automatic empty run. Empty, zero-income runs automatically withhold
 when supported by the title. History retains these actions and their market
 consequences, while the action panel advances without a run or payout click.
 
+A company whose run the title's rules compel (`RouteRules.runCompelled`) also runs
+without a click, as part of the Action that leads to its turn. The run panel, with
+the best routes and Run trains, appears for it only when that Action brought no
+legal run, as when the routes could not be proved best in time.
+
 A compact game-information block sits between history controls and the sidebar
 tabs. It shows title-supplied company roles with tokens in a single compact row (full names on hover), plus the
 visible state's phase train limit, so historical navigation shows matching data.

@@ -146,6 +146,7 @@ function validateStateComposition(
         | 'accessRightRules'
         | 'corporateFinanceRules'
         | 'runInstructions'
+        | 'routeRules'
         | 'trackRules'
         | 'stockRoundInterruptions'
     >,
@@ -174,7 +175,8 @@ function validateStateComposition(
         ['accessRights', !!options.accessRightRules],
         ['trackConsent', !!options.trackRules.consentPlayerId],
         ['financeStep', !!options.corporateFinanceRules],
-        ['stockRoundInterruption', !!options.stockRoundInterruptions]
+        ['stockRoundInterruption', !!options.stockRoundInterruptions],
+        ['compelledRuns', !!options.routeRules.runCompelled]
     ]
     for (const [field, supported] of features)
         assert(
@@ -188,6 +190,10 @@ function validateStateComposition(
     assert(
         !options.runInstructions || 'runInstructions' in schema.properties,
         'Run instructions need their state field'
+    )
+    assert(
+        !options.routeRules.runCompelled || options.runInstructions,
+        'Compelled runs come the way instructed runs do'
     )
     const machine = schema.properties.machineState
     const states = 'anyOf' in machine && Array.isArray(machine.anyOf) ? machine.anyOf : [machine]

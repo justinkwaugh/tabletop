@@ -1,5 +1,6 @@
 <script lang="ts">
     import { assetUrl, shillingAsset, type ShillingValue } from '$lib/art/assetMap.js'
+    import { DrawnCoinRadius } from '$lib/model/pieceOutline.js'
     import PieceFrame from './PieceFrame.svelte'
 
     let {
@@ -8,8 +9,6 @@
         x,
         y
     }: { value: ShillingValue; size?: number; x?: number; y?: number } = $props()
-
-    const Radius = 9.5
 </script>
 
 <PieceFrame
@@ -24,12 +23,18 @@
     <circle
         cx="12"
         cy="12"
-        r={Radius}
+        r={DrawnCoinRadius}
         fill="var(--feudum-shilling)"
         stroke="var(--feudum-ink)"
         stroke-width="1"
     ></circle>
-    <circle cx="12" cy="12" r={Radius - 2} fill="none" stroke="var(--feudum-ink)" stroke-width="0.5"
+    <circle
+        cx="12"
+        cy="12"
+        r={DrawnCoinRadius - 2}
+        fill="none"
+        stroke="var(--feudum-ink)"
+        stroke-width="0.5"
     ></circle>
     <text
         x="12"

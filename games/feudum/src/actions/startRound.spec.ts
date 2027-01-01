@@ -17,7 +17,6 @@ function startNextRound(table: Table, edit: (state: HydratedFeudumGameState) => 
     return playOutCards(table).filter((action) => isStartRound(action))
 }
 
-/** R-4.10.2 */
 function wineOnPawn(state: HydratedFeudumGameState, playerId: string, wine: 'fed' | 'drunk') {
     const player = state.getPlayerState(playerId)
     player.goods.sulfur -= 1

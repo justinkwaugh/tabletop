@@ -81,16 +81,10 @@ describe('R-1.4-H3 the guild spaces printed nowhere', () => {
 })
 
 describe('R-4.6-H3 the charity split', () => {
-    it("Farmer, Merchant and Alchemist pay the coffer; Knight, Noble and Monk the farmer's purse", () => {
-        expect(ProvisionalGuilds.charity.ruling).toBe('R-4.6-H3')
-        expect(ProvisionalGuilds.charity.placeholder).toEqual({
-            farmer: 'guild.monk.coffer',
-            merchant: 'guild.monk.coffer',
-            alchemist: 'guild.monk.coffer',
-            knight: 'guild.farmer.purse',
-            noble: 'guild.farmer.purse',
-            monk: 'guild.farmer.purse'
-        })
+    it('is read from the rulebook\'s "opposite side of the board", so it has no entry', () => {
+        const ids = ProvisionalRegistry.map((entry) => entry.componentId)
+        expect(ids).not.toContain('guild.*')
+        expect(ProvisionalRegistry.map((entry) => entry.ruling)).not.toContain('R-4.6-H3')
     })
 })
 

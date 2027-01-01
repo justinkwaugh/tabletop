@@ -33,7 +33,6 @@ const Monster: CharterId = 'writ.charter.monster-defeat'
 
 const spectator = { kind: 'spectator' } as const
 
-/** R-4.1.4 */
 function ruleKinds(
     state: HydratedFeudumGameState,
     playerId: string,
