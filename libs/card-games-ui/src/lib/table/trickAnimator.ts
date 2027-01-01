@@ -59,8 +59,9 @@ const SeatCardScale = 0.36
 const PileCardWidth = 18
 
 export type TrickPresenter<State> = {
-    // Presence only: draws `trick` on the table before the state swap.
-    present(trick: ShownTrick): void
+    // Presence only: draws `trick` on the table before the state swap. `state` is the one it
+    // belongs to, which may be another than the table still shows.
+    present(trick: ShownTrick, state: State): void
     // The viewer keeps won tricks on the table until the next lead ("Don't clear tricks").
     keepsTricks(): boolean
     // Tells one deal from the next.
@@ -152,7 +153,7 @@ export class TrickAnimator<State extends PlayedTable> implements TrickCards {
         if (arriving.length === 0 && completed === undefined && taken === undefined) {
             return
         }
-        this.presenter.present(shown)
+        this.presenter.present(shown, taken && shown.won === taken ? from : to)
         await tick()
 
         const timing = this.timing
@@ -220,7 +221,7 @@ export class TrickAnimator<State extends PlayedTable> implements TrickCards {
             ],
             animationContext
         )
-        this.presenter.present(onTable)
+        this.presenter.present(onTable, to)
         await tick()
 
         const timeline = animationContext.actionTimeline

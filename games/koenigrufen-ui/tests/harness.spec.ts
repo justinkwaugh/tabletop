@@ -17,6 +17,24 @@ async function createGame(page: Page) {
     await expect(page.locator('.action-area')).toContainText('Bid for the contract')
 }
 
+async function declareRufer(page: Page) {
+    const area = page.locator('.action-area')
+    await area.locator('button', { hasText: 'Mein Spiel' }).click()
+    for (let pass = 0; pass < 3; pass++) {
+        await area.locator('button', { hasText: /^Pass$/ }).click()
+    }
+    await page
+        .locator('.menu:popover-open .row', { hasText: /^\s*1\s*Rufer/ })
+        .locator('button')
+        .click()
+    await area.locator('button.king-call').first().click()
+    await page.getByRole('button', { name: 'Take talon half 1' }).click()
+    for (let chosen = 0; chosen < 3; chosen++) {
+        await page.locator('.hand .card.selectable:not(.chosen)').first().click()
+    }
+    await area.locator('button', { hasText: 'Lay away' }).click()
+}
+
 test('deals a hand with the talon in two piles of three', async ({ page }) => {
     await createGame(page)
     await expect(page.locator('.hand .slot')).toHaveCount(12)
@@ -70,21 +88,8 @@ test('lets the keyboard reach a hand card that cannot be played', async ({ page 
 
 test("takes back a defender's announcement choice before any action", async ({ page }) => {
     await createGame(page)
+    await declareRufer(page)
     const area = page.locator('.action-area')
-    await area.locator('button', { hasText: 'Mein Spiel' }).click()
-    for (let pass = 0; pass < 3; pass++) {
-        await area.locator('button', { hasText: /^Pass$/ }).click()
-    }
-    await page
-        .locator('.menu:popover-open .row', { hasText: /^\s*1\s*Rufer/ })
-        .locator('button')
-        .click()
-    await area.locator('button.king-call').first().click()
-    await page.getByRole('button', { name: 'Take talon half 1' }).click()
-    for (let chosen = 0; chosen < 3; chosen++) {
-        await page.locator('.hand .card.selectable:not(.chosen)').first().click()
-    }
-    await area.locator('button', { hasText: 'Lay away' }).click()
     // The declarer passes and the next player, a defender, ticks a bonus in the menu.
     await area.locator('button.confirm', { hasText: 'Pass' }).click()
     const menu = page.locator('.menu:popover-open')
@@ -122,4 +127,39 @@ test('centres the trick and the middle talon on a phone’s table', async ({ pag
     const table = await centreOf('.table[data-drop-zone]')
     expect(Math.abs((await centreOf('.center')) - table)).toBeLessThan(1)
     expect(Math.abs((await centreOf('.middle-talon')) - table)).toBeLessThan(1)
+})
+
+test('goes from the auction straight to a won trick kept on the table', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await createGame(page)
+    await page.getByRole('button', { name: /settings/i }).click()
+    await page.getByLabel('Don’t clear tricks').check()
+    await page.keyboard.press('Escape')
+    await declareRufer(page)
+    const area = page.locator('.action-area')
+    for (let pass = 0; pass < 4; pass++) {
+        await area.locator('button.confirm', { hasText: 'Pass' }).click()
+    }
+    const played = page.locator('.trick .fly')
+    for (let card = 1; card <= 4; card++) {
+        await page.locator('.hand .card.selectable').first().click()
+        await page.locator('.hand .card.chosen').click()
+        await expect(played).toHaveCount(card)
+    }
+    const gain = page.locator('.trick .gain')
+    await expect(gain).toBeVisible()
+    const won = await gain.textContent()
+    // History takes no step until the last one has played out.
+    const settled = () =>
+        expect(page.locator('.koenigrufen-table')).toHaveAttribute('aria-busy', 'false')
+    await settled()
+    await page.getByRole('button', { name: 'go to beginning' }).click()
+    await expect(played).toHaveCount(0)
+    await settled()
+    await page.getByRole('button', { name: 'go to current' }).click()
+    await expect(played).toHaveCount(4)
+    await expect(gain).toHaveText(won ?? '')
+    await expect(page.locator('.hand .card.selectable').first()).toBeVisible()
+    expect(errors).toEqual([])
 })

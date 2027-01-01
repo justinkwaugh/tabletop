@@ -20,7 +20,7 @@
     const outcome = (won: CompletedTrick): TrickOutcome =>
         wonByEmperorTrick(won)
             ? { caption: `${gameSession.getPlayerName(won.winnerId)} won the Emperor Trick` }
-            : { gain: trickGain(won, gameSession.gameState.contractDefinition().goal) }
+            : { gain: trickGain(won, gameSession.shownTrickState.contractDefinition().goal) }
     // Phones get a narrower table, nearly the shape of the room under the action area, with the
     // hand in one row of larger, overlapping cards.
     const narrow = new MediaQuery('max-width: 640px')

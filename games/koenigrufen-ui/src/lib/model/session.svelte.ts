@@ -283,6 +283,8 @@ export class KoenigrufenGameSession extends GameSession<
     // The trick on the table. Each animated transition sets it to the trick it shows (a won trick
     // while it is shown and taken), so arriving cards are drawn before the state swap.
     shownTrick: ShownTrick = $derived(shownTrickOf(this.gameState, this.keepTricks))
+    // The state that trick belongs to: a history step can show it while the table is in the auction.
+    shownTrickState: HydratedKoenigrufenGameState = $derived(this.gameState)
 
     // House rules this game was created with, for what the table says about the contracts.
     readonly tableRules: TableRules = $derived({
@@ -302,8 +304,9 @@ export class KoenigrufenGameSession extends GameSession<
         this.cardPlaces,
         this.cardFlights,
         {
-            present: (trick) => {
+            present: (trick, state) => {
                 this.shownTrick = trick
+                this.shownTrickState = state
             },
             keepsTricks: () => this.keepTricks,
             dealOf: (state) => state.dealNumber(),
