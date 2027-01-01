@@ -1,4 +1,4 @@
-import { pave } from '@tabletop/common/test-fixtures/paving-game'
+import { done, pave } from '@tabletop/common/test-fixtures/paving-game'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { named, PavingTable, settled, type PavingSession } from './tests/pavingTable.fixture.js'
 
@@ -41,6 +41,24 @@ describe('An Action accepted before the news of another Player’s Undo', () => 
         await table.elsewhere(pave('z', 'p3'))
         await settled(session)
         expect(shown()).toEqual([...expected, 'p3-z'])
+    })
+
+    it('goes out with the group the rules give it, where the table left that out', async () => {
+        await session.applyAction({ ...pave('y', 'p2'), simultaneousGroupId: undefined })
+        await settled(session)
+        const { actions } = await table.api.getGame(session.game.id)
+        expect(actions.at(-1)?.simultaneousGroupId).toBe('round-1')
+    })
+
+    it('goes out with the current group while an earlier position is on screen', async () => {
+        for (const playerId of ['p1', 'p2', 'p3']) await table.elsewhere(done(playerId))
+        await settled(session)
+        await session.history.goToBeginning()
+        await settled(session)
+        expect(session.gameState.round).toBe(1)
+        await session.applyAction({ ...pave('y', 'p2'), simultaneousGroupId: undefined })
+        const { actions } = await table.api.getGame(session.game.id)
+        expect(actions.at(-1)).toMatchObject({ type: 'pave', simultaneousGroupId: 'round-2' })
     })
 
     it('goes out with the position it was chosen on', async () => {

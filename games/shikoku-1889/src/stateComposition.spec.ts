@@ -16,7 +16,8 @@ stateCompositionTests(
         selectionAuction: {},
         pendingPar: {},
         privateStation: {},
-        stockTurnPurchases: []
+        stockTurnPurchases: [],
+        compelledRuns: []
     },
     { loans: 1, role: 'mainline' }
 )

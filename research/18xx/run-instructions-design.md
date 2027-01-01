@@ -88,7 +88,8 @@ Counterexamples considered:
 - **Zero revenue.** A company that runs nothing withholds automatically, as it
   does without the instruction.
 - **Receivership.** A company in receivership has no president to declare one,
-  and its receiver already operates automatically.
+  and its receiver already operates automatically, all but its run; see
+  [compelled runs](#compelled-runs).
 - **A new president.** The instruction belongs to the player who declared it,
   not to the company. If presidency moves, the next evaluation removes it.
 - **Train changes.** A rusted, exported or discarded train lowers the run; a
@@ -242,6 +243,36 @@ the instruction when the company next operates. A declaration may carry runs for
 the company it declares, for turns its own cascade reaches.
 
 The declaration solves the current position the same way.
+
+## Compelled runs
+
+Added 2027-01-01. Some rules require a company's best run and leave nobody a
+decision. The client finds these runs the same way and brings them on the same
+Action field, but nobody declares them. `RouteRules.runCompelled(state, companyId)`
+says when, and `CompelledRunFields` holds what the last User Action brought.
+
+| Title        | When a run is compelled                                          | Adopted |
+| ------------ | ---------------------------------------------------------------- | ------- |
+| 1860         | In receivership (SR-12); every company once nationalised (SO-7)  | Yes     |
+| 1862         | In receivership (§7.3)                                           | No      |
+| 1861         | The Russian State Railway, whose best run the Banker finds (§10) | No      |
+| 1846, 1833NE | In receivership; the best run is assisted, not enforced          | No      |
+| 1880 Romania | Never: Amira's companies' runs are players' to make              | No      |
+
+The condition is a function of State because 1860's second case depends on the
+stage of the game and not on who holds the company. Receivership alone would also
+be wrong for 1880 Romania, so the family does not assume it. A title adopts it by
+declaring the rule and the field, in a logic major of its own.
+
+A Run Instruction comes first: it makes the run, or stops and leaves the run
+compelled. Undoing the turn it played drops the run brought for that company, so
+the president takes the turn by hand. A run may come for a company that does not
+operate yet, because the Action's own cascade can float it.
+
+The client plans for long cascades, such as 1860's nationalisation rounds played to
+the end of the game from one Action. At the first compelled run it also solves those
+of the companies still to operate this round, and solves one again only when its
+route problem has changed by its turn.
 
 ## Title-owned choices
 

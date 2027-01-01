@@ -231,6 +231,12 @@ export interface RouteRules {
      * smallest (Insolvency).
      */
     leasedTrain?(state: TrainRunningState, companyId: string): Train | undefined
+    /**
+     * Whether the company must run for the most it can earn, leaving nobody a decision, as an 1860
+     * company in receivership must. The Action that leads to such a run brings it (ADR 0013); a
+     * title that declares this adds `CompelledRunFields` to its state.
+     */
+    runCompelled?(state: TrainRunningState, companyId: string): boolean
     /** Cities and towns a complete route must visit; offboards do not count toward them. */
     minimumCitiesAndTowns?: number
     /**

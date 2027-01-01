@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ActionSource, type GameAction } from '@tabletop/common'
 import {
     instructedRunsOf,
+    nextBroughtRun,
     type InstructedRun,
     type RunTrains,
     type StandingRunInstruction
@@ -13,7 +14,7 @@ import {
     type SimulatedCascade
 } from './instructedRunRefresh.js'
 
-type Position = InstructedRunState & { routeKey: string }
+type Position = InstructedRunState & { routeKey: string; awaited?: string }
 
 function position(routeKey: string, runs: InstructedRun[], president = 'alex'): Position {
     const declared: StandingRunInstruction = {
@@ -42,14 +43,14 @@ const action: GameAction = {
     playerId: 'blair'
 }
 
-function instructedRun(): GameAction {
+function instructedRun(companyId = 'AR'): GameAction {
     const run: RunTrains = {
         id: 'run',
         gameId: 'game',
         source: ActionSource.System,
         type: 'RunTrains',
         playerId: 'alex',
-        companyId: 'AR',
+        companyId,
         routes: []
     }
     return run
@@ -60,6 +61,9 @@ function solver(simulate: (action: GameAction) => SimulatedCascade<Position>) {
     const refresh: RunRefreshContext<Position> = {
         simulate,
         read: (state) => state,
+        compelled: (state, run) => !!nextBroughtRun(state, run.companyId),
+        awaited: (state) => state.awaited,
+        ahead: () => [],
         key: (state) => state.routeKey,
         solve: async (state, _companyId, key) => {
             solved.push(state.routeKey)
@@ -213,5 +217,70 @@ describe('Instructed run refresh', () => {
             'end'
         ])
         expect(solved).toEqual(['turn', 'end'])
+    })
+})
+
+describe('Compelled runs', () => {
+    /** A table with no instructions, where the rules make each company's run in turn. */
+    function compelledTable(companyIds: string[], ahead: string[] = []) {
+        let cascades = 0
+        const table = solver((candidate) => {
+            cascades++
+            const brought = attachments(candidate) ?? []
+            const at = (turn: number): Position => ({
+                ...position(`k${turn}`, []),
+                runInstructions: [],
+                compelledRuns: brought,
+                ...(companyIds[turn] ? { awaited: companyIds[turn] } : {})
+            })
+            const transitions = [{ action: candidate, after: at(0) }]
+            for (const [turn, companyId] of companyIds.entries()) {
+                const run = brought.find((entry) => entry.companyId === companyId)?.runs[0]
+                if (!run || !('routes' in run)) break
+                transitions.push({
+                    action: instructedRun(companyId),
+                    after: at(turn + 1)
+                })
+            }
+            return { before: at(0), transitions }
+        })
+        return {
+            ...table,
+            refresh: { ...table.refresh, ahead: () => ahead },
+            cascades: () => cascades
+        }
+    }
+
+    it('brings each run the Action leads to, following the turns they let play', async () => {
+        const { refresh, solved } = compelledTable(['AR', 'BR'])
+        expect(attachments(await withInstructedRuns(action, refresh))).toEqual([
+            { companyId: 'AR', runs: [{ routes: [], key: 'k0' }] },
+            { companyId: 'BR', runs: [{ routes: [], key: 'k1' }] }
+        ])
+        expect(solved).toEqual(['k0', 'k1'])
+    })
+
+    it('finds the runs to come together, and brings only those the Action led to', async () => {
+        const { refresh, cascades } = compelledTable(['AR', 'BR', 'CR'], ['AR', 'BR', 'CR', 'DR'])
+        const sameRoutes = { ...refresh, key: () => 'k' }
+        const brought = attachments(await withInstructedRuns(action, sameRoutes))
+        expect(brought?.map((entry) => entry.companyId)).toEqual(['AR', 'BR', 'CR'])
+        expect(cascades()).toBe(2)
+    })
+
+    it('solves again a run found ahead for routes that have changed by its turn', async () => {
+        const { refresh } = compelledTable(['AR', 'BR'], ['BR'])
+        expect(attachments(await withInstructedRuns(action, refresh))).toEqual([
+            { companyId: 'AR', runs: [{ routes: [], key: 'k0' }] },
+            { companyId: 'BR', runs: [{ routes: [], key: 'k1' }] }
+        ])
+    })
+
+    it('stops at a run it cannot prove, which the table then decides', async () => {
+        const { refresh } = compelledTable(['AR'])
+        const unproved = { ...refresh, key: () => 'unprovable' }
+        expect(attachments(await withInstructedRuns(action, unproved))).toEqual([
+            { companyId: 'AR', runs: [{ unsolved: true, key: 'unprovable' }] }
+        ])
     })
 })

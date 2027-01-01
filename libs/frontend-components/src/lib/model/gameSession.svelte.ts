@@ -1465,6 +1465,14 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         await this.applyPreparedAction(() => action)
     }
 
+    private withSimultaneousGroup(action: GameAction): GameAction {
+        const { simultaneousGroupId, hydrator } = this.runtime
+        const { type, playerId } = action
+        if (simultaneousGroupId === undefined || playerId === undefined) return action
+        const state = hydrator.hydrateState(this.actionTarget.state)
+        return { ...action, simultaneousGroupId: simultaneousGroupId(state, { type, playerId }) }
+    }
+
     private acceptsSubmission(allowReplaying = false): boolean {
         const busy = allowReplaying ? this.actionBusy : this.busy
         if (!this.isPlayable || busy) return false
@@ -1498,9 +1506,8 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             }
         }
         if (!prepared) return
-        let action = prepared
-
         const relevantContext = this.currentModifiableContext
+        let action = this.withSimultaneousGroup(prepared)
         let plan: readonly GameAction[] | undefined
         if (this.ownPlan && relevantContext === this.gameContext && replayContext === undefined) {
             const submission = this.ownPlan.submissionFor(action)

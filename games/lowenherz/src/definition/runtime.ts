@@ -11,6 +11,7 @@ import { LowenherzHydrator } from './hydrator.js'
 import { LowenherzGameInitializer } from './initializer.js'
 import { LowenherzApiActions } from './apiActions.js'
 import { LowenherzStateHandlers } from './stateHandlers.js'
+import { simultaneousGroupId } from '../model/groups.js'
 import { LowenherzActionSchemas } from './actionSchemas.js'
 import { LowenherzColors } from './colors.js'
 import { LowenherzScoring } from './scoring.js'
@@ -29,6 +30,7 @@ export const Definition = defineGame<LowenherzProjectedState, HydratedLowenherzG
         canonicalStateValidator: LowenherzGameStateValidator,
         hydrator: new LowenherzHydrator(),
         stateHandlers: LowenherzStateHandlers,
+        simultaneousGroupId,
         apiActions: LowenherzApiActions,
         playerColors: LowenherzColors,
         stateLogger: new DefaultStateLogger(),
