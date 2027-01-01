@@ -21,6 +21,7 @@ import {
     nourishHasChoice,
     nourishOffer,
     nourishPreview,
+    reasonNourishRefused,
     type NourishInput
 } from './nourish.js'
 import { setBarrel } from '../testing/charters.js'
@@ -32,7 +33,6 @@ interface Larder {
     readonly edit?: (state: HydratedFeudumGameState, playerId: string) => void
 }
 
-/** R-4.10 */
 function asking({ pawns = ['farmer', 'monk', 'knight'], food = 0, barrel = 0, edit }: Larder) {
     return tableInWindow('nourishing', (state, playerId) => {
         setPawns(state, playerId, pawns)
@@ -278,6 +278,39 @@ describe('R-4.3.3 Nourish with wild tiles', () => {
 
         expect(table.seat(playerId).pawns[0].spaceId).toBeUndefined()
         expect(table.seat(playerId).regionTiles).toHaveLength(1)
+    })
+
+    it('R-4.3-H3 a stored feeding with a tile past the shortfall still replays as before', () => {
+        const tiles: TileId[] = []
+        const { table, playerId } = asking({
+            pawns: ['farmer', 'monk'],
+            food: 1,
+            edit: (state, seat) => {
+                tiles.push(giveTile(state, seat), giveTile(state, seat))
+            }
+        })
+        const wildTiles = tiles.map((tileId) => ({ tileId, good: 'food' as const }))
+        expect(reasonNourishRefused(table.hydrated(), playerId, { ...Nourish, wildTiles })).toBe(
+            undefined
+        )
+        table.send(playerId, { ...Nourish, wildTiles })
+        expect(table.seat(playerId).regionTiles).toEqual([])
+        expect(table.seat(playerId).goods.food).toBe(1)
+    })
+
+    it('R-4.3-H3 a stored feeding with a tile while the barrel fed every pawn still replays', () => {
+        let tileId = ''
+        const { table, playerId } = asking({
+            pawns: ['farmer'],
+            barrel: 1,
+            edit: (state, seat) => {
+                tileId = giveTile(state, seat)
+            }
+        })
+        table.send(playerId, { ...Nourish, wildTiles: [{ tileId, good: 'food' }] })
+        expect(table.seat(playerId).goods.food).toBe(0)
+        expect(table.seat(playerId).barrel).toBe(1)
+        expect(table.seat(playerId).regionTiles).toEqual([])
     })
 
     it('R-4.3.3 refuses a tile the seat does not hold', () => {
@@ -546,7 +579,6 @@ describe('R-4.5-H1 nourishing re-ranks once, from the new totals, when it ends',
     })
 })
 
-/** R-4.10-H4 */
 function twoAsked() {
     const knights = tiedKnights((state, [first, second]) => {
         holdWrit(state, first, 'writ.mandate.5')
@@ -677,7 +709,6 @@ describe('R-4.10-H4 every asked seat feeds at once', () => {
     })
 })
 
-/** R-4.10.1 */
 function emptyLarder(edit: (state: HydratedFeudumGameState, order: readonly string[]) => void) {
     const table = tableAtPlayingCards(undefined, 3)
     const order: string[] = []
@@ -694,7 +725,6 @@ function emptyLarder(edit: (state: HydratedFeudumGameState, order: readonly stri
 }
 
 describe('R-4.10.1, R-4.10-H4 a near-empty haversack: arrival order settles it', () => {
-    /** R-4.10.1 */
     function oneFoodComing() {
         let tileId: TileId | undefined
         const larder = emptyLarder((state, [first, second]) => {

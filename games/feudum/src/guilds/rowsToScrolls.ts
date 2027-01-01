@@ -28,7 +28,6 @@ function movableToScrolls(state: HydratedFeudumGameState, cap: number): number {
 }
 
 export interface RowsToScrollsOffer {
-    /** R-4.6.1 */
     readonly movable: number
     readonly knightRows: readonly KnightRowId[]
     readonly scrollSpaces: readonly ScrollSpaceId[]
@@ -100,7 +99,6 @@ export interface RowsToScrollsRules {
         move: RowsToScrollsMove,
         params: GuildFunctionParams
     ): { readonly details: GuildFunctionDetails; readonly completions: number }
-    /** R-4.6.1 */
     reached(lines: number): number
 }
 
@@ -110,7 +108,6 @@ export function rowsToScrollsRow(rules: RowsToScrollsRules): GuildFunctionRow {
     return {
         reasonClosed,
 
-        /** R-4.6.1, R-4.6-H5 */
         reasonRefused(state, _actor, params) {
             const cannot = reasonPicksCannotHappen(state, params, cap)
             if (cannot) {

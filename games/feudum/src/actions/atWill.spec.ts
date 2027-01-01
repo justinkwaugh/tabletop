@@ -4,19 +4,25 @@ import { WineBarrelCapacity } from '../data/components.js'
 import { ActionType } from '../definition/actions.js'
 import { RegionIds } from '../data/regionTiles.js'
 import { MachineState } from '../definition/states.js'
-import { atWillWindow, writsOverLimit } from '../model/atWill.js'
+import { atWillWindow, mandateWindow, writsOverLimit } from '../model/atWill.js'
+import { queueFollowUp } from '../model/followUps.js'
+import { boardableVessels } from '../model/media.js'
 import { conservationBreaks } from '../model/conservation.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
+import type { WritId } from '../data/writs.js'
 import { placeMarker } from '../model/locationControl.js'
-import { moveConcealedSeal } from '../model/seals.js'
+import { immunityKey, moveConcealedSeal } from '../model/seals.js'
 import {
     alternativeOf,
     AnyTime,
     Charter,
     Charters,
     giveTile,
+    MidCardStates,
     ShillingMandate,
     tableInWindow,
+    tableMidCard,
+    type MidCardName,
     VesselMandate,
     Weapon,
     WindowStates,
@@ -42,6 +48,7 @@ import { giveGood, giveSeal, setUp, spaceOfKind, tableImproving } from '../testi
 import { canonicalOf } from '../testing/state.js'
 import { tableAtPlayingCards, type Table, drawnWrits } from '../testing/table.js'
 import { placeVesselOffers } from './placeVessel.js'
+import { reclaimImmunitySealOffers } from './reclaimImmunitySeal.js'
 import { reasonDiscardWritRefused } from './discardWrit.js'
 import { spendRegionTileOffers } from './spendRegionTile.js'
 import { keepWritsOffer } from './keepWrits.js'
@@ -59,17 +66,24 @@ const Windows: readonly WindowName[] = [
 
 const NOT_YOUR_TURN = "It isn't your turn."
 
+const OtherMandate: WritId = 'writ.mandate.4'
+
 /** R-4.10.1 The preselected feeding is always legal. */
 function feedingOf(table: Table, playerId: string) {
     return nourishOffer(table.hydrated(), playerId)?.preselected ?? { wineFed: [], unfed: [] }
 }
 
-function equipForEveryAtWill(state: HydratedFeudumGameState, playerId: string): void {
+const FourWrits = [ShillingMandate, Charter, VesselMandate, Charters[1]]
+
+function equipForEveryAtWill(
+    state: HydratedFeudumGameState,
+    playerId: string,
+    writs: readonly WritId[] = FourWrits
+): void {
     const player = state.getPlayerState(playerId)
-    holdWrit(state, playerId, ShillingMandate)
-    holdWrit(state, playerId, Charter)
-    holdWrit(state, playerId, VesselMandate)
-    holdWrit(state, playerId, Charters[1])
+    for (const writId of writs) {
+        holdWrit(state, playerId, writId)
+    }
     giveGood(state, playerId, 'food')
     giveSeal(state, playerId)
     giveTile(state, playerId)
@@ -103,7 +117,6 @@ describe('R-4.4-H1 the at-will windows', () => {
         const other = table.order.find((seat) => seat !== playerId)
         assertExists(other, 'The table seats another player')
         if (name === 'hand selection') {
-            // R-3.1-H1
             expect(atWillWindow(table.hydrated(), other)).toBe('hand-selection')
             table.send(other, {
                 type: ActionType.FinaliseHand,
@@ -112,7 +125,6 @@ describe('R-4.4-H1 the at-will windows', () => {
             })
         }
         if (name === 'nourishing') {
-            // R-4.10-H4
             expect(atWillWindow(table.hydrated(), other)).toBe('nourishing')
             table.send(other, { type: ActionType.Nourish, ...feedingOf(table, other) })
         }
@@ -166,7 +178,6 @@ describe('R-4.4-H1 the at-will windows', () => {
             table.send(playerId, move)
             const state = table.hydrated()
             if (name === 'writ limit' && !writsOverLimit(state, playerId)) {
-                // R-4.4.4
                 expect(state.machineState).toBe(MachineState.PlayingCards)
                 break
             }
@@ -207,7 +218,7 @@ describe('R-4.4-H1 the at-will windows', () => {
         expect(atWillWindow(table.hydrated(), playerId)).toBe('nourishing')
     })
 
-    it('R-4.4-H1 no window while the turn player waits on a defender or keeps a draw; R-4.4-H5 a discard is taken', () => {
+    it('R-4.4-H1 no window while the turn player waits on a defender; R-4.4-H5 a discard is taken', () => {
         const combat = tableAtCombat()
         const { table, attackerId, defenderId } = combat
         setUp(table, (state) => {
@@ -221,11 +232,304 @@ describe('R-4.4-H1 the at-will windows', () => {
         expect(atWillWindow(state, attackerId)).toBeUndefined()
         expect(atWillWindow(state, defenderId)).toBeUndefined()
         expect(table.offered(defenderId)).not.toContain(ActionType.PlayMandate)
-        // R-4.4-H5
         expect(reasonDiscardWritRefused(state, defenderId, VesselMandate)).toBeUndefined()
         table.send(defenderId, { type: ActionType.DiscardWrit, writId: VesselMandate, ...AnyTime })
         expect(table.hydrated().machineState).toBe(MachineState.AwaitingDefence)
         expect(table.asked).toBe(defenderId)
+    })
+})
+
+const MidCard: readonly MidCardName[] = [
+    'keeping a draw',
+    'placing a disc',
+    'inspecting a harvest',
+    'committing an attack'
+]
+
+const EveryAtWill = [...EveryWindowAction, ActionType.PlaceVessel]
+
+/** R-4.4.4 Three writs, so no writ limit opens on the way. */
+function equipMidCard(state: HydratedFeudumGameState, playerId: string): void {
+    equipForEveryAtWill(state, playerId, FourWrits.slice(0, 3))
+}
+
+describe('R-4.4-H1, R-4.2-H3 part-way through the seat’s own card', () => {
+    it.each(MidCard)(
+        'offers every at-will action, a vessel included, to the turn seat: %s',
+        (name) => {
+            const { table, playerId } = tableMidCard(name, equipMidCard)
+            expect(table.hydrated().machineState).toBe(MidCardStates[name])
+            expect(atWillWindow(table.hydrated(), playerId)).toBe('mid-card')
+            const offered = table.offered(playerId)
+            for (const type of EveryAtWill) {
+                expect(offered).toContain(type)
+            }
+            const other = table.order.find((seat) => seat !== playerId)
+            assertExists(other, 'The table seats another player')
+            expect(atWillWindow(table.hydrated(), other)).toBeUndefined()
+            for (const type of EveryAtWill) {
+                expect(table.offered(other)).not.toContain(type)
+            }
+        }
+    )
+
+    it.each(MidCard)(
+        'each action leaves the card where it was, asking the seat again: %s',
+        (name) => {
+            const { table, playerId } = tableMidCard(name, equipMidCard)
+            const [tileId] = table.seat(playerId).regionTiles
+            const pending = table.hydrated().flow.turn?.followUps
+            const moves: (Record<string, unknown> & { type: ActionType })[] = [
+                { type: ActionType.SpendRegionTile, tileId, good: 'iron' },
+                { type: ActionType.ReclaimImmunitySeal, spaceId: Battlefield, role: 'serf' },
+                {
+                    type: ActionType.PlayMandate,
+                    writId: ShillingMandate,
+                    alternative: alternativeOf(ShillingMandate, 1)
+                },
+                { type: ActionType.PlaceVessel, vesselType: 'ship', pawn: 1 }
+            ]
+            for (const move of moves) {
+                table.send(playerId, move)
+                const state = table.hydrated()
+                expect(state.machineState).toBe(MidCardStates[name])
+                expect(table.asked).toBe(playerId)
+                expect(state.flow.turn?.followUps).toEqual(pending)
+            }
+            expect(conservationBreaks(canonicalOf(table.hydrated()))).toEqual([])
+        }
+    )
+
+    it('R-4.4-H1 the commit still follows: a mandate played before it, then the attack', () => {
+        const { table, playerId } = tableMidCard('committing an attack', equipMidCard)
+        table.send(playerId, {
+            type: ActionType.PlayMandate,
+            writId: ShillingMandate,
+            alternative: alternativeOf(ShillingMandate, 1)
+        })
+        expect(table.offered(playerId)).toContain(ActionType.CommitAttack)
+        table.send(playerId, { type: ActionType.CommitAttack, saltpeter: 0, weapons: [] })
+        expect(table.hydrated().flow.combat).toBeUndefined()
+    })
+})
+
+describe('R-4.4-H1 still refused: while another seat decides', () => {
+    it('R-3.14-H1 neither the attacker nor the defender acts at will while the defender answers', () => {
+        const combat = tableAtCombat()
+        const { table, attackerId, defenderId } = combat
+        setUp(table, (state) => {
+            equipForEveryAtWill(state, attackerId)
+            holdWrit(state, defenderId, OtherMandate)
+        })
+        conquer(combat, PawnOf(defenderId))
+        const state = table.hydrated()
+        expect(state.machineState).toBe(MachineState.AwaitingDefence)
+        expect(atWillWindow(state, attackerId)).toBeUndefined()
+        expect(atWillWindow(state, defenderId)).toBeUndefined()
+        expect(table.offered(attackerId)).toEqual([ActionType.DiscardWrit])
+        expect(table.offered(defenderId)).not.toContain(ActionType.PlayMandate)
+        expect(
+            table.refusal(defenderId, {
+                type: ActionType.PlayMandate,
+                writId: OtherMandate,
+                alternative: alternativeOf(OtherMandate, 1)
+            })
+        ).toBe(NOT_YOUR_TURN)
+        expect(
+            table.refusal(attackerId, {
+                type: ActionType.PlayMandate,
+                writId: ShillingMandate,
+                alternative: alternativeOf(ShillingMandate, 1)
+            })
+        ).toBe(NOT_YOUR_TURN)
+    })
+
+    it('R-4.4-H9 the turn seat waits while another seat discards down', () => {
+        const { table, playerId } = tableInWindow('before a card', (state, seat) => {
+            giveTile(state, seat)
+            state.supply.vessels.ship -= 1
+            state.getPlayerState(seat).vessels.ship += 1
+        })
+        const other = table.order[1]
+        table.moveTo((state) => {
+            for (const writId of [Charters[0], Charters[1], Charters[2], Weapon]) {
+                holdWrit(state, other, writId)
+            }
+            return MachineState.DiscardingWrits
+        })
+        expect(table.asked).toBe(other)
+        expect(atWillWindow(table.hydrated(), playerId)).toBeUndefined()
+        expect(table.offered(playerId)).toEqual([])
+    })
+})
+
+describe('R-4.4-H1 a mandate off the seat’s turn, where play waits on it alone', () => {
+    /** R-4.4-H9 The next seat holds 4 writs, one a mandate it can pay for, when the turn's card ends. */
+    function overLimitOffTurn(followUp: boolean) {
+        const { table, playerId } = tableInWindow('before a card')
+        const other = table.order[1]
+        table.moveTo((state) => {
+            for (const writId of [Charters[0], Charters[1], Charters[2], ShillingMandate]) {
+                holdWrit(state, other, writId)
+            }
+            giveGood(state, other, 'food')
+            giveTile(state, other)
+            if (followUp) {
+                state.voyageTrack[playerId] = 'track.voyage.1'
+                queueFollowUp(state, { kind: 'voyage' })
+            }
+            return MachineState.DiscardingWrits
+        })
+        return { table, playerId, other }
+    }
+
+    it('R-4.4-H9 a seat over the limit off its turn may play a mandate instead of discarding', () => {
+        const { table, playerId, other } = overLimitOffTurn(false)
+        expect(table.asked).toBe(other)
+        expect(atWillWindow(table.hydrated(), other)).toBeUndefined()
+        expect(mandateWindow(table.hydrated(), other)).toBe('off-turn')
+        expect(table.offered(other)).toEqual([ActionType.PlayMandate, ActionType.DiscardWrit])
+
+        table.send(other, {
+            type: ActionType.PlayMandate,
+            writId: ShillingMandate,
+            alternative: alternativeOf(ShillingMandate, 1)
+        })
+
+        expect(table.seat(other).writCount).toBe(3)
+        expect(table.hydrated().machineState).toBe(MachineState.PlayingCards)
+        expect(cardTurnSeat(table.hydrated())).not.toBe(playerId)
+    })
+
+    it('R-4.3-H3 off its turn, a mandate whose food falls short pays with its own tile', () => {
+        const { table, other } = overLimitOffTurn(false)
+        table.moveTo((state) => {
+            const { goods } = state.getPlayerState(other)
+            giveGood(state, other, 'food', -goods.food)
+            return MachineState.DiscardingWrits
+        })
+        const [tileId] = table.seat(other).regionTiles
+        assertExists(tileId, 'The seat holds a tile')
+        const input = { writId: ShillingMandate, alternative: alternativeOf(ShillingMandate, 1) }
+        expect(table.refusal(other, { type: ActionType.PlayMandate, ...input })).toBe(
+            "You can't turn in food."
+        )
+        const { shillings } = table.seat(other)
+
+        table.send(other, {
+            type: ActionType.PlayMandate,
+            ...input,
+            wildTiles: [{ tileId, good: 'food' }]
+        })
+
+        const state = table.hydrated()
+        expect(state.tilesOutOfGame).toContain(tileId)
+        expect(state.getPlayerState(other).regionTiles).not.toContain(tileId)
+        expect(state.getPlayerState(other).goods.food).toBe(0)
+        expect(state.getPlayerState(other).shillings).toBe(shillings + 3)
+        expect(conservationBreaks(canonicalOf(state))).toEqual([])
+        expect(state.getPlayerState(other).writCount).toBe(3)
+        expect(state.machineState).toBe(MachineState.PlayingCards)
+    })
+
+    function refusedAtWill(table: Table, seat: string): void {
+        const [tileId] = table.seat(seat).regionTiles
+        assertExists(tileId, 'The seat holds a tile')
+        expect(table.seat(seat).vessels.ship).toBeGreaterThan(0)
+        expect(
+            table.hydrated().requireVault().immunitySeals[immunityKey(Battlefield, 'serf')]
+        ).toBeDefined()
+        expect(reclaimImmunitySealOffers(table.hydrated(), seat)).toEqual([])
+        expect(spendRegionTileOffers(table.hydrated(), seat)).toEqual([])
+        expect(placeVesselOffers(table.hydrated(), seat)).toEqual([])
+        for (const action of [
+            { type: ActionType.SpendRegionTile, tileId, good: 'iron' },
+            { type: ActionType.PlaceVessel, vesselType: 'ship', pawn: 1 },
+            { type: ActionType.ReclaimImmunitySeal, spaceId: Battlefield, role: 'serf' }
+        ] as const) {
+            expect(table.refusal(seat, action), action.type).toBe(NOT_YOUR_TURN)
+        }
+    }
+
+    it('R-4.4-H1 off its turn: no tile, vessel or seal, only a mandate', () => {
+        const { table, playerId } = tableInWindow('before a card')
+        const other = table.order[1]
+        table.moveTo((state) => {
+            equipForEveryAtWill(state, other, [
+                Charters[0],
+                Charters[1],
+                Charters[2],
+                ShillingMandate
+            ])
+            return MachineState.DiscardingWrits
+        })
+        expect(table.asked).toBe(other)
+        expect(cardTurnSeat(table.hydrated())).toBe(playerId)
+        expect(table.offered(other)).toEqual([ActionType.PlayMandate, ActionType.DiscardWrit])
+        refusedAtWill(table, other)
+    })
+
+    it('R-4.4-H1 not while the turn seat still has its card to decide: a discard only', () => {
+        const { table, other } = overLimitOffTurn(true)
+        expect(table.asked).toBe(other)
+        expect(mandateWindow(table.hydrated(), other)).toBeUndefined()
+        expect(table.offered(other)).toEqual([ActionType.DiscardWrit])
+        expect(
+            table.refusal(other, {
+                type: ActionType.PlayMandate,
+                writId: ShillingMandate,
+                alternative: alternativeOf(ShillingMandate, 1)
+            })
+        ).toBe(NOT_YOUR_TURN)
+    })
+
+    it('R-3.14.2 a seat asked for Royal Immunity may play a mandate, then still answers', () => {
+        const { table, playerId } = tableInWindow('before a card')
+        const other = table.order[1]
+        table.moveTo((state) => {
+            holdWrit(state, other, ShillingMandate)
+            giveGood(state, other, 'food')
+            giveGood(state, other, 'food')
+            state.flow.starve = { targetPlayerId: other, spaceId: Battlefield, role: 'serf' }
+            return MachineState.AwaitingImmunity
+        })
+        expect(table.asked).toBe(other)
+        expect(mandateWindow(table.hydrated(), other)).toBe('off-turn')
+        expect(mandateWindow(table.hydrated(), playerId)).toBeUndefined()
+        expect(table.offered(other)).toEqual([
+            ActionType.AnswerStarve,
+            ActionType.PlayMandate,
+            ActionType.DiscardWrit
+        ])
+        expect(table.offered(playerId)).toEqual([])
+
+        table.send(other, {
+            type: ActionType.PlayMandate,
+            writId: ShillingMandate,
+            alternative: alternativeOf(ShillingMandate, 1)
+        })
+
+        expect(table.hydrated().machineState).toBe(MachineState.AwaitingImmunity)
+        expect(table.asked).toBe(other)
+        expect(table.offered(other)).toContain(ActionType.AnswerStarve)
+    })
+
+    it('R-3.14.2 asked for Royal Immunity with a tile, a vessel and a seal: only its answer, a mandate or a discard', () => {
+        const { table, playerId } = tableInWindow('before a card')
+        const other = table.order[1]
+        table.moveTo((state) => {
+            equipForEveryAtWill(state, other, [ShillingMandate])
+            state.flow.starve = { targetPlayerId: other, spaceId: Battlefield, role: 'serf' }
+            return MachineState.AwaitingImmunity
+        })
+        expect(table.asked).toBe(other)
+        expect(cardTurnSeat(table.hydrated())).toBe(playerId)
+        expect(table.offered(other)).toEqual([
+            ActionType.AnswerStarve,
+            ActionType.PlayMandate,
+            ActionType.DiscardWrit
+        ])
+        refusedAtWill(table, other)
     })
 })
 
@@ -551,6 +855,21 @@ describe('R-4.3-H3 Shovels & Swords, asked with no window, takes its own tile', 
         ).toThrow('Only Shovels & Swords takes a tile here.')
     })
 
+    it('R-4.3-H3 a stored keep with a tile while the iron was held still replays as before', () => {
+        const { table, playerId, tileId, drawn } = atKeep(1)
+        table.send(playerId, {
+            type: ActionType.KeepWrits,
+            revealsInfo: true,
+            keep: [drawn[0]],
+            shovelsAndSwords: true,
+            wildTiles: [{ tileId, good: 'iron' }]
+        })
+        const state = table.hydrated()
+        expect(state.tilesOutOfGame).toContain(tileId)
+        expect(state.getPlayerState(playerId).goods.iron).toBe(1)
+        expect(state.flow.writDraw?.source).toBe('shovels')
+    })
+
     it('with an iron, needs no tile', () => {
         const { table, playerId } = atKeep(1)
         expect(keepWritsOffer(table.hydrated(), playerId)?.shovelsAndSwords).toMatchObject({
@@ -589,16 +908,8 @@ describe('PlaceVessel', () => {
         expect(conservationBreaks(canonicalOf(table.hydrated()))).toEqual([])
     })
 
-    it('R-4.2.2 is refused for a pawn already on a vessel, off the board, or no vessel held', () => {
+    it('R-4.2.2 is refused for a pawn off the board, or no vessel held', () => {
         const { table, playerId } = atVessel()
-        table.send(playerId, { type: ActionType.PlaceVessel, vesselType: 'ship', pawn: 1 })
-        table.moveTo((state) => {
-            giveVessel(state, playerId, 'ship')
-            return MachineState.PlayingCards
-        })
-        expect(
-            table.refusal(playerId, { type: ActionType.PlaceVessel, vesselType: 'ship', pawn: 1 })
-        ).toBe('That pawn already stands on a vessel.')
         expect(
             table.refusal(playerId, { type: ActionType.PlaceVessel, vesselType: 'ship', pawn: 3 })
         ).toBe("That pawn isn't on the board.")
@@ -610,8 +921,34 @@ describe('PlaceVessel', () => {
             })
         ).toBe('You have no flying machine in your supply.')
         expect(() =>
-            table.send(playerId, { type: ActionType.PlaceVessel, vesselType: 'ship', pawn: 1 })
-        ).toThrow('That pawn already stands on a vessel.')
+            table.send(playerId, { type: ActionType.PlaceVessel, vesselType: 'ship', pawn: 3 })
+        ).toThrow("That pawn isn't on the board.")
+    })
+
+    it('R-4.2.2, R-4.2-H4 goes under a pawn already on a vessel, which stays on the space, left this turn', () => {
+        const { table, playerId } = atVessel()
+        table.send(playerId, { type: ActionType.PlaceVessel, vesselType: 'ship', pawn: 1 })
+        table.moveTo((state) => {
+            giveVessel(state, playerId, 'flying-machine')
+            return MachineState.PlayingCards
+        })
+        const before = table.hydrated().spaces[StandingSpace].vessels
+
+        const [action] = table.send(playerId, {
+            type: ActionType.PlaceVessel,
+            vesselType: 'flying-machine',
+            pawn: 1
+        })
+
+        const state = table.hydrated()
+        const player = state.getPlayerState(playerId)
+        expect(player.pawns[0]).toMatchObject({ spaceId: StandingSpace, vessel: 'flying-machine' })
+        expect(player.vessels['flying-machine']).toBe(0)
+        expect(state.spaces[StandingSpace].vessels).toEqual({ ...before, ship: before.ship + 1 })
+        expect(state.flow.turn?.vesselsLeft).toEqual([{ spaceId: StandingSpace, vessel: 'ship' }])
+        expect(boardableVessels(state, StandingSpace, 'ship')).toBe(before.ship)
+        expect(action).toMatchObject({ metadata: { spaceId: StandingSpace, left: 'ship' } })
+        expect(conservationBreaks(canonicalOf(state))).toEqual([])
     })
 
     it('R-4.2.2 is refused out of turn', () => {
@@ -623,7 +960,7 @@ describe('PlaceVessel', () => {
         ).toBe(NOT_YOUR_TURN)
     })
 
-    it('R-4.2.2 offers the pawns on no vessel, per vessel held; none with no vessel', () => {
+    it('R-4.2.2 offers every pawn on the board, per vessel held; none with no vessel', () => {
         const { table, playerId } = atVessel()
         expect(placeVesselOffers(table.hydrated(), playerId)).toEqual([
             { vesselType: 'ship', pawns: [1, 2] }
@@ -631,5 +968,12 @@ describe('PlaceVessel', () => {
         table.send(playerId, { type: ActionType.PlaceVessel, vesselType: 'ship', pawn: 1 })
         expect(placeVesselOffers(table.hydrated(), playerId)).toEqual([])
         expect(table.offered(playerId)).not.toContain(ActionType.PlaceVessel)
+        table.moveTo((state) => {
+            giveVessel(state, playerId, 'flying-machine')
+            return MachineState.PlayingCards
+        })
+        expect(placeVesselOffers(table.hydrated(), playerId)).toEqual([
+            { vesselType: 'flying-machine', pawns: [1, 2] }
+        ])
     })
 })

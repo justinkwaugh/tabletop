@@ -44,7 +44,7 @@ export function canPlaceMarker(
     )
 }
 
-/** R-4.1.2, R-4.5.4 The caller recomputes ranks. */
+/** R-4.1.2 */
 export function placeMarker(
     state: HydratedFeudumGameState,
     playerId: string,

@@ -2,7 +2,7 @@
     import { Spaces, type SpaceId } from '@tabletop/feudum'
     import { MapArea, MapViewBox, SpaceCentres } from '$lib/utils/boardGeometry.js'
 
-    /** R-4.4.3 The Kingdom charter's map: the board's spaces, its qualifying ones dotted. */
+    /** R-4.4.3 */
     let {
         spaces,
         width,

@@ -16,12 +16,12 @@ type SessionColours = FeudumGameSession['colors']
 export const SeatPieceKinds = ['marker', 'disc', 'reeve'] as const
 export type SeatPieceKind = (typeof SeatPieceKinds)[number]
 
-/** S71 Colours come only from the session's colourizer. */
+/** Colours come only from the session's colourizer. */
 export interface SeatPaint {
     readonly fill: string
     readonly ink: string
     readonly edge: string
-    /** Contract, Guild standings: no letter on a piece; this name and the platform's colour-blind palette tell seats apart. */
+    /** No letter on a piece: this name and the platform's colour-blind palette tell seats apart. */
     readonly owner: string
     readonly printed?: PrintedColour
 }
@@ -80,7 +80,7 @@ export function seatPaint(
     )
 }
 
-/** R-1.4-H1 A colour with no seat behind it, a dummy Knight row, is named by its colour. */
+/** R-1.4-H1 */
 export function colourPaint(colors: Pick<SessionColours, 'getUiColor'>, colour: Color): SeatPaint {
     return paintOfFill(colors.getUiColor(colour), colour, colour)
 }
@@ -103,7 +103,7 @@ export function dummyColourShown(
 
 export type DummyPaintColours = Pick<SessionColours, 'getPlayerColor' | 'getUiColor'>
 
-/** R-1.4-H1 A dummy row's paint, in a colour no seat is displayed in. */
+/** R-1.4-H1 In a colour no seat is displayed in. */
 export function dummyPaint(
     colors: DummyPaintColours,
     state: SeatsAndRows,
@@ -116,7 +116,7 @@ export function dummyPaint(
     return colourPaint(colors, dummyColourShown(seats, dummies, dummy))
 }
 
-/** R-1.4-H1 A Knight row's paint: its seat's, or its dummy colour's as shown. */
+/** R-1.4-H1 */
 export function ownerPaint(
     state: SeatsAndRows,
     rowId: KnightRowId,

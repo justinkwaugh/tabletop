@@ -1,58 +1,47 @@
 import { expect } from '@playwright/test'
-import { assertExists } from '@tabletop/common'
-import { ActionType } from '@tabletop/feudum'
+import { ActionType, MachineState } from '@tabletop/feudum'
+import { collectionsSent, pressChip } from './collecting.js'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
+import {
+    foldBack,
+    foldedWrits,
+    raisedFace,
+    raiseWrit,
+    tabbedWrits,
+    tabOf,
+    writPress,
+    writsHeld
+} from './writSteps.js'
 
 const atWill = (table: ScenarioTable) => table.panel().locator('[data-rows="at-will"]')
-async function supply(table: ScenarioTable) {
-    const card = table.page.getByRole('group', { name: 'General supply' })
-    if ((await card.count()) === 0) {
-        await table.press(table.page.getByRole('button', { name: 'Supply' }))
-    }
-    return card
-}
-const closeSupply = (table: ScenarioTable) => table.page.keyboard.press('Escape')
-const MandateA = 'A: 1 food → 3s'
+const HalfA = '[data-mat-half="writ.mandate.5.alt.1"]'
 
-/** R-4.4.2 */
-const openWrits = async (table: ScenarioTable) =>
-    table.press(atWill(table).getByRole('button', { name: /^Writs \d/ }))
-
-scenario('S50 R-4.4.2 At-will row', 'writs-at-will', async (table) => {
-    await expect(atWill(table).getByRole('button')).toHaveCount(1)
-    await expect(atWill(table).getByRole('button')).toHaveAccessibleName('Writs 1')
-    await table.press(table.card('Tax'))
+scenario('S50 R-4.4.2 At will, from the hand', 'writs-at-will', async (table) => {
     await expect(atWill(table)).toHaveCount(0)
+    expect(await writsHeld(table)).toEqual(['writ.mandate.5'])
+    await table.playCard('Tax')
+    if (table.phone) {
+        await table.press(foldedWrits(table))
+    }
+    await expect(writPress(table, 'writ.mandate.5')).toBeEnabled()
+    if (table.phone) {
+        await table.press(foldBack(table))
+        await expect(foldedWrits(table)).toHaveCount(1)
+    }
     await table.press(table.undo())
-    await openWrits(table)
-    await expect(table.panel().locator('[data-writ-offer="writ.mandate.5"]')).toContainText(
-        MandateA
-    )
-    const deck = (await supply(table)).locator('[data-general-count="deck"]')
-    const before = Number(await deck.textContent())
-    await closeSupply(table)
-    const reference = await table.writReference()
-    const flights = await table.flightsOf(() => table.press(table.row(MandateA)))
+    await raiseWrit(table, 'writ.mandate.5')
+    await expect(table.page.locator(HalfA)).toHaveAccessibleName(/A: 1 food → 3s$/)
+    const flights = await table.flightsOf(() => table.press(table.page.locator(HalfA)))
     expect(flights).toEqual(expect.arrayContaining(['goods: food', 'writs: Mandate 5']))
-    // Contract, Supply
-    const writDeck = (await supply(table)).getByRole('group', { name: 'Writ deck' })
-    await expect(deck).toHaveText(`${before + 1}`)
-    await expect(writDeck).not.toContainText('Mandate 5')
-    const line = await writDeck.innerHTML()
-    await closeSupply(table)
-    expect(await table.writReference()).toEqual(reference)
-    await table.showSeat('p2')
-    await expect((await supply(table)).getByRole('group', { name: 'Writ deck' })).toHaveJSProperty(
-        'innerHTML',
-        line
-    )
-    await closeSupply(table)
-    expect(await table.writReference()).toEqual(reference)
+    await expect(table.page.locator('[data-mat-writ="writ.mandate.5"]')).toHaveCount(0)
 })
 
 scenario('S51 R-4.4.3 No charter is sealed during play', 'writs-charter-held', async (table) => {
-    await openWrits(table)
+    await raiseWrit(table, 'writ.charter.central-kingdom')
+    await expect(table.page.locator('[data-raised-writ] [data-mat-half]')).toHaveCount(0)
+    await expect(table.page.locator('[data-under-deck]')).toHaveCount(1)
     await expect(table.row('Seal · 1 seal')).toHaveCount(0)
+    await table.press(raisedFace(table))
     const own = await table.seatPanel('p1')
     const face = own.locator('[data-writ-face="writ.charter.central-kingdom"]')
     await expect(face).toBeVisible()
@@ -60,112 +49,91 @@ scenario('S51 R-4.4.3 No charter is sealed during play', 'writs-charter-held', a
     await table.closeSeatPanel()
 })
 
-/** R-4.4.4 Four writs held. */
+/** R-4.4.4 */
 async function overTheLimit(table: ScenarioTable) {
-    await table.press(table.card('Explore'))
-    await table.press(table.primary())
-    await table.press(table.row('Mandate 6'))
-    await table.press(table.primaryNamed('Keep 1 · 1 under the deck'))
-    await expect(table.flowLine().first()).toHaveText('Discard 1')
-    await expect(table.panel().locator('[data-writs] > div')).toHaveCount(4)
+    await table.playCard('Explore')
+    // The cross on the card sends the keep without Shovels & Swords.
+    await table.press(table.page.locator('[data-writ-fan] button[aria-label="Mandate 6"]'))
+    await table.press(table.page.locator('[data-played-decline]'))
+    await expect(table.page.locator('[data-spoken-line]')).toHaveText('Discard 1')
+    await expect(tabbedWrits(table).locator('[data-discard-tab]')).toHaveCount(4)
 }
 
 scenario('S52 R-4.4.4 Writ limit: a discard', 'writs-limit', async (table) => {
     await overTheLimit(table)
-    await table.press(table.panel().locator('[data-writs] button').first())
-    const flights = await table.flightsOf(() => table.press(table.primary()))
+    const flights = await table.flightsOf(() => table.press(tabOf(table, 'writ.mandate.5')))
     // R-4.4-H8
-    expect(flights.filter((flight) => flight.startsWith('writs:'))).toEqual(['writs: Writ back'])
+    expect(flights.filter((flight) => flight.startsWith('writs:'))).toEqual(['writs: Mandate 5'])
     expect(await table.activeSeats()).not.toContain('p1')
 })
 
-scenario('S52 R-4.4.4 Writ limit: a mandate from the row', 'writs-limit', async (table) => {
+scenario('S52 R-4.4.4 Writ limit: a mandate from the mat', 'writs-limit', async (table) => {
     await overTheLimit(table)
-    await openWrits(table)
-    await table.press(table.row(MandateA))
-    // Contract, Supply
-    const writDeck = (await supply(table)).getByRole('group', { name: 'Writ deck' })
-    await expect(writDeck).not.toContainText('Mandate')
-    await closeSupply(table)
+    await raiseWrit(table, 'writ.mandate.5')
+    await table.press(table.page.locator(HalfA))
+    await expect(table.page.locator('[data-mat-writ="writ.mandate.5"]')).toHaveCount(0)
     expect(await table.activeSeats()).not.toContain('p1')
 })
+
+/** R-4.10.1 */
+const feedOf = (table: ScenarioTable, pawn: number, feed: string) =>
+    table.page.locator(`[data-feed-pawn="${pawn}"] [data-feed="${feed}"]`)
+
+const hungryOf = (table: ScenarioTable) =>
+    table.page
+        .locator('[data-pick^="pawn:"][data-pick-role="lit"]')
+        .evaluateAll((pawns) =>
+            pawns.map((pawn) => Number(pawn.getAttribute('data-pick')?.split(':')[2]))
+        )
+
+async function feed(table: ScenarioTable, pawn: number, way: string) {
+    const button = feedOf(table, pawn, way)
+    if ((await button.count()) === 0) {
+        await table.panTo(table.page.locator(`[data-pick="pawn:p1:${pawn}"]`))
+    }
+    await table.press(button)
+}
+
+async function mealsOf(table: ScenarioTable, press: () => Promise<void>) {
+    await expect(table.page.locator('[data-flight-row="goods"]')).toHaveCount(0)
+    const flights = await table.flightsOf(press)
+    return { flights, meals: flights.filter((flight) => flight.startsWith('goods: ')) }
+}
+
+const stepOf = (table: ScenarioTable) =>
+    table.page.evaluate(() => window.feudumFixture.host.state.machineState)
 
 scenario('S53 R-4.10.1 Nourish choice', 'nourish-choice', async (table) => {
-    const pawns = table.panel().locator('[data-nourish-pawn]')
-    const feeds = pawns.locator('[data-feed][data-picked]')
-    const fed = () => feeds.evaluateAll((all) => all.map((one) => one.getAttribute('data-feed')))
-    await expect(pawns).toHaveCount(3)
-    expect(await fed()).toEqual(['food', 'wine', 'unfed'])
-    // R-4.10.2
-    const caption = feeds.nth(1).locator('[data-caption]')
-    await expect(caption).toHaveText('2 rounds · 0 strength')
-    await expect(caption).toBeVisible({ visible: !table.phone })
-    await expect(feeds.nth(0).locator('[data-caption]')).toHaveCount(0)
-    await expect(feeds.nth(0)).not.toContainText('1 food')
+    await expect(table.page.locator('[data-table-header]')).toContainText('Your turn')
+    await expect(table.panel().locator('[data-order-row], [data-primary]')).toHaveCount(0)
+    const [first, second, third] = (await hungryOf(table)).toSorted((a, b) => a - b)
+    await feed(table, first, 'food')
     // R-4.10.1
-    await expect(pawns.nth(2)).toHaveClass(/border-feudum-danger/)
-    await expect(feeds.nth(2)).toHaveText('unfed')
-    await expect(table.panel().locator('[data-nourish-rule]')).toHaveCount(0)
-    await expect(table.panel().locator('[data-nourish-summary]')).toHaveCount(0)
-    await expect(table.panel()).not.toContainText('Every pawn must eat')
-    await expect(table.primary()).toHaveText('Feed 2 · leave 1')
-    if (table.phone) {
-        await expect(table.primary()).toBeInViewport({ ratio: 1 })
-    }
-    const bram = table.panel().locator('[data-order-seat="Bram"]')
-    await expect(bram.getByRole('img', { name: 'done' })).toBeVisible()
-    await expect(table.panel().locator('[data-order-row]')).not.toContainText('nothing to decide')
-    // R-4.10.1
-    expect(Object.values(await table.litChips()).sort()).toEqual(
-        ['1 food', '1 wine', 'home'].sort()
-    )
-
-    const unfed = table.panel().getByRole('button', { name: /^Unfed/ })
-    await table.press(unfed.first())
-    await expect.poll(fed).toEqual(['unfed', 'wine', 'food'])
-    const flights = await table.flightsOf(() => table.press(table.primary()))
+    await expect(feedOf(table, first, 'food')).toHaveCount(0)
+    expect(await hungryOf(table)).toHaveLength(2)
+    const wine = await mealsOf(table, () => feed(table, second, 'wine'))
+    expect(wine.meals).toEqual(['goods: sulfur'])
+    const { flights, meals } = await mealsOf(table, () => feed(table, third, 'unfed'))
+    expect(meals).toEqual([])
     expect(flights).toEqual(
-        expect.arrayContaining(['goods: food', 'goods: sulfur', "pawns: Ana's monk pawn"])
+        expect.arrayContaining([expect.stringMatching(/^pawns: Ana's \w+ pawn$/)])
     )
+    expect(await stepOf(table)).not.toBe(MachineState.Nourishing)
+    await expect(table.page.locator('[data-feed-stand]')).toHaveCount(0)
 })
 
 scenario(
-    'S53 R-4.10.1 Nourish, every pawn fed, and the order row reads out who is deciding',
+    'S53 R-4.10.1 Nourish, food for every pawn: each still takes its press',
     'nourish-fed',
     async (table) => {
-        const pawns = table.panel().locator('[data-nourish-pawn]')
-        await expect(pawns).toHaveCount(3)
-        await expect(table.panel().locator('[data-nourish-pawn][data-unfed]')).toHaveCount(0)
-        await expect(table.primary()).toHaveAccessibleName('Feed 3 · 3 food')
-        expect(Object.values(await table.litChips())).toEqual(['1 food', '1 food', '1 food'])
-        expect(await table.panel().locator('[data-order-seat="Ana"]').ariaSnapshot()).toMatch(
-            /Ana.*deciding/s
-        )
-        if (table.phone) {
-            // Contract, Phone layout
-            const viewport = table.page.viewportSize()
-            assertExists(viewport, 'The scenario sets the viewport')
-            const { width } = viewport
-            for (const box of await pawns.evaluateAll((all) =>
-                all.map((one) => one.getBoundingClientRect().right)
-            )) {
-                expect(box).toBeLessThanOrEqual(width)
-            }
-            await expect(table.panel().locator('[data-order-seat="Ana"]')).not.toContainText('you')
-            await expect(table.panel().locator('[data-nourish-rows] [data-preview]')).toHaveCount(6)
-            for (const preview of await table
-                .panel()
-                .locator('[data-nourish-rows] [data-preview]')
-                .all()) {
-                await expect(preview).toBeHidden()
-            }
-            await expect(table.primary()).toBeInViewport({ ratio: 1 })
+        const pawns = await hungryOf(table)
+        expect(pawns).toHaveLength(3)
+        for (const [index, pawn] of pawns.entries()) {
+            expect(await stepOf(table)).toBe(MachineState.Nourishing)
+            const { meals } = await mealsOf(table, () => feed(table, pawn, 'food'))
+            expect(meals, `press ${index + 1}`).toEqual(['goods: food'])
         }
-        await expect(table.primary().locator('[data-send-art]')).toHaveText(
-            /^Feed 3\s*·\s*food\s*3\s*$/
-        )
-        const flights = await table.flightsOf(() => table.press(table.primary()))
-        expect(flights).toEqual(expect.arrayContaining(['goods: food']))
+        expect(await stepOf(table)).not.toBe(MachineState.Nourishing)
     }
 )
 
@@ -174,7 +142,10 @@ async function dieFacesOf(table: ScenarioTable, press: () => Promise<void>): Pro
         const faces: string[] = []
         Object.assign(window, { feudumDieFaces: faces })
         const sample = () => {
-            const face = document.querySelector('[data-token="die-face"] text')?.textContent ?? ''
+            const face =
+                document
+                    .querySelector('[data-token="die"][opacity="1"] [data-die-number]')
+                    ?.getAttribute('data-die-number') ?? ''
             if (face && faces.at(-1) !== face) {
                 faces.push(face)
             }
@@ -195,36 +166,31 @@ async function dieFacesOf(table: ScenarioTable, press: () => Promise<void>): Pro
 scenario('S54 R-4.11.2, R-4.12 Progress roll and dawn', 'dawn-roll', async (table) => {
     const forfeit = { type: ActionType.ForfeitCard, kind: 'migrate' }
     let flights: string[] = []
-    const scoreMotions = [await table.scoreMotion('p1'), await table.scoreMotion('p2')]
     const faces = await dieFacesOf(table, async () => {
         flights = await table.flightsOf(() => table.another('p3', forfeit))
     })
-    expect(faces.at(-1)).toMatch(/desert/i)
+    // R-4.11.1 Desert's stack is the fourth from the left.
+    expect(faces.at(-1)).toBe('4')
     expect(flights).toEqual(
         expect.arrayContaining([
             'board: progress-die',
-            'token: die-face',
+            'token: die',
             'token: tile',
             'board: stack:desert',
             'board: epoch-marker',
             'token: glow',
-            ...scoreMotions
+            'token: score'
         ])
     )
     // R-4.11
     await expect(table.panel()).not.toContainText('removed')
     await expect(table.panel()).not.toContainText('Epoch II dawn')
     await table.press(table.page.getByRole('tab', { name: 'History' }))
-    await expect(table.page.locator('[data-history-list]')).toContainText('Desert I removed')
-    await expect(table.page.locator('[data-history-list]')).toContainText('Epoch II dawned')
-    const sheet = table.panel().locator('[data-dawn-sheet]')
-    await expect(sheet.locator('[data-dawn-row]')).toHaveCount(3)
-    for (const cell of ['ranks', 'landscapes', 'regions', 'disloyalty', 'total']) {
-        await expect(sheet.locator(`[data-dawn-row] [data-dawn-${cell}]`)).toHaveCount(3)
-    }
-    const disloyalty = sheet.locator('[data-dawn-row="Bram"] [data-dawn-disloyalty]')
-    await expect(disloyalty).toHaveText(/^-\d/)
-    await expect(disloyalty).toHaveClass(/text-feudum-danger/)
+    await expect(
+        table.page
+            .locator('[data-history-list]')
+            .getByRole('img', { name: /Desert I removed.*Epoch II dawned/ })
+    ).toHaveCount(1)
 })
 
 async function goodsOf(table: ScenarioTable, of: string): Promise<number> {
@@ -240,24 +206,31 @@ scenario('S55 R-4.12.3 Collect landscapes', 'dawn-collect', async (table) => {
         'space:space.sea.2'
     ])
     const [ana, bram] = [await goodsOf(table, 'p1'), await goodsOf(table, 'p2')]
-    // The island's orchard, by its light: food, so the haversacks show it.
-    await table.pressPick('space:space.island.3')
-    await expect(table.primary()).toHaveText('Collect 1')
-    const flights = await table.flightsOf(() => table.press(table.primary()))
-    expect(flights.filter((flight) => flight === 'token: good')).toHaveLength(6)
+    // The island's orchard brings food.
+    const flights = await table.flightsOf(() => pressChip(table, 'space.island.3', 'take'))
+    expect(flights.filter((flight) => flight === 'goods: food')).toHaveLength(6)
+    expect(await goodsOf(table, 'p1')).toBe(ana + 5)
+    expect(await goodsOf(table, 'p2')).toBe(bram + 1)
+    expect(await collectionsSent(table.page)).toEqual([])
+    await pressChip(table, 'space.sea.2', 'leave')
+    expect(await collectionsSent(table.page)).toEqual([
+        expect.objectContaining({ spaceIds: ['space.island.3'] })
+    ])
     expect(await goodsOf(table, 'p1')).toBe(ana + 5)
     expect(await goodsOf(table, 'p2')).toBe(bram + 1)
 })
 
 scenario('S56 R-6.1, R-6.3 End of game', 'game-end', async (table) => {
-    const summary = table.panel().locator('[data-game-end]')
-    await expect(summary.locator('[data-game-winner]')).toHaveText(/^\s*Ana\s*wins\s*$/)
-    await expect(summary.locator('[data-game-winner] [data-seat-chip="Ana"]')).toBeVisible()
-    const tie = summary.locator('[data-game-tie-break]')
-    await expect(tie).toHaveText(/^\s*Tie broken by barrel sulfur:\s*Ana\s*2\s*and\s*Bram\s*1\s*$/)
-    await expect(tie.locator('[data-seat-chip]')).toHaveCount(2)
-    await expect(summary.locator('[data-game-end-seat]')).toHaveCount(3)
-    for (const row of [
+    const end = table.page.locator('[data-end-table]')
+    const winner = end.locator('[data-end-row="Ana"]')
+    await expect(winner.locator('[data-score-leader]')).toBeVisible()
+    await expect(table.page.locator('[data-table-header] [data-band-winner="Ana"]')).toBeVisible()
+    await expect(end.getByRole('columnheader').last()).toHaveAccessibleName(
+        'Tie broken by barrel sulfur'
+    )
+    await expect(end.locator('[data-end-barrel] [data-end-shown]')).toHaveText(['2', '1'])
+    await expect(end.locator('[data-end-row]')).toHaveCount(3)
+    for (const column of [
         'before-dawn',
         'dawn',
         'voyage',
@@ -266,11 +239,20 @@ scenario('S56 R-6.1, R-6.3 End of game', 'game-end', async (table) => {
         'charters',
         'total'
     ]) {
-        await expect(summary.locator(`[data-game-end-row="${row}"]`).first()).toBeVisible()
+        await expect(end.locator(`[data-end-${column}]`).first()).toBeVisible()
     }
-    const charter = summary.locator('[data-game-end-charter="writ.charter.sulfur-barrel"]')
-    await expect(charter).toHaveCount(1)
-    await expect(charter.getByRole('img')).not.toHaveAccessibleName(/back/i)
-    await expect(charter).toContainText('5')
+    await expect(winner.locator('[data-end-charters] [data-end-shown]')).toHaveText('+5')
     await expect(table.primary()).toHaveCount(0)
+    const own = await table.seatPanel('p1')
+    await expect(
+        own.locator('[data-writ-face="writ.charter.sulfur-barrel"][data-writ-sealed]')
+    ).toBeVisible()
+    await table.closeSeatPanel()
+    await table.showSeat('spectator')
+    await table.press(end.locator('[data-end-press="charters"]'))
+    const charter = table.page.locator('[data-turned-charter]')
+    await expect(charter).toHaveCount(1)
+    await expect(charter.locator('[data-writ-face="writ.charter.sulfur-barrel"]')).toBeVisible()
+    await expect(charter.locator('[data-writ-back]')).toHaveCount(0)
+    await expect(charter.locator('[data-turned-vp]')).toHaveText(/\+5/)
 })

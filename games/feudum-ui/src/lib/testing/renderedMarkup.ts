@@ -52,7 +52,6 @@ export function serialisedRgb(hex: string): string {
     return `rgb(${red}, ${green}, ${blue})`
 }
 
-/** Contract, Palette and S71: what the title draws names no raw colour and no undeclared token, and puts no aria-label where it names nothing. */
 export function markupProblems(elements: readonly MarkupElement[], rules: MarkupRules): string[] {
     return elements.flatMap((element) => {
         const file = rules.drawnBy(element)

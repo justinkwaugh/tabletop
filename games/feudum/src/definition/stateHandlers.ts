@@ -19,6 +19,8 @@ import { PlayingCardsStateHandler } from '../stateHandlers/playingCards.js'
 import { ReplenishingStateHandler } from '../stateHandlers/replenishing.js'
 import { SelectingHandsStateHandler } from '../stateHandlers/selectingHands.js'
 import { withDiscardAnyTime } from '../stateHandlers/anyTime.js'
+import { withAtWill } from '../stateHandlers/atWill.js'
+import { stateAfterCardStep } from '../stateHandlers/cardTurns.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
 
 type FeudumStateHandler = MachineStateHandler<HydratedAction, HydratedFeudumGameState>
@@ -41,11 +43,22 @@ export const FeudumStateHandlers: Record<MachineState, FeudumStateHandler> =
         [MachineState.SelectingHands]: new SelectingHandsStateHandler(),
         [MachineState.PlayingCards]: new PlayingCardsStateHandler(),
         [MachineState.AwaitingDefence]: new AwaitingDefenceStateHandler(),
-        [MachineState.AwaitingImmunity]: new AwaitingImmunityStateHandler(),
-        [MachineState.CommittingAttack]: new CommittingAttackStateHandler(),
-        [MachineState.PlacingDisc]: new PlacingDiscStateHandler(),
-        [MachineState.InspectingHarvest]: new InspectingHarvestStateHandler(),
-        [MachineState.KeepingWrits]: new KeepingWritsStateHandler(),
+        // R-4.4-H1 A mandate off the asked seat's turn; the answer still follows.
+        [MachineState.AwaitingImmunity]: withAtWill(
+            new AwaitingImmunityStateHandler(),
+            () => MachineState.AwaitingImmunity
+        ),
+        // R-4.4-H1 Part-way through its own card the turn seat acts at will; the card goes on.
+        [MachineState.CommittingAttack]: withAtWill(
+            new CommittingAttackStateHandler(),
+            () => MachineState.CommittingAttack
+        ),
+        [MachineState.PlacingDisc]: withAtWill(new PlacingDiscStateHandler(), stateAfterCardStep),
+        [MachineState.InspectingHarvest]: withAtWill(
+            new InspectingHarvestStateHandler(),
+            stateAfterCardStep
+        ),
+        [MachineState.KeepingWrits]: withAtWill(new KeepingWritsStateHandler(), stateAfterCardStep),
         [MachineState.DiscardingWrits]: new DiscardingWritsStateHandler(),
         [MachineState.Nourishing]: new NourishingStateHandler(),
         [MachineState.CollectingLandscapes]: new CollectingLandscapesStateHandler(),

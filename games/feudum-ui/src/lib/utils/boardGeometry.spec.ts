@@ -25,8 +25,8 @@ import {
     Regions,
     RouteMedia,
     Routes,
-    ScoreTrack,
     ScrollSpaces,
+    SealTotal,
     Spaces,
     StartingSpaceIds,
     VesselTypes,
@@ -61,15 +61,12 @@ import {
     MonsterBox,
     PrintedColours,
     RankRadius,
-    RosaryPlaces,
-    ScoreBand,
-    ScoreDiscSize,
-    ScoreSpaces,
     ScrollCell,
     ServiceSpaces,
     StackCentres,
     StackSize,
     SunCentre,
+    TableArea,
     TileChart,
     TileChartRows,
     TrackDiscSize,
@@ -80,7 +77,6 @@ import {
     guildSlot,
     knightCell,
     rosaryBead,
-    scoreDiscAt,
     trackPlace,
     vesselForSale,
     MapArea,
@@ -98,7 +94,6 @@ import {
     MarkerSize,
     PawnSize,
     VesselSize,
-    isInside,
     routePointAt,
     spaceGeometry,
     barnColumnBox,
@@ -108,12 +103,16 @@ import {
     knightRowLabel,
     marketBinBox,
     monsterIconMarker,
-    reeveOffset,
     scrollBox,
     vesselForSaleBox,
     vesselForSaleSize,
     guildAreaAt,
-    uprightPoint
+    guildBoardOn,
+    guildLensAt,
+    guildPressAt,
+    GuildLens,
+    uprightPoint,
+    westGuild
 } from './boardGeometry.js'
 import {
     PrintedBarnStackStep,
@@ -122,6 +121,7 @@ import {
     PrintedKnightCell,
     PrintedSizes
 } from './printedGuilds.js'
+import { rankMarkerBox, rankReeveAt } from './rankMarkers.js'
 
 const folder = vi.hoisted(() => {
     const files: Record<string, string> = {}
@@ -148,6 +148,20 @@ function inMap({ x, y }: Point) {
         y >= MapArea.y &&
         y <= MapArea.y + MapArea.height
     )
+}
+
+function isInside({ x, y }: Point, outline: readonly Point[]): boolean {
+    let inside = false
+    outline.forEach((point, index) => {
+        const previous = outline[(index + outline.length - 1) % outline.length]
+        if (
+            point.y > y !== previous.y > y &&
+            x < ((previous.x - point.x) * (y - point.y)) / (previous.y - point.y) + point.x
+        ) {
+            inside = !inside
+        }
+    })
+    return inside
 }
 
 describe('the map geometry against the logic data (S72)', () => {
@@ -499,7 +513,7 @@ describe('The guild areas: every grid space and part has a place (S72, R-1.3)', 
     })
 
     it('R-1.4-H3 has a place for every bead of the box on the rosary, clear of the coffer', () => {
-        const beads = Array.from({ length: RosaryPlaces }, (_, index) => rosaryBead(index))
+        const beads = Array.from({ length: SealTotal }, (_, index) => rosaryBead(index))
         beads.forEach((bead, index) => {
             expect(bead.x + GuildSizes.bead / 2).toBeLessThanOrEqual(CofferBox.x)
             expect(bead.y - GuildSizes.bead / 2).toBeGreaterThan(CrestCentre.y)
@@ -510,14 +524,16 @@ describe('The guild areas: every grid space and part has a place (S72, R-1.3)', 
         })
     })
 
-    it('R-1.2.3 stands the six areas apart in the columns beside the map', () => {
+    it('R-1.2.3 stands the six areas apart in the columns beside the map, inside the table', () => {
         const areas = GuildIds.map((guild) => GuildAreas[guild])
         areas.forEach((area, index) => {
             const outside =
                 area.x + GuildAreaWidth <= MapArea.x || area.x >= MapArea.x + MapArea.width
             expect(outside).toBe(true)
-            expect(area.y).toBeGreaterThanOrEqual(ScoreBand)
-            expect(area.y + GuildAreaHeight).toBeLessThanOrEqual(BoardHeight - ScoreBand)
+            expect(area.x).toBeGreaterThanOrEqual(TableArea.x)
+            expect(area.y).toBeGreaterThanOrEqual(TableArea.y)
+            expect(area.x + GuildAreaWidth).toBeLessThanOrEqual(TableArea.x + TableArea.width)
+            expect(area.y + GuildAreaHeight).toBeLessThanOrEqual(TableArea.y + TableArea.height)
             for (const other of areas.slice(index + 1)) {
                 expect(
                     Math.abs(area.x - other.x) >= GuildAreaWidth ||
@@ -529,80 +545,6 @@ describe('The guild areas: every grid space and part has a place (S72, R-1.3)', 
 })
 
 describe('The tracks and margin: every space has a place (S72)', () => {
-    it("R-1.2.5 has the 150 score spaces in order round the edge, with the print's corners", () => {
-        expect(ScoreSpaces.map(({ space }) => space)).toEqual(
-            Array.from({ length: ScoreTrack.spaces }, (_, index) => ScoreTrack.lowest + index)
-        )
-        const corners = ScoreSpaces.filter(({ corner }) => corner).map(({ space }) => space)
-        expect(corners).toEqual([0, 20, 75, 95])
-        const at = (space: number) => ScoreSpaces[space].centre
-        expect(at(0).x).toBeLessThan(at(95).x)
-        expect(at(0).y).toBeGreaterThan(at(20).y)
-        expect(at(20).x).toBeLessThan(at(75).x)
-        expect(at(75).y).toBeLessThan(at(95).y)
-    })
-
-    it('R-1.2.5 keeps each score space on the band, clear of its neighbour', () => {
-        ScoreSpaces.forEach(({ centre, width, height }, index) => {
-            expect(centre.x - width / 2).toBeGreaterThanOrEqual(0)
-            expect(centre.x + width / 2).toBeLessThanOrEqual(BoardWidth)
-            expect(centre.y - height / 2).toBeGreaterThanOrEqual(0)
-            expect(centre.y + height / 2).toBeLessThanOrEqual(BoardHeight)
-            const next = ScoreSpaces[(index + 1) % ScoreSpaces.length]
-            const clear =
-                Math.abs(centre.x - next.centre.x) >= (width + next.width) / 2 - 0.01 ||
-                Math.abs(centre.y - next.centre.y) >= (height + next.height) / 2 - 0.01
-            expect(clear, `${index}`).toBe(true)
-            const onBand =
-                centre.x <= ScoreBand ||
-                centre.x >= BoardWidth - ScoreBand ||
-                centre.y <= ScoreBand ||
-                centre.y >= BoardHeight - ScoreBand
-            expect(onBand).toBe(true)
-        })
-    })
-
-    it('R-1.2.5 a lone disc stands on its space, and discs sharing one fan along the track by half a disc', () => {
-        for (const { space, centre, side, corner } of ScoreSpaces) {
-            expect(scoreDiscAt(space)).toEqual(centre)
-            for (const count of [2, 3, 4, 5]) {
-                const discs = Array.from({ length: count }, (_, index) =>
-                    scoreDiscAt(space, index, count)
-                )
-                const upright = side === 'left' || side === 'right'
-                for (const [index, disc] of discs.entries()) {
-                    expect(upright ? disc.x : disc.y).toBeCloseTo(upright ? centre.x : centre.y)
-                    if (index > 0) {
-                        const step = Math.hypot(
-                            disc.x - discs[index - 1].x,
-                            disc.y - discs[index - 1].y
-                        )
-                        expect(step).toBeCloseTo(ScoreDiscSize / 2)
-                    }
-                    expect(disc.x - ScoreDiscSize / 2).toBeGreaterThanOrEqual(0)
-                    expect(disc.y - ScoreDiscSize / 2).toBeGreaterThanOrEqual(0)
-                    expect(disc.x + ScoreDiscSize / 2).toBeLessThanOrEqual(BoardWidth)
-                    expect(disc.y + ScoreDiscSize / 2).toBeLessThanOrEqual(BoardHeight)
-                }
-                if (corner) {
-                    expect(discs[0]).toEqual(centre)
-                } else {
-                    const middle = discs.reduce(
-                        (sum, { x, y }) => ({ x: sum.x + x / count, y: sum.y + y / count }),
-                        { x: 0, y: 0 }
-                    )
-                    expect(middle.x).toBeCloseTo(centre.x)
-                    expect(middle.y).toBeCloseTo(centre.y)
-                }
-            }
-        }
-    })
-
-    it('R-1.2.5 a disc fills the band', () => {
-        expect(ScoreDiscSize).toBeLessThanOrEqual(ScoreBand)
-        expect(ScoreDiscSize).toBeGreaterThanOrEqual(ScoreBand * 0.6)
-    })
-
     it('R-3.7.5 places every epic voyage space inside the map, apart', () => {
         expect([...VoyageSpaces.keys()]).toEqual(EpicVoyageTrack.map(({ id }) => id))
         const spaces = EpicVoyageTrack.map(({ id }) => trackPlace(VoyageSpaces, id))
@@ -670,7 +612,7 @@ describe('The tracks and margin: every space has a place (S72)', () => {
         }
     })
 
-    it("Contract, Supply: the general supply's flights end at the board's lower-left corner, inside the board", () => {
+    it("Contract, Animation plan: the general supply's flights end at the board's lower-left corner, inside the board", () => {
         expect(SupplyCorner.x).toBeGreaterThan(0)
         expect(SupplyCorner.x).toBeLessThan(BoardWidth / 10)
         expect(SupplyCorner.y).toBeLessThan(BoardHeight)
@@ -739,22 +681,23 @@ describe('On the printed panels, every part stands on its printed space (R-1.3)'
         }
     })
 
-    it('R-1.3 stands a reeve beside its marker, on the panel', () => {
+    it("R-1.3 stands a reeve on its marker, clear of every other rank's space, on the panel", () => {
         for (const space of GuildTrackSpaces) {
-            const slot = guildSlot(space.id)
-            const offset = reeveOffset(space.guild)
-            const reeve = { x: slot.x + offset.x, y: slot.y + offset.y }
-            for (const rank of GuildTrackSpaces.filter(({ guild }) => guild === space.guild)) {
-                expect(distance(guildSlot(rank.id), reeve)).toBeGreaterThanOrEqual(
+            const reeve = rankReeveAt(space.id)
+            const marker = rankMarkerBox(space.id)
+            expect(reeve.x - marker.x, space.id).toBeGreaterThan(0)
+            expect(reeve.x - marker.x, space.id).toBeLessThan(marker.width)
+            expect(reeve.y - marker.y, space.id).toBeGreaterThan(0)
+            expect(reeve.y - marker.y, space.id).toBeLessThan(marker.height)
+            for (const rank of GuildTrackSpaces.filter(
+                ({ guild, id }) => guild === space.guild && id !== space.id
+            )) {
+                expect(distance(guildSlot(rank.id), reeve), space.id).toBeGreaterThanOrEqual(
                     (GuildSizes.marker + GuildSizes.reeve) / 2
                 )
             }
             expect(within(reeve, GuildBox, 10)).toBe(true)
         }
-    })
-
-    it('R-4.7 draws a reeve at the influence marker’s size, its point readable', () => {
-        expect(GuildSizes.reeve).toBe(GuildSizes.marker)
     })
 
     it('R-1.3 keeps the market bins, Knight cells, scrolls and inventions each on its own space', () => {
@@ -780,7 +723,7 @@ describe('On the printed panels, every part stands on its printed space (R-1.3)'
     })
 
     it('R-1.4-H3 strings every bead the box holds, none on another, all on the panel', () => {
-        const beads = Array.from({ length: RosaryPlaces }, (_, index) => rosaryBead(index))
+        const beads = Array.from({ length: SealTotal }, (_, index) => rosaryBead(index))
         beads.forEach((bead, index) => {
             expect(within(bead, GuildBox, 10)).toBe(true)
             for (const other of beads.slice(index + 1)) {
@@ -812,7 +755,7 @@ describe('On the printed panels, every part stands on its printed space (R-1.3)'
         apart(Goods.map((good) => barnColumnBox(good)))
     })
 
-    it('the bench presses on the print lie on the panel and never on one another', () => {
+    it('the grown boards’ presses on the print lie on the panel and never on one another', () => {
         const groups = [
             Goods.map((good) => marketBinBox(good)),
             PrintedColours.map((colour) => knightRowBox(colour)),
@@ -842,7 +785,23 @@ describe('On the printed panels, every part stands on its printed space (R-1.3)'
 
     it("puts each count the print cannot say on its panel, clear of the guild's spaces", () => {
         for (const place of Object.values(PrintedCounts)) {
-            expect(within(place, GuildBox, 8)).toBe(true)
+            expect(within(place, GuildBox, 26)).toBe(true)
+        }
+        // Read upright, the barn's tag lies across the board: half its width toward the goods.
+        const tag = {
+            x: PrintedCounts.barn.x - 21,
+            y: PrintedCounts.barn.y - 21,
+            width: 42,
+            height: 42
+        }
+        for (const good of Goods) {
+            const { x, y, width, height } = barnColumnBox(good)
+            const apart =
+                tag.x + tag.width <= x ||
+                x + width <= tag.x ||
+                tag.y + tag.height <= y ||
+                y + height <= tag.y
+            expect(apart, good).toBe(true)
         }
     })
 })
@@ -888,5 +847,97 @@ describe('R-1.2.3 a guild area stood upright off the board', () => {
         expect(left.y).toBeCloseTo(box.y + box.height / 2 + (GuildAreaWidth / 2) * scale)
         const top = uprightPoint('knight', { x: x + GuildAreaWidth / 2, y }, box)
         expect(top.x).toBeCloseTo(box.x + box.width / 2 - (GuildAreaHeight / 2) * scale)
+    })
+})
+
+describe('Contract, Reading a guild: what a small board at rest takes its press at', () => {
+    const Side = ['alchemist', 'merchant', 'farmer'] as const
+    const foot = ({ y, height }: { y: number; height: number }) => y + height
+
+    it.each(GuildIds)('%s: the board itself where a finger is no taller', (guild) => {
+        const box = { ...GuildAreas[guild], width: GuildAreaWidth, height: GuildAreaHeight }
+        expect(guildPressAt(guild, undefined)).toEqual(box)
+        expect(guildPressAt(guild, 90)).toEqual(box)
+    })
+
+    it('a finger’s height for the first and the last of a side, halfway to its neighbour at most', () => {
+        const [first, middle, last] = Side.map((guild) => guildPressAt(guild, 326))
+        for (const press of [first, last]) {
+            expect(press.height).toBeCloseTo(326)
+        }
+        expect(foot(first)).toBeLessThanOrEqual(middle.y + 0.001)
+        expect(foot(middle)).toBeLessThanOrEqual(last.y + 0.001)
+        expect(first.y).toBeGreaterThanOrEqual(0)
+    })
+})
+
+describe('R-1.2.3 each guild board’s ⌕ stands in its outer corner', () => {
+    it.each(GuildIds)('%s: the corner away from the map, at its top', (guild) => {
+        const at = GuildAreas[guild]
+        const { centre, radius, press } = guildLensAt(guild, 60)
+        expect(radius).toBe(GuildLens.radius)
+        expect(centre).toEqual({
+            x: westGuild(guild) ? at.x + GuildLens.inset : at.x + GuildAreaWidth - GuildLens.inset,
+            y: at.y + GuildLens.inset
+        })
+        expect(press).toEqual({
+            x: westGuild(guild) ? at.x : at.x + GuildAreaWidth - GuildLens.press,
+            y: at.y,
+            width: GuildLens.press,
+            height: GuildLens.press
+        })
+    })
+
+    it.each(GuildIds)(
+        '%s: on a small board a finger’s press, short of the board’s middle',
+        (guild) => {
+            const at = GuildAreas[guild]
+            for (const finger of [60, 116, 224]) {
+                const { centre, radius, press } = guildLensAt(guild, finger)
+                expect(press.width).toBeGreaterThanOrEqual(Math.min(finger, GuildLens.most))
+                expect(press.height).toBeLessThan(GuildAreaHeight / 2)
+                expect(press.x).toBeGreaterThanOrEqual(at.x)
+                expect(press.x + press.width).toBeLessThanOrEqual(at.x + GuildAreaWidth)
+                expect(centre.x - radius).toBeGreaterThanOrEqual(press.x)
+                expect(centre.x + radius).toBeLessThanOrEqual(press.x + press.width)
+                expect(centre.y + radius).toBeLessThanOrEqual(press.y + press.height)
+            }
+        }
+    )
+
+    it.each(GuildIds)(
+        '%s: on an upright phone it is drawn smaller, in the middle of the same corner, its press as large',
+        (guild) => {
+            const finger = 106
+            const plain = guildLensAt(guild, finger)
+            const upright = guildLensAt(guild, finger, GuildLens.ofFingerUpright)
+            expect(upright.press).toEqual(plain.press)
+            expect(upright.radius).toBeLessThan(plain.radius * 0.85)
+            expect(upright.radius).toBeGreaterThanOrEqual(GuildLens.radius)
+            expect(upright.centre.y).toBe(GuildAreas[guild].y + GuildLens.inset)
+        }
+    )
+
+    it('a board slid in stands where it slid to on its drawn table, as large as it is drawn', () => {
+        const table = { x: 10, y: 20, width: TableArea.width / 2, height: TableArea.height / 2 }
+        expect(guildBoardOn(table, 'monk', { x: -600, y: 0, size: 1 })).toEqual({
+            x: 10 + (2051 - 600 - TableArea.x) / 2,
+            y: 20 + (616 - TableArea.y) / 2,
+            width: GuildAreaWidth / 2,
+            height: GuildAreaHeight / 2
+        })
+        expect(guildBoardOn(table, 'monk', { x: 100, y: 50, size: 0.5 })).toEqual({
+            x: 10 + (100 + 2051 / 2 - TableArea.x) / 2,
+            y: 20 + (50 + 616 / 2 - TableArea.y) / 2,
+            width: GuildAreaWidth / 4,
+            height: GuildAreaHeight / 4
+        })
+    })
+
+    it('the west guilds’ ⌕ stands left of their middle, the east guilds’ right of it', () => {
+        for (const guild of GuildIds) {
+            const middle = GuildAreas[guild].x + GuildAreaWidth / 2
+            expect(guildLensAt(guild, 60).centre.x < middle).toBe(westGuild(guild))
+        }
     })
 })

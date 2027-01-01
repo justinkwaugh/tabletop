@@ -30,7 +30,6 @@ const AttackRecord = Type.Object({
     total: ComponentCount
 })
 
-/** R-4.8.2 */
 const DefenceRecord = Type.Object({
     pawns: ComponentCount,
     monsters: ComponentCount,
@@ -40,7 +39,6 @@ const DefenceRecord = Type.Object({
     total: ComponentCount
 })
 
-/** R-4.8.3 */
 const ConqueredPiece = Type.Union([
     Type.Object({
         kind: Type.Literal('pawn'),
@@ -54,10 +52,8 @@ const ConqueredPiece = Type.Union([
     Type.Object({ kind: Type.Literal('monster'), monsterId: MonsterIdSchema }),
     Type.Object({
         kind: Type.Literal('feudum'),
-        /** R-4.8-H2 */
         discId: DiscIdSchema,
         markersHome: Type.Array(Type.Object({ playerId: Type.String(), count: ComponentCount })),
-        /** R-4.8.3 */
         newRulerId: Type.Optional(Type.String())
     })
 ])
@@ -74,7 +70,6 @@ export const CombatRecord = Type.Object({
     attackerWins: Type.Boolean(),
     /** R-4.8.3 0 on a loss. */
     vp: ComponentCount,
-    /** R-4.5.4 */
     rankChanges: Type.Array(RankChange),
     conquered: Type.Optional(ConqueredPiece)
 })

@@ -47,7 +47,7 @@ export interface GuildSeats {
     readonly third: string
 }
 
-/** R-3.2 The seat asked holds these cards, the guild boards hold what `arrange` puts there. */
+/** R-3.2 */
 export async function guildTable(
     arrange: GuildArrange = () => {},
     cards: readonly ActionCardKind[] = ['guild', 'move', 'tax']

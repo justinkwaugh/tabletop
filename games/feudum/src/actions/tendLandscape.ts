@@ -14,7 +14,7 @@ import {
     LandscapeCollection,
     sulfurKeptAt
 } from '../model/landscapes.js'
-import { payGoods } from '../model/payments.js'
+import { payGoods, paymentCover, type PaymentCover, type WildTileSpend } from '../model/payments.js'
 import {
     ComponentCount,
     LandscapeKindSchema,
@@ -25,6 +25,8 @@ import {
 import { barrelRoom, putSulfurInBarrel, reasonSulfurCountToBarrelRefused } from '../model/supply.js'
 import {
     CardPlayFields,
+    CardTileFields,
+    cardTilesSpent,
     cardOf,
     playCard,
     reasonCardPlayRefused,
@@ -50,6 +52,7 @@ export const TendLandscape = Type.Evaluate(
     Type.Intersect([
         Type.Omit(GameAction, ['playerId']),
         CardPlayFields,
+        CardTileFields,
         Type.Object({
             type: Type.Literal(ActionType.TendLandscape),
             playerId: Type.String(),
@@ -82,15 +85,18 @@ export interface TendInput extends CardPlayInput {
     readonly sulfurToBarrel?: number
 }
 
-/** R-3.9.3, R-3.4, R-4.10.2 */
+/** R-3.9.3, R-3.4, R-4.10.2, R-4.3-H3 Judged once the tiles are spent: a tile spent isn't tended. */
 export function reasonTendLandscapeRefused(
-    state: HydratedFeudumGameState,
+    table: HydratedFeudumGameState,
     playerId: string,
     input: TendInput
 ): string | undefined {
-    const refused =
-        reasonCardPlayRefused(state, playerId, 'improve', input) ??
-        reasonSpecialRefused(state, playerId, 'improve')
+    const refusedPlay = reasonCardPlayRefused(table, playerId, 'improve', input, true)
+    if (refusedPlay) {
+        return refusedPlay
+    }
+    const state = cardTilesSpent(table, playerId, input)
+    const refused = reasonSpecialRefused(state, playerId, 'improve')
     if (refused) {
         return refused
     }
@@ -131,9 +137,30 @@ export function tendLandscapeOffers(
     state: HydratedFeudumGameState,
     playerId: string
 ): TendLandscapeOffers {
-    if (reasonSpecialRefused(state, playerId, 'improve')) {
-        return { tiles: [], spaceIds: [] }
+    return reasonSpecialRefused(state, playerId, 'improve')
+        ? { tiles: [], spaceIds: [] }
+        : tendOffersOf(state, playerId)
+}
+
+export type TendLandscapeCover = TendLandscapeOffers & { readonly cover: PaymentCover }
+
+/**
+ * R-3.9.3, R-4.3-H3 Short of the wood, the tiles the play may carry for it. One tile is tended and
+ * another spent, so it takes two.
+ */
+export function tendLandscapeCover(
+    state: HydratedFeudumGameState,
+    playerId: string
+): TendLandscapeCover | undefined {
+    const short = state.getPlayerState(playerId).goods.wood === 0
+    const cover = paymentCover(state, playerId, 'wood')
+    if (!short || !cover || cover.tileIds.length < 2) {
+        return undefined
     }
+    return { ...tendOffersOf(state, playerId), cover }
+}
+
+function tendOffersOf(state: HydratedFeudumGameState, playerId: string): TendLandscapeOffers {
     return {
         tiles: state.getPlayerState(playerId).regionTiles.map((tileId) => ({
             tileId,
@@ -190,6 +217,7 @@ export class HydratedTendLandscape
     declare metadata?: TendLandscapeMetadata
     declare asRepeat?: RepeatMode
     declare secondCard?: true
+    declare wildTiles?: WildTileSpend[]
 
     constructor(data: TendLandscape) {
         super(data, TendLandscapeValidator)
@@ -201,7 +229,7 @@ export class HydratedTendLandscape
         if (reason) {
             throw Error(reason)
         }
-        playCard(state, this.playerId, 'improve', 'special', this)
+        playCard(state, this.playerId, 'improve', 'special', this, this.wildTiles)
         payGoods(state, this.playerId, { wood: 1 })
 
         const player = state.getPlayerState(this.playerId)

@@ -240,9 +240,9 @@ describe('KeepWrits', () => {
             queueFollowUp(state, { kind: 'voyage' })
             return MachineState.PlacingDisc
         })
-        table.send(playerId, { type: ActionType.PlaceDisc, place: true })
+        // R-3.7-H1 The disc on the track steps unasked as PlacingDisc is entered.
         const drawn = drawnWrits(table.hydrated())
-        assertExists(drawn, 'The placed disc drew writs')
+        assertExists(drawn, 'The step drew writs')
         expect(table.hydrated().flow.writDraw).toMatchObject({ source: 'voyage', keep: 1 })
         expect(keepWritsOffer(table.hydrated(), playerId)?.shovelsAndSwords).toBeUndefined()
 
@@ -382,11 +382,9 @@ describe('DiscardWrit', () => {
         expect(player.writCount).toBe(1)
         expect(writDeckCount(state)).toBe(deck + 1)
         expect(state.requireVault().writDeck.at(-1)).toEqual({ slot, writId: held[0] })
-        // R-4.4.4
         expect(state.publicDeckWrits).toEqual([])
         expect(player.deckKnowledge).toEqual([{ slot, writId: held[0] }])
         expect(action).toMatchObject({ writId: held[0], metadata: { slot } })
-        // R-3.2-H2
         expect(state.machineState).toBe(MachineState.PlayingCards)
         expect(table.asked).toBe(playerId)
         expect(cardTurnSeat(state)).toBe(playerId)
@@ -519,6 +517,25 @@ describe('PlayMandate', () => {
                 wildTiles: [{ tileId: 'tile.sea.i', good: 'food' }]
             })
         ).toBe("You can't spend those region tiles.")
+    })
+
+    it('R-4.3-H3 a stored mandate with a tile past the shortfall still replays as before', () => {
+        const { table, playerId } = holdingMandate(ShillingMandate, (state, seat) => {
+            setGoods(state, seat, 'food', 1)
+            giveTile(state, seat)
+        })
+        const [tileId] = table.seat(playerId).regionTiles
+        const input = {
+            writId: ShillingMandate,
+            alternative: alternativeOf(ShillingMandate, 1),
+            wildTiles: [{ tileId, good: 'food' as const }]
+        }
+        expect(reasonPlayMandateRefused(table.hydrated(), playerId, input)).toBeUndefined()
+        table.send(playerId, { type: ActionType.PlayMandate, ...input })
+        const state = table.hydrated()
+        expect(state.tilesOutOfGame).toContain(tileId)
+        expect(state.getPlayerState(playerId).goods.food).toBe(1)
+        expect(conservationBreaks(canonicalOf(state))).toEqual([])
     })
 
     it('R-4.4-H1, R-4.3.3 a tile named pays the goods, spent first', () => {

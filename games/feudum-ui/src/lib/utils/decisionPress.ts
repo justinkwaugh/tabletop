@@ -10,7 +10,7 @@ export function isDecisionPress(action: GameAction, turnSeat: string | undefined
     return action.source === ActionSource.User && !isOffTurnDiscard(action, turnSeat)
 }
 
-/** R-3.2 Whose turn it was when the Action was played, from the public turn series. */
+/** R-3.2 */
 export function turnSeatAt(turns: readonly Turn[], { index }: GameAction): string | undefined {
     if (index === undefined) {
         return undefined

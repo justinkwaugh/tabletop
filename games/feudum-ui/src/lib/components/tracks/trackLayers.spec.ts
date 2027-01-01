@@ -8,18 +8,17 @@ import {
     MilitaryServiceTrack,
     RegionIds,
     RegionTiles,
-    RegionTileChart,
-    ScoreTrack
+    RegionTileChart
 } from '@tabletop/feudum'
 import { everyAssetSupplied } from '$lib/testing/fakeArt.js'
-import {
-    DieSize,
-    ScoreDiscSize,
-    ScoreSpaces,
-    barrelCentre,
-    scoreDiscAt
-} from '$lib/utils/boardGeometry.js'
+import { DieSize, TableArea, barrelCentre } from '$lib/utils/boardGeometry.js'
+import EpochSky from './EpochSky.svelte'
+import TrackGround from './TrackGround.svelte'
 import TrackLayers from './TrackLayers.svelte'
+import { PlainChrome, type BoardChrome } from '$lib/model/boardChrome.js'
+import { militaryTarget, stackTarget, voyageTarget } from '$lib/model/boardOffer.js'
+import { mapVeil } from '$lib/model/mapVeil.js'
+import { rectD } from '$lib/utils/veilShapes.js'
 import { stateAtCards } from '$lib/testing/sessionSteps.js'
 import { count, pieceMarkup } from '$lib/testing/markupReads.js'
 import { paintOf } from '$lib/testing/fakePaint.js'
@@ -34,14 +33,18 @@ vi.mock('$lib/art/suppliedFiles.js', () => ({
     }
 }))
 
-const tracks = (state: HydratedFeudumGameState) =>
-    render(TrackLayers, {
-        props: {
-            state,
-            paintOf,
-            colourOf: (playerId: string) => state.getPlayerState(playerId).color
-        }
-    }).body
+const tracks = (state: HydratedFeudumGameState, chrome?: BoardChrome) => {
+    const props = {
+        state,
+        paintOf,
+        colourOf: (playerId: string) => state.getPlayerState(playerId).color
+    }
+    return [
+        render(TrackGround, { props }).body,
+        render(EpochSky, { props: { state, ...(chrome ? { chrome } : {}) } }).body,
+        render(TrackLayers, { props: { ...props, ...(chrome ? { chrome } : {}) } }).body
+    ].join('')
+}
 
 function emptyTheFolder() {
     for (const key of Object.keys(folder.files)) {
@@ -51,91 +54,15 @@ function emptyTheFolder() {
 
 beforeEach(emptyTheFolder)
 
-describe('the score ring (R-1.2.5, R-6)', () => {
-    it('R-1.2.5 draws every space, labelled every five, with no board file', async () => {
-        const html = tracks(await stateAtCards())
-        expect(count(html, 'data-score-space=')).toBe(ScoreTrack.spaces)
-        expect(html).toContain('>145<')
-        expect(html).not.toContain('>146<')
-    })
-
-    it('R-1.2.5 keeps every space on the printed ring, its numbers left to the print', async () => {
-        Object.assign(folder.files, everyAssetSupplied())
-        const html = tracks(await stateAtCards())
-        expect(count(html, 'data-score-space=')).toBe(ScoreTrack.spaces)
-        expect(html).not.toContain('>145<')
-        expect(html).not.toContain('>0<')
-    })
-
-    it('R-6 wraps a score past 149 and carries a "+150" chip on its disc', async () => {
+describe('the score track (R-1.2.5, R-6)', () => {
+    it('R-6 the table draws no score ring or disc: each score reads in its seat', async () => {
         const state = await stateAtCards()
-        const [a, b] = state.players
-        a.score = 163
-        b.score = 12
         const html = tracks(state)
-        const disc = pieceMarkup(html, `score:${a.playerId}`)
-        expect(disc).toContain('data-score-chip="+150"')
-        expect(disc).toContain('>+150<')
-        const { x, y } = scoreDiscAt(13)
-        expect(html).toContain(`transform="translate(${x} ${y})"`)
-        expect(pieceMarkup(html, `score:${b.playerId}`)).not.toContain('data-score-chip')
-    })
-
-    it('R-6 pins a score under nought on the lowest space, the chip giving it', async () => {
-        const state = await stateAtCards()
-        const [a] = state.players
-        a.score = -4
-        const disc = pieceMarkup(tracks(state), `score:${a.playerId}`)
-        expect(disc).toContain('>-4<')
-        expect(ScoreSpaces[ScoreTrack.lowest].space).toBe(ScoreTrack.lowest)
-    })
-
-    it('R-1.2.5 discs sharing a space fan along the track in turn order, each telling who is there', async () => {
-        const state = await stateAtCards()
-        const [a, b, c] = state.players
-        a.score = 31
-        b.score = 31
-        c.score = 22
-        state.turnManager.turnOrder = [b.playerId, c.playerId, a.playerId]
-        const html = tracks(state)
-        const first = scoreDiscAt(31, 0, 2)
-        const second = scoreDiscAt(31, 1, 2)
-        const alone = scoreDiscAt(22)
-        expect(html).toContain(
-            `transform="translate(${first.x} ${first.y})" data-world="score:${b.playerId}"`
-        )
-        expect(html).toContain(
-            `transform="translate(${second.x} ${second.y})" data-world="score:${a.playerId}"`
-        )
-        expect(html).toContain(
-            `transform="translate(${alone.x} ${alone.y})" data-world="score:${c.playerId}"`
-        )
-        const shared = `Player discs: ${b.playerId}'s on 31, ${a.playerId}'s on 31`
-        expect(pieceMarkup(html, `score:${a.playerId}`)).toContain(`<title>${shared}</title>`)
-        expect(pieceMarkup(html, `score:${b.playerId}`)).toContain(`<title>${shared}</title>`)
-        expect(pieceMarkup(html, `score:${c.playerId}`)).toContain(
-            `<title>${c.playerId}'s player disc on 22</title>`
-        )
-        expect(html.indexOf(`data-world="score:${b.playerId}"`)).toBeLessThan(
-            html.indexOf(`data-world="score:${a.playerId}"`)
-        )
-    })
-
-    it('R-1.2.5 a disc is as wide as the band and drawn at that size', async () => {
-        const html = tracks(await stateAtCards())
-        expect(ScoreDiscSize).toBe(40)
-        expect(html).toMatch(
-            /data-world="score:[^"]+"[^>]*>\s*<g[^>]*data-motion[^>]*>\s*(<!--[^>]*-->\s*)*(<g[^>]*>\s*)?(<!--[^>]*-->\s*)*<svg[^>]*width="40"/
-        )
-    })
-
-    it('R-1.2.5 paints the disc from the colourizer, on separate world and motion nodes', async () => {
-        const state = await stateAtCards()
-        const [a] = state.players
-        const html = tracks(state)
-        const disc = pieceMarkup(html, `score:${a.playerId}`)
-        expect(disc).toContain(`seat-${a.playerId}`)
-        expect(disc).toMatch(/^data-world="[^"]+"[^>]*><g[^>]*data-motion=/)
+        expect(count(html, 'data-score-space=')).toBe(0)
+        expect(count(html, 'data-score-ring')).toBe(0)
+        for (const { playerId } of state.players) {
+            expect(html).not.toContain(`data-world="score:${playerId}"`)
+        }
     })
 })
 
@@ -233,5 +160,55 @@ describe('what the print already holds (R-4.3, R-4.10, R-4.11)', () => {
         for (const { penalty } of MilitaryServiceTrack) {
             expect(html).toContain(`>${penalty}<`)
         }
+    })
+})
+
+describe('Contract, Dimming: the tracks under a map pick', () => {
+    const picking = (targets: BoardChrome['offer']['targets']): BoardChrome => ({
+        ...PlainChrome,
+        offer: { targets, dimsRest: true }
+    })
+
+    it('each piece on a track lies under its own veil but a lit one, none drawn see-through', async () => {
+        const state = await stateAtCards()
+        const [a, b] = state.players
+        a.barrel = 1
+        state.voyageTrack = { [b.playerId]: 'track.voyage.2' }
+        state.militaryService = { [a.playerId]: 'track.military.1' }
+        const [lit, unlit] = RegionIds
+        const chrome = picking(
+            new Map([
+                [stackTarget(lit), { role: 'lit' }],
+                [voyageTarget(2), { role: 'lit' }]
+            ])
+        )
+        const html = tracks(state, chrome)
+        expect(html).not.toMatch(/\sopacity="/)
+        const veiled = (piece: string) => pieceMarkup(html, piece).includes('data-dim-veil="piece"')
+        expect(veiled(`stack:${lit}`)).toBe(false)
+        expect(veiled(`stack:${unlit}`)).toBe(true)
+        expect(veiled(`voyage:${b.playerId}`)).toBe(false)
+        expect(veiled(`service:${a.playerId}:1`)).toBe(true)
+        expect(veiled(`barrel:${a.playerId}:0`)).toBe(true)
+        expect(veiled('progress-die')).toBe(true)
+        expect(veiled('epoch-marker')).toBe(true)
+        expect(tracks(state)).not.toContain('data-dim-veil')
+    })
+
+    it('the map’s veil has a hole at each place on the print that stays lit, and at no other', () => {
+        const none = mapVeil({ targets: new Map(), dimsRest: true })
+        const holes = (target: ReturnType<typeof stackTarget>) =>
+            mapVeil({ targets: new Map([[target, { role: 'lit' }]]), dimsRest: true })
+        expect(none.match(/M/g)).toHaveLength(1)
+        for (const target of [stackTarget(RegionIds[0]), voyageTarget(3), militaryTarget(1)]) {
+            expect(holes(target).startsWith(none)).toBe(true)
+            expect(holes(target).match(/M/g)).toHaveLength(2)
+        }
+        const dimmed = new Map([[voyageTarget(3), { role: 'dimmed' as const }]])
+        expect(mapVeil({ targets: dimmed, dimsRest: true })).toBe(none)
+    })
+
+    it('the veil covers the whole table drawn, where the guild boards are printed too', () => {
+        expect(mapVeil({ targets: new Map(), dimsRest: true })).toBe(rectD(TableArea))
     })
 })

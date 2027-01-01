@@ -4,22 +4,27 @@ import { render } from 'svelte/server'
 import { describe, expect, it } from 'vitest'
 import {
     ActionCards,
+    cardOf,
     Charters,
+    Goods,
     HydratedFeudumGameState,
+    MachineState,
     Mandates,
     RegionTiles,
     type ActionCardKind,
     type WritId
 } from '@tabletop/feudum'
-import { seatOrder, seatPanelOf, type SeatPanelView } from '$lib/model/seatPanel.js'
+import { scoreShade } from '$lib/model/scoreShade.js'
+import { seatOrder, seatPanelOf, withCardEnded, type SeatPanelView } from '$lib/model/seatPanel.js'
 import { writName } from '$lib/model/writLabels.js'
 import { FeudumHost } from '$lib/testing/sessionHarness.js'
 import { emptySpace, giveBead, ruleTown } from '$lib/testing/turnTable.js'
 import { fillBarrel } from '$lib/testing/followUpTable.js'
 import SeatPanelOnTable from '$lib/testing/SeatPanelOnTable.svelte'
-import { CrownPath, StarPath } from '$lib/utils/pieceShapes.js'
+import { CrownPath } from '$lib/utils/pieceShapes.js'
+import SeatLine from './seat/SeatLine.svelte'
 import SeatPanel from './seat/SeatPanel.svelte'
-import { assertExists } from '@tabletop/common'
+import { assertExists, GameResult } from '@tabletop/common'
 import { nameOf } from '$lib/testing/fakePaint.js'
 import { plainText } from '$lib/testing/markupReads.js'
 
@@ -77,13 +82,19 @@ function markupOf(view: SeatPanelView): string {
     return render(SeatPanelOnTable, { props: { view, paint } }).body
 }
 
+function bandOf(markup: string): string {
+    const band = /<span[^>]*data-seat-band[\s\S]*?<\/button>/.exec(markup)?.[0]
+    assertExists(band, 'The panel draws its band')
+    return band
+}
+
 describe('Seat panel: others see no hidden thing (S57, S58)', () => {
     describe('what the derivation returns for another seat', () => {
         const view = viewOf(fullTable(), Other)
         const held = JSON.stringify(view)
 
         it('R-3.1, R-5.1 hand backs with a count; no face, and no set-aside, of an unplayed card', () => {
-            expect(view.cards.handBacks).toBe(HiddenCards.length)
+            expect(view.cards.handCount).toBe(HiddenCards.length)
             expect(view.cards.handFaces).toEqual([])
             for (const kind of ActionCards.map((card) => card.kind).filter((k) => k !== Played)) {
                 expect(JSON.stringify(view.cards)).not.toContain(`"${kind}"`)
@@ -112,8 +123,8 @@ describe('Seat panel: others see no hidden thing (S57, S58)', () => {
             expect(held).not.toContain('"slot"')
         })
 
-        it('R-5.1 a spectator reads what another seat reads', () => {
-            expect(viewOf(fullTable(), undefined)).toEqual(view)
+        it('R-5.1 a spectator reads what another seat reads; only its look differs (Seat panel)', () => {
+            expect({ ...viewOf(fullTable(), undefined), other: true }).toEqual(view)
         })
     })
 
@@ -135,8 +146,8 @@ describe('Seat panel: others see no hidden thing (S57, S58)', () => {
         const markup = markupOf(viewOf(fullTable(), Other))
 
         it('R-3.1, R-5.1 backs with their count; no hidden card, and nothing named set-aside', () => {
-            expect(markup).toContain('data-hand-backs="2"')
-            expect(markup).toContain('2 in hand')
+            expect(bandOf(markup)).toContain('data-hand-backs="2"')
+            expect(bandOf(markup)).toContain('aria-label="2 in hand"')
             expect(markup).toContain(`data-seat-card="${Played}"`)
             for (const kind of HiddenCards) {
                 const card = ActionCards.find((one) => one.kind === kind)
@@ -149,7 +160,7 @@ describe('Seat panel: others see no hidden thing (S57, S58)', () => {
             expect(markup).not.toContain('set aside')
         })
 
-        it('R-4.4.4 no writ name, id or art; one crowned writ back stands for each kind, with its count', () => {
+        it('R-4.4.4 no writ name, id or art; one crowned writ back stands for each kind, with the count', () => {
             expect(markup).not.toContain('data-writ-face')
             for (const { id } of [HeldWrit, SealedWrit]) {
                 expect(markup).not.toContain(id)
@@ -172,20 +183,17 @@ describe('Seat panel: the seat itself and Host View (S57)', () => {
     it("R-3.1, R-5.1 The owner's panel says how many cards are in hand while the desk shows them", () => {
         const { cards } = viewOf(state, Owner, Owner, false, true)
         expect(cards).toMatchObject({
-            handBacks: 0,
             handFaces: [],
-            handCount: 2,
-            handOnDesk: true
+            handCount: 2
         })
         const markup = markupOf(viewOf(state, Owner, Owner, false, true))
-        expect(markup).toContain('data-in-hand="2"')
-        expect(markup).toContain('2 in hand')
+        expect(bandOf(markup)).toContain('data-hand-backs="2"')
+        expect(bandOf(markup)).toContain('aria-label="2 in hand"')
         expect(markup).toContain(`data-seat-card="${Played}"`)
         for (const kind of HiddenCards) {
             expect(markup).not.toContain(`data-seat-card="${kind}"`)
         }
         expect(markup).not.toContain('data-set-aside')
-        expect(markup).not.toContain('data-hand-backs')
     })
 
     it('R-4.4.3, R-4.4.4 The owner sees writ faces, sealed charters dimmed and marked, and the note', () => {
@@ -201,14 +209,12 @@ describe('Seat panel: the seat itself and Host View (S57)', () => {
         expect(markup).toContain(`data-writ-face="${HeldWrit.id}"`)
         expect(markup).toContain(`data-writ-face="${SealedWrit.id}"`)
         expect(markup).toContain('data-writ-sealed')
-        // R-4.4.1
         expect(markup).toContain('data-deck-note="you know 2 under the deck"')
         expect(markup).toContain('title="you know 2 under the deck"')
     })
 
     it('S57 In Host View the faces show; the note stays the owner\'s, since it says "you"', () => {
         const view = viewOf(state, Other, Owner, true)
-        expect(view.cards.handBacks).toBe(0)
         expect(view.cards.handFaces.map(({ kind }) => kind)).toEqual(HiddenCards)
         const markup = markupOf(view)
         for (const kind of HiddenCards) {
@@ -220,11 +226,124 @@ describe('Seat panel: the seat itself and Host View (S57)', () => {
         expect(view.writs.deckNote).toBeUndefined()
     })
 
-    it("R-3.1 Before a hand is chosen the owner's panel holds no face, and others no backs", () => {
+    it("R-3.1 Before a hand is chosen the owner's panel holds no face, and the band counts none", () => {
         const host = new FeudumHost(3)
         const fresh = new HydratedFeudumGameState(structuredClone(host.state))
-        expect(viewOf(fresh, Owner).cards).toMatchObject({ handFaces: [], handBacks: 0 })
-        expect(viewOf(fresh, Other).cards).toMatchObject({ handBacks: 0, handFaces: [] })
+        expect(viewOf(fresh, Owner).cards).toMatchObject({ handFaces: [], handCount: 0 })
+        expect(viewOf(fresh, Other).cards).toMatchObject({ handFaces: [], handCount: 0 })
+    })
+})
+
+/** R-3.1-H1 Whether a seat has finalised is told by its pouch's lock, never by its band. */
+describe('Seat panel: the band shows the score and the public hand count alone', () => {
+    type Edit = (state: HydratedFeudumGameState) => void
+
+    function choosing(edit: Edit = () => {}): HydratedFeudumGameState {
+        const state = new HydratedFeudumGameState(structuredClone(new FeudumHost(3).state))
+        state.flow.selection = { finalised: [] }
+        edit(state)
+        return state
+    }
+
+    const Final: Edit = (state) => {
+        state.flow.selection = { finalised: [Owner] }
+        state.getPlayerState(Owner).hand = ['tax', 'conquer', 'move', 'harvest']
+    }
+    const Hands: readonly { readonly name: string; readonly edit: Edit }[] = [
+        { name: 'has finalised its hand', edit: Final },
+        {
+            name: 'has finalised five cards and committed a pouch good',
+            edit: (state) => {
+                Final(state)
+                state.getPlayerState(Owner).hand?.push('guild')
+                state.getPlayerState(Owner).committedPouch = 'saltpeter'
+            }
+        }
+    ]
+    const band = (state: HydratedFeudumGameState, viewer: string | undefined, host = false) =>
+        bandOf(markupOf(viewOf(state, viewer, Owner, host)))
+
+    it.each(Hands)('R-3.1, R-5.1 to another seat it is the same once a seat $name', ({ edit }) => {
+        expect(band(choosing(edit), Other)).toBe(band(choosing(), Other))
+    })
+
+    it('R-3.1 it is the same while the seat decides: the ring is its ribbon’s', () => {
+        const view = viewOf(choosing(), Other)
+        const deciding = (is: boolean) =>
+            bandOf(markupOf({ ...view, ribbon: { ...view.ribbon, deciding: is } }))
+        expect(deciding(true)).toBe(deciding(false))
+    })
+
+    it.each(Hands)('R-5.1 nor does it tell in Host View, or to a watcher: $name', ({ edit }) => {
+        expect(band(choosing(edit), Other, true)).toBe(band(choosing(), Other, true))
+        expect(band(choosing(edit), undefined)).toBe(band(choosing(), undefined))
+    })
+
+    it('S71 a back drawn in no print stands on the band in its deep shade, never in its own colour', () => {
+        const band = bandOf(markupOf(viewOf(fullTable(), Other)))
+        expect(band).toContain('card back')
+        expect(band).toContain(`fill="${scoreShade(paint.fill)}"`)
+        expect(band).not.toContain(`fill="${paint.fill}"`)
+    })
+
+    it('R-3.1 at none it is an empty outline and "0"', () => {
+        const none = band(choosing(), Other)
+        expect(none).toContain('data-hand-backs="0"')
+        expect(none).toContain('data-hand-none')
+        expect(none).toContain('aria-label="0 in hand"')
+        expect(none).not.toContain('card back')
+    })
+
+    it('R-3.1 it counts by handCount, never by the length of a hand held here', () => {
+        const state = fullTable()
+        state.getPlayerState(Owner).handCount = 1
+        for (const hostView of [false, true]) {
+            expect(band(state, Other, hostView)).toContain('data-hand-backs="1"')
+        }
+        expect(band(state, Owner)).toContain('data-hand-backs="1"')
+    })
+
+    it("the band is part of the ribbon's one press", () => {
+        const markup = markupOf(viewOf(fullTable(), Other))
+        const ribbon = /<button[^>]*data-open-seat-of[\s\S]*?<\/button>/.exec(markup)?.[0]
+        assertExists(ribbon, 'The panel draws its ribbon')
+        expect(ribbon).toContain('data-seat-band')
+    })
+
+    it('R-6.2 no hand once the final scoring is recorded', () => {
+        const state = fullTable()
+        state.machineState = MachineState.EndOfGame
+        state.result = GameResult.Win
+        state.winningPlayerIds = [Owner]
+        const over = band(state, Other)
+        expect(over).not.toContain('data-hand-backs')
+        expect(over).toContain('data-seat-score')
+        expect(over).toContain('data-score-leader')
+    })
+})
+
+describe('Seat panel: a phone held sideways draws a seat as one line (contract: Phone layout, Seats)', () => {
+    const lineOf = (view: SeatPanelView): string =>
+        render(SeatLine, { props: { view, paint, label: 'Open', onPress: () => {} } }).body
+
+    it('R-3.1, R-4.4.4 is the same for the seat itself, another seat, a watcher and Host View: no card held, writ or pouch', () => {
+        const state = fullTable()
+        const lines = [
+            viewOf(state, Owner),
+            viewOf(state, Other),
+            viewOf(state, undefined),
+            viewOf(state, undefined, Owner, true)
+        ].map(lineOf)
+        expect(new Set(lines).size).toBe(1)
+        const [line] = lines
+        expect([...line.matchAll(/data-seat-card="([^"]+)"/g)].map(([, kind]) => kind)).toEqual([
+            Played
+        ])
+        expect(line).toContain(`aria-label="${HiddenCards.length} in hand"`)
+        for (const kind of HiddenCards) {
+            expect(line).not.toContain(cardOf(kind).printedName)
+        }
+        expect(line).not.toMatch(/data-writ|data-pouch|data-deck-note|data-supply/)
     })
 })
 
@@ -284,7 +403,7 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
         expect(viewOf(state, Other, asleep).ribbon.deciding).toBe(false)
     })
 
-    it('R-2.2.5, R-6.3 The start player who leads wears one crown, by the name; the lead is a star by the score', () => {
+    it('R-2.2.5, R-6.3 The start player who leads wears one crown, by the name; the lead is a laurel round the score', () => {
         const host = new FeudumHost(3)
         const [start] = host.state.turnManager.turnOrder
         host.edit((state) => {
@@ -298,10 +417,11 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
         assertExists(ribbon, 'The panel draws its ribbon')
         expect(ribbon.match(new RegExp(CrownPath, 'g'))).toHaveLength(1)
         expect(ribbon).toContain('data-start-player-crown')
-        const leader = /<svg[^>]*data-score-leader[^>]*>[\s\S]*?<\/svg>/.exec(ribbon)?.[0]
-        assertExists(leader, 'The ribbon draws the leader star')
-        expect(leader).toContain(`d="${StarPath}"`)
-        expect(ribbon).toContain('title="12 vp, leading"')
+        const band = bandOf(ribbon)
+        expect(band.match(/data-score-leader/g)).toHaveLength(1)
+        expect(band).toContain('title="12 vp, leading"')
+        const behind = view.playerId === Owner ? Other : Owner
+        expect(markupOf(viewOf(state, Other, behind))).not.toContain('data-score-leader')
     })
 
     it('R-2.2.5 The panels keep their places when the marker passes; the numerals and crown move', () => {
@@ -339,7 +459,29 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
         expect(markupOf(viewOf(state, Other))).toContain('Déjà Vu Explore')
     })
 
-    it('R-3.2 A use other than regular is a corner badge on the card; its tooltip names it', () => {
+    it('R-3.15 A replayed card has the card it copied, from the state; one that copied nothing has none', () => {
+        const host = new FeudumHost(3)
+        host.edit((state) => {
+            state.getPlayerState(Owner).played = [
+                { kind: 'influence', use: 'regular' },
+                { kind: 'repeat', use: 'special', replayedKind: 'influence' },
+                { kind: 'repeat', use: 'forfeited' }
+            ]
+        })
+        const view = viewOf(new HydratedFeudumGameState(structuredClone(host.state)), Other)
+        expect(view.cards.played.map(({ copied }) => copied?.kind)).toEqual([
+            undefined,
+            'influence',
+            undefined
+        ])
+        expect(view.cards.played[1].copied).toMatchObject({ name: 'Influence' })
+        const markup = markupOf(view)
+        expect(markup.match(/data-card-copied="influence"/g)).toHaveLength(1)
+        expect(markup.match(/data-enlarge="Influence card"/g)).toHaveLength(1)
+        expect(markup).toContain('aria-label="Enlarge Repeat card, replayed Influence"')
+    })
+
+    it('R-3.2 A use other than regular is told by the card itself; its tooltip and name say it', () => {
         const host = new FeudumHost(3)
         host.edit((state) => {
             state.getPlayerState(Owner).played = [
@@ -350,10 +492,28 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
         const markup = markupOf(
             viewOf(new HydratedFeudumGameState(structuredClone(host.state)), Other)
         )
-        expect(markup.match(/data-card-badge/g)).toHaveLength(1)
         expect(markup).toContain('data-card-mark="special"')
+        expect(markup).toContain('aria-label="Enlarge Tax card, special"')
+        expect(markup).toContain('aria-label="Enlarge Move card"')
+        expect(markup).not.toContain('data-card-cross')
         expect(markup).toContain('title="Tax card, special"')
         expect(markup).toContain('title="Move card"')
+    })
+
+    it('Contract, Playing a card: the card just ended is the last one alone, its cross under the dark', () => {
+        const host = new FeudumHost(3)
+        host.edit((state) => {
+            state.getPlayerState(Owner).played = [
+                { kind: 'move', use: 'regular' },
+                { kind: 'tax', use: 'forfeited' }
+            ]
+        })
+        const view = viewOf(new HydratedFeudumGameState(structuredClone(host.state)), Other)
+        const markup = markupOf({ ...view, cards: withCardEnded(view.cards) })
+        expect(markup.match(/data-card-ended/g)).toHaveLength(1)
+        const ended = markup.slice(markup.indexOf('data-seat-card="tax"'))
+        expect(ended).toContain('data-card-ended')
+        expect(ended).toContain('data-card-cross')
     })
 
     describe('R-3.3 The pouch', () => {
@@ -487,7 +647,6 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
         )
         expect(supply.shillings).toBe(player.shillings)
         expect(supply.markers).toBe(player.influenceSupply)
-        // One voyage disc and one military disc are out of the three shared.
         expect(supply).toMatchObject({ freeDiscs: 1, discsOf: 3 })
         expect(supply.vessels.map(({ vessel }) => vessel)).toEqual([
             'ship',
@@ -524,7 +683,7 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
         expect(markup).not.toContain('outranked')
     })
 
-    it('R-3.7.5, R-4.9.2, R-4.9-H2 Service and voyage: discs covered, vassal, the voyage space', () => {
+    it("R-3.7.5, R-4.9.2 The panel tells no service, vassal or voyage: the board's tracks do", () => {
         const host = new FeudumHost(3)
         host.edit((state) => {
             state.militaryService[Owner] = 'track.military.2'
@@ -532,21 +691,11 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
             buildFeudum(state, Owner, emptySpace(state, 'town'))
         })
         const state = new HydratedFeudumGameState(structuredClone(host.state))
-        expect(viewOf(state, Other)).toMatchObject({
-            service: { covered: 2, of: 3, vassal: true },
-            voyage: 4
-        })
-        expect(viewOf(state, Owner, SeatA).service).toMatchObject({ covered: 0, vassal: false })
-        expect(viewOf(state, Owner, SeatA).voyage).toBeUndefined()
         const markup = markupOf(viewOf(state, Other))
-        expect(markup).toContain('data-service-shield="2"')
-        expect(markup).toContain('Service 2/3 · vassal · voyage 4')
-        expect(markup).not.toContain('data-seat-section="service"')
-        expect(markup).not.toContain('Voyage –')
-        expect(markupOf(viewOf(state, Owner, SeatA))).not.toContain('data-service-shield')
+        expect(markup).not.toMatch(/service|vassal|voyage/i)
     })
 
-    it('Contract, Seat panel: three lines under the ribbon, each piece named', () => {
+    it("Contract, Seat panel: the seat's own panel keeps three lines under the ribbon, each piece named", () => {
         const host = new FeudumHost(3)
         host.edit((state) => {
             giveSeal(state, Owner)
@@ -554,7 +703,7 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
         })
         const state = new HydratedFeudumGameState(structuredClone(host.state))
         const player = state.getPlayerState(Owner)
-        const markup = markupOf(viewOf(state, Other))
+        const markup = markupOf(viewOf(state, Owner))
         const lines = [...markup.matchAll(/data-seat-line="([a-z]+)"/g)].map(([, line]) => line)
         expect(lines).toEqual(['cards', 'supply', 'holdings'])
 
@@ -586,6 +735,34 @@ describe('One derivation of the seat (contract: Seat panel)', () => {
         expect(markup).not.toContain('data-pouch')
     })
 
+    it("Contract, Seat panel: another seat's panel is its cards line, then one row in the plate's order, no barrel, its discs the free count", () => {
+        const host = new FeudumHost(3)
+        host.edit((state) => {
+            giveSeal(state, Owner)
+            fillBarrel(state, Owner, 1)
+        })
+        const state = new HydratedFeudumGameState(structuredClone(host.state))
+        const player = state.getPlayerState(Owner)
+        const markup = markupOf(viewOf(state, Other))
+        const lines = [...markup.matchAll(/data-seat-line="([a-z]+)"/g)].map(([, line]) => line)
+        expect(lines).toEqual(['cards', 'row'])
+        const [, row] = markup.split('data-seat-line="row"')
+        const order = [
+            ...Goods.map((good) => `data-supply-good="${good}"`),
+            'data-supply-shillings',
+            `data-supply-markers="${player.influenceSupply}"`,
+            `data-supply-discs="${state.freeDiscs(Owner)}"`,
+            'data-writ-count="0"',
+            'data-seals="1"'
+        ].map((piece) => row.indexOf(piece))
+        expect(order.every((at) => at >= 0)).toBe(true)
+        expect(order).toEqual(order.toSorted((a, b) => a - b))
+        expect(row).not.toContain('data-barrel')
+        expect(row).not.toMatch(/\d\/\d/)
+        expect(row).not.toContain('<button')
+        expect(row).not.toContain('data-enlarge')
+    })
+
     it("R-1.1 Pawns in supply are the panel's tooltip", () => {
         const view = viewOf(fullTable(), Other)
         const markup = markupOf({ ...view, pawnsInSupply: 1 })
@@ -615,15 +792,16 @@ describe('Open a seat and enlarge (S59, contract: Seat panel)', () => {
         expect(Math.max(...widths(reading))).toBeGreaterThan(Math.max(...widths(column)))
     })
 
-    it('R-4.4.4, R-5.1 On a table every card, writ, tile and bead is a press; alone, a plain piece', () => {
+    it("R-4.4.4, R-5.1 On a table every card, writ, tile and bead is a press, another seat's row aside; alone, a plain piece", () => {
         const onTable = markupOf(viewOf(fullTable(), Owner))
         expect(onTable).toContain('data-enlarge="Move card"')
         expect(onTable).toContain(`data-enlarge="${writName(HeldWrit.id)}"`)
 
         const backs = markupOf(view)
-        expect(backs).toContain('data-enlarge="card back"')
-        expect(backs).toContain('data-enlarge="writ back"')
-        expect(backs).toContain('data-enlarge="sealed writ back"')
+        expect(backs).toContain('data-enlarge="Move card"')
+        expect(backs).not.toContain('data-enlarge="card back"')
+        expect(backs).not.toContain('data-enlarge="writ back"')
+        expect(backs).not.toContain('data-enlarge="sealed writ back"')
 
         const alone = render(SeatPanel, { props: { view, paint } }).body
         expect(alone).not.toContain('data-enlarge')

@@ -1,4 +1,3 @@
-import type { StagedSelectionState } from '@tabletop/frontend-components'
 import {
     AnswerStarve,
     answerStarveOffer,
@@ -7,56 +6,34 @@ import {
     type Good,
     type TileId
 } from '@tabletop/feudum'
-import { spaceLabel, type FlowPlay } from './cardFlows.js'
+import type { FlowPlay } from './cardFlows.js'
 import type { TurnContext } from './cardModes.js'
-import { primaryLabel } from './confirmingSend.js'
-import {
-    costPrimary,
-    coverChoices,
-    DeciderDraft,
-    oneGoodCost,
-    playUnless,
-    type DraftChoice
-} from './deciderDraft.svelte.js'
-import { withLoneChoice } from './stagedDraft.svelte.js'
-import { coverSpends, loneCover } from './tileCover.js'
-import type { TurnPrimary } from './turnDraft.svelte.js'
+import { DeciderDraft, playUnless } from './deciderDraft.svelte.js'
+import { coverSpends, type TilePayment } from './tileCover.js'
 
 export type AnswerStarveValues = {
-    /** R-3.14-H3 The tile that brings the food. */
+    /** R-3.14-H3 */
+    asks: true
+    /** R-3.14-H3 */
     cover: readonly TileId[]
 }
 
-export const AnswerStarveStageOrder: readonly (keyof AnswerStarveValues)[] = ['cover']
+export const AnswerStarveStageOrder: readonly (keyof AnswerStarveValues)[] = ['asks', 'cover']
 
-export interface AnswerStarvePanel {
-    readonly line: string
-    readonly covers?: readonly DraftChoice[]
-    readonly immunity?: TurnPrimary
-    readonly letGo: { readonly label: string }
+/** R-3.14.2 */
+export interface StarveAnswerView {
+    readonly holds: boolean
+    readonly payable: boolean
+    /** R-3.14-H3 */
+    readonly short: boolean
 }
 
-/** R-3.14.2 Nothing here sends: each answer is a press (contract: Asked out of turn). */
 export class AnswerStarveDraft extends DeciderDraft<AnswerStarveValues> {
     constructor(contextOf: () => TurnContext | undefined, decisionOf?: () => string | undefined) {
         super(AnswerStarveStageOrder, contextOf, decisionOf)
     }
 
-    protected override withAutos(
-        stored: StagedSelectionState<AnswerStarveValues>,
-        { state, playerId }: TurnContext
-    ): StagedSelectionState<AnswerStarveValues> {
-        const offer = answerStarveOffer(state, playerId)
-        const needs = offer ? this.needsOf(offer) : []
-        return withLoneChoice<AnswerStarveValues, 'cover'>(
-            stored,
-            AnswerStarveStageOrder,
-            'cover',
-            needs.length > 0 ? loneCover(state, playerId, needs) : []
-        )
-    }
-
-    /** R-3.14.2 Royal Immunity, or letting it go; the choice is the seat's alone. */
+    /** R-3.14.2 */
     playOf(royalImmunity: boolean): FlowPlay | undefined {
         const context = this.contextOf()
         const offer = context && answerStarveOffer(context.state, context.playerId)
@@ -78,44 +55,60 @@ export class AnswerStarveDraft extends DeciderDraft<AnswerStarveValues> {
         )
     }
 
-    panel: AnswerStarvePanel | undefined = $derived.by(() => {
+    /** R-3.14.2, R-3.14-H3 */
+    pressImmunity(): 'send' | 'asked' | undefined {
+        if (!this.answer?.payable) {
+            return undefined
+        }
+        if (this.playOf(true)) {
+            return 'send'
+        }
+        if (this.value('asks')) {
+            this.clearFrom('asks')
+        } else {
+            this.set('asks', true)
+        }
+        return 'asked'
+    }
+
+    /** R-3.14-H3 */
+    tilePayment: TilePayment | undefined = $derived.by(() => {
+        const context = this.contextOf()
+        const offer = context && answerStarveOffer(context.state, context.playerId)
+        if (!offer || !this.value('asks')) {
+            return undefined
+        }
+        return {
+            needs: this.needsOf(offer),
+            cover: this.value('cover') ?? [],
+            stage: (cover) => {
+                this.push('cover', cover)
+            }
+        }
+    })
+
+    /** R-3.14-H3 */
+    get paidPlay(): FlowPlay | undefined {
+        return this.tilePayment ? this.playOf(true) : undefined
+    }
+
+    answer: StarveAnswerView | undefined = $derived.by(() => {
         const context = this.contextOf()
         const offer = context && answerStarveOffer(context.state, context.playerId)
         if (!context || !offer) {
             return undefined
         }
-        const { state, playerId, nameOf } = context
+        const { state, playerId } = context
         const { regionTiles } = state.getPlayerState(playerId)
         const needs = this.needsOf(offer)
-        const cover = this.value('cover') ?? []
-        const line = `${nameOf(offer.actorId)} starves your ${offer.role} at ${spaceLabel(offer.spaceId)}.`
         const anyTile = regionTiles.slice(0, needs.length)
-        const blocked = reasonAnswerStarveRefused(
-            state,
-            playerId,
-            true,
-            coverSpends(anyTile, needs)
-        )
-        const letGo = { label: primaryLabel('Let it go', offer) }
-        if (blocked) {
-            return { line, letGo }
-        }
+        const payable =
+            offer.holdsDefend &&
+            !reasonAnswerStarveRefused(state, playerId, true, coverSpends(anyTile, needs))
         return {
-            line,
-            ...(needs.length > 0 && regionTiles.length !== needs.length
-                ? {
-                      covers: coverChoices(state, regionTiles, cover, needs, (after) => {
-                          this.push('cover', after)
-                      })
-                  }
-                : {}),
-            immunity: costPrimary(
-                (cost) => `Royal Immunity · ${cost}`,
-                oneGoodCost('food', needs.length > 0, cover),
-                this.playOf(true) !== undefined,
-                offer
-            ),
-            letGo
+            holds: offer.holdsDefend,
+            payable,
+            short: payable && needs.length > (this.value('cover') ?? []).length
         }
     })
 

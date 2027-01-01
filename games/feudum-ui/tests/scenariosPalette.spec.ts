@@ -1,12 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { expect } from '@playwright/test'
-import { Routes, ScoreTrack, Spaces } from '@tabletop/feudum'
+import { Routes, Spaces } from '@tabletop/feudum'
 import { plannedPalette } from '../src/lib/testing/artPlanPalette.js'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 
 /** The unit specs prove the tokens and the positions; these prove what reaches the page. */
-
-const Desert5 = 'space:space.desert.5'
 
 const planned = plannedPalette(
     readFileSync(new URL('../docs/art-plan.md', import.meta.url), 'utf8')
@@ -63,12 +61,11 @@ const attributes = (table: ScenarioTable, selector: string, name: string) =>
     )
 
 scenario(
-    'S71 R-4.2.3 Palette: every chip on the board carries its label over the halo',
-    'move-ferry',
+    'S71 R-4.2.4 Palette: every chip on the board carries its label, rimmed in gold where it can be pressed, in grey where it only tells',
+    'move-pinned',
     async (table) => {
-        await table.press(table.card('Move'))
-        await expect(table.chip(Desert5)).toHaveText('ferry · 2s')
-        await expect(table.chip(Desert5)).toHaveAttribute('data-chip', 'rose')
+        await table.playCard('Move')
+        await expect(table.chip('pawn:p1:1')).toHaveAttribute('data-chip', 'rose')
         const chips = await table.page
             .locator('[data-board-surface] [data-chip]')
             .evaluateAll((all) =>
@@ -81,7 +78,9 @@ scenario(
         expect(chips.some(({ tone }) => tone === 'rose')).toBe(true)
         for (const chip of chips) {
             expect(chip.label).not.toBe('')
-            expect(chip.stroke).toBe('var(--feudum-halo)')
+            expect(chip.stroke).toBe(
+                `var(--feudum-${chip.tone === 'rose' ? 'text-muted' : 'accent'})`
+            )
         }
     }
 )
@@ -90,13 +89,7 @@ scenario(
     'S71 R-5-H1 Palette: a seal keeps its crown and never a halo, on the board and in a panel',
     'seals-noble-push',
     async (table) => {
-        // On a desk the Noble's scrolls stand behind the East guilds button.
-        if (!table.phone) {
-            await table.openGuildSide('east')
-        }
-        const seals = table.page.locator(
-            '[data-board-surface] [data-motion^="seal:"], [data-guild-view] [data-motion^="seal:"]'
-        )
+        const seals = table.page.locator('[data-board-surface] [data-motion^="seal:"]')
         await expect(seals).toHaveCount(3)
         const panel = await table.seatPanel('p2')
         const held = panel.locator('[data-seals]')
@@ -140,11 +133,6 @@ scenario(
             '[data-board-surface] [data-score-space]',
             'data-score-space'
         )
-        expect(score.map(Number).sort((a, b) => a - b)).toEqual(
-            // A desk's board draws no score ring: its scores are the seat panels' and the zoom row's.
-            table.phone
-                ? Array.from({ length: ScoreTrack.spaces }, (_, space) => ScoreTrack.lowest + space)
-                : []
-        )
+        expect(score).toEqual([])
     }
 )

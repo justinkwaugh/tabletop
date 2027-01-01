@@ -19,7 +19,6 @@ import { LandscapeKindSchema, SpaceIdSchema, SulfurToBarrelCount } from '../mode
 import { barrelRoom, putSulfurInBarrel, reasonSulfurCountToBarrelRefused } from '../model/supply.js'
 import { sum } from '../model/collections.js'
 
-/** R-4.3.4 */
 export type CollectedLandscape = Type.Static<typeof CollectedLandscape>
 export const CollectedLandscape = Type.Object({
     spaceId: SpaceIdSchema,
@@ -62,21 +61,24 @@ export interface CollectLandscapesInput {
     readonly sulfurToBarrel?: number
 }
 
-/** R-4.12.3 The serf asked to collect now: the turn manager's current turn, while serfs are asked. */
-export function serfAsked(state: HydratedFeudumGameState): string | undefined {
-    const seat = state.turnManager.currentTurn()?.playerId
-    return seat && state.flow.landscapes?.pending.includes(seat) ? seat : undefined
+/** R-4.12.3 Collecting is simultaneous, so one sent from a superseded state is still taken. */
+export function collectGroup(state: HydratedFeudumGameState): string {
+    return `collect-${state.roundManager.currentRound?.number ?? 0}`
 }
 
-/** R-4.12.3 Asks the next serf still to answer, in turn order, with a turn of its own. */
-export function askNextSerf(state: HydratedFeudumGameState): string | undefined {
+/**
+ * R-4.12.3 The serfs asked to collect now, in turn order: every serf still to answer, at once.
+ * A game stored while a serf was asked in a turn of its own asks that serf alone until it answers.
+ */
+export function serfsAsked(state: HydratedFeudumGameState): string[] {
     const { landscapes } = state.flow
-    if (landscapes && !state.turnManager.currentTurn()) {
-        const next = state.turnManager.turnOrder.find((seat) => landscapes.pending.includes(seat))
-        assertExists(next, 'R-4.12.3 A serf is still to be asked')
-        state.turnManager.startTurn(next, state.actionCount)
+    if (!landscapes) {
+        return []
     }
-    return serfAsked(state)
+    const open = state.turnManager.currentTurn()?.playerId
+    return state.turnManager.turnOrder.filter(
+        (seat) => landscapes.pending.includes(seat) && (open === undefined || seat === open)
+    )
 }
 
 /** R-4.3.4, R-4.12.3, R-4.10.2 The asked serf's own tended landscapes, each with resources. */
@@ -85,7 +87,7 @@ export function reasonCollectLandscapesRefused(
     playerId: string,
     { spaceIds, sulfurToBarrel }: CollectLandscapesInput
 ): string | undefined {
-    if (serfAsked(state) !== playerId) {
+    if (!serfsAsked(state).includes(playerId)) {
         return "It isn't your turn to collect."
     }
     if (new Set(spaceIds).size !== spaceIds.length) {
@@ -104,7 +106,6 @@ export function reasonCollectLandscapesRefused(
     return reasonSulfurCountToBarrelRefused(state, playerId, gained, sulfurToBarrel)
 }
 
-/** R-4.3.4 */
 export interface CollectLandscapeSpaceOffer {
     readonly spaceId: SpaceId
     readonly landscape: LandscapeKind
@@ -120,7 +121,6 @@ export interface CollectLandscapesOffer {
     readonly sulfurToBarrel: number
 }
 
-/** R-4.3.4 */
 function collectOne(state: HydratedFeudumGameState, spaceId: SpaceId): CollectedLandscape {
     const { landscape } = state.spaces[spaceId]
     assertExists(landscape, `R-4.3.4 ${spaceId} has a landscape`)
@@ -136,7 +136,7 @@ export function collectLandscapesOffer(
     state: HydratedFeudumGameState,
     playerId: string
 ): CollectLandscapesOffer | undefined {
-    if (serfAsked(state) !== playerId) {
+    if (!serfsAsked(state).includes(playerId)) {
         return undefined
     }
     const spaceIds = tendedLandscapes(state, playerId)
@@ -188,7 +188,10 @@ export class HydratedCollectLandscapes
         super(data, CollectLandscapesValidator)
     }
 
-    /** R-4.3.4, R-4.12.3 Public resources: never a barrier. The serf's turn ends; the next is asked. */
+    /**
+     * R-4.3.4, R-4.12.3 Public resources: never a barrier. The Collect is recorded as the serf's
+     * own turn; a stored game's open turn, the sender's, ends here as it did.
+     */
     apply(state: HydratedFeudumGameState, _context?: MachineContext) {
         const reason = reasonCollectLandscapesRefused(state, this.playerId, this)
         if (reason) {
@@ -202,7 +205,12 @@ export class HydratedCollectLandscapes
 
         const { landscapes } = state.flow
         assertExists(landscapes, 'R-4.12.3 The serfs are being asked')
-        state.turnManager.endTurn(state.actionCount)
+        const { turnManager } = state
+        if (!turnManager.currentTurn()) {
+            turnManager.startTurn(this.playerId, landscapes.askedAt ?? state.actionCount)
+        }
+        turnManager.endTurn(state.actionCount)
+        landscapes.askedAt = undefined
         landscapes.pending = landscapes.pending.filter((seat) => seat !== this.playerId)
         if (landscapes.pending.length === 0) {
             state.flow.landscapes = undefined

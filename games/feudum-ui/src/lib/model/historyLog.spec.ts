@@ -5,25 +5,23 @@ import {
     ActionType,
     cardTurnSeat,
     DiscardAnyTime,
-    HydratedFeudumGameState,
-    MachineState,
-    placeMarker,
-    type SpaceId
+    isFinaliseHand,
+    MachineState
 } from '@tabletop/feudum'
-import { addPawn, buildFeudum, holdWrit, writsNamedIn } from '@tabletop/feudum/testing'
+import { holdWrit, writsNamedIn } from '@tabletop/feudum/testing'
 import {
     isHistoryGroup,
     type HistoryGroup,
     type RoundDivider
 } from '$lib/utils/actionAggregator.js'
 import { askedToDefend, type AskTable } from '$lib/testing/askTable.js'
-import { primaryNamed } from '$lib/testing/actionPanelView.js'
+import { recordedTable } from '$lib/testing/recordedGame.js'
 import { playOutRound, type RoundEndTable } from '$lib/testing/roundEndTable.js'
-import { seatedAtCards } from '$lib/testing/followUpTable.js'
 import { settled, type FeudumHost } from '$lib/testing/sessionHarness.js'
-import { emptySpace, giveGood, returnGoods } from '$lib/testing/turnTable.js'
 import type { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
 import type { FeudumGameSession } from './session.svelte.js'
+import { answerOnBoard, stepTo } from '$lib/testing/sessionSteps.js'
+import { playWritTurn } from '$lib/testing/writTurn.js'
 
 const hosts: FeudumHost[] = []
 
@@ -55,16 +53,16 @@ function roundDivider(session: FeudumGameSession, round: number) {
     return divider
 }
 
-/** R-3.13, R-3.14.1 A Conquer let stand and committed: 11, 12 from the other seat, 13. */
+/** R-3.13, R-3.14.1 */
 async function conquered(): Promise<AskTable> {
     const table = hosted(await askedToDefend(['defend', 'tax']))
     const { asked, session, third } = table
-    await primaryNamed(asked.actionPanel, /^Let it stand/).send()
+    await answerOnBoard(asked, 'cross')
     for (const seat of [asked, session, third]) {
         await settled(seat)
     }
     flushSync()
-    await primaryNamed(session.actionPanel, /./).send()
+    await session.sendFight()
     for (const seat of [asked, session, third]) {
         await settled(seat)
     }
@@ -72,12 +70,12 @@ async function conquered(): Promise<AskTable> {
     return table
 }
 
-/** The round played out with no dawn: round 2 starts at 20 on a roll at 18 and its end at 19. */
+/** Round 2 starts at 20 on a roll at 18 and its end at 19. */
 function roundOver(): Promise<RoundEndTable> {
     return playOutRound(undefined).then(hosted)
 }
 
-/** R-4.11.2, R-4.12 The round played out into epoch II: dawn 19, map 20, the round's end 21. */
+/** R-4.11.2, R-4.12 */
 function dawned(): Promise<RoundEndTable> {
     return playOutRound(2).then(hosted)
 }
@@ -142,7 +140,7 @@ describe('R-4.4-H5 A writ discarded at any time in the log', () => {
         await settled(asked)
         flushSync()
         expect(asked.gameState.machineState).toBe(MachineState.AwaitingDefence)
-        await primaryNamed(asked.actionPanel, /^Let it stand/).send()
+        await answerOnBoard(asked, 'cross')
         for (const watcher of [asked, session, third]) {
             await settled(watcher)
         }
@@ -164,12 +162,12 @@ describe('R-4.4-H5 A writ discarded at any time in the log', () => {
     })
 })
 
-describe('R-2.2 Jump', () => {
+describe('R-2.2 Where an entry leaves the table', () => {
     it('R-2.2 A round shows the table as it began: on StartRound, no hand finalised', async () => {
         const { host, session } = await roundOver()
         expect(host.actions[20].type).toBe(ActionType.StartRound)
 
-        await session.historyLog.jump(roundDivider(session, 2))
+        await stepTo(session, roundDivider(session, 2))
         await settled(session)
 
         expect(session.isViewingHistory).toBe(true)
@@ -183,7 +181,7 @@ describe('R-2.2 Jump', () => {
         const { host, session } = await roundOver()
         expect(host.actions[6].type).toBe(ActionType.StartRound)
 
-        await session.historyLog.jump(roundDivider(session, 1))
+        await stepTo(session, roundDivider(session, 1))
         await settled(session)
 
         expect(session.currentAction?.index).toBe(6)
@@ -198,7 +196,7 @@ describe('R-2.2 Jump', () => {
         const turn = groupAt(session, 11)
         expect(turn.jumpIndex).toBe(13)
 
-        await session.historyLog.jump(turn)
+        await stepTo(session, turn)
         await settled(session)
 
         expect(session.currentAction?.index).toBe(13)
@@ -212,7 +210,7 @@ describe('R-2.2 Jump', () => {
         const dawn = groupAt(session, 19)
         expect(dawn.jumpIndex).toBe(21)
 
-        await session.historyLog.jump(dawn)
+        await stepTo(session, dawn)
         await settled(session)
 
         expect(session.currentAction?.index).toBe(21)
@@ -221,7 +219,7 @@ describe('R-2.2 Jump', () => {
 
     it('The list follows what is shown, and the live table brings it all back', async () => {
         const { session } = await conquered()
-        await session.historyLog.jump(roundDivider(session, 1))
+        await stepTo(session, roundDivider(session, 1))
         await settled(session)
 
         expect(session.historyLog.entries.filter(isHistoryGroup).at(-1)?.firstIndex).toBe(5)
@@ -230,6 +228,120 @@ describe('R-2.2 Jump', () => {
         await settled(session)
 
         expect(groupAt(session, 11).lastIndex).toBe(13)
+    })
+})
+
+describe('R-X.1 An Undo from another seat between the press and what it does', () => {
+    it('takes the entry: its triangle does nothing', async () => {
+        const { host, third } = await conquered()
+        const turn = groupAt(third, 11)
+        expect(turn.replays).toBe(true)
+        await host.takeBackFrom(11)
+        const steps = watchSteps(third)
+        await third.historyLog.replay(turn, hold)
+        await settled(third)
+        expect(steps).toEqual([])
+        expect(third.isViewingHistory).toBe(false)
+        expect(third.historyLog.markedId).toBeUndefined()
+        expect(third.historyLog.available).toBe(true)
+    })
+})
+
+describe('Contract, Game log and history: where you are in the list', () => {
+    const markOf = (session: FeudumGameSession) => session.historyLog.markedId
+    const step = async (
+        session: FeudumGameSession,
+        to: 'goToPreviousAction' | 'goToNextAction'
+    ) => {
+        await session.history[to]()
+        await settled(session)
+    }
+    function holding(session: FeudumGameSession): string | undefined {
+        const { currentAction, historyLog } = session
+        const index = currentAction?.index
+        const holder = historyLog.entries.find((entry) =>
+            isHistoryGroup(entry)
+                ? entry.actions.some((action) => action.index === index)
+                : entry.kind === 'round' && entry.jumpIndex === index
+        )
+        return holder?.id
+    }
+
+    it('none on the live table', async () => {
+        const { session } = await conquered()
+        expect(markOf(session)).toBeUndefined()
+        await stepTo(session, groupAt(session, 7))
+        await settled(session)
+        session.history.goToEnd()
+        await settled(session)
+        expect(markOf(session)).toBeUndefined()
+    })
+
+    it('stepped to any entry’s last Action, that entry has the mark', async () => {
+        const { session } = await conquered()
+        const groups = session.historyLog.entries.filter(isHistoryGroup)
+        expect(groups.length).toBeGreaterThan(3)
+        for (const group of groups) {
+            session.history.goToEnd()
+            await settled(session)
+            await stepTo(session, group)
+            await settled(session)
+            expect(session.currentAction?.index).toBe(group.lastIndex)
+            expect(markOf(session)).toBe(group.id)
+        }
+    })
+
+    it("a round's start has it on its ring, not on the entry before", async () => {
+        const { session } = await roundOver()
+        const ring = roundDivider(session, 2)
+        await stepTo(session, ring)
+        await settled(session)
+        expect(markOf(session)).toBe(ring.id)
+        expect(session.historyLog.entries.at(-1)?.id).toBe(ring.id)
+    })
+
+    it("follows the platform's step buttons, back to the first Action and on again", async () => {
+        const { session } = await roundOver()
+        await stepTo(session, roundDivider(session, 2))
+        await settled(session)
+        const marked = new Set([String(markOf(session))])
+        while (session.history.hasPreviousAction) {
+            await step(session, 'goToPreviousAction')
+            if (session.currentAction) {
+                const id = holding(session)
+                expect(markOf(session)).toBe(id ?? session.historyLog.entries.at(-1)?.id)
+                marked.add(String(markOf(session)))
+            } else {
+                expect(markOf(session)).toBeUndefined()
+                break
+            }
+        }
+        expect(marked.has('round-2')).toBe(true)
+        expect(marked.size).toBeGreaterThan(5)
+        await step(session, 'goToNextAction')
+        expect(markOf(session)).toBe(holding(session))
+    })
+
+    it('while a replay runs its entry alone has it, and then the step shown again', async () => {
+        const { session } = await conquered()
+        const turn = groupAt(session, 11)
+        const hands = groupAt(session, 7)
+        const seen: (string | undefined)[] = []
+        watchSteps(session, () => seen.push(markOf(session)))
+
+        await stepTo(session, turn)
+        await settled(session)
+        await step(session, 'goToPreviousAction')
+        const before = markOf(session)
+        seen.length = 0
+        await session.historyLog.replay(turn, hold)
+        await settled(session)
+        expect(seen).toEqual(seen.map(() => turn.id))
+        expect(markOf(session)).toBe(before)
+
+        await stepTo(session, hands)
+        await settled(session)
+        expect(markOf(session)).toBe(hands.id)
     })
 })
 
@@ -288,7 +400,7 @@ describe('R-2.2 Replay', () => {
 
     it('It returns to the step it started on, if History View was open', async () => {
         const { session } = await conquered()
-        await session.historyLog.jump(groupAt(session, 11))
+        await stepTo(session, groupAt(session, 11))
         await settled(session)
 
         await session.historyLog.replay(groupAt(session, 11), hold)
@@ -311,14 +423,13 @@ describe('R-2.2 Replay', () => {
         expect(session.isViewingHistory).toBe(false)
     })
 
-    it('Neither happens while the shared history refuses: the table is busy', async () => {
+    it('It doesn`t happen while the shared history refuses: the table is busy', async () => {
         const { session } = await conquered()
         vi.spyOn(session.history, 'isDisabled').mockReturnValue(true)
         const steps = watchSteps(session)
 
         expect(session.historyLog.available).toBe(false)
         await session.historyLog.replay(groupAt(session, 11), hold)
-        await session.historyLog.jump(groupAt(session, 11))
         await settled(session)
 
         expect(steps).toEqual([])
@@ -339,7 +450,6 @@ describe('R-2.2 Replay', () => {
                 entryId: log.replayingEntryId
             })
             void log.replay(turn, hold)
-            void log.jump(turn)
         })
 
         await log.replay(turn, hold)
@@ -381,11 +491,24 @@ describe('R-2.2 Replay', () => {
     })
 })
 
-describe('R-X.1 Neither changes the game or sends anything', () => {
+describe('R-X.1 Stepping back, a moment opened and a replay change nothing in the game and send nothing', () => {
     it.each([
         {
-            name: 'A jump',
-            press: (session: FeudumGameSession) => session.historyLog.jump(groupAt(session, 11))
+            name: 'A step back',
+            press: (session: FeudumGameSession) => stepTo(session, groupAt(session, 11))
+        },
+        {
+            name: 'A moment opened, stepped through and closed',
+            press: async ({ historyLog, moments }: FeudumGameSession) => {
+                for (const entry of historyLog.entries) {
+                    moments.open(entry, () => {})
+                    expect(moments.shown?.entry.id).toBe(
+                        entry.kind === 'epoch' ? undefined : entry.id
+                    )
+                    moments.step('before')
+                    moments.close()
+                }
+            }
         },
         {
             name: 'A replay',
@@ -414,54 +537,86 @@ describe('R-X.1 Neither changes the game or sends anything', () => {
     })
 })
 
-/** R-3.10.1, R-4.4.1, R-3.3 One turn: 11 Explore, 12 KeepWrits, 13 AdvanceTurn with the same seat, 14 Migrate. */
-async function writTurn() {
-    let onto: SpaceId = 'space.desert.1'
-    const table = hosted(
-        await seatedAtCards(
-            ['explore', 'migrate', 'tax'],
-            (state, { seat }) => {
-                onto = emptySpace(state, 'outpost')
-                placeMarker(state, seat, onto)
-                buildFeudum(state, seat, emptySpace(state, 'farm'))
-                state.recomputeRanks()
-                returnGoods(state, seat)
-                addPawn(state, seat, 'knight', emptySpace(state, 'outpost'))
-                giveGood(state, seat, 'food')
-                giveGood(state, seat, 'food')
-            },
-            { pouchGood: 'sulfur', otherCards: ['tax', 'guild'] }
-        )
-    )
-    const { host, seat, other, session } = table
-    const thirdId = host.order.find((id) => id !== seat && id !== other)
-    assertExists(thirdId, 'Three seats')
-    const watchers = {
-        other: await host.openSeat(other),
-        third: await host.openSeat(thirdId),
-        spectator: await host.openSpectator()
+const writTurn = async () => hosted(await playWritTurn())
+
+describe('An entry nothing was added to is handed back as it was, and so are its rows', () => {
+    const groupsOf = ({ historyLog }: FeudumGameSession) => {
+        const groups = historyLog.entries.filter(isHistoryGroup)
+        return groups.map((entry) => ({ entry, rows: historyLog.rowsOf(entry) }))
     }
-    const everyone = [session, ...Object.values(watchers)]
-    await host.send(seat, { type: ActionType.Explore, revealsInfo: true, secondCard: true })
-    const drawn =
-        new HydratedFeudumGameState(structuredClone(host.state)).getPlayerState(seat).writsDrawn ??
-        []
-    expect(drawn.length).toBeGreaterThan(1)
-    await host.send(seat, { type: ActionType.KeepWrits, keep: drawn.slice(0, 1) })
-    const { pawns } = new HydratedFeudumGameState(structuredClone(host.state)).getPlayerState(seat)
-    const free = pawns.find(({ spaceId }) => !spaceId)
-    assertExists(free, 'A pawn is off the board')
-    await host.send(seat, {
-        type: ActionType.Migrate,
-        pawn: free.n,
-        onto: { character: 'monk', spaceId: onto }
+
+    it('through a step back and a return', async () => {
+        const { session } = await roundOver()
+        const before = groupsOf(session)
+        expect(before.length).toBeGreaterThan(5)
+        await stepTo(session, roundDivider(session, 1))
+        await settled(session)
+        expect(groupsOf(session).length).toBeLessThan(before.length)
+
+        session.history.goToEnd()
+        await settled(session)
+        const after = groupsOf(session)
+        expect(after).toHaveLength(before.length)
+        after.forEach(({ entry, rows }, at) => {
+            expect(entry).toBe(before[at].entry)
+            expect(rows).toBe(before[at].rows)
+        })
     })
-    for (const one of everyone) {
-        await settled(one)
-    }
-    flushSync()
-    return { ...table, ...watchers, drawn }
-}
+
+    it('through an Action that arrives', async () => {
+        const { host, session } = await conquered()
+        const before = groupsOf(session)
+        const [next] = host.state.activePlayerIds
+        await host.send(next, { type: ActionType.ForfeitCard, kind: 'tax' })
+        await settled(session)
+        const after = groupsOf(session)
+        expect(after).toHaveLength(before.length + 1)
+        before.forEach(({ entry, rows }, at) => {
+            expect(after[at].entry).toBe(entry)
+            expect(after[at].rows).toBe(rows)
+        })
+    })
+
+    it('but a record that changed under its id has a new entry and new rows', async () => {
+        const { session } = await conquered()
+        const before = groupsOf(session)
+        const changed = before.findIndex(({ entry }) => entry.kind === 'hands')
+        const [first] = before[changed].entry.actions
+        const later = { ...first, createdAt: new Date(0) }
+        session.actions = session.actions.map((action) => (action === first ? later : action))
+
+        const after = groupsOf(session)
+        after.forEach(({ entry, rows }, at) => {
+            expect(entry === before[at].entry, entry.id).toBe(at !== changed)
+            expect(rows === before[at].rows, entry.id).toBe(at !== changed)
+        })
+        expect(after[changed].entry.actions[0]).toBe(later)
+    })
+
+    it('S57 R-3.1 for one reader: another has rows of its own, and nobody sees a hand', async () => {
+        const { host } = await roundOver()
+        const session = await host.openSeat('p1')
+        await settled(session)
+        const { historyLog } = session
+        const hands = historyLog.entries.filter(isHistoryGroup).find(({ kind }) => kind === 'hands')
+        assertExists(hands, 'The hands were chosen')
+        const own = historyLog.rowsOf(hands)
+        const cards = ({ lines }: typeof own) => JSON.stringify(lines).includes('"kind":"card"')
+        expect(cards(own)).toBe(true)
+
+        const reader = vi.spyOn(historyLog, 'viewerId', 'get').mockReturnValue(undefined)
+        expect(cards(historyLog.rowsOf(hands))).toBe(false)
+        const chosen = hands.actions.find(isFinaliseHand)
+        assertExists(chosen, 'A hand was chosen')
+        const mine = { ...chosen, playerId: 'p1' }
+        expect(session.actionName(mine, undefined)).toBe(`${session.getPlayerName('p1')} finalised`)
+        expect(session.actionLine(mine, historyLog)).toBe(
+            `${session.getPlayerName('p1')} finalised`
+        )
+        reader.mockRestore()
+        expect(cards(historyLog.rowsOf(hands))).toBe(true)
+    })
+})
 
 describe('R-5-H1 A replayed span shows no hidden fact to a seat that may not see it', () => {
     const Watchers = ['other', 'third', 'spectator'] as const
@@ -516,12 +671,12 @@ describe('R-5-H1 A replayed span shows no hidden fact to a seat that may not see
     })
 
     it.each(Watchers)(
-        '%s jumps to the span`s end with the writs nowhere on the table',
+        '%s stands at the span`s end with the writs nowhere on the table',
         async (watcher) => {
             const table = await writTurn()
             const session = table[watcher]
 
-            await session.historyLog.jump(groupAt(session, 11))
+            await stepTo(session, groupAt(session, 11))
             await settled(session)
 
             expect(session.currentAction?.index).toBe(14)
@@ -539,7 +694,7 @@ describe('R-5-H1 A replayed span shows no hidden fact to a seat that may not see
             const session = table[watcher]
             const turn = groupAt(session, 11)
             const lines = turn.actions.map((action) =>
-                session.actionLine(action, session.historyLog.viewerId)
+                session.actionLine(action, session.historyLog)
             )
 
             expect(lines).toHaveLength(3)
@@ -560,5 +715,89 @@ describe('R-5-H1 A replayed span shows no hidden fact to a seat that may not see
 
         expect(steps.map(({ index }) => index)).toEqual([11, 12, 13])
         expect(hands).toEqual(Array(6).fill(undefined))
+    })
+})
+
+describe('R-X.2 The step a table stepped back stands just after', () => {
+    it('five seats, a recorded game: each step ends on the Action shown, and none stands on the live table', async () => {
+        const { host, next } = hosted(recordedTable())
+        const session = await host.openSeat(next)
+        await settled(session)
+        expect(session.historyLog.step).toBeUndefined()
+
+        await session.history.goToActionIndex(session.actions.length - 1, { exact: true })
+        const seen: (readonly number[])[] = []
+        for (let back = 0; back < 40; back += 1) {
+            await session.history.goToPreviousAction()
+            await settled(session)
+            const { currentAction, historyLog } = session
+            assertExists(currentAction?.index, 'It stands on an Action')
+            const { step } = historyLog
+            if (step) {
+                expect(step.told.lastIndex).toBeLessThanOrEqual(currentAction.index)
+                seen.push(step.told.actions.map(({ index }) => index ?? -1))
+                for (const action of step.told.actions) {
+                    expect(action.index).toBeLessThanOrEqual(currentAction.index)
+                }
+            }
+        }
+        expect(seen.length).toBeGreaterThan(20)
+
+        session.history.goToEnd()
+        await settled(session)
+        expect(session.historyLog.step).toBeUndefined()
+    })
+
+    it('on its way from the live table none is told or marked, whichever way it goes in', async () => {
+        const { host, next } = hosted(recordedTable())
+        const session = await host.openSeat(next)
+        await settled(session)
+        const { history, historyLog } = session
+        const turn = historyLog.entries.filter(isHistoryGroup).at(5)
+        assertExists(turn, 'The game has turns')
+        const ways = [
+            ['to an entry', () => stepTo(session, turn)],
+            ['one step back', () => history.goToPreviousAction()],
+            ['a turn back', () => history.goToPlayersPreviousTurn(next)],
+            ['to the start', () => history.goToBeginning()]
+        ] as const
+        const seen: unknown[] = []
+        watchSteps(session, () =>
+            seen.push([historyLog.step?.told.id, session.stepPicture, historyLog.markedId])
+        )
+        for (const [way, goIn] of ways) {
+            history.goToEnd()
+            await settled(session)
+            seen.length = 0
+            await goIn()
+            await settled(session)
+            expect(seen, way).toEqual([[undefined, undefined, undefined]])
+            expect(session.isViewingHistory, way).toBe(true)
+        }
+    })
+
+    it('from one step to another, and back to the live table, the step left stays till the next stands', async () => {
+        const { host, next } = hosted(recordedTable())
+        const session = await host.openSeat(next)
+        await settled(session)
+        const { history, historyLog } = session
+        const [earlier, later] = historyLog.entries
+            .filter(isHistoryGroup)
+            .filter(({ kind }) => kind === 'turn')
+            .slice(-2)
+        await stepTo(session, later)
+        await settled(session)
+        const left = historyLog.step?.told.id
+        expect(left).toBeDefined()
+        const seen: (string | undefined)[] = []
+        watchSteps(session, () => seen.push(historyLog.step?.told.id))
+        await stepTo(session, earlier)
+        await settled(session)
+        const stood = historyLog.step?.told.id
+        expect(stood).not.toBe(left)
+        history.goToEnd()
+        await settled(session)
+        expect(seen).toEqual([left, stood])
+        expect(historyLog.step).toBeUndefined()
     })
 })

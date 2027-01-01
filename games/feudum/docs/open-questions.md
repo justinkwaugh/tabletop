@@ -34,6 +34,7 @@ Q26–Q29 (region tile stacks, vessel routes, values printed nowhere, mandate 6'
 Revised to suit an online table:
 
 - Q4: every player finalises when they like and the pouch goods are revealed together once all have finalised, not in turn order with each pouch good public as it is finalised; the rulebook's later player waiting on an earlier pouch good is a known deviation (R-3.1-H1).
+- Two design rulings went the same way: the serfs collect at a dawn all at once, not one at a time in turn order, arrival order settling a ruler's short markers (R-4.12-H1); and a tile rides in the payment it covers, so one press pays (R-4.3-H3).
 
 Answers since revised to follow the rulebook:
 
@@ -52,4 +53,3 @@ Values printed on components that no available picture shows legibly. Each block
 | whether two Northern Kingdom dots mark badlands-2 and mountain-1 | Royal Writ | badlands-2 and mountain-1 (the nearest spaces) |
 | the rosary's capacity                                            | board      | unlimited (R-1.4-H3)                           |
 | the chicken spaces, and which takes the setup bead               | board      | 4, the setup bead on the first (R-1.4-H3)      |
-| which charity each guild pays                                    | board      | R-4.6-H3                                       |

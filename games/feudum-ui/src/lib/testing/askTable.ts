@@ -53,8 +53,20 @@ async function allSettled(...sessions: readonly FeudumGameSession[]) {
     }
 }
 
-/** R-3.13, R-3.14.1 The attacker's Conquer picked and aimed at the other's knight, not yet sent. */
-export async function stagedConquer(
+/** R-3.13, R-3.14.1 */
+export async function pickedConquer(otherCards: readonly ActionCardKind[]): Promise<AskTable> {
+    const table = await seated(otherCards, (state, seat, other, at) => {
+        addPawn(state, seat, 'knight', at)
+        addPawn(state, other, 'knight', at)
+    })
+    table.session.pressTurnCard('conquer')
+    flushSync()
+    await allSettled(table.session, table.asked, table.third)
+    return table
+}
+
+/** R-3.14.1, R-X.2 */
+export async function askedToDefend(
     otherCards: readonly ActionCardKind[],
     arrange?: (state: HydratedFeudumGameState, seat: string) => void
 ): Promise<AskTable> {
@@ -72,21 +84,12 @@ export async function stagedConquer(
     assertExists(pawn, 'The defender has a pawn there')
     await session.pressTurnTarget(pawnTarget(other, pawn.n))
     flushSync()
+    await session.sendFight()
+    await allSettled(session, table.asked, table.third)
     return table
 }
 
-/** R-3.14.1 The Conquer sent: the knight's owner is asked, holding `otherCards`. */
-export async function askedToDefend(
-    otherCards: readonly ActionCardKind[],
-    arrange?: (state: HydratedFeudumGameState, seat: string) => void
-): Promise<AskTable> {
-    const table = await stagedConquer(otherCards, arrange)
-    await table.session.sendTurnCard()
-    await allSettled(table.session, table.asked, table.third)
-    return table
-}
-
-/** R-3.14.2 Starve the People sent: the serf's owner is asked, holding `otherCards` and a food. */
+/** R-3.14.2 The serf's owner is asked, holding `otherCards` and a food. */
 export async function askedToStarve(otherCards: readonly ActionCardKind[]): Promise<AskTable> {
     const table = await seated(otherCards, (state, seat, other, at) => {
         addPawn(state, seat, 'noble', at)
@@ -97,13 +100,9 @@ export async function askedToStarve(otherCards: readonly ActionCardKind[]): Prom
     const { session, other, spaceId } = table
     session.pressTurnCard('conquer')
     flushSync()
-    const starve = session.turnPanel?.modes.find(({ label }) => label === 'Starve the People')
-    assertExists(starve, 'Conquer may starve')
-    await session.pressTurnChoice(starve)
-    flushSync()
     await session.pressTurnTarget(markerTarget(spaceId, other, 'serf'))
     flushSync()
-    await session.sendTurnCard()
+    await session.sendStarve()
     await allSettled(session, table.asked, table.third)
     if (session.gameState.machineState !== MachineState.AwaitingImmunity) {
         throw new Error(`Asked in ${session.gameState.machineState}`)

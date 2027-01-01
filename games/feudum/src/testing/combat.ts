@@ -111,7 +111,6 @@ export const PawnOf = (playerId: string, n: 1 | 2 | 3 = 1): CombatTarget => ({
     n
 })
 
-/** R-3.13.1 */
 export function conquer(
     { table, attackerId }: CombatTable,
     target: CombatTarget,
@@ -125,7 +124,6 @@ export function conquer(
     })
 }
 
-/** R-3.14-H1 */
 export function answer({ table, defenderId }: CombatTable, flipDefend = false) {
     return table.send(defenderId, {
         type: ActionType.AnswerAttack,
@@ -134,7 +132,6 @@ export function answer({ table, defenderId }: CombatTable, flipDefend = false) {
     })
 }
 
-/** R-4.8.2 */
 export function commit(
     { table, attackerId }: CombatTable,
     input: { saltpeter?: number; weapons?: unknown[]; wildTiles?: unknown[] } = {}

@@ -22,11 +22,9 @@ import { goodsTotal } from '../model/collections.js'
 export type ChooseFavoursMetadata = Type.Static<typeof ChooseFavoursMetadata>
 export const ChooseFavoursMetadata = Type.Object({
     spaceId: SpaceIdSchema,
-    /** R-3.11.3 */
     drawn: GoodCounts,
     /** R-3.11.3 To the seat; all zero when none were taken. The input names any for the barrel. */
     favours: GoodCounts,
-    /** R-3.11.2 */
     beadsFlipped: ComponentCount
 })
 
@@ -79,9 +77,7 @@ export function reasonChooseFavoursRefused(
 export interface ChooseFavoursOffer {
     readonly spaceId: SpaceId
     readonly drawn: Readonly<GoodCounts>
-    /** R-3.11.2 */
     readonly favours: number
-    /** R-3.11.2 */
     readonly beads: number
     /** R-4.10.2 How many sulfur taken could go in the barrel. */
     readonly sulfurToBarrel: number

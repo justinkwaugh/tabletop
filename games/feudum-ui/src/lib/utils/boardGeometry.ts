@@ -1,4 +1,4 @@
-import { Color, type BoundingBox, type Point, type RectangleDimensions } from '@tabletop/common'
+import { Color, type BoundingBox, type Point } from '@tabletop/common'
 import {
     AlchemistCartSpaces,
     AlchemistVesselSpace,
@@ -20,7 +20,6 @@ import {
     RouteMedia,
     Routes,
     ScrollSpaces,
-    SealTotal,
     Spaces,
     VesselTypes,
     type Good,
@@ -29,7 +28,6 @@ import {
     type RouteId,
     type RouteMedium,
     type SpaceId,
-    sum,
     type VesselType
 } from '@tabletop/feudum'
 import { assetUrl, guildPanelAsset } from '$lib/art/assetMap.js'
@@ -45,57 +43,52 @@ import {
     printedKnightRowLabel,
     printedMarketBinBox,
     printedMonsterIconMarker,
-    printedReeveOffset,
     printedRosaryBead,
     printedVesselForSale
 } from './printedGuilds.js'
+import { SpaceCentres } from './spaceCentres.js'
+
+export { SpaceCentres }
 
 export const BoardWidth = 2500
 export const BoardHeight = 953
 
-/** Contract, Desk layout: the part of the board a desk draws. */
+/** R-1.2.3 */
 export const MapArea = { x: 452, y: 60, width: 1598, height: 833 } as const
+export const TableArea = { x: 56, y: 56, width: 2388, height: 841 } as const
 export const MapViewBox = `${MapArea.x} ${MapArea.y} ${MapArea.width} ${MapArea.height}`
 export const SkyBottom = 150
 
 export const DiscFrame = 72
 export const SpaceRingFrame = DiscFrame + 10
+export const RoundRing = { radius: 47, width: 7, dark: 13 } as const
+export const RoundRingReach = RoundRing.radius + RoundRing.width / 2
+export const RoundRingEdge = RoundRing.radius + RoundRing.dark / 2
 export const PawnSize = 46
 export const MarkerSize = 26
 export const ImmunitySealSize = 18
+/** R-3.14.2 To the right, so its crown shows beside the marker. */
+export const ImmunitySealShift = 9
+/** R-3.14.2 */
+export const sealCentre = ({ x, y }: Point): Point => ({
+    x: x + ImmunitySealShift,
+    y: y + MarkerSize / 2
+})
 export const GoodSize = 22
 export const LandscapeSize = 46
 export const VesselSize = 36
+/** R-4.2.2 The vessel's lower half shows. */
+export const Rider = { rise: 12, vesselSize: 42, vesselTop: 1 } as const
+/** R-4.2.2 */
+export const drawnMiddleAt = ({ x, y }: Point, rides = false): Point => ({
+    x,
+    y: rides ? y - Rider.rise : y
+})
+export const RideDrop = Rider.vesselTop + Rider.vesselSize / 2
 export const MonsterSize = 54
-/** R-4.1 Barn goods show one token each up to this many of a kind, then one with a count. */
+/** R-4.1 One token each up to this many of a kind, then one with a count. */
 export const GoodsShownSingly = 4
 export const PieceSlotCount = 4
-
-/** R-1.2.1 Where each space's disc goes on the printed board. */
-export const SpaceCentres: Record<SpaceId, Point> = {
-    'space.sea.1': { x: 578, y: 266 },
-    'space.sea.2': { x: 504, y: 421 },
-    'space.sea.3': { x: 972, y: 397 },
-    'space.island.1': { x: 733, y: 386 },
-    'space.island.2': { x: 866, y: 517 },
-    'space.island.3': { x: 547, y: 606 },
-    'space.island.4': { x: 702, y: 708 },
-    'space.forest.1': { x: 825, y: 240 },
-    'space.forest.2': { x: 1118, y: 272 },
-    'space.forest.3': { x: 1327, y: 377 },
-    'space.desert.1': { x: 1079, y: 559 },
-    'space.desert.2': { x: 950, y: 735 },
-    'space.desert.3': { x: 1182, y: 692 },
-    'space.desert.4': { x: 1388, y: 575 },
-    'space.desert.5': { x: 1561, y: 692 },
-    'space.badlands.1': { x: 1429, y: 223 },
-    'space.badlands.2': { x: 1650, y: 278 },
-    'space.badlands.3': { x: 1532, y: 420 },
-    'space.badlands.4': { x: 1729, y: 482 },
-    'space.badlands.5': { x: 1801, y: 654 },
-    'space.mountain.1': { x: 1922, y: 230 },
-    'space.mountain.2': { x: 1987, y: 444 }
-}
 
 const ContentOffsets = {
     pieceSlots: [
@@ -431,6 +424,19 @@ export const RoutePaths: ReadonlyMap<RouteId, RoutePath> = new Map(
     Routes.map(({ id }) => [id, routePathOf(id)])
 )
 
+/** R-1.2.2, R-3.7.1 */
+export function routeOfStep(step: {
+    readonly medium: RouteMedium
+    readonly from: SpaceId
+    readonly to: SpaceId
+}): RouteId | undefined {
+    return Routes.find(
+        ({ medium, a, b }) =>
+            medium === step.medium &&
+            ((a === step.from && b === step.to) || (a === step.to && b === step.from))
+    )?.id
+}
+
 export function routeD({ from, control1, control2, to }: RoutePath): string {
     const point = ({ x, y }: Point) => `${x.toFixed(1)} ${y.toFixed(1)}`
     return `M${point(from)} C${point(control1)} ${point(control2)} ${point(to)}`
@@ -557,25 +563,23 @@ export function outlineD(points: readonly Point[]): string {
     return `M${start} ${curves.join(' ')} Z`
 }
 
-export function isInside({ x, y }: Point, outline: readonly Point[]): boolean {
-    let inside = false
-    outline.forEach((point, index) => {
-        const previous = outline[(index + outline.length - 1) % outline.length]
-        if (
-            point.y > y !== previous.y > y &&
-            x < ((previous.x - point.x) * (y - point.y)) / (previous.y - point.y) + point.x
-        ) {
-            inside = !inside
-        }
-    })
-    return inside
-}
-
 export const GuildBox = { width: 500, height: 354 } as const
 export const GuildViewBox = `0 0 ${GuildBox.width} ${GuildBox.height}`
 export const GuildAreaWidth = 388
+/**
+ * `radius` is drawn, `press` across at the least and `most` at the most, short of the board's
+ * middle.
+ */
+export const GuildLens = {
+    radius: 30,
+    press: 96,
+    most: 128,
+    inset: 48,
+    edge: 6,
+    ofFinger: 0.375,
+    ofFingerUpright: 0.3
+} as const
 export const GuildAreaHeight = (GuildAreaWidth * GuildBox.height) / GuildBox.width
-export const BenchAreaWidth = 440
 
 /** R-1.2.3 */
 export const GuildAreas: Record<GuildId, Point> = {
@@ -591,10 +595,78 @@ export function westGuild(guild: GuildId): boolean {
     return GuildAreas[guild].x < MapArea.x
 }
 
-export function guildsDownSide(west: boolean): GuildId[] {
-    return GuildIds.filter((guild) => westGuild(guild) === west).toSorted(
-        (a, b) => GuildAreas[a].y - GuildAreas[b].y
-    )
+/**
+ * Where `finger` board units are taller than the board, that height, halfway to a neighbour of its
+ * side at most.
+ */
+export function guildPressAt(guild: GuildId, finger: number | undefined): BoundingBox {
+    const at = GuildAreas[guild]
+    const side = GuildIds.filter((id) => GuildAreas[id].x === at.x).map((id) => GuildAreas[id].y)
+    const more = Math.max(0, (finger ?? 0) - GuildAreaHeight)
+    const between = (y: number) => (Math.abs(y - at.y) - GuildAreaHeight) / 2
+    const near = Math.min(more / 2, ...side.filter((y) => y !== at.y).map(between))
+    const over = at.y === Math.min(...side) ? more - near : near
+    const under = at.y === Math.max(...side) ? more - near : near
+    return {
+        x: at.x,
+        y: at.y - over,
+        width: GuildAreaWidth,
+        height: GuildAreaHeight + over + under
+    }
+}
+
+export interface GuildLensPlace {
+    readonly centre: Point
+    readonly radius: number
+    readonly press: BoundingBox
+}
+
+/** R-1.2.3 */
+export function guildLensAt(
+    guild: GuildId,
+    finger: number,
+    drawn: number = GuildLens.ofFinger
+): GuildLensPlace {
+    const at = GuildAreas[guild]
+    const across = Math.min(GuildLens.most, Math.max(GuildLens.press, finger))
+    const radius = Math.max(GuildLens.radius, Math.min(GuildLens.most, finger) * drawn)
+    const inset = Math.max(GuildLens.inset, radius + GuildLens.edge)
+    const from = (depth: number) =>
+        westGuild(guild) ? at.x + depth : at.x + GuildAreaWidth - depth
+    return {
+        centre: { x: from(inset), y: at.y + inset },
+        radius,
+        press: {
+            x: westGuild(guild) ? at.x : from(across),
+            y: at.y,
+            width: across,
+            height: across
+        }
+    }
+}
+
+/**
+ * Each of its points `size` times as far from the table's origin, then this far across and down.
+ */
+export interface GuildStand extends Point {
+    readonly size: number
+}
+
+export const PrintedStand: GuildStand = { x: 0, y: 0, size: 1 }
+
+export function standsAt({ x, y, size }: GuildStand, point: Point): Point {
+    return { x: x + size * point.x, y: y + size * point.y }
+}
+
+export function guildBoardOn(table: BoundingBox, guild: GuildId, stand: GuildStand): BoundingBox {
+    const scale = table.width / TableArea.width
+    const at = standsAt(stand, GuildAreas[guild])
+    return {
+        x: table.x + (at.x - TableArea.x) * scale,
+        y: table.y + (at.y - TableArea.y) * scale,
+        width: GuildAreaWidth * stand.size * scale,
+        height: GuildAreaHeight * stand.size * scale
+    }
 }
 
 /** R-1.2.3 The print lies on its side, its top toward the board's nearer edge. */
@@ -630,48 +702,15 @@ export function uprightPoint(guild: GuildId, point: Point, box: BoundingBox): Po
     }
 }
 
-/** Contract, Guild standings: a line per seat, so every place fits however the places fall. */
-export const StandingsStrip = {
-    gap: 20,
-    divide: 40,
-    drawing: { width: 170, head: 36, line: 19 }
-} as const
-export const StripRailWidth =
-    (MapArea.width - 5 * StandingsStrip.gap - StandingsStrip.divide) / GuildIds.length
-export const StripRailScale = StripRailWidth / StandingsStrip.drawing.width
-
-export function stripRailDrawingHeight(seats: number): number {
-    return StandingsStrip.drawing.head + StandingsStrip.drawing.line * seats
-}
-
-export function standingsStripHeight(seats: number): number {
-    return StandingsStrip.gap + stripRailDrawingHeight(seats) * StripRailScale
-}
-
-export const RailOver = { width: 168, gap: 8, inset: 6, scale: 168 / 96 } as const
-
-export function railOverRect(guild: GuildId): BoundingBox {
-    const x = westGuild(guild)
-        ? MapArea.x + RailOver.gap
-        : MapArea.x + MapArea.width - RailOver.gap - RailOver.width
-    return {
-        x,
-        y: GuildAreas[guild].y + RailOver.inset,
-        width: RailOver.width,
-        height: GuildAreaHeight - 2 * RailOver.inset
-    }
-}
-
 export function guildPrinted(guild: GuildId): boolean {
     return assetUrl(guildPanelAsset(guild)) !== undefined
 }
 
-/** R-4.7 A reeve stands at the marker's size, so its printed point reads. */
-const GuildMarkerSize = 36
-
 export const GuildSizes = {
-    marker: GuildMarkerSize,
-    reeve: GuildMarkerSize,
+    marker: 36,
+    rank: 40,
+    /** R-4.7 */
+    reeve: 20,
     good: 34,
     seal: 46,
     bead: 42,
@@ -682,12 +721,6 @@ export const GuildSizes = {
 
 export const CrestCentre: Point = { x: 44, y: 38 }
 export const RankRadius = 28
-export const ReeveOffset: Point = { x: 34, y: 18 }
-
-export function reeveOffset(guild: GuildId): Point {
-    return guildPrinted(guild) ? printedReeveOffset(guild) : ReeveOffset
-}
-
 /** R-1.3 */
 export const MarketCell = { width: 98, height: 46, tokenOffset: 28 } as const
 export const CartCell = { width: 50, height: 46 } as const
@@ -696,6 +729,7 @@ export const ScrollCell = { width: 130, height: 72 } as const
 export const InventionCell = { width: 74, height: 76 } as const
 export const VesselSpaceBox = { x: 254, y: 80, width: 236, height: 98 } as const
 export const BarnBox = { x: 14, y: 80, width: 270, height: 264 } as const
+export const DrawnBarnCount: Point = { x: 90, y: 100 }
 export const CofferBox = { x: 370, y: 90, width: 120, height: 180 } as const
 export const MonsterBox = { width: 140, height: 128 } as const
 /** R-4.1 A barn column's first token stands highest. */
@@ -706,8 +740,8 @@ const GoodRowY = (index: number) => 106 + index * 53
 const MarketColumnX = (space: number) => 72 + (space - 1) * 104 + MarketCell.tokenOffset
 const CartColumnX = (space: number) => 96 + (space - 1) * 56
 const RankPlaces: Record<(typeof GuildRanks)[number], Point> = {
-    apprentice: { x: 288, y: 32 },
-    journeyman: { x: 364, y: 32 },
+    apprentice: { x: 280, y: 32 },
+    journeyman: { x: 360, y: 32 },
     master: { x: 440, y: 32 }
 }
 
@@ -802,7 +836,6 @@ export function rosaryBead(index: number): Point {
     }
 }
 
-export const RosaryPlaces = SealTotal
 export const RosaryTotalAt: Point = { x: 190, y: 330 }
 
 export const GuildSlots: ReadonlyMap<string, Point> = new Map<string, Point>([
@@ -878,6 +911,15 @@ export function vesselForSaleSize(): number {
     return guildPrinted('alchemist') ? PrintedVesselSize : GuildSizes.vessel
 }
 
+/**
+ * R-4.2.2 A token is a square as wide as its vessel, which is drawn at the square's top, two thirds
+ * as tall as it is wide.
+ */
+export function vesselTokenAt(spaceId: SpaceId, vessel: VesselType): Point {
+    const { x, y } = spaceGeometry(spaceId).vessels[vessel]
+    return { x, y: y + VesselSize / 6 }
+}
+
 /** R-4.5.3 Covering the ferry symbol. */
 export function vesselForSale(vessel: VesselType): Point {
     if (guildPrinted('alchemist')) {
@@ -927,89 +969,6 @@ export function barnColumn(good: Good): Point {
     return { x: BarnBox.x + 36 + Goods.indexOf(good) * 50, y: BarnBox.y + 66 }
 }
 
-export const ScoreBand = 60
-export const ScoreDiscSize = 40
-const ScoreFanStep = ScoreDiscSize / 2
-/** R-1.2.5 The spaces from each corner to the next: 0 bottom-left, 20, 75, 95 at the others. */
-const ScoreRun = [
-    { side: 'left', spaces: 20 },
-    { side: 'top', spaces: 55 },
-    { side: 'right', spaces: 20 },
-    { side: 'bottom', spaces: 55 }
-] as const
-
-export type ScoreSide = (typeof ScoreRun)[number]['side']
-
-export interface ScoreSpace extends Readonly<RectangleDimensions> {
-    readonly space: number
-    readonly centre: Point
-    readonly side: ScoreSide
-    readonly corner: boolean
-}
-
-function scoreSpacesOf(): readonly ScoreSpace[] {
-    const inset = ScoreBand / 2
-    const corners: readonly Point[] = [
-        { x: inset, y: BoardHeight - inset },
-        { x: inset, y: inset },
-        { x: BoardWidth - inset, y: inset },
-        { x: BoardWidth - inset, y: BoardHeight - inset }
-    ]
-    return ScoreRun.flatMap(({ side, spaces }, sideIndex) => {
-        const from = corners[sideIndex]
-        const to = corners[(sideIndex + 1) % corners.length]
-        const length = Math.hypot(to.x - from.x, to.y - from.y)
-        const cell = (length - ScoreBand) / (spaces - 1)
-        const upright = side === 'left' || side === 'right'
-        const before = sum(ScoreRun.slice(0, sideIndex).map((run) => run.spaces))
-        return Array.from({ length: spaces }, (_, step) => {
-            const along = step === 0 ? 0 : inset + (step - 0.5) * cell
-            const corner = step === 0
-            return {
-                space: before + step,
-                centre: {
-                    x: from.x + ((to.x - from.x) * along) / length,
-                    y: from.y + ((to.y - from.y) * along) / length
-                },
-                width: corner || upright ? ScoreBand : cell,
-                height: corner || !upright ? ScoreBand : cell,
-                side,
-                corner
-            }
-        })
-    })
-}
-
-/** R-1.2.5 The 150 spaces, up the west edge and clockwise round. */
-export const ScoreSpaces: readonly ScoreSpace[] = scoreSpacesOf()
-
-const InwardBySide: Record<ScoreSide, Point> = {
-    left: { x: 1, y: 0 },
-    top: { x: 0, y: 1 },
-    right: { x: -1, y: 0 },
-    bottom: { x: 0, y: -1 }
-}
-
-const AlongBySide: Record<ScoreSide, Point> = {
-    left: { x: 0, y: -1 },
-    top: { x: 1, y: 0 },
-    right: { x: 0, y: 1 },
-    bottom: { x: -1, y: 0 }
-}
-
-/** R-1.2.5 On a corner the fan runs along the track from it, so it stays on the board. */
-export function scoreDiscAt(space: number, index = 0, count = 1): Point {
-    const { centre, side, corner } = ScoreSpaces[space]
-    const along = corner ? index * ScoreFanStep : fanOffset(index, count, ScoreFanStep)
-    const way = AlongBySide[side]
-    return { x: centre.x + way.x * along, y: centre.y + way.y * along }
-}
-
-export function scoreChipOffset(space: number): Point {
-    const inward = InwardBySide[ScoreSpaces[space].side]
-    return { x: inward.x * 46, y: inward.y * 34 }
-}
-
 export function fanOffset(index: number, count: number, step: number): number {
     return (index - (count - 1) / 2) * step
 }
@@ -1045,7 +1004,7 @@ const RayCentres: readonly Point[] = [
     { x: 1027, y: 173 }
 ]
 
-/** R-4.12 Further out along each ray. */
+/** R-4.12 */
 const RayMarks: readonly Point[] = [
     { x: 778, y: 123 },
     { x: 855, y: 93 },
@@ -1102,7 +1061,36 @@ export const StackCentres: Record<RegionId, Point> = {
     mountain: { x: 1470, y: 856 }
 }
 export const StackSize = 72
+export const StackPitch = StackCentres.island.x - StackCentres.sea.x
 export const StackCountOffset: Point = { x: 30, y: -32 }
+export const LandscapeCountOffset: Point = { x: LandscapeSize / 2, y: LandscapeSize / 2 }
+export const VesselCountOffset: Point = { x: VesselSize / 2, y: VesselSize / 3 }
+/** R-1.3 */
+export const GoodCountOffset: Point = { x: 12, y: -13 }
+export const GoodCountRadius = 9.5
+export const BarnCountOffset: Point = { x: 14, y: -14 }
+
+export function vesselForSaleCountOffset(): Point {
+    const size = vesselForSaleSize()
+    return { x: size * 0.4, y: -size * 0.37 }
+}
+
+export const CountChipHeight = 20
+export const CountChipRim = 2
+export const countChipWidth = (count: string | number) => 10 + `${count}`.length * 9
+/** In board units. */
+export const StackCountSize = 24
+
+export function stackBox({ x, y }: Point): BoundingBox {
+    const left = x - StackSize / 2
+    const top = y + StackCountOffset.y - StackCountSize / 2
+    return {
+        x: left,
+        y: top,
+        width: x + StackCountOffset.x + StackCountSize / 2 - left,
+        height: y + StackSize / 2 - top
+    }
+}
 
 /** R-4.11.1 */
 export const DieCentre: Point = { x: 966, y: 866 }
@@ -1133,11 +1121,18 @@ export function barrelCentre(colour: Color): Point {
     return centre
 }
 
-/** R-4.10.2 A seat's barrel is the one printed in the colour it is shown in, else its own. */
+/** R-4.10.2 */
 export function seatBarrelCentre(shown: Color, own: Color): Point {
     return BarrelCentres[shown] ?? barrelCentre(own)
 }
 
-/** Contract, Supply: the supply has no place on the board; its pieces fly from this corner. */
 export const SupplyCorner: Point = { x: 60, y: BoardHeight - 60 }
 export const SupplyToken = 34
+
+/** Px of the table for each unit of a guild's own board. */
+export const GuildScale = GuildAreaWidth / GuildBox.width
+
+export function guildPoint(guild: GuildId, { x, y }: Point): Point {
+    const area = GuildAreas[guild]
+    return { x: area.x + x * GuildScale, y: area.y + y * GuildScale }
+}

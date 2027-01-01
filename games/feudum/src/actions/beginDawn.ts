@@ -22,7 +22,6 @@ import { epochNumber } from '../model/tracks.js'
 
 export type BeginDawnMetadata = Type.Static<typeof BeginDawnMetadata>
 export const BeginDawnMetadata = Type.Object({
-    /** R-4.12 */
     epoch: TriggeredEpoch,
     /** R-4.12.1, R-4.12.2 */
     sheet: Type.Array(DawnSheetRow),

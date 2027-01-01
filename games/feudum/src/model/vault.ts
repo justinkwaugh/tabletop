@@ -6,11 +6,9 @@ export type FeudumVault = Type.Static<typeof FeudumVault>
 export const FeudumVault = Type.Object({
     /** R-5.1 By slot; a draw takes the lowest. */
     writDeck: Type.Array(Type.Object({ slot: ComponentCount, writId: WritIdSchema })),
-    /** R-5-H1 */
     sealPile: Type.Array(SealIdSchema),
     /** R-5-H1 By scroll space: an entry for each one public state shows occupied. */
     scrollSeals: Type.Record(Type.String(), SealIdSchema),
-    /** R-5-H1 By playerId. */
     heldSeals: Type.Record(Type.String(), Type.Array(SealIdSchema)),
     /** R-4.4.3 By playerId: the seals on sealed charters. */
     charterSeals: Type.Record(Type.String(), Type.Array(SealIdSchema)),

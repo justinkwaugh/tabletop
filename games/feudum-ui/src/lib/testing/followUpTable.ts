@@ -1,7 +1,9 @@
-import { addPawn, firstEpochRegions } from '@tabletop/feudum/testing'
+import { assertExists } from '@tabletop/common'
+import { addPawn, firstEpochRegions, landscapeOn } from '@tabletop/feudum/testing'
 import {
     collectTopTile,
     fillLandscape,
+    Goods,
     MachineState,
     moveConcealedSeal,
     placeMarker,
@@ -10,6 +12,7 @@ import {
     type DiscFollowUp,
     type HydratedFeudumGameState,
     type ImmunityRole,
+    type LandscapeKind,
     type SpaceId
 } from '@tabletop/feudum'
 import type { FeudumGameSession } from '$lib/model/session.svelte.js'
@@ -21,7 +24,7 @@ export interface SeatTable extends TurnTable {
 
 type Arrange = (state: HydratedFeudumGameState, turn: TurnTable) => void
 
-/** R-3.2 The seat asked for a card, its session open, once `arrange` has set the table. */
+/** R-3.2 */
 export async function seatedAtCards(
     cards: readonly ActionCardKind[],
     arrange?: Arrange,
@@ -34,13 +37,31 @@ export async function seatedAtCards(
     return { ...turn, session: await turn.host.openSeat(turn.seat) }
 }
 
-/** R-4.10.2 Sulfur from the haversack into this seat's barrel, keeping totals. */
+/** R-4.10.2 From the haversack, keeping totals. */
 export function fillBarrel(state: HydratedFeudumGameState, playerId: string, count: number): void {
     state.supply.haversack.sulfur -= count
     state.getPlayerState(playerId).barrel += count
 }
 
-/** R-1.1 The seat holds exactly this many food, and nothing else. */
+/** R-4.3.3 With a seat that is not this one. */
+export function noSulfurLeft(state: HydratedFeudumGameState, playerId: string): void {
+    const other = state.players.find((player) => player.playerId !== playerId)
+    assertExists(other, 'Another seat plays')
+    other.goods.sulfur += state.supply.haversack.sulfur
+    state.supply.haversack.sulfur = 0
+}
+
+/** R-4.3.3 With a seat that is not this one. */
+export function foodAloneLeft(state: HydratedFeudumGameState, playerId: string): void {
+    const other = state.players.find((player) => player.playerId !== playerId)
+    assertExists(other, 'Another seat plays')
+    for (const good of Goods.filter((one) => one !== 'food')) {
+        other.goods[good] += state.supply.haversack[good]
+        state.supply.haversack[good] = 0
+    }
+}
+
+/** R-1.1 */
 export function holdFood(state: HydratedFeudumGameState, playerId: string, count: number): void {
     returnGoods(state, playerId)
     for (let index = 0; index < count; index += 1) {
@@ -57,7 +78,7 @@ export function sealMarker(
     moveConcealedSeal(state, { kind: 'pile' }, { kind: 'immunity', spaceId, role })
 }
 
-/** R-4.7, R-4.9.1, R-3.7.5 The seat is asked about this disc; `arrange` sets the table it asks on. */
+/** R-4.7, R-4.9.1, R-3.7.5 */
 export async function atDisc(followUp: DiscFollowUp, arrange?: Arrange): Promise<SeatTable> {
     const turn = await atPlayingCards(['move', 'tax', 'guild'])
     turn.host.edit((state) => {
@@ -69,7 +90,7 @@ export async function atDisc(followUp: DiscFollowUp, arrange?: Arrange): Promise
     return { ...turn, session: await turn.host.openSeat(turn.seat) }
 }
 
-/** R-4.10, R-4.10-H4 The seat is the one nourishing asks; `arrange` sets what it feeds, and with what. */
+/** R-4.10, R-4.10-H4 `arrange` sets what it feeds, and with what. */
 export async function atNourishing(arrange: Arrange): Promise<SeatTable> {
     const turn = await atPlayingCards(['move', 'tax', 'guild'])
     turn.host.edit((state) => {
@@ -91,7 +112,7 @@ export function atScarceNourishing(): Promise<SeatTable> {
     })
 }
 
-/** R-4.10-H4 The seat and the next are asked at once; the third seat watches. */
+/** R-4.10-H4 The third seat watches. */
 export async function atNourishingTogether(arrange: Arrange): Promise<SeatTable> {
     const turn = await atPlayingCards(['move', 'tax', 'guild'])
     turn.host.edit((state) => {
@@ -107,7 +128,7 @@ export async function atNourishingTogether(arrange: Arrange): Promise<SeatTable>
     return { ...turn, session: await turn.host.openSeat(turn.seat) }
 }
 
-/** R-4.1 Three pawns on the board for this seat, whatever it had. */
+/** R-4.1 */
 export function threePawns(state: HydratedFeudumGameState, playerId: string): void {
     const onBoard = state.getPlayerState(playerId).pawns.filter((pawn) => pawn.spaceId)
     for (let count = onBoard.length; count < 3; count += 1) {
@@ -116,8 +137,11 @@ export function threePawns(state: HydratedFeudumGameState, playerId: string): vo
     state.recomputeRanks()
 }
 
-/** R-4.3.4, R-4.12.3 The seat, a serf on two filled landscapes under the next seat, is asked to collect. */
-export async function atCollecting(): Promise<SeatTable & { readonly spaces: readonly SpaceId[] }> {
+/** R-4.3.4, R-4.12.3 The first tiles off the stacks, or both of `kind`. */
+export async function atCollecting(
+    kind?: LandscapeKind,
+    arrange?: Arrange
+): Promise<SeatTable & { readonly spaces: readonly SpaceId[] }> {
     const turn = await atPlayingCards(['move', 'tax', 'guild'])
     const spaces: SpaceId[] = []
     turn.host.edit((state) => {
@@ -127,14 +151,19 @@ export async function atCollecting(): Promise<SeatTable & { readonly spaces: rea
             const spaceId = farms[index]
             placeMarker(state, turn.other, spaceId)
             placeMarker(state, turn.seat, spaceId)
-            const { id } = collectTopTile(state, turn.other, region).tile
-            const ruler = state.getPlayerState(turn.other)
-            ruler.regionTiles = ruler.regionTiles.filter((held) => held !== id)
-            state.spaces[spaceId].landscape = { tileId: id, amount: 0 }
+            if (kind) {
+                landscapeOn(state, spaceId, kind, 0)
+            } else {
+                const { id } = collectTopTile(state, turn.other, region).tile
+                const ruler = state.getPlayerState(turn.other)
+                ruler.regionTiles = ruler.regionTiles.filter((held) => held !== id)
+                state.spaces[spaceId].landscape = { tileId: id, amount: 0 }
+            }
             fillLandscape(state, spaceId)
             spaces.push(spaceId)
         }
         state.flow.turn = undefined
+        arrange?.(state, turn)
         state.flow.landscapes = { pending: [turn.seat] }
         state.machineState = MachineState.CollectingLandscapes
         state.activePlayerIds = [turn.seat]

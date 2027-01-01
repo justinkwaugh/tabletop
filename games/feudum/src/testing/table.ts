@@ -115,7 +115,6 @@ export class Table {
         }
     }
 
-    /** R-2.2.5 */
     get order(): string[] {
         return this.state.turnManager.turnOrder
     }
@@ -222,7 +221,6 @@ export function shortenWritDeck(state: HydratedFeudumGameState, count: number): 
     state.writDeck.top += removed
 }
 
-/** R-3.2 */
 export function forfeit(table: Table, playerId: string, kind: ActionCardKind, secondCard?: true) {
     return table.send(playerId, {
         type: ActionType.ForfeitCard,

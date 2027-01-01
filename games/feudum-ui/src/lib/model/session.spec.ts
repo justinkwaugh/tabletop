@@ -1,6 +1,6 @@
 import { flushSync } from 'svelte'
 import { assertExists } from '@tabletop/common'
-import { GameSession } from '@tabletop/frontend-components'
+import { AnimationContext, GameSession } from '@tabletop/frontend-components'
 import {
     ActionType,
     dummyRowColour,
@@ -15,6 +15,7 @@ import { primaryLabel, sendsOnPress } from './confirmingSend.js'
 import { colourPaint, seatPaint } from './seatPaint.js'
 import type { FeudumGameSession } from './session.svelte.js'
 import type { ComponentSession } from './sessionContext.svelte.js'
+import type { DawnView } from './dawnView.js'
 import { StagedDraft, withLoneChoice } from './stagedDraft.svelte.js'
 import {
     StartingGoodsDraft,
@@ -386,13 +387,11 @@ describe('the real session: S1, goods with the sulfur destination (R-1.4.8)', ()
         expect(session.startingGoodsPanel?.goods.find(({ good }) => good === 'food')?.refusal).toBe(
             'The haversack holds no food.'
         )
-        const drawn = session.actionPanel.blocks.flatMap((block) =>
-            block.kind === 'rows' && block.name === 'goods'
-                ? block.rows.map(({ choice }) => choice.label)
-                : []
-        )
+        const drawn = (session.startingGoodsPanel?.goods ?? [])
+            .filter(({ refusal }) => !refusal)
+            .map(({ good }) => good)
         expect(drawn).toHaveLength(4)
-        expect(drawn.some((label) => label.startsWith('Food'))).toBe(false)
+        expect(drawn).not.toContain('food')
     })
 
     it('with three picked, a fourth is spent: dimmed, with no line', async () => {
@@ -497,6 +496,65 @@ describe('the real session: S2 and S3, the starting pawn (R-1.4.9, R-4.5)', () =
         await session.waitForVisibleTransitionSettled()
 
         expect(table.sent.get(seat)?.[0]).toMatchObject({ character: 'farmer', spaceId: DESERT_3 })
+    })
+
+    it('S2: a die whose send brings no new state lets go of the popup it held for the roll, and is asked again', async () => {
+        const table = openTable()
+        await atPawns(table)
+        const session = await table.openSeat(table.setupSeat)
+        const applyAction = vi.spyOn(session, 'applyAction').mockResolvedValue()
+
+        await session.pressStartingSpace(DESERT_3)
+        flushSync()
+        expect(session.boardPopup?.heading).toBe('Who stands here?')
+        await session.pressStartingCharacter('farmer')
+        flushSync()
+
+        expect(applyAction).toHaveBeenCalledOnce()
+        expect(session.boardPopup?.choices.map(({ picked }) => picked)).not.toContain(true)
+        const farmer = session.boardPopup?.choices.find(({ label }) => label === 'Farmer, master')
+        assertExists(farmer, 'The die is asked for again')
+        await session.pressPopupChoice(farmer)
+        expect(applyAction).toHaveBeenCalledTimes(2)
+    })
+
+    it("S2: on a shared screen, a die's roll still playing lets go of its own popup only, not the next seat's", async () => {
+        const table = openTable()
+        await atPawns(table)
+        const screen = await table.openHotseat()
+        const firstSeat = screen.startingPawnPanel?.deciderId
+        assertExists(firstSeat, 'A seat places its starting pawn')
+        let rollPlayed = () => {}
+        const settledOnce = new Promise<void>((resolve) => (rollPlayed = resolve))
+        const settle = screen.waitForVisibleTransitionSettled.bind(screen)
+        vi.spyOn(screen, 'waitForVisibleTransitionSettled').mockImplementationOnce(
+            () => settledOnce
+        )
+
+        await screen.pressStartingSpace(DESERT_3)
+        const firstRoll = screen.pressStartingCharacter('knight')
+        await vi.waitFor(() => expect(screen.startingPawnPanel?.deciderId).not.toBe(firstSeat))
+        await settle()
+        expect(screen.startingPawnPanel?.deciding).toBe(true)
+
+        // The next seat's send is held, so its popup stays held for its own roll.
+        let sendHeld = () => {}
+        vi.spyOn(screen, 'applyAction').mockImplementationOnce(
+            () => new Promise<void>((resolve) => (sendHeld = resolve))
+        )
+        await screen.pressStartingSpace('space.forest.2')
+        flushSync()
+        expect(screen.boardPopup?.heading).toBe('Who stands here?')
+        const secondRoll = screen.pressStartingCharacter('farmer')
+        flushSync()
+        expect(screen.boardPopup).toBeDefined()
+
+        rollPlayed()
+        await firstRoll
+        flushSync()
+        expect(screen.boardPopup).toBeDefined()
+        sendHeld()
+        await secondRoll
     })
 
     it('S2: Undo before the send steps back one press and takes no Action back', async () => {
@@ -661,5 +719,45 @@ describe('the real session: seat paint (S71, R-1.4-H1)', () => {
         expect(colourPaintOf(dummy)).toEqual(colourPaint(session.colors, dummy))
         const seatFills = session.gameState.players.map(({ playerId }) => paintOf(playerId).fill)
         expect(seatFills).not.toContain(colourPaintOf(dummy).fill)
+    })
+})
+
+describe('Contract, The board’s view: each change ends the walk of the one before', () => {
+    const viewOf = () => ({
+        begin: vi.fn(),
+        along: vi.fn(),
+        alongTheTable: vi.fn(),
+        shownScale: vi.fn(),
+        slideTo: vi.fn(),
+        showStage: vi.fn(),
+        standAtStage: vi.fn(),
+        goWith: vi.fn(),
+        leaveWalk: vi.fn()
+    })
+
+    it('R-3.7.1 an own Move, another seat’s, an Undo and a step with no Action, but no reconciliation', async () => {
+        const table = openTable(3)
+        const session = await table.openSeat(table.state.players[0].playerId)
+        const view = viewOf()
+        session.slidesWith(view satisfies DawnView)
+        const { gameState: state } = session
+        for (const kind of ['own-action', 'other-action', 'undo', 'history'] as const) {
+            view.leaveWalk.mockClear()
+            await session.onGameStateChange({
+                from: state,
+                to: state,
+                kind,
+                animationContext: new AnimationContext()
+            })
+            expect(view.leaveWalk, kind).toHaveBeenCalledTimes(1)
+        }
+        view.leaveWalk.mockClear()
+        await session.onGameStateChange({
+            from: state,
+            to: state,
+            kind: 'reconciliation',
+            animationContext: new AnimationContext()
+        })
+        expect(view.leaveWalk).not.toHaveBeenCalled()
     })
 })

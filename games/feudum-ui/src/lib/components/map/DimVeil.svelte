@@ -1,18 +1,12 @@
 <script lang="ts">
-    import type { BoundingBox } from '@tabletop/common'
-    import { VeilOpacity } from '$lib/model/boardChrome.js'
+    import { VeilFill } from '$lib/model/boardChrome.js'
 
-    /** docs/phone-rendering.md, Effects stay piece-sized: a raster too large to dim dims under this. */
-    let { x, y, width, height }: BoundingBox = $props()
+    /**
+     * A plain translucent fill: opacity on a raster's group would cost WebKit a bitmap of the
+     * group's size (docs/phone-rendering.md, Effects stay piece-sized).
+     */
+    let { shape }: { shape: string } = $props()
 </script>
 
-<rect
-    {x}
-    {y}
-    {width}
-    {height}
-    fill="var(--feudum-surface)"
-    fill-opacity={VeilOpacity}
-    pointer-events="none"
-    data-dim-veil
-></rect>
+<path d={shape} fill={VeilFill} fill-rule="evenodd" pointer-events="none" data-dim-veil="ground"
+></path>

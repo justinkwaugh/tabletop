@@ -5,7 +5,6 @@ import type { AnimationContext } from '@tabletop/frontend-components'
 import type { HydratedFeudumGameState } from '@tabletop/feudum'
 import type { SeatPouch } from '$lib/model/seatPanel.js'
 
-/** R-3.1-H1 */
 export const PouchTurnSeconds = 0.42
 
 const PouchPerspective = 190
@@ -22,7 +21,7 @@ export interface PouchChange {
     readonly pouchOf: (state: HydratedFeudumGameState, playerId: string) => SeatPouch
 }
 
-/** R-3.1-H1 The pouches turn face up together when every hand is final. */
+/** R-3.1-H1 */
 export class PouchAnimator {
     revealing: ReadonlyMap<string, SeatPouch> = $state.raw(new Map())
 

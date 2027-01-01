@@ -19,7 +19,6 @@ function tableShowing(epoch: Epoch, tops: readonly StackShowing[]) {
     return table
 }
 
-/** R-4.11.2 */
 function triggeredBy(table: Table) {
     const roll = playOutCards(table).find((action) => isRollProgressDie(action))
     const triggered = roll?.metadata?.epochTriggered

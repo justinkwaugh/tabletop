@@ -84,7 +84,6 @@ const Windows: readonly WindowName[] = [
     'writ limit'
 ]
 
-/** R-4.4.4 */
 function fillTheLimit(state: HydratedFeudumGameState, seat: string, window: WindowName): void {
     if (window === 'writ limit') {
         for (const charter of Charters.slice(0, 3)) {
@@ -237,7 +236,6 @@ describe('corpus reach: the mandates', () => {
 
 const ExploreHand: ActionCardKind[] = ['explore', 'tax', 'guild']
 
-/** R-3.10.1 */
 function afterExplore(writId: CharterId, position: number) {
     const table = tableAtPlayingCards(() => ({ cards: ExploreHand }))
     const playerId = table.asked
@@ -252,7 +250,6 @@ function afterExplore(writId: CharterId, position: number) {
     return { table, playerId }
 }
 
-/** R-3.10.1, R-3.10.2, R-3.7.5, R-4.6.4 */
 const DrawRoutes: Readonly<
     Record<WritDrawSource, (writId: CharterId) => { table: Table; playerId: string }>
 > = {
@@ -280,7 +277,7 @@ const DrawRoutes: Readonly<
             queueFollowUp(state, { kind: 'voyage' })
             return MachineState.PlacingDisc
         })
-        table.send(playerId, { type: ActionType.PlaceDisc, place: true })
+        // R-3.7-H1 The disc on the track steps unasked as PlacingDisc is entered.
         return { table, playerId }
     },
     pull: (writId) => {
@@ -311,7 +308,6 @@ const DrawRoutes: Readonly<
 
 const DrawSources = ['explore', 'shovels', 'voyage', 'pull'] as const
 
-/** R-3.2 */
 function untilItsWindow(table: Table, playerId: string): void {
     while (atWillWindow(table.hydrated(), playerId) === undefined) {
         const asked = table.asked

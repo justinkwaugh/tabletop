@@ -21,7 +21,6 @@ export function alchemistTradeOffers(state: HydratedFeudumGameState): AlchemistT
 }
 
 const AlchemistTrade: GuildFunctionRow = {
-    /** R-4.6.3, R-4.6.2 */
     reasonClosed(state, { playerId }) {
         if (state.guilds.alchemist.vesselsForSale.length === 0) {
             return 'No vessel is for sale.'
@@ -31,7 +30,6 @@ const AlchemistTrade: GuildFunctionRow = {
             : `A vessel costs ${AlchemistTradePrice} shillings.`
     },
 
-    /** R-4.6.3 */
     reasonRefused(state, _actor, { vesselType }) {
         if (!vesselType) {
             return 'Pick a vessel for sale.'
@@ -104,7 +102,6 @@ const AlchemistPush: GuildFunctionRow = {
         return performPush(new HydratedFeudumGameState(state.dehydrate()), params)
     },
 
-    /** R-4.6.5 */
     bestCompletions(state) {
         return mostInventions(state, AlchemistPushInventions)
     }

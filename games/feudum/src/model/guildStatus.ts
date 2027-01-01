@@ -19,7 +19,6 @@ export const RankChange = Type.Object({
     playerId: Type.String(),
     from: Type.Optional(Type.Enum(GuildRanks)),
     to: Type.Optional(Type.Enum(GuildRanks)),
-    /** R-4.7 */
     reeveReturned: Type.Optional(Type.Literal(true))
 })
 

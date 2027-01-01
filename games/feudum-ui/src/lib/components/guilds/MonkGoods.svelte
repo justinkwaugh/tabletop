@@ -4,7 +4,6 @@
     import BoardPiece from '$lib/components/map/BoardPiece.svelte'
     import SealFace from '$lib/components/pieces/SealFace.svelte'
     import Enlargeable from '$lib/components/table/Enlargeable.svelte'
-    import ShillingToken from '$lib/components/pieces/ShillingToken.svelte'
     import { sealFaceShown } from '$lib/model/perspective.js'
     import {
         CofferBox,
@@ -14,14 +13,20 @@
         guildSlot,
         rosaryBead
     } from '$lib/utils/boardGeometry.js'
+    import { TagPicture } from '$lib/utils/parchmentTag.js'
     import { PrintedCounts } from '$lib/utils/printedGuilds.js'
-    import StateNote from './StateNote.svelte'
+    import ParchmentTag from './ParchmentTag.svelte'
+    import ShillingTag from './ShillingTag.svelte'
 
     /** R-4.6.5 The rosary's beads are public, and so its total. */
     let { state }: { state: HydratedFeudumGameState } = $props()
 
     let coffer = $derived(guildSlot('guild.monk.coffer'))
     let printed = $derived(guildPrinted('monk'))
+    let total = $derived(rosaryBeadSum(state))
+    let count = $derived(printed ? PrintedCounts.rosary : RosaryTotalAt)
+
+    const Bead = TagPicture.bead
 </script>
 
 {#each state.guilds.monk.rosary as sealId, index (sealId)}
@@ -45,26 +50,31 @@
         </Enlargeable>
     </BoardPiece>
 {/each}
-{#if printed}
-    <StateNote
-        x={PrintedCounts.rosary.x}
-        y={PrintedCounts.rosary.y}
-        text="Rosary · {rosaryBeadSum(state)}"
-        size={18}
-        data-rosary-total={rosaryBeadSum(state)}
-    />
-{:else}
-    <Level at={{ x: RosaryTotalAt.x, y: RosaryTotalAt.y }}
-        ><text
-            x={RosaryTotalAt.x}
-            y={RosaryTotalAt.y}
-            text-anchor="middle"
-            font-size="18"
-            fill="var(--feudum-ink)"
-            data-rosary-total={rosaryBeadSum(state)}>Rosary · {rosaryBeadSum(state)}</text
-        ></Level
-    >
-
+<Level at={count}>
+    <g transform="translate({count.x} {count.y})">
+        <ParchmentTag
+            label="Rosary total {total}"
+            count={total}
+            pictureSize={Bead}
+            data-rosary-total={total}
+        >
+            {#snippet picture()}
+                <circle
+                    r={Bead / 2 - 0.5}
+                    fill="var(--feudum-terrain-sea)"
+                    stroke="var(--feudum-ink)"
+                ></circle>
+                <path
+                    d="M-7 -3 Q0 -9 7 -3 M-8 3 Q0 -3 8 3 M-5 7 Q0 3 5 7"
+                    fill="none"
+                    stroke="var(--feudum-bead)"
+                    stroke-width="1.8"
+                ></path>
+            {/snippet}
+        </ParchmentTag>
+    </g>
+</Level>
+{#if !printed}
     <rect
         x={CofferBox.x}
         y={CofferBox.y}
@@ -85,30 +95,10 @@
     >
 {/if}
 <BoardPiece at={coffer} piece="coffer">
-    <ShillingToken
-        value={1}
-        size={GuildSizes.shilling}
-        x={-GuildSizes.shilling / 2}
-        y={-GuildSizes.shilling / 2}
-    />
-</BoardPiece>
-{#if printed}
-    <StateNote
-        x={PrintedCounts.coffer.x}
-        y={PrintedCounts.coffer.y}
-        text="{state.guilds.monk.coffer}s"
+    <ShillingTag
+        shillings={state.guilds.monk.coffer}
+        where="Monk's coffer"
+        from="left"
         data-coffer={state.guilds.monk.coffer}
     />
-{:else}
-    <Level at={{ x: coffer.x, y: coffer.y + 56 }}
-        ><text
-            x={coffer.x}
-            y={coffer.y + 56}
-            text-anchor="middle"
-            font-size="24"
-            font-weight="700"
-            fill="var(--feudum-ink)"
-            data-coffer={state.guilds.monk.coffer}>{state.guilds.monk.coffer}s</text
-        ></Level
-    >
-{/if}
+</BoardPiece>

@@ -76,33 +76,32 @@ test('S57, S58 a hotseat holds every hand, and another seat is still backs and a
         )
     }
 
-    // The seat's own hand stands on the desk: its panel says only how many.
     const mine = columnPanel(page, me)
-    await expect(mine.locator('[data-in-hand]')).toHaveText(/^\d+ in hand$/)
+    await expect(mine.locator('[data-hand-backs]')).toHaveAccessibleName(/^\d+ in hand$/)
     await expect(mine.locator('[data-seat-card]')).toHaveCount(0)
     await expect(mine.locator('[data-set-aside]')).toHaveCount(0)
-    await expect(mine.locator('[data-hand-backs]')).toHaveCount(0)
     await shot(page, 'column')
 })
 
-test('S59 a back enlarges as a back; Escape closes one layer at a time', async ({ page }) => {
+test("S59 a press on another seat's backs opens the seat, its hand still backs", async ({
+    page
+}) => {
     await createGame(page)
     await playToCards(page)
     await settled(page)
     const { others, hiddenHands } = await seats(page)
     const [other] = others
 
-    await columnPanel(page, other).locator('[data-enlarge="card back"]').click()
-    await expect(enlarged(page)).toHaveAttribute('data-enlarged', 'card')
-    const back = await enlarged(page).innerHTML()
-    expect(back).toContain('card back')
-    for (const name of PrintedNames) {
-        expect(back).not.toContain(name)
-    }
-    expect(hiddenHands[0].length).toBeGreaterThan(0)
-    await shot(page, 'enlarged-back')
-    await page.keyboard.press('Escape')
+    const backs = await boxOf(columnPanel(page, other).locator('[data-hand-backs]'))
+    await page.mouse.click(backs.x + backs.width / 2, backs.y + backs.height / 2)
+    await expect(seatLayer(page)).toBeVisible()
     await expect(enlarged(page)).toHaveCount(0)
+    const opened = seatLayer(page).locator('[data-open-seat]')
+    await expect(opened.locator('[data-hand-backs]')).toContainText('card back')
+    await expectNoFaces(opened)
+    expect(hiddenHands[0].length).toBeGreaterThan(0)
+    await page.keyboard.press('Escape')
+    await expect(seatLayer(page)).toHaveCount(0)
 })
 
 /** Displayed state only, no Action sent: play would take most of an epoch to reach it. */
@@ -144,7 +143,7 @@ async function midGame(page: Page) {
     })
 }
 
-test('R-4.4.4, S59 writs: backs for another seat, faces for their owner; each enlarges', async ({
+test('R-4.4.4, S59 writs: backs counted for another seat, none a press; faces for their owner, each enlarges', async ({
     page
 }) => {
     await createGame(page)
@@ -172,19 +171,11 @@ test('R-4.4.4, S59 writs: backs for another seat, faces for their owner; each en
         .locator('[data-card-mark]')
         .evaluateAll((cards) => cards.map((card) => card.getAttribute('data-card-mark')))
     expect(marks).toEqual(['special', 'forfeited', 'flipped as Defend', 'Déjà Vu Harvest'])
-    await expect(theirs.locator('[data-card-badge]')).toHaveCount(4)
+    await expect(theirs.locator('[data-card-cross]')).toHaveCount(1)
+    await expect(theirs.locator('[data-card-copied="harvest"]')).toHaveCount(1)
     await expect(theirs.locator('[title="Guild card, special"]')).toHaveCount(1)
 
-    await theirs.locator('[data-enlarge="sealed writ back"]').click()
-    await expect(enlarged(page)).toHaveAttribute('data-enlarged', 'writ')
-    const back = await enlarged(page).innerHTML()
-    expect(back).toContain('Writ back, sealed')
-    for (const writId of held[other]) {
-        expect(back).not.toContain(writId)
-    }
-    await shot(page, 'enlarged-writ-back')
-    await page.keyboard.press('Escape')
-    await expect(enlarged(page)).toHaveCount(0)
+    await expect(theirs.locator('[data-writ-back] button, button[data-writ-back]')).toHaveCount(0)
 
     const own = columnPanel(page, me)
     const [writ, sealed] = held[me]
@@ -209,6 +200,14 @@ test('R-4.4.4, S59 writs: backs for another seat, faces for their owner; each en
     await columnPanel(page, other).locator('[data-open-seat-of]').click()
     await settled(page)
     await shot(page, 'open-seat-other-mid-game')
+
+    await seatLayer(page).locator('[data-enlarge="Guild card"]').click()
+    await expect(enlarged(page)).toHaveAttribute('data-enlarged', 'card')
+    await page.keyboard.press('Escape')
+    await expect(enlarged(page)).toHaveCount(0)
+    await expect(seatLayer(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(seatLayer(page)).toHaveCount(0)
 })
 
 test('the column scrolls to the last seat; an open seat fits a phone and scrolls to its end', async ({
@@ -279,12 +278,6 @@ test('Contract, Seat panel: the ribbon opens the seat at a readable size; three 
     await settled(page)
     await shot(page, 'open-seat-other')
 
-    await seatLayer(page).locator('[data-enlarge="card back"]').click()
-    await expect(enlarged(page)).toBeVisible()
-    await shot(page, 'open-seat-enlarged-back')
-    await page.keyboard.press('Escape')
-    await expect(enlarged(page)).toHaveCount(0)
-    await expect(seatLayer(page)).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(seatLayer(page)).toHaveCount(0)
 
@@ -296,17 +289,19 @@ test('Contract, Seat panel: the ribbon opens the seat at a readable size; three 
 test.describe('a desk at 1440 x 900', () => {
     test.use({ viewport: { width: 1440, height: 900 } })
 
-    test('Contract, Seat panel: each of four mid-game panels is at most 140 px tall, nothing clipped', async ({
+    test('S76 Contract, Seat panel: each of four mid-game panels is at most 142 px tall, nothing clipped', async ({
         page
     }) => {
         await openFixture(page, 'seats-four-mid-game')
         await page.evaluate(() => window.feudumFixture.settled())
         const panels = page.locator('[data-seat-column] [data-seat-panel]')
         await expect(panels).toHaveCount(4)
+        const viewer = await page.evaluate(() => window.feudumSession.myPlayerId)
         for (const panel of await panels.all()) {
             await panel.scrollIntoViewIfNeeded()
-            expect((await boxOf(panel)).height).toBeLessThanOrEqual(140)
-            await expect(panel.locator('[data-seat-line]')).toHaveCount(3)
+            expect((await boxOf(panel)).height).toBeLessThanOrEqual(142)
+            const own = (await panel.getAttribute('data-seat-panel')) === viewer
+            await expect(panel.locator('[data-seat-line]')).toHaveCount(own ? 3 : 2)
             const outside = await panel.evaluate((roll) => {
                 const edge = roll.getBoundingClientRect()
                 return [...roll.querySelectorAll('[data-seat-line] > *')]
@@ -326,7 +321,6 @@ test.describe('a desk at 1440 x 900', () => {
             expect(spill).toHaveLength(0)
         }
         const column = page.locator('[data-seat-column]')
-        await expect(column.locator('[data-service-shield="1"]')).toHaveCount(1)
         await expect(column.locator('[data-supply-vessel="ship"]')).toHaveCount(1)
         await expect(page.locator('[data-seat-column] [data-guild-crest]')).toHaveCount(0)
     })

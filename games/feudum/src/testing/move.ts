@@ -6,7 +6,6 @@ import type { HydratedFeudumGameState } from '../model/gameState.js'
 import { placeMarker } from '../model/locationControl.js'
 import { setVesselsForSale } from './guilds.js'
 
-/** R-1.1 */
 export function giveVessel(
     state: HydratedFeudumGameState,
     playerId: string,
@@ -16,7 +15,6 @@ export function giveVessel(
     state.getPlayerState(playerId).vessels[vessel] += 1
 }
 
-/** R-1.1 */
 export function abandonVessel(
     state: HydratedFeudumGameState,
     spaceId: SpaceId,

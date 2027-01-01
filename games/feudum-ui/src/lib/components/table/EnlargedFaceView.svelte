@@ -1,13 +1,11 @@
 <script lang="ts">
-    import GuildArea from '$lib/components/guilds/GuildArea.svelte'
-    import UprightArea from '$lib/components/guilds/UprightArea.svelte'
     import ActionCardFace from '$lib/components/pieces/ActionCardFace.svelte'
     import SealFace from '$lib/components/pieces/SealFace.svelte'
     import TileFace from '$lib/components/pieces/TileFace.svelte'
     import WritFace from '$lib/components/pieces/WritFace.svelte'
-    import type { EnlargedFace } from '$lib/model/tableLayers.svelte.js'
+    import type { PieceFace } from '$lib/model/tableLayers.svelte.js'
 
-    let { face, width }: { face: EnlargedFace; width: number } = $props()
+    let { face, width }: { face: PieceFace; width: number } = $props()
 </script>
 
 {#if face.kind === 'card'}
@@ -28,21 +26,6 @@
         region={face.region}
         size={width}
     />
-{:else if face.kind === 'guild'}
-    <UprightArea
-        guild={face.guild}
-        long={width}
-        class="overflow-hidden"
-        data-enlarged-upright={face.guild}
-    >
-        <GuildArea
-            guild={face.guild}
-            state={face.state}
-            paintOf={face.paintOf}
-            colourPaintOf={face.colourPaintOf}
-            {width}
-        />
-    </UprightArea>
 {:else}
     <SealFace faceShown={face.faceShown} beadValue={face.beadValue} size={width} />
 {/if}

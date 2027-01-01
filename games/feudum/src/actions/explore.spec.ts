@@ -8,7 +8,8 @@ import { ActionType } from '../definition/actions.js'
 import { FeudumApiActions } from '../definition/apiActions.js'
 import { MachineState } from '../definition/states.js'
 import { FeudumGameState, type HydratedFeudumGameState } from '../model/gameState.js'
-import { writDeckCount } from '../model/writDeck.js'
+import { conservationBreaks } from '../model/conservation.js'
+import { drawWrits, writDeckCount } from '../model/writDeck.js'
 import { canonicalOf } from '../testing/state.js'
 import { tableAtPlayingCards, type Table, drawnWrits, shortenWritDeck } from '../testing/table.js'
 import { exploreDrawCount, exploreOffer, reasonExploreRefused } from './explore.js'
@@ -387,8 +388,41 @@ describe('Shovels & Swords', () => {
         const state = table.hydrated()
         expect(state.flow.writDraw).toMatchObject({ drawnCount: 1, keep: 1 })
         expect(drawnOf(table)).toEqual([first[1]])
-        // R-5.1
         expect(state.getPlayerState(playerId).deckKnowledge).toEqual([])
+    })
+
+    it('R-3.10.2, R-4.4-H2 the offer draws only what the deck will hold after the keep, as the keep then does', () => {
+        // Five seats: four hold 3 writs and the explorer 2, so the deck holds 2 for the Explore.
+        const table = tableAtPlayingCards(() => ({ cards: HAND }), 5)
+        const playerId = table.asked
+        table.moveTo((state) => {
+            rule(state, playerId, ['outpost'])
+            for (const player of state.players) {
+                const count = player.playerId === playerId ? 2 : 3
+                player.requireWrits().push(...drawWrits(state, count))
+                player.writCount += count
+            }
+            state.recomputeRanks()
+            return MachineState.PlayingCards
+        })
+        expect(writDeckCount(table.hydrated())).toBe(2)
+        expect(conservationBreaks(canonicalOf(table.hydrated()))).toEqual([])
+        explore(table, playerId)
+        const drawn = drawnOf(table)
+        expect(drawn).toHaveLength(2)
+
+        const offer = keepWritsOffer(table.hydrated(), playerId)?.shovelsAndSwords
+        expect(offer).toMatchObject({ draw: 1, keep: 1 })
+        const [action] = table.send(playerId, {
+            type: ActionType.KeepWrits,
+            keep: [drawn[0]],
+            shovelsAndSwords: true
+        })
+
+        expect(action).toMatchObject({
+            metadata: { drawnCount: offer?.draw, keepNext: offer?.keep }
+        })
+        expect(conservationBreaks(canonicalOf(table.hydrated()))).toEqual([])
     })
 
     it('R-3.10.2, R-5.1 the second draw is the drawer’s; the counts are public (S19)', () => {

@@ -1,39 +1,28 @@
 <script lang="ts">
     import GuildAreas from '$lib/components/guilds/GuildAreas.svelte'
     import BoardMotionLayer from '$lib/components/map/BoardMotionLayer.svelte'
+    import FightLayer from '$lib/components/map/FightLayer.svelte'
+    import SpaceRings from '$lib/components/map/SpaceRings.svelte'
+    import StageTabs from '$lib/components/map/StageTabs.svelte'
+    import StepMarkLayer from '$lib/components/map/StepMarkLayer.svelte'
+    import StepRingLayer from '$lib/components/map/StepRingLayer.svelte'
     import MapLayers from '$lib/components/map/MapLayers.svelte'
     import BoardFrame from '$lib/components/tracks/BoardFrame.svelte'
-    import GuildRails from '$lib/components/standings/GuildRails.svelte'
-    import GuildStrip from '$lib/components/standings/GuildStrip.svelte'
+    import TrackGround from '$lib/components/tracks/TrackGround.svelte'
+    import EpochSky from '$lib/components/tracks/EpochSky.svelte'
     import TrackLayers from '$lib/components/tracks/TrackLayers.svelte'
-    import { guildStandingsOf } from '$lib/model/guildStandings.js'
+    import { PhoneLayout } from '$lib/model/phoneLayout.svelte.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { takesTradePicker } from '$lib/model/tradePicker.js'
-    import { BoardHeight, BoardWidth, MapArea } from '$lib/utils/boardGeometry.js'
-
-    /** Contract, Guild standings; Desk layout: a desk draws only the map, with no score ring. */
-    let { rails, desk = false }: { rails?: 'strip' | 'west' | 'east'; desk?: boolean } = $props()
-
-    let drawn = $derived(desk ? MapArea : { x: 0, y: 0, width: BoardWidth, height: BoardHeight })
+    import { MapArea, TableArea } from '$lib/utils/boardGeometry.js'
 
     let gameSession = getGameSession()
+    const phone = new PhoneLayout()
     let chrome = $derived(gameSession.boardChrome)
+    let ask = $derived(gameSession.boardAsk)
+    let marks = $derived(gameSession.stepMarking.shown)
     let tokens = $derived(gameSession.boardAnimator.tokens)
-    let guildsCovered = $derived.by(() => {
-        const bench = gameSession.guildPanel?.bench
-        return gameSession.benchCovers && !(bench && takesTradePicker(bench))
-    })
 
     const { paintOf, colourPaintOf, colourOf } = gameSession
-
-    let standings = $derived(
-        rails
-            ? guildStandingsOf(gameSession.gameState, (playerId) =>
-                  gameSession.getPlayerName(playerId)
-              )
-            : undefined
-    )
-    let overSide = $derived(rails === 'west' || rails === 'east' ? rails : undefined)
 </script>
 
 <div class="relative flex" data-board-row>
@@ -41,36 +30,95 @@
         class="bg-feudum-surface"
         data-board-surface
         use:gameSession.boardAnimator.attach
+        use:gameSession.stepRun.attach
         pointer-events="none"
-        width={drawn.width}
-        height={drawn.height}
-        viewBox="{drawn.x} {drawn.y} {drawn.width} {drawn.height}"
+        width={TableArea.width}
+        height={TableArea.height}
+        viewBox="{TableArea.x} {TableArea.y} {TableArea.width} {TableArea.height}"
     >
-        <BoardFrame printed={!desk} />
+        <BoardFrame />
+        <rect
+            x={MapArea.x}
+            y={MapArea.y}
+            width={MapArea.width}
+            height={MapArea.height}
+            fill="none"
+            data-map-box
+        ></rect>
         <MapLayers state={gameSession.gameState} {paintOf} {chrome}>
+            {#snippet underVeil()}
+                <TrackGround state={gameSession.gameState} {paintOf} {colourOf} />
+            {/snippet}
             {#snippet underContents()}
+                <!-- R-4.12 The marker is on the printed sky, so no tab or tally is under it. -->
+                <EpochSky state={gameSession.gameState} {chrome} />
                 <BoardMotionLayer
                     tokens={tokens.filter(({ layer }) => layer === 'under')}
                     {paintOf}
                     {colourPaintOf}
                 />
             {/snippet}
+            {#snippet underPieces()}
+                <BoardMotionLayer
+                    tokens={tokens.filter(({ layer }) => layer === 'riding')}
+                    {paintOf}
+                    {colourPaintOf}
+                />
+            {/snippet}
+            {#snippet underChips()}
+                <g data-layer="tracks"
+                    ><TrackLayers state={gameSession.shownState} {paintOf} {colourOf} {chrome} /></g
+                >
+                <g data-layer="step-marks">
+                    {#if marks}
+                        {#key marks.key}
+                            <StepMarkLayer
+                                {marks}
+                                {paintOf}
+                                pixel={gameSession.chipSizes.told.pixel}
+                            />
+                        {/key}
+                    {/if}
+                </g>
+            {/snippet}
         </MapLayers>
-        {#if !desk}
-            <!-- Contract, Render ownership: hidden, not removed, so they keep their state and take no presses. -->
-            <g data-layer="guilds" visibility={guildsCovered ? 'hidden' : undefined}>
-                <GuildAreas state={gameSession.gameState} {paintOf} {colourPaintOf} {chrome} />
-            </g>
-        {/if}
-        <g data-layer="tracks"
-            ><TrackLayers
+        <g data-layer="fight">
+            {#if ask.fight || ask.starve || ask.answer}
+                <FightLayer
+                    fight={ask.fight}
+                    place={gameSession.fightPlace}
+                    starve={ask.starve}
+                    answer={ask.answer}
+                    answerAt={gameSession.answerPlace}
+                    offer={chrome.offer}
+                    size={chrome.crossSize}
+                    pressBoxes={chrome.pressBoxes}
+                    {paintOf}
+                    markerPaint={chrome.markerPaint}
+                />
+            {/if}
+        </g>
+        <g data-layer="space-rings">
+            <!-- docs/hidden-information.md: to another seat a ring is gone at once, on its way too. -->
+            {#key gameSession.viewer}
+                <SpaceRings
+                    spaces={gameSession.readCharter?.spaces ?? []}
+                    colour="var(--feudum-pick-core)"
+                    reducedMotion={phone.reducedMotion}
+                />
+            {/key}
+        </g>
+        <g data-layer="guilds">
+            <GuildAreas
                 state={gameSession.gameState}
                 {paintOf}
-                {colourOf}
+                {colourPaintOf}
+                nameOf={(playerId) => gameSession.getPlayerName(playerId)}
+                waiting={gameSession.guildPanel === undefined}
                 {chrome}
-                ring={!desk}
-            /></g
-        >
+                slide={gameSession.guildSlider.drawn}
+            />
+        </g>
 
         <g data-layer="motion">
             <BoardMotionLayer
@@ -78,12 +126,8 @@
                 {paintOf}
                 {colourPaintOf}
             />
+            <StageTabs tabs={gameSession.stageTabs} seconds={gameSession.stageSeconds} {paintOf} />
+            <StepRingLayer rings={gameSession.stepRings.shown} />
         </g>
     </svg>
-    {#if standings && overSide}
-        <GuildRails view={standings} {paintOf} side={overSide} />
-    {/if}
 </div>
-{#if standings && rails === 'strip'}
-    <GuildStrip view={standings} {paintOf} seats={gameSession.gameState.players.length} />
-{/if}
