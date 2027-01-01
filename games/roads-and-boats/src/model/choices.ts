@@ -6,7 +6,7 @@ import { LATER_RESEARCH_COST, RESEARCH_COST, SUBJECTS, Subject } from '../compon
 import { WEALTH } from '../components/setup.js'
 import { TransporterKind, isBoat } from '../components/transporters.js'
 import { crewAt, hasFactory, isHandsFree, reachablePlaces } from './access.js'
-import { boardProblem } from './carrying.js'
+import { boardProblem, gainsByBoardingEarly } from './carrying.js'
 import { claimOf } from './conflicts.js'
 import { worksFrom } from './construction.js'
 import { partnersOf } from './exchange.js'
@@ -225,7 +225,7 @@ function couldFerry(present: Present): boolean {
     return fleet.some((passenger) =>
         fleet.some(
             (carrier) =>
-                (isBoat(passenger.kind) ? !isBoat(carrier.kind) : land.isRiver(carrier.place)) &&
+                gainsByBoardingEarly(passenger, carrier, land) &&
                 boardProblem(state, passenger, carrier, land) === undefined
         )
     )

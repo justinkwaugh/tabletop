@@ -1,4 +1,4 @@
-import { TransporterKind } from '../components/transporters.js'
+import { TransporterKind, isBoat } from '../components/transporters.js'
 import { isHandsFree, meet } from './access.js'
 import type { HydratedRoadsAndBoatsGameState } from './gameState.js'
 import type { Land } from './land.js'
@@ -33,6 +33,16 @@ export function boardProblem(
         return 'Neither may carry anything else'
     }
     return meet(state, passenger, carrier, land) ? undefined : 'They do not meet'
+}
+
+// Before the movement phase this helps only a boat that is put in other water, or one that gets
+// across a river. Anywhere else it can wait, and a pair of donkeys could no longer breed.
+export function gainsByBoardingEarly(
+    passenger: Transporter,
+    carrier: Transporter,
+    land: Land
+): boolean {
+    return isBoat(passenger.kind) ? !isBoat(carrier.kind) : land.isRiver(carrier.place)
 }
 
 export function board(state: State, passenger: Transporter, carrier: Transporter) {

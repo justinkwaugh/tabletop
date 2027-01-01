@@ -51,6 +51,30 @@ for (const [size, use] of Object.entries({ phone: PHONE, desktop: DESK })) {
             await expect(goodsWork.and(page.locator(':enabled'))).toHaveCount(0)
         })
 
+        test('is not offered in production where it has no use', async ({ page }) => {
+            await openScenario(page, 'Breed donkeys')
+            const aboard = page.getByRole('button', { name: /^Go aboard/ })
+            await choose(page, /^Breed donkeys/)
+            await choose(page, /^Choose your donkey/)
+            await expect(page.getByRole('button', { name: 'Deselect the donkey' })).toBeVisible()
+            await expect(aboard).toHaveCount(0)
+            await choose(page, /^Breed donkeys/)
+            await choose(page, /^Breed ?donkey$/)
+            const bred = await page.evaluate(() => window.roadsSession.gameState.bred)
+            expect(bred).toEqual(['2,1'])
+        })
+
+        test('is offered in production where it gets across a river', async ({ page }) => {
+            await openScenario(page, 'Breed donkeys', (state) => {
+                placeTransporter(state, 'ann:6', { cargo: [] })
+                placeTransporter(state, 'ann:9', { place: '0,5/0' })
+            })
+            await pressTile(page, '0,5')
+            await choose(page, /^Choose (your|the) donkey/)
+            await choose(page, /^Go aboard/)
+            expect(await whereIs(page, 'ann:9')).toEqual({ place: '0,5/r0', aboard: 'ann:6' })
+        })
+
         test('goes ashore on the bank whose button is pressed', async ({ page }) => {
             await openScenario(page, 'Unload a donkey')
             await choose(page, /^Choose the raft/)
