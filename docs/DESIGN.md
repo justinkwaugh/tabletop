@@ -149,6 +149,8 @@ The platform decides from an Action's marks what it may be undone past, whether 
 
 One group covers moves that stay independent of each other. Give a later round, or a phase whose moves build on the last, a group of its own.
 
+Name the group in the rules, as `runtime.simultaneousGroupId(state, action)`, worked out from what every Player can see. The shared session then marks each Action a Player submits, so the table cannot leave it out, and the engine refuses one marked for another group, such as a bid for the round before. Löwenherz's duels are an example. The marking is part of each UI Artifact, so a title gains it by publishing its UI again, and until both tables have it two Actions sent together can still collide. A title whose published tables already mark their Actions must name the same groups, or the engine refuses them. Where the rules name no group, a table marks its Actions itself, as older titles do.
+
 Register every serialized action with both the API schema and hydrator.
 
 ## Machine states and handlers

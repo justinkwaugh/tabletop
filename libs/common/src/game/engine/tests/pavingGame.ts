@@ -270,6 +270,7 @@ export const pavingGameRuntime: GameRuntime<PavingGameState, HydratedPavingGameS
     playerColors: [Color.Red, Color.Blue, Color.Green],
     apiActions,
     planning: new PavingPlanning(),
+    simultaneousGroupId: ({ round }) => groupOf(round),
     visibility: {
         state: Visibility.createProjector(PavingGameSchema),
         actions: Visibility.createActionProjector(apiActions)

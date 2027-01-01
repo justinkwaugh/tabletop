@@ -594,7 +594,21 @@ export class GameEngine<
             return new Error(`Player ${action.playerId} is not an active player`)
         if (!this.isAvailableToPerspective(action, perspective, game))
             return new UnavailableProjectedActionError(action.type)
+        if (this.isOfAnotherGroup(action, hydratedState))
+            return new Error(
+                `Action of type ${action.type} is for another simultaneous group than the current one`
+            )
         return undefined
+    }
+
+    private isOfAnotherGroup(
+        { type, source, playerId, simultaneousGroupId: marked }: GameAction,
+        state: U
+    ): boolean {
+        const { simultaneousGroupId } = this.runtime
+        if (simultaneousGroupId === undefined || marked === undefined) return false
+        if (source !== ActionSource.User || playerId === undefined) return false
+        return marked !== simultaneousGroupId(state, { type, playerId })
     }
 
     private invalidActionRejection(
