@@ -75,7 +75,11 @@ export type ReplayReversal = { capture: UndoneReplayCapture; rollback: ReplayRol
 /** A stretch at the end of the history, and what of it is played again. */
 export type ReplacedActions = { readonly undone: GameAction[]; readonly redone: GameAction[] }
 
-export type PlanCommit = { readonly keeper: PlanKeeper; readonly writes: PlanWrites }
+export type PlanCommit = {
+    readonly keeper: PlanKeeper
+    readonly writes: PlanWrites
+    readonly midTurnStepIds?: ReadonlySet<string>
+}
 
 export interface GameDataReader {
     readonly game: Game

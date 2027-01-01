@@ -245,6 +245,7 @@ export function createSyntheticHost(
                 seats: replaySeats(),
                 actions: plans ? plans.keeper.withoutHostPlanning(added) : added,
                 context: replayContext,
+                midTurnStepIds: plans?.midTurnStepIds,
                 gameEnded: newState.result !== undefined,
                 moment: { actionCount: newState.actionCount, now: new Date() }
             }

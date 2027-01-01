@@ -122,9 +122,10 @@ const outcome = (attempt: Promise<unknown>, refusal: new (...args: never[]) => E
 const has = (host: Host, id: string) => host.actions().some((action) => action.id === id)
 
 describe('Action Relations on the host', () => {
-    it('are all here, but for another’s instructed turn, which only follows a turn', () => {
+    it('are all here, but for those that need a turn or a plan', () => {
         const shown = new Set(examples.map(({ relation }) => relation))
         expect(Object.values(ActionRelation).filter((relation) => !shown.has(relation))).toEqual([
+            ActionRelation.Planned,
             ActionRelation.OthersInstructed
         ])
     })

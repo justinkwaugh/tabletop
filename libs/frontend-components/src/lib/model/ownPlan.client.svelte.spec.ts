@@ -577,6 +577,182 @@ describe('Playing on while others hold a Player up', () => {
         expect(table.plan).toHaveLength(1)
     })
 
+    describe('a Redo that fails', () => {
+        beforeEach(() => void vi.spyOn(console, 'error').mockImplementation(() => {}))
+        afterEach(() => vi.mocked(console.error).mockRestore())
+
+        it('leaves what starts a plan to be done again', async () => {
+            await play(pave('a', 'p2'), pave('b', 'p2'))
+            await undo()
+            await undo()
+            table.api.isOffline = true
+            await redo()
+            expect(fields(session.gameState)).toBe('')
+            table.api.isOffline = false
+            await redo()
+            await redo()
+            expect(fields(session.gameState)).toBe('ab')
+            expect(session.redoableAction).toBeUndefined()
+        })
+
+        it('leaves what joins a plan to be done again, in the same order', async () => {
+            await play(pave('a', 'p2'), pave('b', 'p2'), pave('c', 'p2'))
+            await undo()
+            await undo()
+            table.api.isOffline = true
+            await redo()
+            await redo()
+            expect(steps()).toEqual(['p2-a played'])
+            table.api.isOffline = false
+            await redo()
+            expect(fields(session.gameState)).toBe('ab')
+            await redo()
+            expect(fields(session.gameState)).toBe('abc')
+            expect(table.plan).toHaveLength(3)
+            expect(session.redoableAction).toBeUndefined()
+        })
+
+        describe('on its way to the host', () => {
+            const planned = () => table.plans.of('p2').steps.map(({ id }) => id)
+            const loseNextEdit = () => {
+                const { promise, resolve } = Promise.withResolvers<void>()
+                table.api.beforeEdit = async () => {
+                    await promise
+                    throw Error('Lost')
+                }
+                return async () => {
+                    resolve()
+                    await settled(session)
+                }
+            }
+
+            it('is not done twice when only the answer is lost', async () => {
+                await play(pave('a', 'p2'), pave('b', 'p2'))
+                await undo()
+                const editPlan = table.api.editPlan.bind(table.api)
+                vi.spyOn(table.api, 'editPlan').mockImplementationOnce(async (...edit) => {
+                    await editPlan(...edit)
+                    throw Error('Answer lost')
+                })
+                await redo()
+                await redo()
+                expect(planned()).toEqual(['p2-a', 'p2-b'])
+                expect(session.redoableAction).toBeUndefined()
+            })
+
+            it('is not offered again when the plan is played before the answer', async () => {
+                await play(pave('a', 'p2'))
+                await undo()
+                const applyAction = table.api.applyAction.bind(table.api)
+                vi.spyOn(table.api, 'applyAction').mockImplementationOnce(async (...submission) => {
+                    const answer = await applyAction(...submission)
+                    await table.elsewhere(done('p1'))
+                    await table.aMinuteLater()
+                    return answer
+                })
+                await redo()
+                expect(fields(session.recordedGameState)).toBe('a')
+                expect(session.redoableAction).toBeUndefined()
+            })
+
+            it('goes before what came back without it', async () => {
+                await play(pave('a', 'p2'), pave('b', 'p2'), pave('c', 'p2'))
+                await undo()
+                await undo()
+                const lose = loseNextEdit()
+                await redo()
+                await redo()
+                await lose()
+                expect(planned()).toEqual(['p2-a', 'p2-c'])
+                expect(session.redoableAction?.id).toBe('p2-b')
+                await redo()
+                expect(planned()).toEqual(['p2-a', 'p2-b', 'p2-c'])
+                expect(session.redoableAction).toBeUndefined()
+            })
+
+            it('goes before what came back without it and was taken back again', async () => {
+                await play(pave('a', 'p2'), pave('b', 'p2'), pave('c', 'p2'))
+                await undo()
+                await undo()
+                const lose = loseNextEdit()
+                await redo()
+                await redo()
+                await undo()
+                await lose()
+                expect(session.redoableAction?.id).toBe('p2-b')
+                await redo()
+                await redo()
+                expect(planned()).toEqual(['p2-a', 'p2-b', 'p2-c'])
+            })
+
+            it('goes before what an Undo that was lost left in the plan', async () => {
+                await play(pave('a', 'p2'), pave('b', 'p2'), pave('c', 'p2'))
+                const lose = loseNextEdit()
+                await undo()
+                await undo()
+                await redo()
+                await lose()
+                expect(planned()).toEqual(['p2-a', 'p2-b', 'p2-c'])
+                expect(session.redoableAction).toBeUndefined()
+            })
+
+            it('is offered once the plan is heard of when only the answer to its Undo is lost', async () => {
+                await play(pave('a', 'p2'), pave('b', 'p2'))
+                const editPlan = table.api.editPlan.bind(table.api)
+                vi.spyOn(table.api, 'editPlan').mockImplementationOnce(async (...edit) => {
+                    await editPlan(...edit)
+                    throw Error('Answer lost')
+                })
+                await undo()
+                expect(planned()).toEqual(['p2-a'])
+                await undo(shownAction('p2-a'), 'p2-b')
+                expect(planned()).toEqual([])
+                await redo()
+                await redo()
+                expect(planned()).toEqual(['p2-a', 'p2-b'])
+            })
+
+            it('comes back after an Undo that was lost is made again', async () => {
+                await play(pave('a', 'p2'), pave('b', 'p2'))
+                table.api.isOffline = true
+                await undo()
+                expect(steps()).toEqual(['p2-a played', 'p2-b played'])
+                expect(session.redoableAction).toBeUndefined()
+                table.api.isOffline = false
+                await undo()
+                await redo()
+                expect(planned()).toEqual(['p2-a', 'p2-b'])
+                expect(session.redoableAction).toBeUndefined()
+            })
+        })
+
+        it('leaves what is no longer possible to be done again once it is', async () => {
+            await play(pave('a', 'p2'), pave('c', 'p2'), pave('b', 'p2'))
+            await undo()
+            await undo()
+            await elsewhere(pave('c', 'p3'))
+            await redo()
+            expect(info).toHaveBeenCalledWith('That is not possible right now')
+            expect(session.redoableAction?.id).toBe('p2-c')
+        })
+    })
+
+    it('takes back a whole turn of many planned Actions without leaving the plan behind', async () => {
+        const fieldsHeld = Array.from({ length: 12 }, (_, index) => `f${index}`)
+        table.close()
+        table = new PavingTable('p2', {
+            reserved: Object.fromEntries(fieldsHeld.map((field) => [field, 'p1']))
+        })
+        session = await table.open()
+        await play(...fieldsHeld.map((field) => pave(field, 'p2')))
+        expect(table.history).toEqual(['planAhead'])
+        await session.undoCommittedAction(shownAction('p2-f0'), [])
+        await settled(session)
+        expect(table.history).toEqual([])
+        expect(table.plan).toEqual([])
+        expect(isPlanning()).toBe(false)
+    })
+
     it('makes a change again on the plan the host has by then', async () => {
         await play(pave('a', 'p2'), pave('b', 'p2'))
         table.api.beforeEdit = () => {

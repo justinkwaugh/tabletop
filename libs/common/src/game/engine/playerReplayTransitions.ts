@@ -11,7 +11,13 @@ import {
 import { isRedactedAction } from '../visibility/actionProjector.js'
 import { isInstructedAction } from './actionHistory.js'
 import { ActionSource, withoutActionPatches, type GameAction } from './gameAction.js'
-import { redoStandsThrough, type RelatedAction, type RelationSubject } from './actionRelations.js'
+import {
+    ActionRelation,
+    redoStandsThrough,
+    relationTo,
+    type RelatedAction,
+    type RelationSubject
+} from './actionRelations.js'
 
 export const REPLAY_EXPIRY_ACTIONS = 200
 export const REPLAY_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000
@@ -239,12 +245,22 @@ export function replayActionEffect(
     {
         playerId,
         actions,
-        context
-    }: { playerId: string; actions: readonly GameAction[]; context?: ActionReplayContext }
+        context,
+        midTurnStepIds
+    }: {
+        playerId: string
+        actions: readonly GameAction[]
+        context?: ActionReplayContext
+        midTurnStepIds?: ReadonlySet<string>
+    }
 ): ReplayActionEffect {
     if (!holding.hasRedo && !holding.hasReplay) return { kind: 'none' }
+    const redo = { playerId, simultaneousGroupId: holding.redoGroupId, midTurnStepIds }
     const acted = actions.some(
-        (action) => action.source === ActionSource.User && action.playerId === playerId
+        (action, position) =>
+            action.source === ActionSource.User &&
+            action.playerId === playerId &&
+            relationTo(redo, actions, position) !== ActionRelation.Planned
     )
     if (holding.hasRedo) {
         const instructionPlayed = actions.some(
@@ -254,7 +270,6 @@ export function replayActionEffect(
             return { kind: 'endRedo' }
         }
         if (!acted) {
-            const redo = { playerId, simultaneousGroupId: holding.redoGroupId }
             return { kind: redoStandsThrough(actions, redo) ? 'none' : 'endRedo' }
         }
         if (context?.kind === 'redo') {

@@ -852,6 +852,13 @@ describe('a seat that is handed over', () => {
 })
 
 describe('Redo beside a plan', () => {
+    const lists = (host: ReturnType<typeof createHost>) => {
+        const ids = (entries?: { recorded: GameAction }[]) =>
+            entries?.map(({ recorded: { id } }) => id)
+        const held = host.replay.documents().get('p2')
+        return { redo: ids(held?.redo), replay: ids(held?.replay) }
+    }
+
     it('goes on when the host ends the plan, which is no move of its Player', async () => {
         const host = createHost()
         await host.startPlan('p2', pave('d', 'p2'))
@@ -859,18 +866,43 @@ describe('Redo beside a plan', () => {
         await host.play(pave('e', 'p2'))
         await host.play(pave('f', 'p2'))
         for (const id of ['p2-f', 'p2-e']) await host.undo(id, 'p2', true)
-        const left = () =>
-            host.replay
-                .documents()
-                .get('p2')
-                ?.redo?.map(({ recorded: { id } }) => id)
-        expect(left()).toEqual(['p2-e', 'p2-f'])
+        expect(lists(host).redo).toEqual(['p2-e', 'p2-f'])
 
         await host.play({ ...pave('e', 'p2'), id: 'again' }, 'p2-e')
         await host.pass(PLAN_DELAY_MS)
 
         expect(host.played().at(-1)).toBe('endPlan')
-        expect(left()).toEqual(['p2-f'])
+        expect(lists(host).redo).toEqual(['p2-f'])
+    })
+
+    describe('of what was undone from under it', () => {
+        const undoneUnder = async (...plan: GameAction[]) => {
+            const host = createHost()
+            await host.play(pave('x', 'p2'))
+            await host.play(pave('w', 'p2'))
+            await host.startPlan('p2', ...plan)
+            await host.undo('p2-x', 'p2', true, { keptActionIds: ['p2-plan'] })
+            expect(lists(host).redo).toEqual(['p2-x', 'p2-w'])
+            await host.play(done('p1'))
+            return host
+        }
+
+        it('goes on when the host plays a planned Action', async () => {
+            const host = await undoneUnder(pave('a', 'p2'), pave('b', 'p2'))
+            await host.playOwn('p2')
+            expect(host.played()).toEqual(['p2-plan', 'p1-done', 'p2-a', 'p2-b', 'endPlan'])
+            expect(lists(host)).toEqual({ redo: ['p2-x', 'p2-w'], replay: undefined })
+
+            await host.play({ ...pave('x', 'p2'), id: 'again' }, 'p2-x')
+            expect(lists(host)).toEqual({ redo: ['p2-w'], replay: undefined })
+        })
+
+        it('becomes a Replay when the plan finishes the turn', async () => {
+            const host = await undoneUnder(pave('a', 'p2'), done('p2'))
+            await host.playOwn('p2')
+            expect(host.played().at(-1)).toBe('p2-done')
+            expect(lists(host)).toEqual({ redo: undefined, replay: ['p2-x', 'p2-w'] })
+        })
     })
 })
 

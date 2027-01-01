@@ -13,6 +13,7 @@ import {
     latestPlayerUndoTarget,
     playerUndoReach,
     playerUndoRestriction,
+    undoRefusal,
     gameCallOf,
     isCallGameAction,
     isCascadedSystemAction,
@@ -545,6 +546,15 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
             start--
         }
         return this.actions.slice(start)
+    }
+
+    private canUndo(target: GameAction): boolean {
+        const actions = this.undoableActions({ stopAtReveal: false })
+        const targetPosition = actions.findIndex(({ id }) => id === target.id)
+        const playerId = this.playsEverySeat ? undefined : target.playerId
+        return (
+            targetPosition >= 0 && undoRefusal({ actions, targetPosition, playerId }) === undefined
+        )
     }
 
     // A new object each time Admin mode turns on, so an explicit acting-player choice only lasts
@@ -1880,9 +1890,7 @@ export class GameSession<T extends GameState, U extends HydratedGameState<T> & T
         const context = this.currentModifiableContext
         const plan = context === this.gameContext ? this.ownPlan : undefined
         const recorded = plan
-            ? plan.recordedTarget(target, kept, ({ id }) =>
-                  this.playedUndoTargets.some((action) => action.id === id)
-              )
+            ? plan.recordedTarget(target, kept, (start) => this.canUndo(start))
             : target
         this.willUndo({
             ...structuredClone($state.snapshot(target)),

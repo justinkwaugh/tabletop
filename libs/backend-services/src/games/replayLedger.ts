@@ -80,6 +80,7 @@ export function replayPlanForActions({
     seats,
     actions,
     context,
+    midTurnStepIds,
     gameEnded,
     moment
 }: {
@@ -87,6 +88,7 @@ export function replayPlanForActions({
     seats: UserIdByPlayerId
     actions: readonly GameAction[]
     context?: ActionReplayContext
+    midTurnStepIds?: ReadonlySet<string>
     gameEnded: boolean
     moment: ReplayMoment
 }): ReplayLedgerPlan | undefined {
@@ -104,7 +106,7 @@ export function replayPlanForActions({
                     hasReplay: holder.replay !== undefined,
                     redoGroupId: holder.redo?.groupId
                 },
-                { playerId, actions, context }
+                { playerId, actions, context, midTurnStepIds }
             )
             if (effect.kind === 'none') return KEEP
             if (effect.kind === 'endRedo') {

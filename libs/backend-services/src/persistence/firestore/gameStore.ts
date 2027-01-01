@@ -1436,6 +1436,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                             ? plans.keeper.withoutHostPlanning(storedActions)
                             : storedActions,
                         context: replayContext,
+                        midTurnStepIds: plans?.midTurnStepIds,
                         gameEnded: state.result !== undefined,
                         moment: { actionCount: state.actionCount, now: updateDate }
                     }

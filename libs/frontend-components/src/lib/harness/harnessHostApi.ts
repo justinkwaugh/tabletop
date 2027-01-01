@@ -140,7 +140,8 @@ export class HarnessHostApi extends DummyRemoteApiService {
     private async record(
         { game, actions }: StoredGame,
         result: ActionCascadeResult,
-        replayContext?: ActionReplayContext
+        replayContext?: ActionReplayContext,
+        midTurnStepIds?: ReadonlySet<string>
     ) {
         const now = new Date()
         for (const processed of result.processedActions) processed.createdAt = now
@@ -161,7 +162,8 @@ export class HarnessHostApi extends DummyRemoteApiService {
         this.host.lists.afterAction(
             withoutHostPlanning(this.runtime.planning, result.processedActions),
             result.updatedState,
-            replayContext
+            replayContext,
+            midTurnStepIds
         )
         await this.host.gameService.saveGameLocally({
             game: updatedGame,
@@ -228,7 +230,7 @@ export class HarnessHostApi extends DummyRemoteApiService {
             (playerId) => plans.of(playerId).steps
         )
         if (!played) return
-        const data = await this.record(stored, played.result)
+        const data = await this.record(stored, played.result, undefined, played.midTurnStepIds)
         for (const [playerId, steps] of played.left) plans.write(playerId, steps)
         this.notify({
             type: NotificationCategory.Game,
