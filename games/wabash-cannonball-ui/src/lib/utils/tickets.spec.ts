@@ -87,6 +87,23 @@ describe('a player’s ticket', () => {
         })
     })
 
+    it('shows a last dividend of $0 for a player who ended the game with no share', () => {
+        const state = hydrated(
+            edited(openedTable(), (state) => {
+                state.railroad(RailroadId.PA).shares = {}
+                state.cycles.series = [{ type: 'round', start: 0, end: 1, number: 1 }]
+                state.result = GameResult.Win
+                state.winningPlayerIds = [seatId('Tovah')]
+                state.activePlayerIds = []
+            })
+        )
+        expect(ticketView(state, seatId('Dana'))).toMatchObject({
+            lines: [],
+            dividends: 'last',
+            total: 0
+        })
+    })
+
     it('shows no dividend in a game called before its General Dividends, even with two markers in End', () => {
         const table = edited(openedTable(), (state) => {
             state.decisions[Decision.Expansion] = DECISION_STEPS_TO_END[Decision.Expansion]

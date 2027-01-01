@@ -14,7 +14,8 @@ export type TicketView = {
     // Which General Dividends the lines' amounts are: the next while play goes on, the last once
     // they have ended the game, and none in a game called before they were paid.
     dividends: 'next' | 'last' | undefined
-    // The lines' amounts together; none with no share, or with no General Dividends to show.
+    // The lines' amounts together. With no share there is none to come, but the last paid $0; none
+    // too with no General Dividends to show.
     total: number | undefined
     acting: boolean
     final: boolean
@@ -46,7 +47,7 @@ export function ticketView(state: HydratedWabashGameState, playerId: string): Ti
         lines,
         dividends,
         total:
-            dividends === undefined || lines.length === 0
+            dividends === undefined || (dividends === 'next' && lines.length === 0)
                 ? undefined
                 : lines.reduce((total, line) => total + line.amount, 0),
         acting: state.activePlayerIds.includes(playerId),

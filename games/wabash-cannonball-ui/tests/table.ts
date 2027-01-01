@@ -167,9 +167,7 @@ export async function expectLastDividendTickets(page: Page) {
         await expect(ticket.locator('.line .amount')).toHaveText(
             paid.map((payout) => `+$${payout.amount}`)
         )
-        await expect(ticket.locator('.total')).toHaveText(
-            `Last dividend ${paid.length === 0 ? '–' : `+$${total}`}`
-        )
+        await expect(ticket.locator('.total')).toHaveText(`Last dividend +$${total}`)
     }
 }
 

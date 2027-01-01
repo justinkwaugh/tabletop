@@ -47,7 +47,7 @@ Seats in examples are Dana, Rhys, Ann and Tovah.
     - one line per railroad held, a swatch per share 2 px apart, and "+$n", what those shares pay at the next General Dividends;
     - "Next dividend +$n", or a dash with no shares (one rule over it).
 
-    The player who must act has a 3 px outline in their colour and a cream ring round the card, so a dark seat still stands out on the table. At the game end the ticket reads "Final cash", each line shows what those shares paid at the last General Dividends, and the total reads "Last dividend +$n". A game called before they were paid has no last dividend: its lines show their share counts, with no total.
+    The player who must act has a 3 px outline in their colour and a cream ring round the card, so a dark seat still stands out on the table. At the game end the ticket reads "Final cash", each line shows what those shares paid at the last General Dividends, and the total reads "Last dividend +$n" ("+$0" with no shares). A game called before they were paid has no last dividend: its lines show their share counts, with no total.
 
 - **Railroad cards.** One flat card per railroad, in the order PRR, B&O, NYC, C&O, Wabash, its band in the railroad's colour with its short name:
     - in the row under the map (640 to 1599 px), the band carries "$treasury / track" and a small locomotive in the band's text colour ("$14 / 6", one image named "Treasury $14, 6 track left"); under it Income, Dividend and Shares in three centred columns, each a quiet label over its value;
