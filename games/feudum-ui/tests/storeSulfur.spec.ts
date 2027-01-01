@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test'
 import { ActionType } from '@tabletop/feudum'
 import { boxOf } from './helpers.js'
-import { EveryWidth, expectPressable, meets } from './pressable.js'
+import { EveryWidth, expectPressable } from './pressable.js'
 import { scenario, type ScenarioTable } from './scenarioTable.js'
 
 const Desert3 = 'space:space.desert.3'
@@ -51,20 +51,17 @@ scenario(
 )
 
 scenario(
-    'R-4.12.3 Contract, The own plate: at a dawn the landscapes’ boxes stand clear of it',
+    'R-4.12.3 Contract, The own plate: a ruler is asked once a dawn’s landscapes are collected',
     'dawn-store-sulfur',
     async (table) => {
-        const stands = table.page.locator('[data-collect-stand]')
+        await expect(table.page.locator('[data-collect-stand]')).toHaveCount(0)
         await expect(ways(table)).toHaveCount(2)
-        await table.boardAtRest(stands)
-        expect(await stands.count()).toBeGreaterThan(0)
-        for (const stand of await stands.all()) {
-            expect(meets(await boxOf(stand), await boxOf(box(table)))).toBe(false)
-        }
         await expectPressable(table, ways(table))
         await table.press(ways(table).last())
         await expect(box(table)).toHaveCount(0)
-        await expect(stands.first()).toBeVisible()
+        expect(
+            await table.page.evaluate(() => window.feudumFixture.host.actions.at(-1))
+        ).toMatchObject({ type: ActionType.StoreSulfur, toBarrel: 1 })
     },
     EveryWidth
 )

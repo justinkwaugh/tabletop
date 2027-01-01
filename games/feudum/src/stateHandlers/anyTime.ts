@@ -1,9 +1,8 @@
-import type { HydratedAction, MachineContext, MachineStateHandler } from '@tabletop/common'
+import type { MachineContext } from '@tabletop/common'
 import { discardWritOffers, isDiscardWrit } from '../actions/discardWrit.js'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
-
-type FeudumStateHandler = MachineStateHandler<HydratedAction, HydratedFeudumGameState>
+import type { FeudumStateHandler } from './feudumStateHandler.js'
 
 /** R-4.4.4, R-4.4-H5 The writ limit decides what follows; elsewhere play stays. */
 export function withDiscardAnyTime(handler: FeudumStateHandler): FeudumStateHandler {

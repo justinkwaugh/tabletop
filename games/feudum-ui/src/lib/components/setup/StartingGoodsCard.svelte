@@ -1,13 +1,13 @@
 <script lang="ts">
     import { StartingGoodsChosen, titled, type Good } from '@tabletop/feudum'
     import GoodToken from '$lib/components/pieces/GoodToken.svelte'
+    import SupplySack from '$lib/components/pieces/SupplySack.svelte'
     import { seatOf } from '$lib/model/actionPanel.js'
     import type { PhoneHold } from '$lib/model/phoneLayout.svelte.js'
     import type { StartingGoodsPanel } from '$lib/model/session.svelte.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { SteadyPress } from '$lib/utils/steadyPress.js'
     import { BarrelPath } from '$lib/utils/trackShape.js'
-    import { SackPath } from '$lib/utils/pieceShapes.js'
     import GoodsPips from './GoodsPips.svelte'
 
     let { panel, hold }: { panel: StartingGoodsPanel; hold?: PhoneHold } = $props()
@@ -68,19 +68,7 @@
                 onclick={() => gameSession.chooseSulfurDestination(to)}
             >
                 {#if to === 'supply'}
-                    <svg
-                        viewBox="0 0 24 24"
-                        width={sizes.place}
-                        height={sizes.place}
-                        aria-hidden="true"
-                    >
-                        <path
-                            d={SackPath}
-                            fill="var(--feudum-wood-piece)"
-                            stroke="var(--feudum-wood-dark)"
-                            stroke-width="1.2"
-                        ></path>
-                    </svg>
+                    <SupplySack size={sizes.place} />
                 {:else}
                     <span class="barrel" data-card-barrel>{@render barrel(sizes.place)}</span>
                 {/if}

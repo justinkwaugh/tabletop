@@ -81,7 +81,6 @@ import {
     isGuildAction,
     isRollProgressDie,
     isScoreGame,
-    isStoreSulfur,
     type Epoch,
     LastEpoch,
     sunray,
@@ -110,6 +109,7 @@ import {
     startingPawnOffers,
     StartingSpaceIds,
     StoreSulfur,
+    storeSulfurGroup,
     taxPreview,
     isPlayDefend,
     type TileId,
@@ -614,10 +614,7 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
             return undefined
         }
         const { machineState, activePlayerIds } = this.gameState
-        // R-4.10.2 Storing sulfur answers a question of its own, beside whatever else is asked.
-        const sent = this.actions.findLast(
-            (action) => action.playerId === me && !isStoreSulfur(action)
-        )?.id
+        const sent = this.actions.findLast(({ playerId }) => playerId === me)?.id
         return `${me}:${machineState}:${activePlayerIds.includes(me)}:${sent}`
     })
 
@@ -3789,8 +3786,13 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
     /** R-4.10.2 */
     async storeSulfur({ toBarrel }: SulfurSplit) {
         if (this.sulfurSplits) {
+            const group = storeSulfurGroup(this.gameState)
             await this.sendCardPlay({
-                build: (maker) => maker.createPlayerAction(StoreSulfur, { toBarrel })
+                build: (maker) =>
+                    maker.createPlayerAction(StoreSulfur, {
+                        toBarrel,
+                        ...(group ? { simultaneousGroupId: group } : {})
+                    })
             })
         }
     }

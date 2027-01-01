@@ -12,11 +12,11 @@ import { answer, conquer, PawnOf, tableAtCombat } from '../testing/combat.js'
 import { setPawns } from '../testing/guilds.js'
 import {
     positionOf,
+    reversible,
     ReversibleTable,
     submittedAgain,
     withAnswersSorted
 } from '../testing/reversal.js'
-import type { Table } from '../testing/table.js'
 import { walkGame, type WalkStep } from '../testing/walk.js'
 import { ActionType } from './actions.js'
 import { FeudumRuntime } from './runtime.js'
@@ -47,10 +47,6 @@ function answered(steps: readonly WalkStep[]): ReversibleTable {
         state: after[after.length - 1],
         played: steps.flatMap(({ processed }) => [...processed])
     })
-}
-
-function reversible({ game, state, processed }: Table, since = 0): ReversibleTable {
-    return new ReversibleTable({ game, state, played: processed.slice(since) })
 }
 
 const AnsweredAtOnce = [

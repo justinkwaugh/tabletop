@@ -8,14 +8,17 @@ import { isStoreSulfur, type HydratedStoreSulfur } from '../actions/storeSulfur.
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
-import { seatsStoringSulfur, sulfurToStore } from '../model/sulfurToStore.js'
+import { seatsStoringSulfur } from '../model/sulfurToStore.js'
 import { stateAfterLandscapes } from './replenishing.js'
+
+const askedNow = (state: HydratedFeudumGameState): string[] =>
+    state.flow.landscapes ? serfsAsked(state) : seatsStoringSulfur(state)
 
 type CollectingAction = HydratedCollectLandscapes | HydratedStoreSulfur
 
 /**
  * R-4.3.4, R-4.12.3 Every serf with a filled landscape asked at once; each answers when it likes.
- * R-4.10-H2 A ruler paid in sulfur is asked beside them, before or after it answers as a serf.
+ * R-4.10-H2 The rulers they paid in sulfur are asked once every serf has answered, at once too.
  */
 export class CollectingLandscapesStateHandler implements MachineStateHandler<
     CollectingAction,
@@ -23,9 +26,9 @@ export class CollectingLandscapesStateHandler implements MachineStateHandler<
 > {
     isValidAction(
         action: HydratedAction,
-        _context: MachineContext<HydratedFeudumGameState>
+        { gameState }: MachineContext<HydratedFeudumGameState>
     ): action is CollectingAction {
-        return isCollectLandscapes(action) || isStoreSulfur(action)
+        return gameState.flow.landscapes ? isCollectLandscapes(action) : isStoreSulfur(action)
     }
 
     validActionsForPlayer(
@@ -33,10 +36,10 @@ export class CollectingLandscapesStateHandler implements MachineStateHandler<
         context: MachineContext<HydratedFeudumGameState>
     ): ActionType[] {
         const state = context.gameState
-        return [
-            ...(sulfurToStore(state, playerId) > 0 ? [ActionType.StoreSulfur] : []),
-            ...(serfsAsked(state).includes(playerId) ? [ActionType.CollectLandscapes] : [])
-        ]
+        if (!askedNow(state).includes(playerId)) {
+            return []
+        }
+        return [state.flow.landscapes ? ActionType.CollectLandscapes : ActionType.StoreSulfur]
     }
 
     /**
@@ -50,8 +53,7 @@ export class CollectingLandscapesStateHandler implements MachineStateHandler<
         if (landscapes && landscapes.askedAt === undefined && !state.turnManager.currentTurn()) {
             landscapes.askedAt = state.actionCount
         }
-        const asked = [...serfsAsked(state), ...seatsStoringSulfur(state)]
-        state.activePlayerIds = state.turnManager.turnOrder.filter((seat) => asked.includes(seat))
+        state.activePlayerIds = askedNow(state)
     }
 
     /** R-4.12.3, R-4.10-H2 Once every serf and every ruler asked has answered, the dawn goes on. */

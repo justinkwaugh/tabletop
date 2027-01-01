@@ -26,7 +26,7 @@ export function seatsStoringSulfur(state: HydratedFeudumGameState): string[] {
     return (state.flow.sulfurToStore ?? []).map(({ playerId }) => playerId)
 }
 
-export function sulfurStored(state: HydratedFeudumGameState, playerId: string): void {
+export function clearSulfurAsk(state: HydratedFeudumGameState, playerId: string): void {
     const others = othersToStore(state, playerId)
     state.flow.sulfurToStore = others.length > 0 ? others : undefined
 }
@@ -34,7 +34,7 @@ export function sulfurStored(state: HydratedFeudumGameState, playerId: string): 
 /** R-4.10-H2 Its own collection can fill the barrel while it is asked: nothing is left to choose. */
 export function dropAskIfBarrelFull(state: HydratedFeudumGameState, playerId: string): void {
     if (barrelRoom(state, playerId) === 0) {
-        sulfurStored(state, playerId)
+        clearSulfurAsk(state, playerId)
     }
 }
 

@@ -61,7 +61,6 @@
 <AskStands
     {ground}
     {viewport}
-    covered={() => gameSession.feedTable.hungIn(viewport)}
     placer={gameSession.collectTable.placer}
     {asks}
     mark={(groups) => ({ 'data-collect-stand': isTab(groups) ? 'tab' : 'box' })}

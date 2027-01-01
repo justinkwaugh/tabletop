@@ -5,8 +5,7 @@ import type { MachineState } from '../definition/states.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
 import { seatsStoringSulfur, sulfurToStore } from '../model/sulfurToStore.js'
 import { stateAfterCardStep } from './cardTurns.js'
-
-type FeudumStateHandler = MachineStateHandler<HydratedAction, HydratedFeudumGameState>
+import type { FeudumStateHandler } from './feudumStateHandler.js'
 
 /** R-4.10-H2 A card step brought sulfur: each seat says where its own goes, then the card goes on. */
 export class StoringSulfurStateHandler implements MachineStateHandler<

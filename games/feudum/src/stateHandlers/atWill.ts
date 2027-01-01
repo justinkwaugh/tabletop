@@ -1,4 +1,4 @@
-import type { HydratedAction, MachineContext, MachineStateHandler } from '@tabletop/common'
+import type { HydratedAction, MachineContext } from '@tabletop/common'
 import {
     isPlaceVessel,
     placeVesselOffers,
@@ -22,6 +22,7 @@ import {
 import { ActionType } from '../definition/actions.js'
 import type { MachineState } from '../definition/states.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
+import type { FeudumStateHandler } from './feudumStateHandler.js'
 
 /** R-4.4-H1, R-3.14-H2, R-4.4-H5 */
 export type AtWillAction =
@@ -55,8 +56,6 @@ export function atWillOffers(state: HydratedFeudumGameState, playerId: string): 
         )
     ]
 }
-
-type FeudumStateHandler = MachineStateHandler<HydratedAction, HydratedFeudumGameState>
 
 /**
  * R-4.4-H1 Also takes the at-will actions its seat may send now. `after` is where play stands once

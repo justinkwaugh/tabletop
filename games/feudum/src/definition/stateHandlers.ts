@@ -1,4 +1,3 @@
-import type { HydratedAction, MachineStateHandler } from '@tabletop/common'
 import { MachineState } from './states.js'
 import { CollectingLandscapesStateHandler } from '../stateHandlers/collectingLandscapes.js'
 import { ChoosingStartingGoodsStateHandler } from '../stateHandlers/choosingStartingGoods.js'
@@ -22,9 +21,7 @@ import { withDiscardAnyTime } from '../stateHandlers/anyTime.js'
 import { withAtWill } from '../stateHandlers/atWill.js'
 import { StoringSulfurStateHandler, withSulfurStoredFirst } from '../stateHandlers/storingSulfur.js'
 import { stateAfterCardStep } from '../stateHandlers/cardTurns.js'
-import type { HydratedFeudumGameState } from '../model/gameState.js'
-
-type FeudumStateHandler = MachineStateHandler<HydratedAction, HydratedFeudumGameState>
+import type { FeudumStateHandler } from '../stateHandlers/feudumStateHandler.js'
 
 /** R-4.4-H5 Every state also takes a writ discarded at any time. */
 function everyStateTakingDiscards(

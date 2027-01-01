@@ -4,6 +4,7 @@ import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
 import { placeMarker } from '../model/locationControl.js'
+import { askToStoreSulfur } from '../model/sulfurToStore.js'
 import {
     FarmerMandate,
     tableInWindow,
@@ -18,10 +19,10 @@ import { holdWrit } from '../testing/combat.js'
 import { placeLandscape, playToDawn } from '../testing/dawn.js'
 import { setMaster } from '../testing/guilds.js'
 import { collectTileOf, giveGood, setUp, showLocation, spaceOfKind } from '../testing/improving.js'
-import { ReversibleTable } from '../testing/reversal.js'
+import { reversible } from '../testing/reversal.js'
 import { typesOf } from '../testing/roundEnd.js'
 import { tableAtPlayingCards, type Table } from '../testing/table.js'
-import { storeSulfurOffer } from './storeSulfur.js'
+import { storeSulfurGroup, storeSulfurOffer } from './storeSulfur.js'
 
 /** The haversack holds this good alone; the rest lie on one location. */
 function onlyInHaversack(state: HydratedFeudumGameState, only: Good): void {
@@ -235,23 +236,15 @@ describe('R-4.10.2 the ruler’s share of a sulfur mine', () => {
 
     it('R-X.2 the serf may take the tending back until the ruler answers', () => {
         const asked = tended()
-        const before = new ReversibleTable({
-            game: asked.table.game,
-            state: asked.table.state,
-            played: asked.table.processed.slice(asked.since)
-        })
+        const before = reversible(asked.table, asked.since)
         expect(before.undoTarget(asked.serfId)?.type).toBe(ActionType.TendLandscape)
 
         store(asked.table, asked.rulerId, 0)
-        const after = new ReversibleTable({
-            game: asked.table.game,
-            state: asked.table.state,
-            played: asked.table.processed.slice(asked.since)
-        })
+        const after = reversible(asked.table, asked.since)
         expect(after.undoTarget(asked.serfId)).toBeUndefined()
     })
 
-    it('R-4.12.3 at a dawn the ruler is asked beside the serfs, and the dawn waits for both', () => {
+    it('R-4.12.3 at a dawn the ruler is asked once every serf has collected', () => {
         const spaces: ReturnType<typeof placeLandscape>[] = []
         const { table, order } = playToDawn(2, (state, [ruler, first, second]) => {
             for (const serfId of [first, second]) {
@@ -273,9 +266,10 @@ describe('R-4.10.2 the ruler’s share of a sulfur mine', () => {
             })
 
         collect(first, 0)
-        expect(table.state.activePlayerIds).toEqual([ruler, second])
-        expect(table.offered(ruler)).toEqual([ActionType.StoreSulfur])
-        expect(table.offered(second)).toEqual([ActionType.CollectLandscapes])
+        expect(table.state.activePlayerIds).toEqual([second])
+        expect(table.offered(ruler)).toEqual([])
+        expect(storeSulfurOffer(table.hydrated(), ruler)).toBeUndefined()
+        expect(table.accepts(ruler, { type: ActionType.StoreSulfur, toBarrel: 1 })).toBe(false)
 
         collect(second, 1)
         expect(table.state.machineState).toBe(MachineState.CollectingLandscapes)
@@ -308,28 +302,66 @@ describe('R-4.10.2 the ruler’s share of a sulfur mine', () => {
         return { table, both, other, own: spaces[1] }
     }
 
-    it('R-4.12.3 a ruler who is a serf too answers both, in either order', () => {
-        for (const storesFirst of [true, false]) {
-            const { table, both, other, own } = dawnWithARulingSerf()
-            expect(table.offered(both)).toEqual([
-                ActionType.StoreSulfur,
-                ActionType.CollectLandscapes
-            ])
-            const collect = () =>
-                table.send(both, { type: ActionType.CollectLandscapes, spaceIds: [own] })
-            if (storesFirst) {
-                store(table, both, 1)
-                collect()
-            } else {
-                collect()
-                expect(table.offered(both)).toEqual([ActionType.StoreSulfur])
-                store(table, both, 1)
-            }
-            expect(table.seat(both).barrel).toBe(1)
-            expect(table.state.activePlayerIds).toEqual([other])
-            store(table, other, 0)
-            expect(table.state.machineState).not.toBe(MachineState.CollectingLandscapes)
+    function twoRulersAsked() {
+        const dawn = dawnWithARulingSerf()
+        dawn.table.send(dawn.both, { type: ActionType.CollectLandscapes, spaceIds: [dawn.own] })
+        return dawn
+    }
+
+    const storing = (table: Table, toBarrel: number) => ({
+        type: ActionType.StoreSulfur,
+        toBarrel,
+        simultaneousGroupId: storeSulfurGroup(table.hydrated())
+    })
+
+    it('R-4.12.3 a ruler who is a serf too collects first, and every ruler is asked at once', () => {
+        const { table, both, other } = twoRulersAsked()
+        expect(new Set(table.state.activePlayerIds)).toEqual(new Set([both, other]))
+        for (const ruler of [both, other]) {
+            expect(table.offered(ruler)).toEqual([ActionType.StoreSulfur])
         }
+    })
+
+    it('two rulers’ answers land in either order, one chosen before the other came in', () => {
+        const ends = [true, false].map((bothFirst) => {
+            const { table, both, other } = twoRulersAsked()
+            const answers = [
+                { ruler: both, action: storing(table, 1) },
+                { ruler: other, action: storing(table, 0) }
+            ]
+            for (const { ruler, action } of bothFirst ? answers : answers.toReversed()) {
+                table.send(ruler, action)
+            }
+            expect(table.state.machineState).not.toBe(MachineState.CollectingLandscapes)
+            return [both, other].map((seat) => table.seat(seat).barrel)
+        })
+        expect(ends).toEqual([
+            [1, 0],
+            [1, 0]
+        ])
+    })
+
+    it('a ruler takes its answer back past another’s, which stands', () => {
+        const { table, both: first, other: second } = twoRulersAsked()
+        table.moveTo((state) => {
+            askToStoreSulfur(state, table.order[2], 1)
+            return state.machineState
+        })
+        const since = table.processed.length
+        table.send(first, storing(table, 1))
+        table.send(second, storing(table, 1))
+
+        const undoing = reversible(table, since)
+        const mine = undoing.undoTarget(first)
+        expect(mine?.type).toBe(ActionType.StoreSulfur)
+        if (mine) {
+            undoing.undo(mine)
+        }
+
+        expect(undoing.state.players.find(({ playerId }) => playerId === first)?.barrel).toBe(0)
+        expect(undoing.state.players.find(({ playerId }) => playerId === second)?.barrel).toBe(1)
+        expect(undoing.state.activePlayerIds).toContain(first)
+        expect(undoing.state.activePlayerIds).not.toContain(second)
     })
 
     it('a ruler whose own collection fills its barrel is asked no more', () => {

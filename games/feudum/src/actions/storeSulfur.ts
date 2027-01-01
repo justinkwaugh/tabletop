@@ -2,9 +2,10 @@ import { GameAction, HydratableAction, MachineContext } from '@tabletop/common'
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { ActionType } from '../definition/actions.js'
+import { MachineState } from '../definition/states.js'
 import type { HydratedFeudumGameState } from '../model/gameState.js'
 import { ComponentCount } from '../model/stateSchemas.js'
-import { sulfurStored, sulfurToStore } from '../model/sulfurToStore.js'
+import { clearSulfurAsk, sulfurToStore } from '../model/sulfurToStore.js'
 import { barrelRoom, putSulfurInBarrel, reasonSulfurCountToBarrelRefused } from '../model/supply.js'
 
 export type StoreSulfurMetadata = Type.Static<typeof StoreSulfurMetadata>
@@ -32,16 +33,24 @@ export function isStoreSulfur(action?: GameAction): action is StoreSulfur {
     return action?.type === ActionType.StoreSulfur
 }
 
+/** R-4.10-H2 After a dawn's collections several rulers may store at once, each on its own. */
+export function storeSulfurGroup(state: HydratedFeudumGameState): string | undefined {
+    return state.machineState === MachineState.CollectingLandscapes
+        ? `store-${state.roundManager.currentRound?.number ?? 0}`
+        : undefined
+}
+
 export interface StoreSulfurOffer {
     readonly gained: number
     readonly mostToBarrel: number
 }
 
+/** R-4.10-H2 None while a dawn's serfs still collect. */
 export function storeSulfurOffer(
     state: HydratedFeudumGameState,
     playerId: string
 ): StoreSulfurOffer | undefined {
-    const gained = sulfurToStore(state, playerId)
+    const gained = state.flow.landscapes ? 0 : sulfurToStore(state, playerId)
     return gained > 0
         ? { gained, mostToBarrel: Math.min(gained, barrelRoom(state, playerId)) }
         : undefined
@@ -79,6 +88,6 @@ export class HydratedStoreSulfur
         }
         this.metadata = { gained: sulfurToStore(state, this.playerId) }
         putSulfurInBarrel(state, this.playerId, this.toBarrel)
-        sulfurStored(state, this.playerId)
+        clearSulfurAsk(state, this.playerId)
     }
 }

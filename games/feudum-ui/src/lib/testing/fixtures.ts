@@ -2515,7 +2515,8 @@ export const Fixtures = {
         }
     },
     'cards-harvest-beads': {
-        arranged: 'R-3.11 The two beads: a seat draws them at a guild board, a game away.',
+        arranged:
+            'R-3.11, R-4.10-H2 The two beads, and no sulfur in the haversack, so the turn passes once the favours land: a seat draws them at a guild board, a game away.',
         build: async () => {
             const { host, seat } = await rulingFarm('monk', [
                 'influence',
@@ -2526,6 +2527,7 @@ export const Fixtures = {
             host.edit((state) => {
                 giveBead(state, seat)
                 giveBead(state, seat)
+                noSulfurLeft(state, seat)
             })
             return { host, seat }
         }
@@ -4736,7 +4738,7 @@ export const Fixtures = {
     },
     'dawn-store-sulfur': {
         arranged:
-            'R-4.12.3, R-4.10.2 As dawn-collect-mine, the other seat tending a mine too, under this seat, and having answered: over most of a game.',
+            'R-4.12.3, R-4.10.2 As dawn-collect-mine, the other seat tending a mine too, under this seat, and both having collected: over most of a game.',
         build: async () => {
             const host = await dawnNext((state, [ana, bram]) => {
                 tendLandscape(state, bram, ana)
@@ -4746,13 +4748,15 @@ export const Fixtures = {
             })
             await forfeitRound(host)
             const [ana, bram] = host.order
-            const offer = collectLandscapesOffer(hydrated(host.state), bram)
-            assertExists(offer, 'R-4.12.3 The serf is asked')
-            await host.send(bram, {
-                type: ActionType.CollectLandscapes,
-                spaceIds: offer.spaces.map(({ spaceId }) => spaceId),
-                simultaneousGroupId: collectGroup(hydrated(host.state))
-            })
+            for (const serf of [bram, ana]) {
+                const offer = collectLandscapesOffer(hydrated(host.state), serf)
+                assertExists(offer, 'R-4.12.3 The serf is asked')
+                await host.send(serf, {
+                    type: ActionType.CollectLandscapes,
+                    spaceIds: offer.spaces.map(({ spaceId }) => spaceId),
+                    simultaneousGroupId: collectGroup(hydrated(host.state))
+                })
+            }
             return { host, seat: ana }
         }
     },

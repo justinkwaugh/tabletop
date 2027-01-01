@@ -1,8 +1,8 @@
 <script lang="ts">
+    import SupplySack from '$lib/components/pieces/SupplySack.svelte'
     import WineBarrel from '$lib/components/pieces/WineBarrel.svelte'
     import type { SeatPaint } from '$lib/model/seatPaint.js'
     import type { SulfurSplit } from '$lib/model/sulfurSplit.js'
-    import { SackPath } from '$lib/utils/pieceShapes.js'
 
     /** R-4.10.2 */
     let {
@@ -40,14 +40,7 @@
             >
                 {#if split.toSupply > 0}
                     <span class="part">
-                        <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
-                            <path
-                                d={SackPath}
-                                fill="var(--feudum-wood-piece)"
-                                stroke="var(--feudum-wood-dark)"
-                                stroke-width="1.2"
-                            ></path>
-                        </svg>
+                        <SupplySack {size} />
                         <b aria-hidden="true">{split.toSupply}</b>
                     </span>
                 {/if}

@@ -9,6 +9,7 @@ import { Value } from 'typebox/value'
 import { describe, expect, it } from 'vitest'
 import { isCollectLandscapes } from '../actions/collectLandscapes.js'
 import { HydratedFeudumGameState, type FeudumProjectedState } from '../model/gameState.js'
+import { askToStoreSulfur } from '../model/sulfurToStore.js'
 import { giveTile, tableInWindow } from '../testing/atWill.js'
 import { Battlefield } from '../testing/combat.js'
 import { corpusGames } from '../testing/corpusWalk.js'
@@ -24,7 +25,13 @@ import {
     viewOf,
     writsNamedIn
 } from '../testing/protected.js'
-import { deedOf, positionOf, ReversibleTable, withAnswersSorted } from '../testing/reversal.js'
+import {
+    deedOf,
+    positionOf,
+    reversible,
+    ReversibleTable,
+    withAnswersSorted
+} from '../testing/reversal.js'
 import { sealUnder, tableAtStarve } from '../testing/starve.js'
 import { giveCardTurn, type Table } from '../testing/table.js'
 import type { GameWalk, WalkStep } from '../testing/walk.js'
@@ -262,6 +269,16 @@ const MadeTables: Readonly<Record<string, () => MadeTable>> = {
             seat: playerId,
             move: { type: ActionType.PlaceVessel, vesselType: 'ship', pawn: 1 }
         }
+    },
+    'R-4.10.2 sulfur stored': () => {
+        const { table, playerId } = tableInWindow('before a card', (state, seat) => {
+            askToStoreSulfur(state, seat, 1)
+        })
+        return {
+            table,
+            seat: playerId,
+            move: { type: ActionType.StoreSulfur, toBarrel: 1 }
+        }
     }
 }
 
@@ -290,18 +307,14 @@ describe('Redo after Undo, at every step of whole games', () => {
             const { table, seat, move } = made()
             const since = table.processed.length
             table.send(seat, move)
-            const reversible = new ReversibleTable({
-                game: table.game,
-                state: table.state,
-                played: table.processed.slice(since)
-            })
-            const target = reversible.undoTarget(seat)
+            const taken = reversible(table, since)
+            const target = taken.undoTarget(seat)
             assertExists(target, `R-X.2 ${what} reveals nothing`)
-            const now = positionOf(reversible.state)
-            reversible.undo(target)
-            expect(positionOf(reversible.state), what).not.toEqual(now)
-            reversible.redo(seat)
-            expect(positionOf(reversible.state), what).toEqual(now)
+            const now = positionOf(taken.state)
+            taken.undo(target)
+            expect(positionOf(taken.state), what).not.toEqual(now)
+            taken.redo(seat)
+            expect(positionOf(taken.state), what).toEqual(now)
             tried.add(target.type)
         }
         expect(UserActionTypes.filter((type) => !tried.has(type)).toSorted()).toEqual(

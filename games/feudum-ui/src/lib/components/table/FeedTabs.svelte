@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { visualClientRect } from '@tabletop/frontend-components'
     import type { BoundingBox } from '@tabletop/common'
     import GoodToken from '$lib/components/pieces/GoodToken.svelte'
     import PawnPiece from '$lib/components/pieces/PawnPiece.svelte'
@@ -6,6 +7,7 @@
     import { isTab } from '$lib/model/askTabs.js'
     import type { FeedGround, FeedGroup } from '$lib/model/feedTabs.js'
     import type { Feed, HungryPawn } from '$lib/model/nourishDraft.svelte.js'
+    import { unionOfBoxes } from '$lib/model/packedChips.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import AskStands from './AskStands.svelte'
     import CrossFace from './CrossFace.svelte'
@@ -35,7 +37,13 @@
     function coveredNow(): BoundingBox | undefined {
         // What hangs grows by the goods a tile asks of.
         void gameSession.ownPlate?.goods
-        return phone ? tiles : (feedTable.hungIn(viewport) ?? tiles)
+        const { hung } = feedTable
+        if (phone || hung.length === 0) {
+            return tiles
+        }
+        const view = visualClientRect(viewport)
+        const { x, y, ...size } = unionOfBoxes(hung.map((one) => visualClientRect(one)))
+        return { x: x - view.x, y: y - view.y, ...size }
     }
 
     let size = $derived(Pieces[phone ? 'phone' : 'desk'])

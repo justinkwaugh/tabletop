@@ -1,7 +1,7 @@
 import { flushSync } from 'svelte'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { assertExists } from '@tabletop/common'
-import { ActionType, harvestOffers, MachineState } from '@tabletop/feudum'
+import { ActionType, harvestOffers, MachineState, storeSulfurGroup } from '@tabletop/feudum'
 import { holdWrit, setMaster } from '@tabletop/feudum/testing'
 import { fixtureNamed } from '$lib/testing/fixtures.js'
 import { settled, type FeudumHost } from '$lib/testing/sessionHarness.js'
@@ -83,29 +83,25 @@ describe('R-4.10.2 Contract, The own plate: sulfur gained is shared out under it
         expect(session.watchingPanel?.waitingOn).toEqual([seat])
     })
 
-    it('R-4.12.3 at a dawn it stands beside the landscapes, and keeps what was answered there', async () => {
-        const { session, seat } = await opened('dawn-store-sulfur')
-        const space = (resource: string) => {
-            const found = session.landscapes.panel?.spaces.find((one) =>
-                resource === 'sulfur' ? one.resource === 'sulfur' : one.resource !== 'sulfur'
-            )
-            assertExists(found, 'The seat is asked about it')
-            return found
-        }
+    it('R-4.12.3 after a dawn’s collections every ruler paid is asked at once', async () => {
+        const table = await opened('dawn-store-sulfur')
+        const { session, seat, host } = table
+        const other = host.order.find((playerId) => playerId !== seat)
+        assertExists(other, 'Another ruler is asked')
+        const theirs = await host.openSeat(other)
+        expect(session.landscapes.panel).toBeUndefined()
         expect(splitsOf(session)).toHaveLength(2)
-        await session.pressCollect(space('other').spaceId, 'take')
-        await session.pressCollect(space('sulfur').spaceId, 'barrel')
-        await session.pressCollect(space('sulfur').spaceId, 'barrel')
-        await settled(session)
-        expect(space('sulfur').barrel?.count).toBe(2)
+        expect(splitsOf(theirs)).toHaveLength(2)
+
         await press(session, 1)
+
+        expect(lastByUser(table)).toMatchObject({
+            type: ActionType.StoreSulfur,
+            simultaneousGroupId: storeSulfurGroup(hydrated(host.state))
+        })
         expect(session.gameState.getPlayerState(seat).barrel).toBe(2)
         expect(splitsOf(session)).toBeUndefined()
-        expect(space('other').answer).toBe('take')
-        expect(space('sulfur').barrel?.count).toBe(1)
-        await session.pressCollect(space('sulfur').spaceId, 'take')
-        await settled(session)
-        expect(session.gameState.getPlayerState(seat).barrel).toBe(3)
+        expect(session.watchingPanel?.waitingOn).toEqual([other])
     })
 })
 

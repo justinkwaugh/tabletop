@@ -9,7 +9,7 @@ import {
     type StartingPositionAssignment
 } from '@tabletop/common'
 import { answerAttackOffer } from '../actions/answerAttack.js'
-import { storeSulfurOffer } from '../actions/storeSulfur.js'
+import { storeSulfurGroup, storeSulfurOffer } from '../actions/storeSulfur.js'
 import { chooseFavoursOffer, type ChooseFavoursOffer } from '../actions/chooseFavours.js'
 import { collectGroup, collectLandscapesOffer } from '../actions/collectLandscapes.js'
 import { attackerMayAdd } from '../actions/combat.js'
@@ -417,10 +417,12 @@ function favoursFrom({ drawn, favours }: ChooseFavoursOffer): GoodCounts {
 function storeSulfurOf(state: HydratedFeudumGameState, playerId: string): WalkMove {
     const offer = storeSulfurOffer(state, playerId)
     assertExists(offer, 'R-4.10-H2 The seat has sulfur to store')
+    const group = storeSulfurGroup(state)
     return {
         type: ActionType.StoreSulfur,
         playerId,
-        toBarrel: Math.min(Math.ceil(offer.gained / 2), offer.mostToBarrel)
+        toBarrel: Math.min(Math.ceil(offer.gained / 2), offer.mostToBarrel),
+        ...(group ? { simultaneousGroupId: group } : {})
     }
 }
 

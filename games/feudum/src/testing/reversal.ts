@@ -22,6 +22,7 @@ import { Value } from 'typebox/value'
 import { FeudumRuntime } from '../definition/runtime.js'
 import type { FeudumProjectedState } from '../model/gameState.js'
 import { asPlayer, asStored, recordFor } from './protected.js'
+import type { Table } from './table.js'
 import { undoAction, withoutRowId } from './walk.js'
 
 const engine = new GameEngine(FeudumRuntime)
@@ -286,4 +287,9 @@ export class ReversibleTable implements PlayedTable {
             undoneActionId: next.recorded.id
         })
     }
+}
+
+/** A table as it stands, with what was played from `since` on to take back. */
+export function reversible({ game, state, processed }: Table, since = 0): ReversibleTable {
+    return new ReversibleTable({ game, state, played: processed.slice(since) })
 }
