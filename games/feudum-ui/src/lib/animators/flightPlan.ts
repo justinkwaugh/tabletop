@@ -34,6 +34,7 @@ import {
     isPlaceVessel,
     isPlayMandate,
     isSpendRegionTile,
+    isStoreSulfur,
     isTax,
     isTendLandscape,
     KnightMonsterIcons,
@@ -977,7 +978,9 @@ function goodPieces(change: FlightChange): Piece[] {
     // R-4.10.2
     const brings =
         change.collecting ||
-        [action, undone].some((one) => isSpendRegionTile(one) || isCollectLandscapes(one)) ||
+        [action, undone].some(
+            (one) => isSpendRegionTile(one) || isCollectLandscapes(one) || isStoreSulfur(one)
+        ) ||
         poured !== undefined
     const feeds = [action, undone].some((one) => isNourish(one) || isNourishPawns(one))
     const barrelOf = (playerId: string): FlightEnd =>

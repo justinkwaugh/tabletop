@@ -23,6 +23,7 @@ import {
     isReclaimImmunitySeal,
     isRevealPouches,
     isSpendRegionTile,
+    isStoreSulfur,
     isTax,
     isTendLandscape,
     type MilitarySpaceId,
@@ -390,6 +391,17 @@ const Drawers: Readonly<Record<ActionType, Drawer>> = {
             taken.length > 0 ? row(taken, toBarrel(playerId, sulfurToBarrel)) : [Nothing]
         )
     },
+    /** R-4.10.2 Sulfur kept in the supply has gone nowhere, so its sentence says it. */
+    [ActionType.StoreSulfur]: (action) =>
+        isStoreSulfur(action) && action.metadata && action.toBarrel > 0
+            ? picture(
+                  undefined,
+                  row(
+                      { kind: 'good', good: 'sulfur', tally: counted(action.toBarrel) },
+                      toBarrel(action.playerId, action.toBarrel)
+                  )
+              )
+            : undefined,
     [ActionType.Tax]: (action) => {
         if (!isTax(action) || !action.metadata) {
             return undefined

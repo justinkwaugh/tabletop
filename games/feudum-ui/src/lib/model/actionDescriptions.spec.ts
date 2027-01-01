@@ -233,6 +233,11 @@ const Lines: Readonly<
         actor: 'You took favours 1 food · 1 bead flipped',
         other: 'Ana took favours 1 food · 1 bead flipped'
     },
+    [ActionType.StoreSulfur]: {
+        action: ActionSamples[ActionType.StoreSulfur],
+        actor: 'You put 2 sulfur into the barrel',
+        other: 'Ana put 2 sulfur into the barrel'
+    },
     [ActionType.PlayMandate]: {
         action: ActionSamples[ActionType.PlayMandate],
         actor: 'You played Mandate 7 for 3s · used Forest II for iron',
@@ -330,10 +335,15 @@ afterAll(() => {
 })
 
 describe('R-X.1 Every action type has its line (contract: Game log and history)', () => {
-    it('The logic package lists 40 types, and each has a line', () => {
+    it('R-4.10.2 sulfur kept in the supply is counted in its line', () => {
+        const kept = { ...ActionSamples[ActionType.StoreSulfur], toBarrel: 0 }
+        expect(describeAction(kept, viewOf('p1'))).toBe('You kept 3 sulfur in the supply')
+    })
+
+    it('The logic package lists 41 types, and each has a line', () => {
         const types = Object.values(ActionType)
 
-        expect(types).toHaveLength(40)
+        expect(types).toHaveLength(41)
         for (const type of types) {
             expect(Lines[type], type).toBeDefined()
             expect(Lines[type].action.type, type).toBe(type)

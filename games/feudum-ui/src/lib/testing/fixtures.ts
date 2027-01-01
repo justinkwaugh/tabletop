@@ -28,6 +28,9 @@ import {
     type ActionCardKind,
     ActionType,
     cardTurnSeat,
+    collectGroup,
+    collectLandscapesOffer,
+    harvestOffers,
     ChickenSpaces,
     exploreDrawCount,
     fillLandscape,
@@ -76,8 +79,9 @@ import {
     type WritId,
     WineBarrelCapacity
 } from '@tabletop/feudum'
-import { fillBarrel, holdFood, noSulfurLeft, threePawns } from './followUpTable.js'
+import { aloneLeft, fillBarrel, holdFood, noSulfurLeft, threePawns } from './followUpTable.js'
 import { seatRowIndex } from './guildTable.js'
+import { hydrated } from './sessionSteps.js'
 import { recordedTable } from './recordedGame.js'
 import { tendLandscape } from './roundEndTable.js'
 import { holdRank } from './reeves.js'
@@ -2553,6 +2557,40 @@ export const Fixtures = {
             return { host, seat }
         }
     },
+    'cards-harvest-sulfur': {
+        arranged:
+            'R-3.11-H1, R-4.10.2 Three farms and a +2 bead but no Farmer, for three favours taken unseen, and sulfur alone left in the haversack: over most of a game.',
+        build: async () => {
+            const { host, seat } = await rulingFarm('merchant', [
+                'influence',
+                'harvest',
+                'tax',
+                'guild'
+            ])
+            host.edit((state) => {
+                placeMarker(state, seat, emptySpace(state, 'farm'))
+                placeMarker(state, seat, emptySpace(state, 'farm'))
+                state.recomputeRanks()
+                giveBead(state, seat)
+                aloneLeft(state, seat, 'sulfur')
+            })
+            return { host, seat }
+        }
+    },
+    'store-sulfur': {
+        arranged: 'R-4.10.2 As cards-harvest-sulfur, its favours taken unseen.',
+        build: async () => {
+            const { host, seat } = await fixtureNamed('cards-harvest-sulfur').build()
+            const [{ spaceId }] = harvestOffers(hydrated(host.state), seat).farms
+            await host.send(seat, {
+                type: ActionType.Harvest,
+                revealsInfo: true,
+                spaceId,
+                mode: 'favours'
+            })
+            return { host, seat }
+        }
+    },
     'cards-harvest-short': {
         arranged:
             'R-3.11-H2 The haversack holds 6 goods for a harvest of 7: one favour is left to take. Emptying it takes many harvests.',
@@ -4694,6 +4732,28 @@ export const Fixtures = {
             })
             await forfeitRound(host)
             return { host, seat: first(host) }
+        }
+    },
+    'dawn-store-sulfur': {
+        arranged:
+            'R-4.12.3, R-4.10.2 As dawn-collect-mine, the other seat tending a mine too, under this seat, and having answered: over most of a game.',
+        build: async () => {
+            const host = await dawnNext((state, [ana, bram]) => {
+                tendLandscape(state, bram, ana)
+                tendMine(state, bram, ana)
+                tendMine(state, ana, bram)
+                fillBarrel(state, ana, 1)
+            })
+            await forfeitRound(host)
+            const [ana, bram] = host.order
+            const offer = collectLandscapesOffer(hydrated(host.state), bram)
+            assertExists(offer, 'R-4.12.3 The serf is asked')
+            await host.send(bram, {
+                type: ActionType.CollectLandscapes,
+                spaceIds: offer.spaces.map(({ spaceId }) => spaceId),
+                simultaneousGroupId: collectGroup(hydrated(host.state))
+            })
+            return { host, seat: ana }
         }
     },
     'dawn-collect-writs': {

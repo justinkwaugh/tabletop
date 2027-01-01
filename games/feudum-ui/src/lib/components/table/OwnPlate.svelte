@@ -24,6 +24,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import PaidTile from './PaidTile.svelte'
     import PlateTag from './PlateTag.svelte'
+    import SulfurSplits from './SulfurSplits.svelte'
     import TileGoods from './TileGoods.svelte'
 
     let {
@@ -313,6 +314,16 @@
             <div class:lined={group}><TileGoods room={mayAsk} {paint} {phone} /></div>
         </div>
     {/if}
+    {#if plate.sulfurSplits}
+        <div class="under hung" class:sulfur={!phone} data-plate-sulfur {@attach hangs}>
+            <SulfurSplits
+                splits={plate.sulfurSplits}
+                {paint}
+                {phone}
+                press={(split) => gameSession.storeSulfur(split)}
+            />
+        </div>
+    {/if}
     {#if group && open}
         <div
             class="under box"
@@ -538,6 +549,11 @@
         padding: 5px;
         border: 2px solid var(--feudum-accent);
         border-radius: 12px;
+    }
+
+    .hung.sulfur {
+        right: auto;
+        left: 0;
     }
 
     .hung.asking {

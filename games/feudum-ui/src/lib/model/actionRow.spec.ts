@@ -435,6 +435,17 @@ const Pictures: Readonly<Record<ActionType, Expected>> = {
             ]
         }
     },
+    [ActionType.StoreSulfur]: {
+        actor: {
+            rows: [
+                [
+                    { kind: 'good', good: 'sulfur', tally: { count: 2 } },
+                    Arrow,
+                    { kind: 'barrel', playerId: 'p1' }
+                ]
+            ]
+        }
+    },
     [ActionType.ReclaimImmunitySeal]: {
         actor: {
             rows: [

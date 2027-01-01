@@ -24,7 +24,7 @@ import {
     fillBarrel,
     holdFood,
     seatedAtCards,
-    foodAloneLeft,
+    aloneLeft,
     threePawns,
     type SeatTable,
     atScarceNourishing
@@ -2218,7 +2218,7 @@ describe('R-4.10 Nourish', () => {
                 threePawns(state, seat)
                 holdFood(state, seat, 1)
                 giveTile(state, seat)
-                foodAloneLeft(state, seat)
+                aloneLeft(state, seat, 'food')
             })
         )
         expect(feeders(session)).toMatchObject([

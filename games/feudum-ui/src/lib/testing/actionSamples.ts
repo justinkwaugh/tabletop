@@ -41,6 +41,7 @@ import {
     type SpendRegionTile,
     type StartRound,
     type StarveThePeople,
+    type StoreSulfur,
     type Tax,
     type TendLandscape
 } from '@tabletop/feudum'
@@ -360,6 +361,12 @@ export const ActionSamples: Readonly<Record<ActionType, GameAction>> = {
             favours: { ...EmptyGoods, food: 1 },
             beadsFlipped: 1
         }
+    }),
+    [ActionType.StoreSulfur]: sample<StoreSulfur>({
+        ...Base,
+        type: ActionType.StoreSulfur,
+        toBarrel: 2,
+        metadata: { gained: 3 }
     }),
     [ActionType.PlayMandate]: sample<PlayMandate>({
         ...Base,

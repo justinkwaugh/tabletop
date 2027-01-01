@@ -43,9 +43,10 @@ export function watchingPanelOf({ state, viewerId }: WatchingInput): WatchingPan
             return combat?.defenderId !== undefined ? on([combat.defenderId]) : undefined
         case MachineState.AwaitingImmunity:
             return starve ? on([starve.targetPlayerId]) : undefined
-        // R-4.10-H4, R-4.12.3
+        // R-4.10-H4, R-4.12.3, R-4.10.2
         case MachineState.Nourishing:
         case MachineState.CollectingLandscapes:
+        case MachineState.StoringSulfur:
             return on(state.activePlayerIds)
         default: {
             const [deciderId] = state.activePlayerIds

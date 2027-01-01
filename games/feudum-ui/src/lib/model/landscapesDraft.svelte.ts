@@ -15,6 +15,7 @@ import {
 } from '@tabletop/feudum'
 import { spaceTarget, type BoardTarget, type StagePick } from './boardOffer.js'
 import { ResourceWords, spaceLabel, type FlowPlay } from './cardFlows.js'
+import type { TurnContext } from './cardModes.js'
 import { playUnless } from './deciderDraft.svelte.js'
 import { changedCopy } from './stateCopy.js'
 import { StepsDraft } from './stepsDraft.svelte.js'
@@ -103,6 +104,24 @@ export class LandscapesDraft extends StepsDraft<CollectStep> {
             })
         )
     })
+
+    /** R-4.10.2 A ruler's share put in the barrel meanwhile takes room a press counted on. */
+    protected override standing(
+        { state, playerId }: TurnContext,
+        steps: readonly CollectStep[]
+    ): readonly CollectStep[] {
+        const left = new Set(
+            steps.filter(({ press }) => press === 'leave').map(({ spaceId }) => spaceId)
+        )
+        let room = barrelRoom(state, playerId)
+        return steps.filter(({ spaceId, press }) => {
+            if (press !== 'barrel' || left.has(spaceId)) {
+                return true
+            }
+            room -= 1
+            return room >= 0
+        })
+    }
 
     /** R-4.3.4 */
     open: readonly SpaceId[] = $derived(

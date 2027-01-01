@@ -22,6 +22,7 @@ export const Scenarios = {
     'card-improve-tend-landscape': 'cards-tend-landscape',
     'card-explore': 'cards-explore',
     'card-harvest': 'cards-harvest-bead',
+    'card-harvest-sulfur': 'cards-harvest-sulfur',
     'card-tax': 'cards-tax-knight',
     'card-conquer-add-to-the-attack': 'conquer-commit-writs',
     'card-conquer-a-feudum': 'conquer-feudum',

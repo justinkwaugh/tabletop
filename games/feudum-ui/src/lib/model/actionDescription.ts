@@ -54,6 +54,7 @@ import {
     isSpendRegionTile,
     isStartRound,
     isStarveThePeople,
+    isStoreSulfur,
     isTax,
     isTendLandscape,
     type KnightRowId,
@@ -1295,6 +1296,13 @@ function plainLine(action: GameAction, words: Words): string | undefined {
     }
     if (isSpendRegionTile(action)) {
         return `${words.who(action.playerId)} used ${tileName(action.tileId)} for ${action.good}${action.sulfurToBarrel ? ' to the barrel' : ''}`
+    }
+    if (isStoreSulfur(action)) {
+        const { toBarrel, metadata } = action
+        const who = words.who(action.playerId)
+        return toBarrel > 0
+            ? `${who} put ${toBarrel} sulfur into the barrel`
+            : `${who} kept ${metadata?.gained ?? 'the'} sulfur in the supply`
     }
     if (isPlaceVessel(action)) {
         const { metadata } = action

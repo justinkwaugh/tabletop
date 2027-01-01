@@ -81,6 +81,7 @@ import {
     isGuildAction,
     isRollProgressDie,
     isScoreGame,
+    isStoreSulfur,
     type Epoch,
     LastEpoch,
     sunray,
@@ -108,6 +109,7 @@ import {
     StartingGoodsChosen,
     startingPawnOffers,
     StartingSpaceIds,
+    StoreSulfur,
     taxPreview,
     isPlayDefend,
     type TileId,
@@ -115,6 +117,7 @@ import {
 } from '@tabletop/feudum'
 import { describeAction, type ActionLineView } from './actionDescription.js'
 import type { PlaceName } from './roundEnd.js'
+import { sulfurSplitsOf, type SulfurSplit } from './sulfurSplit.js'
 import { attackAnswerOf, LetItGo, royalImmunityChip } from './answerAttack.js'
 import { AnswerStarveDraft } from './answerStarveDraft.svelte.js'
 import { AtWillDraft, type AtWillContext, type AtWillPanel } from './atWillDraft.svelte.js'
@@ -611,7 +614,10 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
             return undefined
         }
         const { machineState, activePlayerIds } = this.gameState
-        const sent = this.actions.findLast(({ playerId }) => playerId === me)?.id
+        // R-4.10.2 Storing sulfur answers a question of its own, beside whatever else is asked.
+        const sent = this.actions.findLast(
+            (action) => action.playerId === me && !isStoreSulfur(action)
+        )?.id
         return `${me}:${machineState}:${activePlayerIds.includes(me)}:${sent}`
     })
 
@@ -3254,6 +3260,12 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
     /** R-4.6.3 */
     private countedAtSend: PlateChanges = $state.raw(NoPlateChanges)
 
+    /** R-4.10.2 */
+    private sulfurSplits: readonly SulfurSplit[] | undefined = $derived.by(() => {
+        const context = this.cardSent ? undefined : this.deciding(ActionType.StoreSulfur)
+        return context && sulfurSplitsOf(context)
+    })
+
     ownPlate: OwnPlateView | undefined = $derived.by(() => {
         const me = this.myPlayerId
         if (!me) {
@@ -3262,8 +3274,10 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
         const goods = this.plateGoods
         const staged = this.guild.onPlate
         const room = this.feedsNow ? this.nourish.tileRoom : undefined
+        const { sulfurSplits } = this
         return {
             playerId: me,
+            ...(sulfurSplits ? { sulfurSplits } : {}),
             ...(goods ? { goods } : {}),
             ...(room ? { goodsRoom: room.asked } : {}),
             ...(staged.size > 0 && !this.cardSent ? { staged } : {}),
@@ -3768,6 +3782,15 @@ export class FeudumGameSession extends GameSession<FeudumProjectedState, Hydrate
         if (this.favours.popup) {
             await this.sendCardPlay({
                 build: (maker) => maker.createPlayerAction(ChooseFavours, { favours: null })
+            })
+        }
+    }
+
+    /** R-4.10.2 */
+    async storeSulfur({ toBarrel }: SulfurSplit) {
+        if (this.sulfurSplits) {
+            await this.sendCardPlay({
+                build: (maker) => maker.createPlayerAction(StoreSulfur, { toBarrel })
             })
         }
     }

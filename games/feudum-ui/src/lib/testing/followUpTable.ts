@@ -51,11 +51,15 @@ export function noSulfurLeft(state: HydratedFeudumGameState, playerId: string): 
     state.supply.haversack.sulfur = 0
 }
 
-/** R-4.3.3 With a seat that is not this one. */
-export function foodAloneLeft(state: HydratedFeudumGameState, playerId: string): void {
+/** R-4.3.3 The other goods are with a seat that is not this one. */
+export function aloneLeft(
+    state: HydratedFeudumGameState,
+    playerId: string,
+    alone: 'food' | 'sulfur'
+): void {
     const other = state.players.find((player) => player.playerId !== playerId)
     assertExists(other, 'Another seat plays')
-    for (const good of Goods.filter((one) => one !== 'food')) {
+    for (const good of Goods.filter((one) => one !== alone)) {
         other.goods[good] += state.supply.haversack[good]
         state.supply.haversack[good] = 0
     }

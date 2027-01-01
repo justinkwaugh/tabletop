@@ -9,6 +9,7 @@ import {
 } from '@tabletop/feudum'
 import type { DraftChoice } from './deciderDraft.svelte.js'
 import type { GoodsAsked } from './goodsAsked.js'
+import type { SulfurSplit } from './sulfurSplit.js'
 import type { TilePays } from './tileCover.js'
 import { tileArt, tileName, type TileArt } from './tileName.js'
 import { NoPlateChanges, type PlateChanges } from './tradeOnPlate.js'
@@ -65,6 +66,8 @@ export interface OwnPlateView {
     readonly goods?: readonly PlateGood[]
     /** R-4.3.3 */
     readonly goodsRoom?: GoodsAsked
+    /** R-4.10.2 */
+    readonly sulfurSplits?: readonly SulfurSplit[]
 }
 
 function counted(count: number, one: string, many: string = `${one}s`) {
