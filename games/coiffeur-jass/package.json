@@ -17,6 +17,7 @@
         "lint": "eslint ."
     },
     "dependencies": {
+        "@tabletop/card-games": "workspace:*",
         "@tabletop/common": "workspace:*",
         "typebox": "^1.0.79"
     },

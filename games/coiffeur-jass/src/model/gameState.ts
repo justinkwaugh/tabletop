@@ -1,4 +1,12 @@
 import {
+    addToTrick,
+    cardsInTricks,
+    currentTrick,
+    nextContributor,
+    startTrick,
+    tricksWonBy
+} from '@tabletop/card-games'
+import {
     assert,
     assertExists,
     GameState,
@@ -225,7 +233,7 @@ export class HydratedCoiffeurJassGameState
         this.declarerId = playerId
         this.contract = contract
         this.declaration = declaration
-        this.trick = { leaderId: playerId, plays: [] }
+        startTrick(this, playerId)
     }
 
     currentDeclaration(): Declaration {
@@ -238,14 +246,13 @@ export class HydratedCoiffeurJassGameState
     }
 
     currentTrick(): Trick {
-        assertExists(this.trick, 'No trick is in play')
-        return this.trick
+        return currentTrick(this)
     }
 
     nextToPlay(): string {
-        const trick = this.currentTrick()
-        const last = trick.plays.at(-1)
-        return last === undefined ? trick.leaderId : this.turnManager.nextPlayer(last.playerId)
+        return nextContributor(this.currentTrick(), (playerId) =>
+            this.turnManager.nextPlayer(playerId)
+        )
     }
 
     legalPlays(playerId: string): string[] {
@@ -262,16 +269,22 @@ export class HydratedCoiffeurJassGameState
     // Returns the trick's winner once it is complete.
     playCard(playerId: string, cardId: string): { trickWinnerId?: string } {
         assert(this.legalPlays(playerId).includes(cardId), `${playerId} cannot play ${cardId}`)
-        const trick = this.currentTrick()
         this.player(playerId).removeFromHand(cardId)
-        trick.plays.push({ playerId, cardId })
-        if (trick.plays.length < this.players.length) {
+        const won = addToTrick(
+            this,
+            { playerId, cardId },
+            {
+                size: this.players.length,
+                winnerOf: (plays) => trickWinner(plays, this.currentRule())
+            }
+        )
+        if (won === undefined) {
             return {}
         }
-        const winnerId = trickWinner(trick.plays, this.currentRule())
-        this.tricks.push({ plays: trick.plays, winnerId })
-        this.trick = this.isHandOver() ? undefined : { leaderId: winnerId, plays: [] }
-        return { trickWinnerId: winnerId }
+        if (!this.isHandOver()) {
+            startTrick(this, won.winnerId)
+        }
+        return { trickWinnerId: won.winnerId }
     }
 
     isHandOver(): boolean {
@@ -282,8 +295,8 @@ export class HydratedCoiffeurJassGameState
         const trump = trumpOfDeclaration(this.currentDeclaration())
         const lastWinnerId = this.tricks.at(-1)?.winnerId
         return this.seats().map((playerId) => {
-            const won = this.tricks.filter((trick) => trick.winnerId === playerId)
-            const cardIds = won.flatMap((trick) => trick.plays.map((play) => play.cardId))
+            const won = tricksWonBy(this.tricks, [playerId])
+            const cardIds = cardsInTricks(won)
             const lastTrick = playerId === lastWinnerId
             return {
                 playerId,
