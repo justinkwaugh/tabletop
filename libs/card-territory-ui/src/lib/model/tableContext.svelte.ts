@@ -150,10 +150,10 @@ type TableMembers =
     | 'twoLegStopOf'
     | 'undo'
     | 'undoableAction'
-    | 'waitingLine'
     | 'undoableTargets'
     | 'updatingVisibleState'
     | 'view'
+    | 'waitingLine'
     | 'watching'
     | 'wonSpaces'
 
