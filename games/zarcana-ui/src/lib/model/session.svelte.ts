@@ -552,14 +552,12 @@ export class ZarcanaGameSession extends CardTableSession<
 
     // With targets offered at once, the uses alike but for their minion, by the key of the one
     // standing for them all: the pyramid acted on itself where it is a minion, otherwise the
-    // strongest minion. The label is part of what they do: a sword shrinks or destroys by its
-    // minion's size.
+    // strongest minion.
     private alikeChoices: ReadonlyMap<string, UseChoice[]> = $derived.by(() => {
         if (!this.targetFirst) return new Map()
         return alikeUses(
             this.everyChoice,
-            ({ target, label, use }) =>
-                [target ?? '', label, JSON.stringify(withoutMinion(use))].join(' '),
+            ({ target, use }) => [target ?? '', JSON.stringify(withoutMinion(use))].join(' '),
             (choice) => choice.key,
             (choice, than) => this.actsBetter(rankingOf(choice), rankingOf(than))
         )

@@ -301,10 +301,33 @@ test('royalty is wild on the board, and Death destroys a larger pyramid at once'
 
     await openScenario(page, 'Major 13 death')
     await page.locator('[aria-label="Space 0, 0"]').click({ force: true })
+    await expect(panel).toContainText('choose a minion')
     await page.locator('[aria-label="Pyramid 5"]').dispatchEvent('click')
     await panel.getByRole('button', { name: 'Destroy it' }).click()
     await page.getByText('History', { exact: true }).click()
     await expect(page.locator('.history')).toContainText(/destroyed Bob's .*on Eight of Swords/)
+})
+
+test('a sword shrinks a pyramid past a size its owner has run out of', async ({ page }) => {
+    await openScenario(page, 'Suit swords')
+    const file = new URL('../src/scenarios/suit-swords.json', import.meta.url)
+    const position = JSON.parse(readFileSync(file, 'utf8'))
+    // Bob's other mediums, beside the one already on the board.
+    for (const id of [21, 22, 23, 24]) {
+        position.state.board.pyramids.push({ id, x: -1, y: 1, facing: 'up' })
+    }
+    await page.getByLabel('Scenario file').setInputFiles({
+        name: 'position.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(position))
+    })
+    await expect(page.locator('[aria-label="Pyramid 24"]')).toHaveCount(1)
+    await page.locator('[aria-label="Space 0, 0"]').click({ force: true })
+    await expect(page.locator('.panel')).toContainText('choose a minion')
+    await page.locator('[aria-label="Pyramid 5"]').dispatchEvent('click')
+    await page.locator('.panel').getByRole('button', { name: 'Shrink to small' }).click()
+    await page.getByText('History', { exact: true }).click()
+    await expect(page.locator('.history')).toContainText(/shrank Bob's .*on Eight of Swords/)
 })
 
 test('a player with no pyramids may place one, or draw, pass or call the end', async ({ page }) => {

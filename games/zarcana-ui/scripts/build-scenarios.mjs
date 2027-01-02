@@ -193,7 +193,7 @@ const POWERS = [
     ['suit-cups', C(3), Up],
     ['suit-rods', R(4), South],
     ['suit-coins', D(3), South],
-    ['suit-swords', S(3), East],
+    ['suit-swords', S(3), North],
     ['suit-royalty', S(13), South],
     ['major-00-fool', Major.Fool, Up],
     ['major-01-magician', Major.Magician, Up],

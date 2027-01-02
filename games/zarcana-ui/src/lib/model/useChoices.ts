@@ -1,8 +1,10 @@
 import { sizeName, type Space, targetSpaceOf } from '@tabletop/card-territory'
+import { assertExists } from '@tabletop/common'
 import { CHOOSE, pieceTargetKey, spaceTargetKey } from '@tabletop/card-territory-ui'
 import {
     attackOutcome,
     cardName,
+    grownPiece,
     type HydratedZarcanaGameState,
     isLegalUse,
     Power,
@@ -62,12 +64,15 @@ export function useChoice(
     // A pyramid added is the player's own colour.
     const color = state.faction(STOCK.factionOf(use.minionId)).color
     switch (use.kind) {
-        case UseKind.Grow:
+        case UseKind.Grow: {
+            const grown = grownPiece(state, use.pieceId)
+            assertExists(grown, 'A pyramid that can grow')
             return {
                 ...base,
                 target: pieceTargetKey(use.pieceId),
-                label: CHOOSE.growTo(sizeName(STOCK.sizeOf(use.pieceId) + 1))
+                label: CHOOSE.growTo(sizeName(STOCK.sizeOf(grown)))
             }
+        }
         case UseKind.Clone:
             return {
                 ...base,
@@ -86,11 +91,11 @@ export function useChoice(
             return { ...base, target: spaceTargetKey(target), label }
         }
         case UseKind.Attack: {
-            const size = STOCK.sizeOf(use.pieceId)
             const power = usedPower(state.requireFrame().power, use.kind)
-            const outcome = attackOutcome(state, power, use.minionId, use.pieceId)
-            const shrinks = outcome?.destroyed === false
-            const blow = shrinks ? CHOOSE.shrinkTo(sizeName(size - 1)) : CHOOSE.destroy()
+            const outcome = attackOutcome(state, power, use.pieceId)
+            const blow = outcome.destroyed
+                ? CHOOSE.destroy()
+                : CHOOSE.shrinkTo(sizeName(STOCK.sizeOf(outcome.to)))
             const label = use.demand
                 ? `${blow} and demand ${use.demand} card${use.demand > 1 ? 's' : ''}`
                 : blow

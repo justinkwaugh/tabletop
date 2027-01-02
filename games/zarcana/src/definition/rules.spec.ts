@@ -345,6 +345,22 @@ describe('suit powers', () => {
         expect(cloned.board.pyramids).toHaveLength(2)
     })
 
+    it('grows past a size its owner has run out of, and not with none larger left', () => {
+        const mediums = STOCK.piecesOf(0, PyramidSize.Medium).map((id) => pyramid(id, 1, 0))
+        const larges = STOCK.piecesOf(0, PyramidSize.Large).map((id) => pyramid(id, 2, 0))
+        const grow: PowerUse = { kind: UseKind.Grow, minionId: small(0), pieceId: small(0) }
+        const growWith = (others: typeof mediums) => {
+            const { game, state } = position({
+                territories: square([CUP, ROD, COIN]),
+                pyramids: [pyramid(small(0), 0, 0), ...others]
+            })
+            const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
+            return use(game, activated, grow)
+        }
+        expect(growWith(mediums).board.pyramids).toContainEqual(pyramid(large(0), 0, 0))
+        fails(() => growWith([...mediums, ...larges]))
+    })
+
     it('moves a lying pyramid where it points, standing it up, never into the void', () => {
         const { game, state } = position({
             territories: square([ROD, CUP]),
@@ -393,31 +409,56 @@ describe('suit powers', () => {
         fails(() => use(blocked.game, tried, { kind: UseKind.Build, minionId: small(0) }, true))
     })
 
-    it('shrinks a larger pyramid, destroys a smaller or equal one, never itself', () => {
+    it.each([
+        ['small', small(0)],
+        ['medium', medium(0)],
+        ['large', large(0)]
+    ])('shrinks a pyramid a size, or destroys a small one, attacked by a %s', (_, attacker) => {
+        const attacked = (pieceId: number) => {
+            const { game, state } = position({
+                territories: square([SWORD, CUP]),
+                pyramids: [pyramid(attacker, 0, 0, Facing.East), pyramid(pieceId, 1, 0)]
+            })
+            const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
+            return use(game, activated, { kind: UseKind.Attack, minionId: attacker, pieceId })
+                .board.pyramids.map((piece) => piece.id)
+                .filter((id) => id !== attacker)
+        }
+        expect(attacked(large(1))).toEqual([medium(1)])
+        expect(attacked(medium(1))).toEqual([small(1)])
+        expect(attacked(small(1))).toEqual([])
+    })
+
+    it('never attacks with a pyramid itself', () => {
         const { game, state } = position({
             territories: square([SWORD, CUP]),
-            pyramids: [
-                pyramid(small(0), 0, 0, Facing.East),
-                pyramid(large(1), 1, 0),
-                pyramid(small(1), 1, 0)
-            ]
+            pyramids: [pyramid(medium(0), 0, 0), pyramid(small(0), 0, 0)]
         })
         const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
-        const shrunk = use(game, activated, {
-            kind: UseKind.Attack,
-            minionId: small(0),
-            pieceId: large(1)
-        })
-        expect(shrunk.board.pyramids.map((piece) => piece.id)).toContain(medium(1))
-        const destroyed = use(game, activated, {
-            kind: UseKind.Attack,
-            minionId: small(0),
-            pieceId: small(1)
-        })
-        expect(destroyed.board.pyramids).toHaveLength(2)
         fails(() =>
-            use(game, activated, { kind: UseKind.Attack, minionId: small(0), pieceId: small(0) })
+            use(game, activated, { kind: UseKind.Attack, minionId: medium(0), pieceId: medium(0) })
         )
+    })
+
+    it('shrinks a pyramid past a size its owner has run out of, destroying it with none left', () => {
+        const mediums = STOCK.piecesOf(1, PyramidSize.Medium).map((id) => pyramid(id, 1, 1))
+        const smalls = STOCK.piecesOf(1, PyramidSize.Small).map((id) => pyramid(id, 0, 1))
+        const attackWith = (others: typeof mediums) => {
+            const { game, state } = position({
+                territories: square([SWORD, CUP, COIN, ROD, ROD + 1]),
+                pyramids: [pyramid(small(0), 0, 0, Facing.East), pyramid(large(1), 1, 0), ...others]
+            })
+            const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
+            return use(game, activated, {
+                kind: UseKind.Attack,
+                minionId: small(0),
+                pieceId: large(1)
+            })
+                .board.pyramids.filter((piece) => piece.x === 1 && piece.y === 0)
+                .map((piece) => piece.id)
+        }
+        expect(attackWith(mediums)).toEqual([small(1)])
+        expect(attackWith([...mediums, ...smalls])).toEqual([])
     })
 
     it('attacks a card only when nobody stands on it, stranding the wasteland beyond', () => {
@@ -468,29 +509,6 @@ describe('major arcana', () => {
         const activate = { type: ActionType.ActivateTerritory, x: 0, y: 0 }
         const idle = act(empty.game, empty.state, activate)
         fails(() => use(empty.game, idle, { kind: UseKind.AttackCard, minionId: small(0) }))
-    })
-
-    it('lets Death alone attack a pyramid that cannot shrink', () => {
-        const attackWith = (cardId: number) => {
-            const { game, state } = position({
-                territories: square([cardId, CUP]),
-                pyramids: [
-                    pyramid(small(0), 0, 0, Facing.East),
-                    pyramid(large(1), 1, 0),
-                    ...STOCK.piecesOf(1, PyramidSize.Medium).map((id) => pyramid(id, 1, 1))
-                ]
-            })
-            const activated = act(game, state, { type: ActionType.ActivateTerritory, x: 0, y: 0 })
-            const attack: PowerUse = {
-                kind: UseKind.Attack,
-                minionId: small(0),
-                pieceId: large(1)
-            }
-            return use(game, activated, attack)
-        }
-        fails(() => attackWith(SWORD))
-        const after = attackWith(Major.Death)
-        expect(after.board.pyramids.map((piece) => piece.id)).not.toContain(large(1))
     })
 
     describe('the Magician', () => {
