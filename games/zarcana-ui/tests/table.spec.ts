@@ -929,9 +929,8 @@ test('while waiting, the panel tells all the last turn did', async ({ page }) =>
     await page.getByRole('button', { name: 'Options', exact: true }).click()
     await page.getByText('Protected mode').click()
     await page.getByLabel('Protected view').selectOption({ index: 0 })
-    await expect(panel).toContainText(
-        /^Alice activated Strength, then added a small .*, then added a small /
-    )
+    await expect(panel).toContainText(/Alice\s*activated Strength, then added/)
+    await expect(panel.getByRole('img', { name: 'a small pyramid' })).toHaveCount(2)
 })
 
 test('a card of the hand held is drawn large, and the tap that puts it away plays nothing', async ({

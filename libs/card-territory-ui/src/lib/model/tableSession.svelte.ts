@@ -41,7 +41,7 @@ import { boardView, type BoardView } from '../board/view.js'
 import { coinLook } from '../board/coinLook.svelte.js'
 import { minimalLook } from '../board/minimalLook.svelte.js'
 import type { HistoryRules } from '../history/historyEntries.js'
-import { lastTold } from '../history/lastTold.js'
+import { lastTold, type TurnTold } from '../history/lastTold.js'
 import { type TurnRestart, turnRestart } from '../history/turnRestart.js'
 import type { Phrase } from '../words/phrase.js'
 import { arranged, loadHandOrder, saveHandOrder } from './handOrder.js'
@@ -449,7 +449,7 @@ export abstract class CardTableSession<
     })
 
     // What the panel says while the viewer waits: their own sealed bid, or what last happened.
-    waitingLine: string = $derived.by(() => {
+    waitingLine: string | TurnTold = $derived.by(() => {
         const ownBid = this.bidding ? ownBidWords(this.myFactions) : undefined
         return ownBid ?? this.lastLine ?? 'Bidding for turn order'
     })
@@ -697,11 +697,11 @@ export abstract class CardTableSession<
     // The actions behind the state shown.
     private shownActions: GameAction[] = $derived(this.actions.slice(0, this.gameState.actionCount))
     // While waiting: the last thing that happened, as shown, a turn by all it did so far.
-    lastLine: string | undefined = $derived.by(() =>
+    lastLine: string | TurnTold | undefined = $derived.by(() =>
         lastTold(this.shownActions, this.historyRules, {
-            playerName: (playerId) => this.getPlayerName(playerId),
             action: (action) => this.describeAction(action),
-            step: (action, turn) => this.describeTurnStep(action, turn)
+            step: (action, turn) => this.describeTurnStep(action, turn),
+            coins: (action) => this.moveCoins(action)
         })
     )
 

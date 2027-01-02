@@ -13,6 +13,7 @@
         PowerCoin,
         PromptPanel,
         PromptWords,
+        WaitingLine,
         SuitCoins,
         TAKE_BACK,
         uncapitalized
@@ -120,7 +121,7 @@
                     : `Final scores: ${scores}`}{/snippet}
         </GameEnd>
     {:else if !session.acting}
-        <PromptWords text={session.waitingLine} />
+        <WaitingLine />
     {:else if session.canBid}
         {@const lifted = session.liftedBid}
         <span

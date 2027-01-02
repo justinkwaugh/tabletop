@@ -1,4 +1,5 @@
 <script lang="ts">
+    import HistoryLine from './HistoryLine.svelte'
     import { PyramidSize, sizeName } from '@tabletop/card-territory'
     import {
         asPyramidColor,
@@ -6,6 +7,7 @@
         NoUndo,
         PromptPanel,
         PromptWords,
+        WaitingLine,
         PyramidGlyph
     } from '@tabletop/card-territory-ui'
     import { attackTotal, cardName, STOCK } from '@tabletop/zark-city'
@@ -87,7 +89,9 @@
             {#snippet detail()}By holding all three cards of a power block{/snippet}
         </GameEnd>
     {:else if !session.acting}
-        <PromptWords text={session.waitingLine} />
+        <WaitingLine>
+            {#snippet line(step)}<HistoryLine {step} />{/snippet}
+        </WaitingLine>
     {:else if session.canBid}
         {@const lifted = session.liftedBid}
         {#if lifted !== undefined}
