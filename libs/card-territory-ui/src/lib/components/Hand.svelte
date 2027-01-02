@@ -102,9 +102,10 @@
             choosableInView(cardId) || takeBacks.some((takeBack) => takeBack.cardId === cardId)
     )
     // A card of the hand held is drawn large to read, a tap on it still its own.
-    const handLook = new CloseLook(() => true, true)
-    const handLookAt = $derived(
-        handLook.shown && hand.includes(handLook.shown.cardId) ? handLook.shown : undefined
+    const handLook = new CloseLook(
+        () => true,
+        true,
+        (cardId) => hand.includes(cardId)
     )
     function orderPile(inOrder: boolean) {
         closeLook.close()
@@ -234,6 +235,8 @@
                 (lifted ? acting && session.canTakeBackPlay : extras.length === 0),
             taken: () => handLook.shown !== undefined,
             start: () => {
+                // The press is a drag now, and no hold.
+                handLook.close()
                 const fan = slot.parentElement!
                 const placed = [...fan.children].filter(
                     (node): node is HTMLElement =>
@@ -960,7 +963,7 @@
 </div>
 
 {#if closeLook.shown}<CardCloseUp at={closeLook.shown} onclose={closeLook.close} />{/if}
-{#if handLookAt}<CardCloseUp at={handLookAt} onclose={handLook.close} />{/if}
+{#if handLook.shown}<CardCloseUp at={handLook.shown} onclose={handLook.close} />{/if}
 
 {#snippet newest()}<span class="newest">Newest</span>{/snippet}
 {#snippet top()}<span class="newest">Top of the pile</span>{/snippet}

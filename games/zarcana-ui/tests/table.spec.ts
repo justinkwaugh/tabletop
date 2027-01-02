@@ -1000,3 +1000,40 @@ test('a card of the hand held is drawn large, and the tap that puts it away play
     await page.mouse.click(at.x, at.y)
     await expect(panel).not.toContainText('Play or activate a card')
 })
+
+test('a drag begun before the hold is up draws no card large', async ({ page }) => {
+    await openScenario(page, 'Middle game')
+    const box = await page.locator('.fan .slot').nth(1).boundingBox()
+    if (!box) throw Error('The hand is shown')
+    const at = { x: box.x + 12, y: box.y + box.height * 0.6 }
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+    // Just past where a drag begins, then held still for longer than a hold takes.
+    await page.mouse.move(at.x + 9, at.y)
+    await expect(page.locator('.slot.dragged')).toHaveCount(1)
+    await page.waitForTimeout(600)
+    await expect(page.locator('.close-look')).toHaveCount(0)
+    await page.mouse.up()
+})
+
+test('a card read large that leaves the hand takes no tap with it', async ({ page }) => {
+    await openScenario(page, 'Major 01 magician')
+    const panel = page.locator('.panel')
+    const large = page.locator('.close-look')
+    const hand = page.locator('.hand .fan .hit')
+    await page.locator('[aria-label="Space 0, 0"]').click({ force: true })
+    await panel.getByRole('button', { name: 'Draw', exact: true }).click()
+    await expect(hand).toHaveCount(3)
+    const box = await hand.last().boundingBox()
+    if (!box) throw Error('The hand is shown')
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.6)
+    await page.mouse.down()
+    await expect(large).toBeVisible()
+    await page.mouse.up()
+    // Back to before it was drawn.
+    await page.keyboard.press('ArrowLeft')
+    await expect(hand).toHaveCount(2)
+    await expect(large).toHaveCount(0)
+    await page.getByRole('tab', { name: 'History' }).click()
+    await expect(page.locator('.history')).toBeVisible()
+})
