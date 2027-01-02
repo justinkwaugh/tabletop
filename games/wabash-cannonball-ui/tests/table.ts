@@ -1,5 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { railroadDefinition, type RailroadId } from '@tabletop/wabash-cannonball'
+import {
+    isPayGeneralDividends,
+    railroadDefinition,
+    type RailroadId
+} from '@tabletop/wabash-cannonball'
 import type { WabashGameSession } from '../src/lib/model/session.svelte.js'
 
 declare global {
@@ -143,6 +147,28 @@ export async function openChicagoTurn(page: Page) {
         await press(page, actionArea(page).getByRole('button', { name: 'Pass', exact: true }))
     }
     await expect(header(page)).toContainText('Pick an Action')
+}
+
+// At the game's end each ticket lists what the recorded last General Dividends paid its player,
+// railroad by railroad, and their total.
+export async function expectLastDividendTickets(page: Page) {
+    const action = await session(page, (s) => s.actions.at(-1))
+    if (!isPayGeneralDividends(action) || !action.metadata) {
+        throw Error('The game did not end with General Dividends')
+    }
+    const { payouts } = action.metadata
+    const tickets = table(page).locator('[data-player]')
+    await expect(tickets).toHaveCount(4)
+    for (const ticket of await tickets.all()) {
+        const playerId = await ticket.getAttribute('data-player')
+        const paid = payouts.filter((payout) => payout.playerId === playerId)
+        const total = paid.reduce((sum, payout) => sum + payout.amount, 0)
+        await expect(ticket.locator('.cash')).toContainText('Final cash')
+        await expect(ticket.locator('.line .amount')).toHaveText(
+            paid.map((payout) => `+$${payout.amount}`)
+        )
+        await expect(ticket.locator('.total')).toHaveText(`Last dividend +$${total}`)
+    }
 }
 
 // The tracks above the map on a desktop: the Actions and the Development panels.
