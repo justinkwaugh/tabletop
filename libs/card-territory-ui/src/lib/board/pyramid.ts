@@ -237,6 +237,9 @@ const PLASTIC: Record<PyramidColor, { body: Rgb; deep: Rgb; lit: Rgb }> = {
 }
 
 const LIGHT: Vec3 = normalize([-0.5, 0.35, 0.8])
+// How far a piece's shadow falls, as a share of where the light would cast it: at its full length a
+// large piece's reached over the next card.
+const SHADOW_REACH = 0.85
 
 function between(from: number, to: number, share: number): number {
     return from + (to - from) * share
@@ -619,8 +622,9 @@ export function drawPyramid(
     const mouthFacing = dot(baseNormal, view.toViewer) > 0.05
     const corners = [...base, apex]
     // Cast along the light onto the table.
+    const fall = SHADOW_REACH / LIGHT[2]
     const cast = corners.map(([x, y, z]) =>
-        project(view, [x - (LIGHT[0] / LIGHT[2]) * z, y - (LIGHT[1] / LIGHT[2]) * z, 0])
+        project(view, [x - LIGHT[0] * fall * z, y - LIGHT[1] * fall * z, 0])
     )
     return {
         faces,

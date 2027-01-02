@@ -60,7 +60,7 @@
 
 <style>
     .shadow {
-        fill: rgb(10 5 20 / 0.32);
+        fill: rgb(10 5 20 / 0.2);
     }
 
     /* A flavour that moves a pyramid's pips itself hides these (animators/powerScene.ts). */
