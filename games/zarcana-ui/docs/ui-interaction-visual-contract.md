@@ -13,6 +13,8 @@ The shared table's behaviour is in [the card-territory contract](../../../libs/c
 - **Any minion's.** A plain draw, Justice's trade and Judgement do the same whichever minion uses them, so none is asked for.
 - **The Sun.** Its cards from the hand are offered in the hand, raised, and the deck is marked beside them: a tap on either lays it, and none is listed in the prompt.
 - **The Moon.** The territory is chosen first, then where it goes.
+- **The Tower.** A tap on a pyramid it could strike offers the blow, then destroying the card under it.
+- **Growing.** A tap on a pyramid grows it at once; one is added by a tap on the card, though the shared contract would list both.
 - **The Emperor.** The blow is chosen first, then the cards demanded, drawn as fans of card backs.
 - **Cards on a card.** What the Fool turns over and what the World copies lie on it, each on the last, the coins of those under showing, until the last has no power left; then all go to the discard pile together. A card turned over has no Skip while it can be used.
 - **Restriction icons.** Beside the prompt on a wide screen; on a phone only as the reason a power can do nothing.
@@ -37,8 +39,9 @@ The shared table's behaviour is in [the card-territory contract](../../../libs/c
 | Major 15 devil            | turn two pyramids, Undo once, Done  | one turn taken back, the other sent; the history says how many |
 | Major 18 moon             | choose the minion, then a space     | the territory first, then its destinations marked              |
 | Major 04 emperor          | strike the pyramid to the east      | destroyed, then the demand's fans of backs                     |
+| Major 16 tower            | tap the pyramid to the east         | its blow and the card under it both offered                    |
 | Major 01 magician         | choose a suit, then another         | the marks follow the suit                                      |
 | Major 10 wheel of fortune | lay the card, change to Bob's view  | Alice has its eye, Bob does not                                |
 | Ready to call the end     | call it and play the last turns out | "turns left" counts down to the caller's own, then the tally   |
 
-`tests/table.spec.ts` automates the Devil, the Moon, the wild suits, who acts, the restriction icons and face-down cards. The others are checked by hand.
+`tests/table.spec.ts` automates the Devil, the Moon, the Tower, the wild suits, who acts, the restriction icons and face-down cards. The others are checked by hand.

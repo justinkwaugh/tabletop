@@ -753,9 +753,13 @@ export class ZarcanaGameSession extends CardTableSession<
     }
 
     private chooseTarget(target: string) {
-        const choices = this.chooser.ofMinion.filter((choice) => choice.target === target)
-        const [only] = choices
         this.play.set(withTarget(this.play.current, target))
+        // The Tower strikes a pyramid or the card under it: a tap on the pyramid may mean either.
+        // Growing one sends at once, as a pyramid is added by a tap on the card.
+        const choices = this.chooser.targeted.filter(
+            (choice) => choice.target === target || choice.use.kind === UseKind.AttackCard
+        )
+        const [only] = choices
         // What shows a card nobody knew waits for its button, which says it cannot be undone.
         if (choices.length === 1 && only && !only.destination && !this.reveals(only)) {
             this.chooseUse(only)

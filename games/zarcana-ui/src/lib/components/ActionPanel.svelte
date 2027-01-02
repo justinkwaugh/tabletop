@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { cardName, drawLimit, Power, STOCK, UseKind } from '@tabletop/zarcana'
+    import { attackOutcome, cardName, drawLimit, Power, STOCK, UseKind } from '@tabletop/zarcana'
     import { PyramidSize, sizeName } from '@tabletop/card-territory'
     import {
         ASK,
@@ -38,11 +38,24 @@
     )
 
     // The pyramid a choice leaves, pictured on a phone in place of its words:
-    // the one a cup or the Lovers add, or the player's own the Hierophant leaves in its place.
+    // what a sword leaves of the pyramid it attacks, the one a cup or the Lovers add,
+    // or the player's own the Hierophant leaves in its place.
     // One on its own has room for its words.
     function pictureOf(choice: UseChoice): { picture: ChoicePicture } | undefined {
         if (session.listedChoices.length === 1) return undefined
         const use = choice.use
+        const power = session.powerInUse
+        // Not where cards are demanded besides, which a picture leaves out.
+        if (use.kind === UseKind.Attack && use.demand === undefined && power !== undefined) {
+            const outcome = attackOutcome(state, power, use.pieceId)
+            return {
+                picture: {
+                    color: session.pieceColorOf(state, use.pieceId),
+                    size: STOCK.sizeOf(outcome.destroyed ? use.pieceId : outcome.to),
+                    destroyed: outcome.destroyed
+                }
+            }
+        }
         if (
             use.kind === UseKind.Clone ||
             use.kind === UseKind.PlaceInWasteland ||
