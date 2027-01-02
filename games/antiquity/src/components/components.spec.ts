@@ -1,9 +1,10 @@
+import { addAxial } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { BUILDINGS, BUILDING_TYPES, BuildingType } from './buildings.js'
 import { canPayWith, possiblePayments, shortfall, suggestedPayment } from './costs.js'
 import { Good } from './goods.js'
 import { HOUSE_COUNT, houseCost } from './houses.js'
-import { mapSlots } from './layouts.js'
+import { cornerTiles, tileCenters } from './layouts.js'
 import { TILE_IDS, TILE_PAIRS, tileHexes } from './tiles.js'
 import { printedMap } from '../model/map.js'
 import { buildingOffsets, footprint } from '../model/estate.js'
@@ -21,16 +22,30 @@ describe('map tiles', () => {
     })
 
     it.each([2, 3, 4])('lays the tiles for %i players edge to edge', (count) => {
-        const slots = mapSlots(count)
-        expect(slots).toHaveLength(count * 2)
-        expect(slots.filter(({ start }) => start)).toHaveLength(count)
+        const centers = tileCenters(count)
+        expect(centers).toHaveLength(count * 2)
         const map = printedMap(
-            slots.map(({ center }) => ({ tileId: '1' as const, rotation: 0 as const, center }))
+            centers.map((center) => ({ tileId: '1' as const, rotation: 0 as const, center }))
         )
         expect(map.hexes.size).toBe(count * 2 * 61)
         const reached = new Set(['0,0'])
         for (const hex of reached) for (const next of map.adjacent(hex)) reached.add(next)
         expect(reached.size).toBe(map.hexes.size)
+    })
+
+    it.each([
+        { count: 2, corners: [0, 3] },
+        { count: 3, corners: [0, 3, 5] },
+        { count: 4, corners: [0, 2, 5, 7] }
+    ])('starts $count players on the corners, wherever the map lies', ({ count, corners }) => {
+        const centers = tileCenters(count)
+        expect(cornerTiles(centers)).toEqual(corners)
+        const elsewhere = centers.map((center) => addAxial(center, { q: -7, r: 12 })).reverse()
+        expect(
+            cornerTiles(elsewhere)
+                .map((tile) => centers.length - 1 - tile)
+                .sort()
+        ).toEqual(corners)
     })
 })
 

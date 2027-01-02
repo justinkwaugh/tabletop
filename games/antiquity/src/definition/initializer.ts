@@ -11,7 +11,7 @@ import {
     type UninitializedGameState
 } from '@tabletop/common'
 import { Good, countGoods } from '../components/goods.js'
-import { mapSlots } from '../components/layouts.js'
+import { tileCenters } from '../components/layouts.js'
 import { EXPLORATION_GOODS, STARTING_WOOD } from '../components/setup.js'
 import { ROTATIONS, TILE_COPIES, TILE_PAIRS } from '../components/tiles.js'
 import {
@@ -90,7 +90,7 @@ export class AntiquityGameInitializer
     private dealMap(playerCount: number, prng: Prng): PlacedTile[] {
         const box = TILE_PAIRS.flatMap((pair) => Array.from({ length: TILE_COPIES }, () => pair))
         shuffle(box, prng.random)
-        return mapSlots(playerCount).map(({ center }, index) => ({
+        return tileCenters(playerCount).map((center, index) => ({
             tileId: box[index][prng.randInt(2)],
             rotation: ROTATIONS[prng.randInt(ROTATIONS.length)],
             center

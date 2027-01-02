@@ -1,14 +1,13 @@
-import { mapSlots } from '../components/layouts.js'
+import { cornerTiles } from '../components/layouts.js'
 import type { HydratedAntiquityGameState } from './gameState.js'
 import { cityHexes, type HexId } from './hexes.js'
 import { touchesCity } from './fieldwork.js'
 
 export function startingTiles(state: HydratedAntiquityGameState): number[] {
+    const { tiles, cities } = state.countryside
     const map = state.countryside.survey().map
-    const taken = state.countryside.cities.map(({ center }) => map.hex(center).tile)
-    return mapSlots(state.players.length).flatMap(({ start }, tile) =>
-        start && !taken.includes(tile) ? [tile] : []
-    )
+    const taken = cities.map(({ center }) => map.hex(center).tile)
+    return cornerTiles(tiles.map(({ center }) => center)).filter((tile) => !taken.includes(tile))
 }
 
 export function firstCityProblem(
