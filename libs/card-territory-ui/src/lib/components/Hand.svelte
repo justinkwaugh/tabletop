@@ -101,6 +101,11 @@
         (cardId) =>
             choosableInView(cardId) || takeBacks.some((takeBack) => takeBack.cardId === cardId)
     )
+    // A card of the hand held is drawn large to read, a tap on it still its own.
+    const handLook = new CloseLook(() => true, true)
+    const handLookAt = $derived(
+        handLook.shown && hand.includes(handLook.shown.cardId) ? handLook.shown : undefined
+    )
     function orderPile(inOrder: boolean) {
         closeLook.close()
         session.showDiscardsInOrder(inOrder)
@@ -227,6 +232,7 @@
             may: () =>
                 !session.isViewingHistory &&
                 (lifted ? acting && session.canTakeBackPlay : extras.length === 0),
+            taken: () => handLook.shown !== undefined,
             start: () => {
                 const fan = slot.parentElement!
                 const placed = [...fan.children].filter(
@@ -707,6 +713,9 @@
                     class="cards fan"
                     class:holding-out={heldOut !== undefined}
                     style:--gaps={Math.max(slots.length - 1, 1)}
+                    role="presentation"
+                    {...handLook.handlers}
+                    {@attach handLook.panel}
                 >
                     {#each slots as { cardId, out, away }, index (cardId)}
                         {@const offset = index - (slots.length - 1) / 2}
@@ -723,6 +732,7 @@
                             class:parted={spread !== 0}
                             class:over={drawOver && session.offeredHand.has(cardId)}
                             class:dragged={dragged?.cardId === cardId}
+                            data-card={out || isHiddenCard(cardId) ? undefined : cardId}
                             data-offered={!out && session.offeredHand.has(cardId) ? '' : undefined}
                             style:translate={spread === 0 ? undefined : `${spread}px 0`}
                             style:--tilt="{out
@@ -950,6 +960,7 @@
 </div>
 
 {#if closeLook.shown}<CardCloseUp at={closeLook.shown} onclose={closeLook.close} />{/if}
+{#if handLookAt}<CardCloseUp at={handLookAt} onclose={handLook.close} />{/if}
 
 {#snippet newest()}<span class="newest">Newest</span>{/snippet}
 {#snippet top()}<span class="newest">Top of the pile</span>{/snippet}

@@ -933,3 +933,29 @@ test('while waiting, the panel tells all the last turn did', async ({ page }) =>
         /^Alice activated Strength, then added a small .*, then added a small /
     )
 })
+
+test('a card of the hand held is drawn large, and the tap that puts it away plays nothing', async ({
+    page
+}) => {
+    await openScenario(page, 'Middle game')
+    const panel = page.locator('.panel')
+    const large = page.locator('.close-look')
+    const card = page.locator('.fan .slot').nth(1)
+    const box = await card.boundingBox()
+    if (!box) throw Error('The hand is shown')
+    const at = { x: box.x + 12, y: box.y + box.height * 0.6 }
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+    await expect(large).toBeVisible()
+    // A slip of the finger as it is read is no drag, and letting go is no tap.
+    await page.mouse.move(at.x + 14, at.y, { steps: 4 })
+    await expect(page.locator('.slot.dragged')).toHaveCount(0)
+    await page.mouse.up()
+    await expect(large).toBeVisible()
+    await expect(panel).toContainText('Play or activate a card')
+    await page.mouse.click(at.x, at.y)
+    await expect(large).toBeHidden()
+    await expect(panel).toContainText('Play or activate a card')
+    await page.mouse.click(at.x, at.y)
+    await expect(panel).not.toContainText('Play or activate a card')
+})

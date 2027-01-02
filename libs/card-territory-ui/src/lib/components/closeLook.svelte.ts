@@ -4,6 +4,8 @@ import { visualClientRect } from '@tabletop/frontend-components'
 
 const HOLD_MS = 380
 const HOLD_SLIP = 10
+// How long after a press held is let go its own click may still come.
+const CLICK_MS = 400
 
 export type CloseLookAt = { cardId: number; card: DOMRect; panel: DOMRect }
 
@@ -18,12 +20,26 @@ export class CloseLook {
     private pressedAt: Point | undefined
     private held = false
 
-    constructor(private readonly chooses: (cardId: number) => boolean) {}
+    // `alone`: the press that puts the card away does nothing else, where the cards and what lies
+    // round them would otherwise take it as a move.
+    constructor(
+        private readonly chooses: (cardId: number) => boolean,
+        private readonly alone = false
+    ) {}
 
     readonly panel: Attachment<HTMLElement> = (panel) => {
         // A press outside the panel puts the card away; one on the card itself it hears.
-        const elsewhere = ({ target }: MouseEvent) => {
+        const elsewhere = (event: MouseEvent) => {
+            const { target } = event
             if (!this.shown || !(target instanceof Element)) return
+            if (this.alone) {
+                if (target.closest('.close-look')) return
+                event.preventDefault()
+                event.stopPropagation()
+                if (this.held) this.held = false
+                else this.close()
+                return
+            }
             if (!panel.contains(target) && !target.closest('.close-look')) this.close()
         }
         window.addEventListener('click', elsewhere, true)
@@ -77,7 +93,10 @@ export class CloseLook {
                 this.letGo()
             }
         },
-        onpointerup: () => this.letGo(),
+        onpointerup: () => {
+            this.letGo()
+            if (this.held) setTimeout(() => (this.held = false), CLICK_MS)
+        },
         onscroll: this.close,
         // Android's own menu for a press held.
         oncontextmenu: (event: Event) => event.preventDefault(),
