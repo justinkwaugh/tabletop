@@ -428,6 +428,8 @@
                 {height}
                 scale={numberLook.size}
                 {coinRight}
+                {art}
+                clip="{uid}-clip"
             />
         {/if}
         {#if drawCoins}

@@ -1,13 +1,7 @@
 <script lang="ts">
     import type { Attachment } from 'svelte/attachments'
-    import {
-        groundBoxes,
-        numeralGround,
-        numeralInks,
-        numeralPlace
-    } from '../board/centreNumeral.js'
+    import { numeralInks, numeralPlace, printedCover } from '../board/centreNumeral.js'
     import { BANNER_LETTERING, letteredWidth, onceLettered, textWidth } from '../fonts/fonts.js'
-    import { squareness } from '../board/geometry.js'
 
     // A major's or a pip's numeral drawn larger on the tarot art, over the one printed there
     // (board/centreNumeral.ts), inside its card's SVG, centred on 0,0.
@@ -17,7 +11,9 @@
         width,
         height,
         scale,
-        coinRight
+        coinRight,
+        art,
+        clip
     }: {
         cardId: number
         mark: string
@@ -26,6 +22,9 @@
         scale: number
         // The right edge of the coin in the card's top corner.
         coinRight: number
+        // Where the art lies on the card, and the id of the card's outline, which clips it.
+        art: { x: number; y: number; width: number }
+        clip: string
     } = $props()
 
     // The Fool's 0 is lettered as a capital O narrowed, as his art's is an upright oval.
@@ -43,22 +42,15 @@
         fit()
         return onceLettered(fit)
     }
-    const shape = $derived(squareness(width, height))
     const at = $derived(numeralPlace({ width, height }, scale, share, coinRight))
-    // None on a card with nothing printed there.
-    const ground = $derived(numeralGround(cardId))
+    const cover = $derived(printedCover(cardId, art))
     const inks = $derived(numeralInks(cardId))
-    // Each side of the numeral drawn over the art, as a share of its size: wide enough to hide
-    // the one printed under it.
+    // Each side of the numeral drawn over the art, as a share of its size.
     const EDGE = 0.09
     const TEXT_SCALE = 0.1
 </script>
 
-{#if ground && shape < 1}
-    {#each groundBoxes(cardId, at, { width, height }) as box, index (index)}
-        <rect {...box} fill={ground} opacity={shape > 0 ? 1 - shape : undefined}></rect>
-    {/each}
-{/if}
+{#if cover}<rect {...cover} clip-path="url(#{clip})"></rect>{/if}
 <g
     class="centre-numeral"
     transform="translate({at.x} {at.middle}) scale({TEXT_SCALE * squeeze} {TEXT_SCALE})"

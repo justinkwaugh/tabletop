@@ -1,4 +1,4 @@
-import { Major, minorCard, rankOf, Suit, suitOf } from '@tabletop/card-territory'
+import { Major, minorCard, Suit } from '@tabletop/card-territory'
 import { cardRules, drawnAsMajor } from './cardRules.js'
 import type { FaceBox } from './emblems.js'
 import { squareness } from './geometry.js'
@@ -55,8 +55,6 @@ export type NumeralPlace = {
     x: number
     middle: number
     font: number
-    // How wide the numeral is.
-    across: number
 }
 
 // Where a numeral `share` wide for its size goes on a card `width` by `height`, centred on 0,0:
@@ -80,137 +78,96 @@ export function numeralPlace(
     return {
         x,
         middle: top + capitals / 2,
-        font,
-        across: share * font
+        font
     }
 }
 
-// The art's colour round its printed numeral, which fills the gaps between the letters of one drawn
-// over it, so none of the printed one shows there. Measured from the art's pixels.
-const PIP_GROUNDS: Record<Suit, readonly string[]> = {
-    [Suit.Cups]: [
-        '#a5d2e6',
-        '#a0d3e6',
-        '#71bbd3',
-        '#b09e97',
-        '#c3dfe9',
-        '#95cfe6',
-        '#67969f',
-        '#f8eb57',
-        '#a3cfde'
-    ],
-    [Suit.Coins]: [
-        '#c5e0e7',
-        '#cfc8c5',
-        '#dad3d0',
-        '#f5e65a',
-        '#d2c6c2',
-        '#dbd3d0',
-        '#d9d2d1',
-        '#f2dd4f',
-        '#cec8c6'
-    ],
-    [Suit.Swords]: [
-        '#7facb7',
-        '#d2c7c4',
-        '#cec5c3',
-        '#a2cfdf',
-        '#d1c8c4',
-        '#f9ec64',
-        '#dfdcdc',
-        '#030303',
-        '#010101'
-    ],
-    [Suit.Rods]: [
-        '#d2c8c3',
-        '#e2d27d',
-        '#f5eb7b',
-        '#80c7e0',
-        '#afd8e9',
-        '#7ec6e0',
-        '#afdaea',
-        '#7ec4db',
-        '#92cde6'
-    ]
-}
-const MAJOR_GROUNDS: Partial<Record<number, string>> = {
-    [Major.Fool]: '#f7eb68',
-    [Major.Magician]: '#f3e659',
-    [Major.HighPriestess]: '#89c8df',
-    [Major.Empress]: '#f9ed6f',
-    [Major.Emperor]: '#d2552a',
-    [Major.Hierophant]: '#d4d0cf',
-    [Major.Lovers]: '#faf17f',
-    [Major.Chariot]: '#f4e771',
-    [Major.Strength]: '#f6eb68',
-    [Major.Hermit]: '#5c868b',
-    [Major.WheelOfFortune]: '#89c8df',
-    [Major.Justice]: '#f7eb6f',
-    [Major.HangedMan]: '#d4d0ce',
-    [Major.Death]: '#020101',
-    [Major.Temperance]: '#cfc7c5',
-    [Major.Devil]: '#010101',
-    [Major.Tower]: '#d0c5c5',
-    [Major.Star]: '#7ec1d3',
-    [Major.Moon]: '#96d0e7',
-    [Major.Sun]: '#9fd0de',
-    [Major.Judgement]: '#95cfe8',
-    [Major.World]: '#a0d3e5'
+// A numeral as the art prints it: where its ink lies, in the art's pixels (left, top, right and
+// bottom), and the art's colour round it, which hides it under one drawn larger.
+export type PrintedNumeral = {
+    ground: string
+    box: readonly [left: number, top: number, right: number, bottom: number]
 }
 
-export function numeralGround(cardId: number): string | undefined {
-    const suit = suitOf(cardId)
-    if (suit !== undefined) return PIP_GROUNDS[suit][(rankOf(cardId) ?? 0) - 2]
-    return cardRules.extraCard(cardId)?.numeralGround ?? MAJOR_GROUNDS[cardId]
+// Measured from the art's pixels.
+const PRINTED_NUMERALS: Partial<Record<number, PrintedNumeral>> = {
+    [Major.Fool]: { ground: '#f7eb68', box: [182, 30, 207, 54] },
+    [Major.Magician]: { ground: '#f3e659', box: [178, 19, 204, 47] },
+    [Major.HighPriestess]: { ground: '#89c8df', box: [183, 15, 213, 36] },
+    [Major.Empress]: { ground: '#f9ed6f', box: [182, 21, 221, 48] },
+    [Major.Emperor]: { ground: '#d2552a', box: [166, 20, 224, 53] },
+    [Major.Hierophant]: { ground: '#d4d0cf', box: [177, 19, 223, 45] },
+    [Major.Lovers]: { ground: '#faf17f', box: [172, 23, 215, 51] },
+    [Major.Chariot]: { ground: '#f4e771', box: [167, 21, 230, 47] },
+    [Major.Strength]: { ground: '#f6eb68', box: [167, 25, 231, 53] },
+    [Major.Hermit]: { ground: '#5c868b', box: [171, 20, 229, 52] },
+    [Major.WheelOfFortune]: { ground: '#89c8df', box: [177, 19, 219, 49] },
+    [Major.Justice]: { ground: '#f7eb6f', box: [167, 21, 219, 49] },
+    [Major.HangedMan]: { ground: '#d4d0ce', box: [170, 15, 233, 38] },
+    [Major.Death]: { ground: '#020101', box: [173, 23, 226, 47] },
+    [Major.Temperance]: { ground: '#cfc7c5', box: [149, 19, 210, 44] },
+    [Major.Devil]: { ground: '#010101', box: [168, 17, 220, 40] },
+    [Major.Tower]: { ground: '#d0c5c5', box: [171, 23, 237, 50] },
+    [Major.Star]: { ground: '#7ec1d3', box: [169, 18, 245, 41] },
+    [Major.Moon]: { ground: '#96d0e7', box: [164, 17, 239, 40] },
+    [Major.Sun]: { ground: '#9fd0de', box: [163, 15, 238, 38] },
+    [Major.Judgement]: { ground: '#95cfe8', box: [168, 19, 226, 39] },
+    [Major.World]: { ground: '#a0d3e5', box: [162, 15, 223, 41] },
+    [minorCard(Suit.Cups, 2)]: { ground: '#a5d2e6', box: [188, 21, 225, 48] },
+    [minorCard(Suit.Cups, 3)]: { ground: '#a0d3e6', box: [178, 18, 221, 45] },
+    [minorCard(Suit.Cups, 4)]: { ground: '#71bbd3', box: [171, 27, 210, 50] },
+    [minorCard(Suit.Cups, 5)]: { ground: '#b09e97', box: [184, 27, 214, 53] },
+    [minorCard(Suit.Cups, 6)]: { ground: '#c3dfe9', box: [175, 21, 222, 48] },
+    [minorCard(Suit.Cups, 7)]: { ground: '#95cfe6', box: [169, 23, 224, 51] },
+    [minorCard(Suit.Cups, 8)]: { ground: '#67969f', box: [162, 28, 222, 60] },
+    [minorCard(Suit.Cups, 9)]: { ground: '#f8eb57', box: [169, 30, 216, 55] },
+    [minorCard(Suit.Cups, 10)]: { ground: '#a3cfde', box: [181, 18, 211, 46] },
+    [minorCard(Suit.Coins, 2)]: { ground: '#c5e0e7', box: [185, 21, 221, 50] },
+    [minorCard(Suit.Coins, 3)]: { ground: '#cfc8c5', box: [185, 24, 212, 41] },
+    [minorCard(Suit.Coins, 4)]: { ground: '#dad3d0', box: [168, 23, 230, 50] },
+    [minorCard(Suit.Coins, 5)]: { ground: '#f5e65a', box: [177, 16, 216, 38] },
+    [minorCard(Suit.Coins, 6)]: { ground: '#d2c6c2', box: [174, 17, 228, 40] },
+    [minorCard(Suit.Coins, 7)]: { ground: '#dbd3d0', box: [151, 18, 220, 45] },
+    [minorCard(Suit.Coins, 8)]: { ground: '#d9d2d1', box: [159, 21, 230, 48] },
+    [minorCard(Suit.Coins, 9)]: { ground: '#f2dd4f', box: [175, 22, 225, 49] },
+    [minorCard(Suit.Coins, 10)]: { ground: '#cec8c6', box: [181, 25, 224, 52] },
+    [minorCard(Suit.Swords, 2)]: { ground: '#7facb7', box: [173, 22, 218, 49] },
+    [minorCard(Suit.Swords, 3)]: { ground: '#d2c7c4', box: [174, 22, 218, 50] },
+    [minorCard(Suit.Swords, 4)]: { ground: '#cec5c3', box: [177, 24, 227, 47] },
+    [minorCard(Suit.Swords, 5)]: { ground: '#a2cfdf', box: [170, 17, 215, 44] },
+    [minorCard(Suit.Swords, 6)]: { ground: '#d1c8c4', box: [175, 22, 225, 51] },
+    [minorCard(Suit.Swords, 7)]: { ground: '#f9ec64', box: [168, 31, 237, 56] },
+    [minorCard(Suit.Swords, 8)]: { ground: '#dfdcdc', box: [167, 19, 227, 45] },
+    [minorCard(Suit.Swords, 9)]: { ground: '#030303', box: [179, 18, 229, 48] },
+    [minorCard(Suit.Swords, 10)]: { ground: '#010101', box: [185, 22, 214, 43] },
+    [minorCard(Suit.Rods, 2)]: { ground: '#d2c8c3', box: [178, 25, 216, 51] },
+    [minorCard(Suit.Rods, 3)]: { ground: '#e2d27d', box: [173, 22, 209, 47] },
+    [minorCard(Suit.Rods, 4)]: { ground: '#f5eb7b', box: [182, 21, 235, 43] },
+    [minorCard(Suit.Rods, 5)]: { ground: '#80c7e0', box: [184, 23, 219, 50] },
+    [minorCard(Suit.Rods, 6)]: { ground: '#afd8e9', box: [166, 23, 224, 52] },
+    [minorCard(Suit.Rods, 7)]: { ground: '#7ec6e0', box: [170, 24, 226, 52] },
+    [minorCard(Suit.Rods, 8)]: { ground: '#afdaea', box: [172, 18, 234, 46] },
+    [minorCard(Suit.Rods, 9)]: { ground: '#7ec4db', box: [177, 25, 224, 48] },
+    [minorCard(Suit.Rods, 10)]: { ground: '#92cde6', box: [180, 22, 219, 50] }
 }
 
-// The printed numerals that reach past one drawn over them at the settled size, as the art's
-// pixels they lie in: left, top, right and bottom.
-const PRINTED_PAST: Partial<Record<number, readonly [number, number, number, number]>> = {
-    [Major.Magician]: [179, 18, 206, 48],
-    [Major.Hierophant]: [176, 19, 224, 47],
-    [Major.Strength]: [165, 25, 233, 52],
-    [Major.Temperance]: [149, 19, 212, 43],
-    [minorCard(Suit.Cups, 2)]: [188, 21, 225, 48],
-    [minorCard(Suit.Cups, 4)]: [169, 25, 210, 51],
-    [minorCard(Suit.Cups, 5)]: [184, 27, 214, 53],
-    [minorCard(Suit.Cups, 8)]: [162, 28, 222, 60],
-    [minorCard(Suit.Cups, 9)]: [169, 30, 216, 55],
-    [minorCard(Suit.Coins, 4)]: [168, 23, 230, 50],
-    [minorCard(Suit.Coins, 5)]: [179, 16, 216, 43],
-    [minorCard(Suit.Coins, 6)]: [173, 16, 229, 41],
-    [minorCard(Suit.Coins, 7)]: [151, 18, 220, 45],
-    [minorCard(Suit.Coins, 10)]: [181, 25, 224, 52],
-    [minorCard(Suit.Swords, 2)]: [173, 22, 218, 49],
-    [minorCard(Suit.Swords, 5)]: [170, 17, 215, 44],
-    [minorCard(Suit.Swords, 7)]: [168, 31, 237, 56],
-    [minorCard(Suit.Rods, 4)]: [182, 21, 235, 43],
-    [minorCard(Suit.Rods, 5)]: [184, 23, 219, 50],
-    [minorCard(Suit.Rods, 6)]: [166, 23, 224, 52]
-}
-
-// What is filled with the art's ground under a numeral placed on a card `width` by `height`: the
-// numeral's own box, and the printed one's where it reaches past it.
-export function groundBoxes(
+// What hides the numeral the art prints, wherever the art lies on the card (cardArt): none on a
+// card with none printed.
+export function printedCover(
     cardId: number,
-    at: NumeralPlace,
-    { width, height }: { width: number; height: number }
-): { x: number; y: number; width: number; height: number }[] {
-    const tall = at.font * CAPITALS
-    const own = { x: at.x - at.across / 2, y: at.middle - tall / 2, width: at.across, height: tall }
-    const printed = PRINTED_PAST[cardId]
-    if (!printed) return [own]
-    const px = width / ART_ACROSS
-    const [left, top, right, bottom] = printed
-    return [
-        own,
-        {
-            x: left * px - width / 2,
-            y: top * px - height / 2,
-            width: (right - left) * px,
-            height: (bottom - top) * px
-        }
-    ]
+    art: { x: number; y: number; width: number }
+): { x: number; y: number; width: number; height: number; fill: string } | undefined {
+    const printed = cardRules.extraCard(cardId)?.printed ?? PRINTED_NUMERALS[cardId]
+    if (!printed) return undefined
+    const px = art.width / ART_ACROSS
+    const [left, top, right, bottom] = printed.box
+    return {
+        x: art.x + left * px,
+        y: art.y + top * px,
+        width: (right - left) * px,
+        height: (bottom - top) * px,
+        fill: printed.ground
+    }
 }
 
 // The cards whose art is dark where the numeral stands, as the art's own are white there.
