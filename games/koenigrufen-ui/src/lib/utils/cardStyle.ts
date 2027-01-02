@@ -46,8 +46,11 @@ export function cardWidthShare(style: CardStyle): number {
     return DeckAspects[style.deck] / (5 / 9)
 }
 
+// Every pack stands this tall, for the width its place is laid out for.
+export const CardHeight = 9 / 5
+
 export function cardShape(style: CardStyle): CardShape {
-    return { width: cardWidthShare(style), height: 9 / 5, corner: 0.07 }
+    return { width: cardWidthShare(style), height: CardHeight, corner: 0.07 }
 }
 
 export const SuitSymbols: Readonly<Record<Suit, string>> = {

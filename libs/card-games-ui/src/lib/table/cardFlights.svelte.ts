@@ -14,13 +14,6 @@ export type FlyingCard = {
     width: number
 }
 
-export type FlightPresenter = {
-    // Presence only: adds flying cards before the state swap; `clear` removes them all after.
-    show(cards: FlyingCard[]): void
-    clear(): void
-    isViewer(playerId: string): boolean
-}
-
 // Where a flight starts or ends: an element's centre, at the width of the card drawn there.
 export type CardSpot = { element: Element; cardWidth?: number }
 
@@ -36,7 +29,15 @@ export type Flight = {
     duration: number
 }
 
-type Timeline = AnimationContext['actionTimeline']
+// Card widths in board pixels, as `--card-w` gives them, for a spot that draws no card of its own.
+export type FlightSizes = {
+    // A card's height for its width, as in its CardShape.
+    readonly cardHeight: number
+    readonly seatCard: number
+    readonly handCard: number
+}
+
+export type Timeline = AnimationContext['actionTimeline']
 
 export type ShownFlights = {
     flights: Flight[]
@@ -46,34 +47,30 @@ export type ShownFlights = {
     seatWidth: number
 }
 
-// Cards are drawn this tall for their width.
-const CardAspect = 9 / 5
-// The 5:9 width a drawn card is laid out for, read from its height: cards of either pack stand
-// equally tall, though each pack's own width is narrower.
-export function layoutWidthOf(element: Element): number {
-    return element.getBoundingClientRect().height / CardAspect
-}
-
-// A card's width in a seat's stack of backs, for a spot that draws none, and in my hand.
-const SeatCardWidth = 37
-const HandCardWidth = 112
+const Fade = 0.12
 
 // Draws cards over the table and flies them from one spot to another, fading as they land. The
-// state swap then shows them where they arrived.
+// state swap then shows them where they arrived. `FlyingCards` draws `cards`.
 export class CardFlights {
+    // Presence only: cards in the air, drawn before the state swap and cleared after it.
+    cards: FlyingCard[] = $state.raw([])
+
     private flying = new Map<string, HTMLElement>()
 
     constructor(
         private places: CardPlaces,
-        private presenter: FlightPresenter
+        private sizes: FlightSizes,
+        readonly isViewer: (playerId: string) => boolean
     ) {}
 
     attach(key: string): Attachment<HTMLElement> {
         return register(this.flying, key)
     }
 
-    isViewer(playerId: string): boolean {
-        return this.presenter.isViewer(playerId)
+    // The width a drawn card is laid out for, read from its height, so that cards of a narrower
+    // pack stand equally tall.
+    layoutWidthOf(element: Element): number {
+        return element.getBoundingClientRect().height / this.sizes.cardHeight
     }
 
     // A player's cards land in my hand when they are mine, else on their seat's backs.
@@ -82,12 +79,12 @@ export class CardFlights {
         if (hand) {
             // An empty hand (before a deal) lands its cards at a hand card's size.
             const card = hand.querySelector('.card')
-            const width = card ? layoutWidthOf(card) : HandCardWidth * scaleOf(hand)
+            const width = card ? this.layoutWidthOf(card) : this.sizes.handCard * scaleOf(hand)
             return { element: hand, cardWidth: width }
         }
         const back = this.places.lastBackOf(playerId)
         if (back) {
-            return { element: back, cardWidth: layoutWidthOf(back) }
+            return { element: back, cardWidth: this.layoutWidthOf(back) }
         }
         const seat = this.places.seatOf(playerId)
         return seat ? { element: seat } : undefined
@@ -109,7 +106,7 @@ export class CardFlights {
         }
         const boardScale = scaleOf(board)
         const origin = board.getBoundingClientRect()
-        const seatWidth = SeatCardWidth * boardScale
+        const seatWidth = this.sizes.seatCard * boardScale
         const cards = flights.map((flight) => {
             const start = centerOf(flight.from.element)
             const width = flight.from.cardWidth ?? seatWidth
@@ -118,12 +115,14 @@ export class CardFlights {
                 ...(flight.cardId === undefined ? {} : { cardId: flight.cardId }),
                 ...(flight.count === undefined ? {} : { count: flight.count }),
                 left: (start.x - width / 2 - origin.left) / boardScale,
-                top: (start.y - (width * CardAspect) / 2 - origin.top) / boardScale,
+                top: (start.y - (width * this.sizes.cardHeight) / 2 - origin.top) / boardScale,
                 width: width / boardScale
             }
         })
-        this.presenter.show(cards)
-        context.afterAnimations(() => this.presenter.clear())
+        this.cards = [...this.cards, ...cards]
+        context.afterAnimations(() => {
+            this.cards = []
+        })
         return { flights, cards, boardScale, origin, seatWidth }
     }
 
@@ -134,39 +133,30 @@ export class CardFlights {
             if (!element || !card) {
                 return
             }
-            const target = centerOf(flight.to.element)
             const startX = origin.left + (card.left + card.width / 2) * boardScale
-            const startY = origin.top + (card.top + (card.width * CardAspect) / 2) * boardScale
-            const width = flight.to.cardWidth ?? seatWidth
-            let leaveAt = flight.at
-            if (flight.via) {
-                const stop = centerOf(flight.via.spot.element)
-                const stopWidth = flight.via.spot.cardWidth ?? seatWidth
+            const startY =
+                origin.top + (card.top + (card.width * this.sizes.cardHeight) / 2) * boardScale
+            const flyTo = (spot: CardSpot, at: number) => {
+                const target = centerOf(spot.element)
                 timeline.to(
                     element,
                     {
-                        x: (stop.x - startX) / boardScale,
-                        y: (stop.y - startY) / boardScale,
-                        scale: stopWidth / (card.width * boardScale),
+                        x: (target.x - startX) / boardScale,
+                        y: (target.y - startY) / boardScale,
+                        scale: (spot.cardWidth ?? seatWidth) / (card.width * boardScale),
                         duration: flight.duration,
                         ease: 'power2.inOut'
                     },
-                    flight.at
+                    at
                 )
+            }
+            let leaveAt = flight.at
+            if (flight.via) {
+                flyTo(flight.via.spot, flight.at)
                 leaveAt = flight.at + flight.duration + flight.via.hold
             }
-            timeline.to(
-                element,
-                {
-                    x: (target.x - startX) / boardScale,
-                    y: (target.y - startY) / boardScale,
-                    scale: width / (card.width * boardScale),
-                    duration: flight.duration,
-                    ease: 'power2.inOut'
-                },
-                leaveAt
-            )
-            timeline.to(element, { opacity: 0, duration: 0.12 }, leaveAt + flight.duration - 0.12)
+            flyTo(flight.to, leaveAt)
+            timeline.to(element, { opacity: 0, duration: Fade }, leaveAt + flight.duration - Fade)
         })
     }
 }

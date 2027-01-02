@@ -1,5 +1,7 @@
 <script lang="ts">
     import { MediaQuery } from 'svelte/reactivity'
+    import { FlyingCards, SeatRing, TrickArea, type TrickOutcome } from '@tabletop/card-games-ui'
+    import { wonByEmperorTrick, type CompletedTrick } from '@tabletop/koenigrufen'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { keepSummaryScroll } from '$lib/utils/summaryScroll.js'
     import Card from './Card.svelte'
@@ -8,13 +10,17 @@
     import HandSummary from './HandSummary.svelte'
     import Seat from './Seat.svelte'
     import Talon from './Talon.svelte'
-    import TrickArea from './TrickArea.svelte'
     import { TalonPlace } from '$lib/utils/talonView.js'
+    import { trickGain } from '$lib/utils/trickGain.js'
 
     let { room }: { room?: { width: number; height: number } } = $props()
 
     const gameSession = getGameSession()
     const seats = $derived(gameSession.seatsFromMe)
+    const outcome = (won: CompletedTrick): TrickOutcome =>
+        wonByEmperorTrick(won)
+            ? { caption: `${gameSession.getPlayerName(won.winnerId)} won the Emperor Trick` }
+            : { gain: trickGain(won, gameSession.shownTrickState.contractDefinition().goal) }
     // Phones get a narrower table, nearly the shape of the room under the action area, with the
     // hand in one row of larger, overlapping cards.
     const narrow = new MediaQuery('max-width: 640px')
@@ -57,6 +63,11 @@
     const handsPlayed = $derived(gameSession.handsFinished)
 </script>
 
+{#snippet card(cardId: string)}
+    <Card {cardId} style={gameSession.cardStyle} />
+{/snippet}
+{#snippet back()}<CardBack />{/snippet}
+
 <div
     class="table"
     class:portrait={narrow.current}
@@ -69,16 +80,23 @@
     {@attach keepSummaryScroll}
 >
     <div class="talon"><Talon place={TalonPlace.Corner} /></div>
-    <div class="seat top">
-        <Seat playerId={seats[2]} />
+    <SeatRing {seats}>
+        {#snippet seat(playerId, side)}
+            <div class:across={side === 'top'}><Seat {playerId} /></div>
+        {/snippet}
+    </SeatRing>
+    <div class="center">
+        <TrickArea
+            trick={gameSession.shownTrick}
+            {seats}
+            animator={gameSession.trickAnimator}
+            {card}
+            {back}
+            playerName={(playerId) => gameSession.getPlayerName(playerId)}
+            {outcome}
+            captionInside={narrow.current}
+        />
     </div>
-    <div class="seat left">
-        <Seat playerId={seats[1]} />
-    </div>
-    <div class="seat right">
-        <Seat playerId={seats[3]} />
-    </div>
-    <div class="center"><TrickArea captionInside={narrow.current} /></div>
     <div class="middle-talon"><Talon place={TalonPlace.Middle} /></div>
     {#if gameSession.showsHandSummary && gameSession.lastHandResult && closedAfterHand !== handsPlayed}
         <div class="hand-summary">
@@ -88,27 +106,7 @@
             />
         </div>
     {/if}
-    {#if gameSession.flyingCards.length > 0}
-        <div class="flights" aria-hidden="true">
-            {#each gameSession.flyingCards as card (card.key)}
-                <div
-                    class="flying"
-                    style:left="{card.left}px"
-                    style:top="{card.top}px"
-                    style:--card-w="{card.width}px"
-                    {@attach gameSession.cardFlights.attach(card.key)}
-                >
-                    {#if card.cardId}
-                        <Card cardId={card.cardId} style={gameSession.cardStyle} />
-                    {:else}
-                        {#each { length: card.count ?? 1 }, index (index)}
-                            <div class="packet-back" style:--i={index}><CardBack /></div>
-                        {/each}
-                    {/if}
-                </div>
-            {/each}
-        </div>
-    {/if}
+    <FlyingCards flights={gameSession.cardFlights} {card} {back} />
     <div class="me">
         <div data-drop-edge><Seat playerId={seats[0]} showBacks={false} /></div>
         <Hand
@@ -141,6 +139,8 @@
 
     /* The trick, side seats and middle talon centre on the room between the top seat and my hand. */
     .table.portrait {
+        --seat-side: 16px;
+        --seat-upper: 150px;
         --middle: calc((var(--table-h) - 194px) / 2);
         width: 740px;
         height: var(--table-h);
@@ -152,47 +152,14 @@
         left: 20px;
     }
 
-    .seat {
-        position: absolute;
-    }
-
-    .top {
-        top: 18px;
-        left: 50%;
-        transform: translateX(-50%);
-    }
-
     /* An open hand across the table runs its rows side by side (Seat.svelte). */
-    .top {
+    .across {
         --open-flow: row;
         --open-w: 560px;
     }
 
-    .portrait .top {
+    .portrait .across {
         --open-w: 330px;
-    }
-
-    .left {
-        top: 300px;
-        left: 40px;
-    }
-
-    .right {
-        top: 300px;
-        right: 40px;
-    }
-
-    .portrait .left,
-    .portrait .right {
-        top: 150px;
-    }
-
-    .portrait .left {
-        left: 16px;
-    }
-
-    .portrait .right {
-        right: 16px;
     }
 
     /* Above the hand, so a card played from it flies over the rest. */
@@ -244,29 +211,6 @@
         top: 96px;
         --summary-scale: 1.15;
         --summary-height: calc(var(--table-h) - 422px);
-    }
-
-    /* Over the seats and hand, under the hand summary. */
-    .flights {
-        position: absolute;
-        inset: 0;
-        z-index: 4;
-        pointer-events: none;
-    }
-
-    /* As wide as the place it left, with a narrower pack's card centred in it. */
-    .flying {
-        position: absolute;
-        display: flex;
-        justify-content: center;
-        width: var(--card-w);
-    }
-
-    /* A packet: backs fanned a little from the first. */
-    .packet-back + .packet-back {
-        position: absolute;
-        top: calc(var(--i) * -2px);
-        left: calc(var(--i) * 3px);
     }
 
     .me {

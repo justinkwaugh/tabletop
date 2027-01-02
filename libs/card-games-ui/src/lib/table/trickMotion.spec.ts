@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { TrickPlay } from '@tabletop/koenigrufen'
-import {
-    directTrickStep,
-    shownTrickOf,
-    trickMotion,
-    type TrickTable,
-    type WonTrick
-} from './trickMotion.js'
+import type { CardContribution, CompletedTrick, TrickTable } from '@tabletop/card-games'
+import { directTrickStep, shownTrickOf, trickMotion } from './trickMotion.js'
 
 const play = (playerId: string, cardId: string) => ({ playerId, cardId })
-const first: WonTrick = {
+const first: CompletedTrick = {
     plays: [
         play('a', 'hearts-K'),
         play('b', 'hearts-Q'),
@@ -18,14 +12,14 @@ const first: WonTrick = {
     ],
     winnerId: 'a'
 }
-const won: WonTrick = {
+const won: CompletedTrick = {
     plays: [play('a', 'trump-1'), play('b', 'trump-2'), play('c', 'trump-3'), play('d', 'trump-4')],
     winnerId: 'd'
 }
 const lead = play('d', 'trump-5')
 
 // A table with `plays` in the current trick after `tricks` won tricks.
-function table(plays: TrickPlay[], tricks: WonTrick[] = []): TrickTable {
+function table(plays: CardContribution[], tricks: CompletedTrick[] = []): TrickTable {
     return { trick: { leaderId: 'a', plays }, tricks }
 }
 
@@ -100,6 +94,7 @@ describe('a direct trick step', () => {
             {
                 arriving: [],
                 leaving: [{ play: won.plays[1] }],
+                piled: [],
                 shown: { plays: won.plays.slice(0, 1) }
             }
         )
@@ -109,6 +104,7 @@ describe('a direct trick step', () => {
         expect(directTrickStep(table([], [won]), table(won.plays.slice(0, 3)))).toEqual({
             arriving: [],
             leaving: [{ play: won.plays[3] }],
+            piled: [],
             shown: { plays: won.plays.slice(0, 3) }
         })
     })
@@ -117,6 +113,7 @@ describe('a direct trick step', () => {
         expect(directTrickStep(table([lead], [won]), table([], [won]))).toEqual({
             arriving: won.plays.map((play) => ({ play, pileOf: 'd' })),
             leaving: [{ play: lead }],
+            piled: [],
             shown: { plays: [], won }
         })
     })
@@ -125,8 +122,8 @@ describe('a direct trick step', () => {
         expect(directTrickStep(table([], [won]), table([lead], [won]))).toEqual({
             arriving: [{ play: lead }],
             leaving: [],
-            taken: won,
-            shown: { plays: [lead], won }
+            piled: won.plays.map((play) => ({ play, winnerId: 'd', fromTable: true })),
+            shown: { plays: [lead] }
         })
     })
 
@@ -135,6 +132,7 @@ describe('a direct trick step', () => {
             {
                 arriving: [{ play: won.plays[1] }],
                 leaving: [],
+                piled: [],
                 shown: { plays: won.plays.slice(0, 2) }
             }
         )
@@ -144,6 +142,16 @@ describe('a direct trick step', () => {
         expect(directTrickStep(table(won.plays.slice(0, 3)), table([], [won]))).toEqual({
             arriving: [{ play: won.plays[3] }],
             leaving: [],
+            piled: [],
+            shown: { plays: [], won }
+        })
+    })
+
+    it('takes a won trick to its pile as it steps to the next trick won', () => {
+        expect(directTrickStep(table([], [first]), table([], [first, won]))).toEqual({
+            arriving: won.plays.map((play) => ({ play })),
+            leaving: [],
+            piled: first.plays.map((play) => ({ play, winnerId: 'a', fromTable: true })),
             shown: { plays: [], won }
         })
     })
@@ -174,7 +182,17 @@ describe('clearing tricks', () => {
         expect(directTrickStep(table([], [won]), table(won.plays.slice(0, 3)), false)).toEqual({
             arriving: won.plays.slice(0, 3).map((play) => ({ play, pileOf: 'd' })),
             leaving: [{ play: won.plays[3], pileOf: 'd' }],
+            piled: [],
             shown: { plays: won.plays.slice(0, 3) }
+        })
+    })
+
+    it('sends a trick a step completes to its winner’s pile, its last card from the hand', () => {
+        expect(directTrickStep(table(won.plays.slice(0, 3)), table([], [won]), false)).toEqual({
+            arriving: [],
+            leaving: [],
+            piled: won.plays.map((play, index) => ({ play, winnerId: 'd', fromTable: index < 3 })),
+            shown: { plays: [] }
         })
     })
 })

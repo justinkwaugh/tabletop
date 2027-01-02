@@ -33,7 +33,8 @@
     "dependencies": {
         "@tabletop/card-games": "workspace:*",
         "@tabletop/common": "workspace:*",
-        "@tabletop/frontend-components": "workspace:*"
+        "@tabletop/frontend-components": "workspace:*",
+        "gsap": "^3.14.2"
     },
     "devDependencies": {
         "@sveltejs/kit": "^2.70.3",

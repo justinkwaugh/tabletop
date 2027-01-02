@@ -14,7 +14,12 @@
     const ink = $derived(gameSession.colors.getPlayerTextColorValue(playerId))
     const active = $derived(state.activePlayerIds.includes(playerId))
     const facts = $derived(gameSession.panelFactsOf(playerId))
-    const won = $derived(gameSession.wonCardsOf(playerId))
+    const won = $derived(gameSession.wonPileOf(playerId))
+    const wonText = $derived(
+        won.unit === 'card'
+            ? `${won.count} won`
+            : `${won.count} ${won.count === 1 ? 'trick' : 'tricks'} won`
+    )
     const recent = $derived(
         gameSession.scoreSheet.rows
             .slice(-RecentHands)
@@ -56,7 +61,7 @@
         </div>
         <div class="hand">
             <span class="standing">{facts.standing ?? ''}</span>
-            <span class="cards">{player.handCount} in hand · {won} won</span>
+            <span class="cards">{player.handCount} in hand · {wonText}</span>
         </div>
         {#if facts.said.length > 0}
             <div class="said"><span class="label">Said</span> {facts.said.join(' · ')}</div>

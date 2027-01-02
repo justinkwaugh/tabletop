@@ -14,6 +14,7 @@ import {
     ChooseContract,
     ChooseTalonHalf,
     GiveUp,
+    isDealHand,
     isEndHand,
     KoenigrufenPreferenceDefinition,
     LayAway,
@@ -34,18 +35,29 @@ import {
     type KoenigrufenPreferences,
     type KoenigrufenProjectedState
 } from '@tabletop/koenigrufen'
-import { CardPlaces } from '$lib/animators/cardPlaces.js'
-import { DealAnimator } from '$lib/animators/dealAnimator.js'
-import { CardFlights, type FlyingCard } from '$lib/animators/flights.js'
+import {
+    CardFlights,
+    DealAnimator,
+    shownTrickOf,
+    TrickAnimator,
+    type ShownTrick,
+    type WonCount
+} from '@tabletop/card-games-ui'
+import { TablePlaces } from '$lib/animators/tablePlaces.js'
 import { TalonAnimator } from '$lib/animators/talonAnimator.js'
-import { talonViewOf, type TalonView } from '$lib/utils/talonView.js'
-import { TrickAnimator } from '$lib/animators/trickAnimator.js'
-import { shownTrickOf, type ShownTrick } from '$lib/utils/trickMotion.js'
-import { chosenDeck, deckChoices, type CardDeck, type CardStyle } from '$lib/utils/cardStyle.js'
+import { dealOrder, ToTalon } from '$lib/utils/dealOrder.js'
+import { TalonPlace, talonViewOf, type TalonView } from '$lib/utils/talonView.js'
+import {
+    CardHeight,
+    chosenDeck,
+    deckChoices,
+    type CardDeck,
+    type CardStyle
+} from '$lib/utils/cardStyle.js'
 import { scoreSheet, type ScoreSheet } from '$lib/utils/scoreSheet.js'
 import { sortHand } from '$lib/utils/handOrder.js'
 import type { TableRules } from '$lib/utils/contractText.js'
-import { wonCardCount } from '$lib/utils/wonCards.js'
+import { wonPile } from '$lib/utils/wonCards.js'
 import { timingWarnings, type TimingWarning } from '$lib/utils/bonusTiming.js'
 import {
     announcementSections,
@@ -271,6 +283,8 @@ export class KoenigrufenGameSession extends GameSession<
     // The trick on the table. Each animated transition sets it to the trick it shows (a won trick
     // while it is shown and taken), so arriving cards are drawn before the state swap.
     shownTrick: ShownTrick = $derived(shownTrickOf(this.gameState, this.keepTricks))
+    // The state that trick belongs to: a history step can show it while the table is in the auction.
+    shownTrickState: HydratedKoenigrufenGameState = $derived(this.gameState)
 
     // House rules this game was created with, for what the table says about the contracts.
     readonly tableRules: TableRules = $derived({
@@ -278,32 +292,29 @@ export class KoenigrufenGameSession extends GameSession<
         ...trullRules(this.game.config)
     })
 
-    readonly cardPlaces = new CardPlaces()
+    readonly cardPlaces = new TablePlaces()
 
-    // Cards crossing the table (a deal, the talon going to the declarer, cards laid away), drawn
-    // only while they fly.
-    flyingCards: FlyingCard[] = $state([])
+    readonly cardFlights = new CardFlights(
+        this.cardPlaces,
+        { cardHeight: CardHeight, seatCard: 37, handCard: 112 },
+        (playerId) => this.myPlayer?.id === playerId
+    )
 
-    readonly cardFlights = new CardFlights(this.cardPlaces, {
-        show: (cards) => {
-            this.flyingCards = [...this.flyingCards, ...cards]
-        },
-        clear: () => {
-            this.flyingCards = []
-        },
-        isViewer: (playerId) => this.myPlayer?.id === playerId
-    })
-
-    readonly trickAnimator = new TrickAnimator(this.cardPlaces, this.cardFlights, {
-        present: (trick) => {
-            this.shownTrick = trick
-        },
-        keepsTricks: () => this.keepTricks,
-        isViewer: (playerId) => this.myPlayer?.id === playerId,
-        light: (playerIds) => {
-            this.shownActiveIds = playerIds
+    readonly trickAnimator = new TrickAnimator<HydratedKoenigrufenGameState>(
+        this.cardPlaces,
+        this.cardFlights,
+        {
+            present: (trick, state) => {
+                this.shownTrick = trick
+                this.shownTrickState = state
+            },
+            keepsTricks: () => this.keepTricks,
+            dealOf: (state) => state.dealNumber(),
+            light: (playerIds) => {
+                this.shownActiveIds = playerIds
+            }
         }
-    })
+    )
 
     // The talon as the table shows it. The talon animator sets it to the talon a transition ends on,
     // so the halves are drawn before the state swap to turn over in place.
@@ -315,7 +326,25 @@ export class KoenigrufenGameSession extends GameSession<
         }
     })
 
-    readonly dealAnimator = new DealAnimator(this.cardPlaces, this.cardFlights)
+    readonly dealAnimator = new DealAnimator<HydratedKoenigrufenGameState>(
+        this.cardPlaces,
+        this.cardFlights,
+        {
+            dealOf: (state, action) =>
+                isDealHand(action)
+                    ? {
+                          dealerId: state.dealerId,
+                          packets: dealOrder(state.turnManager.turnOrder, state.dealerId)
+                      }
+                    : undefined,
+            // The new talon is dealt face down to the middle of the table.
+            placeOf: (to) => {
+                const element =
+                    to === ToTalon ? this.cardPlaces.talonSlotElement(TalonPlace.Middle) : undefined
+                return element && { element }
+            }
+        }
+    )
 
     readonly lastHandResult: HandResult | undefined = $derived(
         this.actions.findLast(isEndHand)?.metadata
@@ -355,8 +384,8 @@ export class KoenigrufenGameSession extends GameSession<
         return this.myPlayer.id
     }
 
-    wonCardsOf(playerId: string): number {
-        return wonCardCount(this.gameState, playerId, this.keepTricks)
+    wonPileOf(playerId: string): WonCount {
+        return wonPile(this.gameState, playerId, this.keepTricks)
     }
 
     panelFactsOf(playerId: string): PanelFacts {
@@ -477,6 +506,7 @@ export class KoenigrufenGameSession extends GameSession<
     override beforeNewState(transition: PresentedTransition) {
         super.beforeNewState(transition)
         this.handMayShift = false
+        this.trickAnimator.settle()
     }
 
     async playCard(cardId: string) {
