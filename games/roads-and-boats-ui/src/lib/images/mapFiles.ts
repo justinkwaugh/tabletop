@@ -46,7 +46,6 @@ import mapsRowing from './maps/rowing.webp'
 import mapsSaba from './maps/saba.webp'
 import mapsSandbank from './maps/sandbank.webp'
 import mapsSandbankBasic from './maps/sandbank-basic.webp'
-import mapsSandbankPreIndustrial from './maps/sandbank-pre-industrial.webp'
 import mapsSeaForOne from './maps/sea-for-one.webp'
 import mapsSheikhOfTheRing from './maps/sheikh-of-the-ring.webp'
 import mapsSmallWorldS22 from './maps/small-world-s22.webp'
@@ -117,7 +116,6 @@ export const MAPS: ReadonlyMap<string, string> = new Map([
     ['saba', mapsSaba],
     ['sandbank', mapsSandbank],
     ['sandbank-basic', mapsSandbankBasic],
-    ['sandbank-pre-industrial', mapsSandbankPreIndustrial],
     ['sea-for-one', mapsSeaForOne],
     ['sheikh-of-the-ring', mapsSheikhOfTheRing],
     ['small-world-s22', mapsSmallWorldS22],

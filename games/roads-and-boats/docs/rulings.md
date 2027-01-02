@@ -44,10 +44,16 @@ Ours to that:
 - A home cannot move to a tile with another home. One that does not move is under water, where only boats still reach it.
 - Power lines stay, since they can cross the sea. A caravan that flees to a home holds its exhibition there.
 
+## Where the maps come from
+
+- The maps on the publisher's website are read from the pictures there, tile by tile, with the starts those pictures mark. Archipelago also has the starting goods the &Cetera book gives it. Rings Basic marks no starts, so everyone chooses freely.
+- Sandbank, Lago Titicaca, Beehive, Jejobrapjath and Joraltagui are read from the &Cetera book, as are the maps that only that book has and the railway of Disneyland.
+- Still to be read from the scenario book of the base game and the booklet of three-player maps: Draw a Line, Such a Cute Little Sea, The Seas of Sine, the three maps called Specialization, both called Across the Sand, Inland Navigation, Sticks & Stones, The Triangle, Three Geese Aswimming, Worlds Apart, Four Sailors, Rowing, The Handicap Principle and The Valley.
+
 ## Left out
 
 - Laying the map together, a map editor, and playing in teams.
-- Maps by players. All maps are Splotter's own, from the rulebooks and the website.
+- Maps by players. All maps are Splotter's own.
 - Jumpstart with one or two players, for whom the variant is not meant. The lots the scenario book gives for its maps are not used.
 
 ## Not as the sources have it

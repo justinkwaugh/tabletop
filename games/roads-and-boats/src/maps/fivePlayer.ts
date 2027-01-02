@@ -4,24 +4,39 @@ import type { Scenario } from './scenario.js'
 
 export const FIVE_PLAYER_MAPS: readonly Scenario[] = [
     {
-        id: 'rings',
-        name: 'Rings',
+        id: 'conflicts',
+        name: 'Conflicts',
         players: 5,
-        firstRow: -3,
+        requires: [Module.Electricity, Module.Management, Module.FundamentalResearch],
         rows: [
-            [6, 'r w'],
-            [4, 'm r p w'],
-            [2, 'm s s s s w'],
-            [0, 'r r s d p m s m'],
-            [-1, 'w p s p m p s s r'],
-            [-1, 'w s m p p m s p r'],
-            [-1, 'w s s m s s w w w'],
-            [-1, 'm s s s p r m'],
-            [-1, 'r p w r w w'],
-            [-1, 'r w m w'],
-            [-1, 'w']
+            [0, 's m'],
+            [-3, 'o o o r p'],
+            [-5, 'o w s s m w o'],
+            [-6, 'p w o s o o w o'],
+            [-7, 'm r m o o s m r m'],
+            [-7, 'o w o s o o w p d'],
+            [-8, 'd o w m o m w o d'],
+            [-8, 'd p r w w r o d'],
+            [-8, 'd m o o p m d']
         ],
-        homes: { groups: [['0,1'], ['6,-2'], ['0,5'], ['3,4'], ['6,2']] }
+        homes: { onOrNextTo: Terrain.Pasture }
+    },
+    {
+        id: 'differences',
+        name: 'Differences',
+        players: 5,
+        requires: [Module.Planes, Module.Bombs],
+        rows: [
+            [0, 'm0 w23 r m w w r s'],
+            [0, 'w25 p s s p12 p w'],
+            [-1, 'r05 p03 s p01 d35 s s w'],
+            [-1, 's s p12 m4 w m m'],
+            [-2, 's s d45 m4 m s m r'],
+            [-2, 'p d d w w m p'],
+            [-3, 'w p d s s s w m'],
+            [-3, 'p r d p r r s'],
+            [-4, 'm w p r w r w m']
+        ]
     },
     {
         id: 'disneyland',
@@ -39,7 +54,7 @@ export const FIVE_PLAYER_MAPS: readonly Scenario[] = [
             [-4, 'p p w s s w p p'],
             [-4, 'p r m m m r p']
         ],
-        homes: { groups: [['2,2'], ['-1,4'], ['-3,7'], ['3,4'], ['2,7']] },
+        homes: { groups: [['2,2'], ['-1,4'], ['3,4'], ['-3,7'], ['2,7']] },
         rails: [
             '1,0:0',
             '2,0:1',
@@ -68,25 +83,8 @@ export const FIVE_PLAYER_MAPS: readonly Scenario[] = [
         ]
     },
     {
-        id: 'differences',
-        name: 'Differences',
-        players: 5,
-        requires: [Module.Planes, Module.Bombs],
-        rows: [
-            [0, 'm0 w23 r m w w r s'],
-            [0, 'w25 p s s p12 p w'],
-            [-1, 'r05 p03 s p01 d35 s s w'],
-            [-1, 's s p12 m4 w m m'],
-            [-2, 's s d45 m4 m s m r'],
-            [-2, 'p d d w w m p'],
-            [-3, 'w p d s s s w m'],
-            [-3, 'p r d p r r s'],
-            [-4, 'm w p r w r w m']
-        ]
-    },
-    {
         id: 'rings-etcetera',
-        name: 'Rings (&Cetera)',
+        name: 'Rings',
         players: 5,
         requires: [
             Module.Electricity,
@@ -111,6 +109,24 @@ export const FIVE_PLAYER_MAPS: readonly Scenario[] = [
         homes: { groups: [['0,0'], ['5,0'], ['-4,4'], ['-4,8'], ['1,8']] }
     },
     {
+        id: 'rings',
+        name: 'Rings Basic',
+        players: 5,
+        rows: [
+            [0, 'r w'],
+            [-2, 'm r p w'],
+            [-4, 'm s s s s w'],
+            [-6, 'r r s d p m s m'],
+            [-7, 'w p s p m p s s r'],
+            [-7, 'w s m p p m s p r'],
+            [-7, 'w s s m s s w w w'],
+            [-7, 'm s s s p r m'],
+            [-7, 'r p w r w w'],
+            [-7, 'r w m w'],
+            [-7, 'w']
+        ]
+    },
+    {
         id: 'rondvaart',
         name: 'Rondvaart',
         players: 5,
@@ -127,23 +143,5 @@ export const FIVE_PLAYER_MAPS: readonly Scenario[] = [
             [-4, 's s s s s s s s']
         ],
         homes: { groups: [['0,2'], ['6,2'], ['2,4'], ['-2,6'], ['3,7']] }
-    },
-    {
-        id: 'conflicts',
-        name: 'Conflicts',
-        players: 5,
-        requires: [Module.Electricity, Module.Management, Module.FundamentalResearch],
-        rows: [
-            [0, 's m'],
-            [-3, 'o o o r p'],
-            [-5, 'o w s s m w o'],
-            [-6, 'p w o s o o w o'],
-            [-7, 'm r m o o s m r m'],
-            [-7, 'o w o s o o w p d'],
-            [-8, 'd o w m o m w o d'],
-            [-8, 'd p r w w r o d'],
-            [-8, 'd m o o p m d']
-        ],
-        homes: { onOrNextTo: Terrain.Pasture }
     }
 ]

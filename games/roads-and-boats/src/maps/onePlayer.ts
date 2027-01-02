@@ -7,9 +7,55 @@ export const ONE_PLAYER_MAPS: readonly Scenario[] = [
         name: 'A River Runs Through It',
         players: 1,
         rows: [
-            [-1, 'm0 w03 r13 m'],
-            [-1, 'd01 w03 p34 s'],
-            [-1, 'd04 p03 s']
+            [0, 'm0 w03 r13 m'],
+            [0, 'd01 w03 p34 s'],
+            [0, 'd04 p03 s']
+        ]
+    },
+    {
+        id: 'charing-cross',
+        name: 'Charing Cross',
+        players: 1,
+        requires: [Module.FundamentalResearch, Module.Planes, Module.Bombs],
+        rows: [
+            [0, 's m'],
+            [-1, 's p s'],
+            [-2, 's w s'],
+            [-5, 's s s r s s s'],
+            [-6, 'm d w p p w d m'],
+            [-6, 's s s r s s s'],
+            [-5, 's w s'],
+            [-6, 's p s'],
+            [-6, 'm s']
+        ],
+        rails: [
+            '-6,4:0',
+            '-5,4:0',
+            '-4,4:0',
+            '-3,4:0',
+            '-2,4:0',
+            '-1,4:0',
+            '0,4:0',
+            '-2,3:2',
+            '-1,2:2',
+            '0,1:2',
+            '1,0:2',
+            '-2,4:2',
+            '-3,5:2',
+            '-4,6:2',
+            '-5,7:2'
+        ]
+    },
+    {
+        id: 'lord-of-the-ring',
+        name: 'Lord of the Ring',
+        players: 1,
+        rows: [
+            [0, 'm m m'],
+            [-1, 'p s s w'],
+            [-2, 'w s d s w'],
+            [-2, 'w s s p'],
+            [-2, 'r r r']
         ]
     },
     {
@@ -22,6 +68,23 @@ export const ONE_PLAYER_MAPS: readonly Scenario[] = [
             [-2, 'm0 w35 p12 p024 s'],
             [-2, 'm w25 w45 s'],
             [-2, 'm5 r d']
+        ]
+    },
+    {
+        id: 'rocket-science',
+        name: 'Rocket Science',
+        players: 1,
+        requires: [Module.FundamentalResearch, Module.Planes, Module.Bombs],
+        rows: [
+            [0, 'm'],
+            [-2, 'm p s'],
+            [-2, 's s s s'],
+            [-2, 's p w s s m'],
+            [-3, 's r d w s r'],
+            [-3, 's r p s s m'],
+            [-4, 's s s s'],
+            [-5, 'm w s'],
+            [-4, 'm']
         ]
     },
     {
@@ -70,12 +133,11 @@ export const ONE_PLAYER_MAPS: readonly Scenario[] = [
         id: 'small-world-s42',
         name: 'Small World S42',
         players: 1,
-        firstRow: -1,
         rows: [
-            [1, 'p12 m1 r'],
-            [0, 'p25 p024 p34 p'],
-            [-1, 's s w w'],
-            [-1, 'p05 m3']
+            [0, 'p12 m1 r'],
+            [-1, 'p25 p024 p34 p'],
+            [-2, 's s w w'],
+            [-2, 'p05 m3']
         ]
     },
     {
@@ -94,81 +156,13 @@ export const ONE_PLAYER_MAPS: readonly Scenario[] = [
         id: 'small-world-sx2',
         name: 'Small World SX2',
         players: 1,
-        firstRow: -1,
         rows: [
-            [2, 'm m m1'],
-            [0, 'm0 w13 r02 p03 s m'],
-            [0, 'w p45 r m s'],
-            [-1, 'm1 w r m w25'],
-            [-1, 'w14 m p02 p35'],
-            [-1, 'p04 w35']
-        ]
-    },
-    {
-        id: 'rocket-science',
-        name: 'Rocket Science',
-        players: 1,
-        requires: [Module.FundamentalResearch, Module.Planes, Module.Bombs],
-        firstRow: -1,
-        rows: [
-            [2, 'm'],
-            [0, 'm p s'],
-            [0, 's s s s'],
-            [0, 's p w s s m'],
-            [-1, 's r d w s r'],
-            [-1, 's r p s s m'],
-            [-2, 's s s s'],
-            [-3, 'm w s'],
-            [-2, 'm']
-        ]
-    },
-    {
-        id: 'lord-of-the-ring',
-        name: 'Lord of the Ring',
-        players: 1,
-        rows: [
-            [0, 'm m m'],
-            [-1, 'p s s w'],
-            [-2, 'w s d s w'],
-            [-2, 'w s s p'],
-            [-2, 'r r r']
-        ]
-    },
-    {
-        id: 'charing-cross',
-        name: 'Charing Cross',
-        players: 1,
-        requires: [Module.FundamentalResearch, Module.Planes, Module.Bombs],
-        firstRow: -3,
-        rows: [
-            [5, 's m'],
-            [4, 's p s'],
-            [3, 's w s'],
-            [0, 's s s r s s s'],
-            [-1, 'm d w p p w d m'],
-            [-1, 's s s r s s s'],
-            [0, 's w s'],
-            [-1, 's p s'],
-            [-1, 'm s']
-        ],
-        rails: [
-            '-1,1:0',
-            '6,-3:2',
-            '2,1:0',
-            '3,1:0',
-            '3,0:1',
-            '3,1:2',
-            '1,1:0',
-            '3,0:2',
-            '2,1:1',
-            '0,4:2',
-            '5,1:0',
-            '0,1:0',
-            '4,1:0',
-            '5,-2:2',
-            '1,3:2',
-            '2,2:2',
-            '4,-1:2'
+            [0, 'm m m1'],
+            [-2, 'm0 w13 r02 p03 s m'],
+            [-2, 'w p45 r m s'],
+            [-3, 'm1 w r m w25'],
+            [-3, 'w14 m p02 p35'],
+            [-3, 'p04 w35']
         ]
     },
     {

@@ -119,7 +119,7 @@ const basic = {
     'first-turn': () => playedTo(atTurn(1)),
     'turn-five': () => playedTo(atTurn(5)),
     'choose-a-home': () => playedTo(atStep(MachineState.ChoosingHomes), { seed: 5 }),
-    alone: () => playedTo(atTurn(6), { count: 1, config: { map: 'charing-cross' } }),
+    alone: () => playedTo(atTurn(6), { count: 1, seed: 8, config: { map: 'charing-cross' } }),
     'six-players': () => playedTo(atTurn(5), { count: 6, config: { map: 'joraltagui' } })
 }
 

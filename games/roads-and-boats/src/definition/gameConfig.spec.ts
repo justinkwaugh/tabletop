@@ -18,7 +18,7 @@ const random = [...Object.keys(RANDOM_MAPS), 'random-scenario']
 describe('the maps on offer', () => {
     it.each([
         [1, 13],
-        [2, 17],
+        [2, 16],
         [3, 15],
         [4, 11],
         [5, 6],

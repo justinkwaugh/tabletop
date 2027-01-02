@@ -121,7 +121,7 @@ describe('the shores of a tile', () => {
                 return id
             })
         })
-        expect(seen).toHaveLength(3)
+        expect(seen).toHaveLength(2)
     })
 
     it('have every river of the tile between them, each once', () => {
