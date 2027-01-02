@@ -338,5 +338,9 @@
     {
         "gameId": "zark-city",
         "packageId": "zark-city"
+    },
+    {
+        "gameId": "streetcar-suburb",
+        "packageId": "streetcar-suburb"
     }
 ]

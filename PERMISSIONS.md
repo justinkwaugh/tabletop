@@ -80,6 +80,10 @@ Permission granted by Wolfgang Kramer to Geoff deRosenroll on 2026-12-03 for a n
 
 Permission granted by Joris Wiersinga (Splotter Spellen) to Justin Waugh on 2026-12-25 for non-commercial use of Splotter Spellen's games, including Antiquity, when hosted on https://boardtogether.games. A game that Splotter asks to have excluded will be listed here.
 
+### Streetcar Suburb
+
+Permission granted by Drew Edwards to Geoff deRosenroll on 2026-12-19 for non-commercial use of Streetcar Suburb when hosted on https://boardtogether.games
+
 ### Tak
 
 Permission granted by Carol Monahan (VP & Co-Owner, Crab Fragment LLC) to Geoff deRosenroll on 2026-12-29 for non-commercial use of Tak and its graphical assets when hosted on https://boardtogether.games
