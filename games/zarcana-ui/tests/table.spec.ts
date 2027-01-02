@@ -444,6 +444,48 @@ test.describe('with motion', () => {
         expect(packed).toBe(0)
     })
 
+    test('a card put back in the hand, or given up for another, comes without a shuffle', async ({
+        page
+    }) => {
+        await openScenario(page, 'Middle game')
+        const panel = page.locator('.panel')
+        // The most cards in the air at once as `change` shows, and of those, the most shuffled.
+        const flown = async (change: () => Promise<void>) => {
+            const most = page.evaluate(
+                () =>
+                    new Promise<{ all: number; packed: number }>((resolve) => {
+                        const seen = { all: 0, packed: 0 }
+                        const start = performance.now()
+                        const look = () => {
+                            const count = (which: string) => document.querySelectorAll(which).length
+                            seen.all = Math.max(seen.all, count('.flyer'))
+                            seen.packed = Math.max(seen.packed, count('.flyer.packed'))
+                            if (performance.now() - start > 1500) resolve(seen)
+                            else requestAnimationFrame(look)
+                        }
+                        look()
+                    })
+            )
+            await change()
+            return most
+        }
+        const deck = await page.locator('.pile .count').first().textContent()
+        await page.locator('.fan .hit[aria-label="The Emperor"]').click()
+        await expect(panel).toContainText('The Emperor')
+        await expect(page.locator('.flyer')).toHaveCount(0)
+        const swapped = await flown(() =>
+            page.locator('.fan .hit[aria-label="Knight of Swords"]').click()
+        )
+        await expect(panel).toContainText('Knight of Swords')
+        expect(swapped.packed).toBe(0)
+        const back = await flown(() =>
+            page.getByRole('button', { name: 'Undo', exact: true }).click()
+        )
+        await expect(panel).toContainText('Play or activate a card')
+        expect(back.packed).toBe(0)
+        await expect(page.locator('.pile .count').first()).toHaveText(deck ?? '')
+    })
+
     test('a first pyramid placed replays from the history', async ({ page }) => {
         await openScenario(page, 'Suit rods')
         const file = new URL('../src/scenarios/suit-rods.json', import.meta.url)

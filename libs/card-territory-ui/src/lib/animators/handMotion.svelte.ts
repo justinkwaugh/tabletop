@@ -375,8 +375,10 @@ export class HandMotion<U extends TableState = TableState> {
         const outAfter = heldOut(to)
         const moves: Move[] = []
         const spent = action ? this.session.spentCards(action) : []
-        const takesBack = action !== undefined && this.session.takesDiscards(action)
-        const shuffled = !quick && reshuffles(from, to, { spent, takesBack })
+        // Only an action shuffles: a staged card put back, or an Undo, leaves the discard pile too.
+        const shuffled =
+            action !== undefined &&
+            reshuffles(from, to, { spent, takesBack: this.session.takesDiscards(action) })
         // The cards the old deck still gives, before the discards are shuffled.
         let old = shuffled ? from.deck.remaining : Infinity
         const spending = shuffled ? spent : []
