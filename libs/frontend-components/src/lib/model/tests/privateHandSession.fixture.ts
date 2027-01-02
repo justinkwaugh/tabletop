@@ -179,7 +179,6 @@ class Remote extends DummyRemoteApiService {
 function client(
     host: PrivateHandHost,
     perspective: Visibility.Perspective = p1,
-    transformActions?: (actions: readonly GameAction[]) => void,
     options: {
         historyComplete?: boolean
         pendingHistory?: Promise<void>
@@ -214,7 +213,6 @@ function client(
         gameId: host.game.id
     })
     const history = host.history(perspective)
-    transformActions?.(history.actions)
     const session = new PrivateHandSession({
         gameService,
         chatService,
@@ -739,7 +737,7 @@ export async function runPrivateHandProtectedFallback() {
 }
 
 class SimultaneousHost extends PrivateHandHost {
-    constructor() {
+    constructor({ countsForPlayerId }: { countsForPlayerId?: string } = {}) {
         super({
             ...runtime,
             stateHandlers: {
@@ -748,7 +746,10 @@ class SimultaneousHost extends PrivateHandHost {
                     onAction(action, context) {
                         action.simultaneousGroupId = 'round'
                         context.gameState.activePlayerIds = ['p1', 'p2']
-                        context.gameState.turnManager.turnCounts.p1 = context.gameState.table.length
+                        const playerId = countsForPlayerId ?? action.playerId
+                        assertExists(playerId, 'Expected a Player Action')
+                        const { table, turnManager } = context.gameState
+                        turnManager.turnCounts[playerId] = table.length
                         return 'playing'
                     }
                 }
@@ -807,7 +808,7 @@ export async function runOptimisticUndoScenario(
         | 'legacy'
         | 'animation'
 ) {
-    const host = new SimultaneousHost()
+    const host = new SimultaneousHost(mode === 'fallback' ? { countsForPlayerId: 'p1' } : {})
     if (mode === 'legacy') {
         delete host.game.protectedInformation
         host.state.systemVersion = 2
@@ -835,17 +836,7 @@ export async function runOptimisticUndoScenario(
         host.play('second', 'p2', 'r2')
         host.play('third', 'p2', 'b2')
     }
-    const c = client(
-        host,
-        p1,
-        mode === 'fallback'
-            ? (actions) => {
-                  const action = actions[1]
-                  assertExists(action, 'Expected retained Action')
-                  action.forwardPatch = [{ op: 'remove', path: '/missing/field' }]
-              }
-            : undefined
-    )
+    const c = client(host, p1)
     try {
         await settle(c.session)
         if (mode === 'host') {
@@ -1146,7 +1137,7 @@ export async function runDeferredHistory(
         })
     )
     const history = Promise.withResolvers<void>()
-    const c = client(host, p1, undefined, {
+    const c = client(host, p1, {
         historyComplete: false,
         pendingHistory: history.promise,
         failHistory: mode === 'failed' || mode === 'undo' || mode === 'resync-failure'
@@ -1306,7 +1297,7 @@ export async function mountHistoryControls() {
         type: 'draw',
         revealsInfo: true
     })
-    const c = client(host, p1, undefined, {
+    const c = client(host, p1, {
         historyComplete: false,
         pendingHistory: pending.promise
     })
@@ -1411,7 +1402,7 @@ export async function verifyHistoryDuringSynchronization() {
 
 export async function verifySubscribedStartup() {
     const host = new PrivateHandHost()
-    const c = client(host, p1, undefined, { historyComplete: false, modernNotifications: true })
+    const c = client(host, p1, { historyComplete: false, modernNotifications: true })
     try {
         await tick()
         await new Promise((resolve) => setTimeout(resolve, 20))
@@ -1448,7 +1439,7 @@ export async function verifyHistoryArrivingDuringResumedSynchronization() {
         revealsInfo: true
     })
     const history = Promise.withResolvers<void>()
-    const c = client(host, p1, undefined, {
+    const c = client(host, p1, {
         historyComplete: false,
         pendingHistory: history.promise
     })
