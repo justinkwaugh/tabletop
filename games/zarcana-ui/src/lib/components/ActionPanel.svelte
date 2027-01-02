@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { cardName, drawLimit, Power, STOCK, UseKind } from '@tabletop/zarcana'
+    import { attackOutcome, cardName, drawLimit, Power, STOCK, UseKind } from '@tabletop/zarcana'
     import { PyramidSize, sizeName } from '@tabletop/card-territory'
     import {
         ASK,
@@ -45,15 +45,15 @@
     function pictureOf(choice: UseChoice): { picture: ChoicePicture } | undefined {
         if (session.listedChoices.length === 1) return undefined
         const use = choice.use
+        const power = session.powerInUse
         // Not where cards are demanded besides, which a picture leaves out.
-        if (use.kind === UseKind.Attack && use.demand === undefined) {
-            const size = STOCK.sizeOf(use.pieceId)
-            const destroyed = !choice.label.startsWith('Shrink')
+        if (use.kind === UseKind.Attack && use.demand === undefined && power !== undefined) {
+            const outcome = attackOutcome(state, power, use.pieceId)
             return {
                 picture: {
                     color: session.pieceColorOf(state, use.pieceId),
-                    size: destroyed ? size : size - 1,
-                    destroyed
+                    size: STOCK.sizeOf(outcome.destroyed ? use.pieceId : outcome.to),
+                    destroyed: outcome.destroyed
                 }
             }
         }

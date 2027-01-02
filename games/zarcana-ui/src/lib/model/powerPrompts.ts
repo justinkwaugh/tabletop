@@ -126,10 +126,8 @@ export function promptsFor(power: Power, minionFirst: boolean): PowerPrompts {
     return withMinionFirst(POWER_PROMPTS[power], minionFirst)
 }
 
-// What is asked where a target tapped offers several uses: how far an attack shrinks a pyramid,
-// or, where it would strike a territory instead, which it is to be.
+// What is asked where a target tapped offers several uses, a territory to strike among them or not.
 export function howPrompt(asks: PowerPrompts, uses: readonly PowerUse[]): string {
-    if (uses.every((use) => use.kind === UseKind.Attack)) return SHARED_PROMPTS.attack.how
     if (uses.some((use) => use.kind === UseKind.AttackCard)) return GENERIC_PROMPTS.how
     return asks.how
 }

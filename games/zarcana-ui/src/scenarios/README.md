@@ -48,7 +48,7 @@ part, then:
 | Suit cups                 | Grow the medium to large, or add a small or medium beside it.                      |
 | Suit rods                 | The medium moves south and stands up.                                              |
 | Suit coins                | The deck's top card covers the south territory, once the button is pressed.        |
-| Suit swords               | Destroy Bob's small pyramid.                                                       |
+| Suit swords               | Shrink Bob's large pyramid to medium.                                              |
 | Suit royalty              | The Queen of Swords is wild: choose a suit first; it then plays as that suit.      |
 | Major 00 fool             | Turn over two cards, each used at once if any pyramid can.                         |
 | Major 01 magician         | Draw a card, then choose a suit; it then plays as that suit.                       |

@@ -360,6 +360,78 @@ test('royalty is wild on the board, and Death destroys a larger pyramid at once'
     await expect(page.locator('.history')).toContainText(/destroyed Bob's .*on Eight of Swords/)
 })
 
+test('a sword shrinks a pyramid past a size its owner has run out of', async ({ page }) => {
+    await openScenario(page, 'Suit swords')
+    const file = new URL('../src/scenarios/suit-swords.json', import.meta.url)
+    const position = JSON.parse(readFileSync(file, 'utf8'))
+    // Bob's other mediums, beside the one already on the board.
+    for (const id of [21, 22, 23, 24]) {
+        position.state.board.pyramids.push({ id, x: -1, y: 1, facing: 'up' })
+    }
+    await page.getByLabel('Scenario file').setInputFiles({
+        name: 'position.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(position))
+    })
+    await expect(page.locator('[aria-label="Pyramid 24"]')).toHaveCount(1)
+    await page.locator('[aria-label="Space 0, 0"]').click({ force: true })
+    await expect(page.locator('.panel')).toContainText('choose a minion')
+    await page.locator('[aria-label="Pyramid 5"]').dispatchEvent('click')
+    await page.locator('.panel').getByRole('button', { name: 'Shrink to small' }).click()
+    await page.getByText('History', { exact: true }).click()
+    await expect(page.locator('.history')).toContainText(/shrank Bob's .*on Eight of Swords/)
+})
+
+for (const autoPick of [false, true]) {
+    test(`the Tower offers the card under a pyramid tapped, Auto-pick minions ${autoPick ? 'on' : 'off'}`, async ({
+        page
+    }) => {
+        const panel = page.locator('.panel')
+        await openScenario(page, 'Major 16 tower')
+        const file = new URL('../src/scenarios/major-16-tower.json', import.meta.url)
+        const position = JSON.parse(readFileSync(file, 'utf8'))
+        // Alice's small and medium both point at Bob's medium.
+        for (const pyramid of position.state.board.pyramids) {
+            if (pyramid.id === 5) pyramid.facing = 'west'
+        }
+        position.state.board.pyramids.push({ id: 1, x: 0, y: 0, facing: 'west' })
+        await page.getByLabel('Scenario file').setInputFiles({
+            name: 'position.json',
+            mimeType: 'application/json',
+            buffer: Buffer.from(JSON.stringify(position))
+        })
+        await expect(page.locator('[aria-label="Pyramid 1"]')).toHaveCount(1)
+        if (autoPick) {
+            await page.getByRole('button', { name: 'View options' }).click()
+            await page.getByRole('menuitemcheckbox', { name: 'Auto-pick minions' }).click()
+            await page.keyboard.press('Escape')
+        }
+        await page.locator('[aria-label="Space 0, 0"]').click({ force: true })
+        if (!autoPick) {
+            await expect(panel).toContainText('choose a minion')
+            await page.locator('[aria-label="Pyramid 5"]').dispatchEvent('click')
+        }
+        await expect(panel).toContainText('shrink a pyramid or destroy a territory')
+        await page.locator('[aria-label="Pyramid 20"]').dispatchEvent('click')
+        await expect(panel.getByRole('button', { name: 'Shrink to small' })).toBeVisible()
+        await panel.getByRole('button', { name: 'Destroy the Seven of Rods' }).click()
+        await page.getByText('History', { exact: true }).click()
+        await expect(page.locator('.history')).toContainText('destroyed Seven of Rods')
+    })
+}
+
+test('a pyramid tapped with cups grows at once', async ({ page }) => {
+    const panel = page.locator('.panel')
+    await openScenario(page, 'Suit cups')
+    await page.locator('[aria-label="Space 0, 0"]').click({ force: true })
+    await expect(panel).toContainText('choose a minion')
+    await page.locator('[aria-label="Pyramid 5"]').dispatchEvent('click')
+    await expect(panel).toContainText('grow a pyramid, or add one')
+    await page.locator('[aria-label="Pyramid 5"]').dispatchEvent('click')
+    await page.getByText('History', { exact: true }).click()
+    await expect(page.locator('.history')).toContainText('grew')
+})
+
 test('a player with no pyramids may place one, or draw, pass or call the end', async ({ page }) => {
     await openScenario(page, 'Call the end')
     const file = new URL('../src/scenarios/call-the-end.json', import.meta.url)

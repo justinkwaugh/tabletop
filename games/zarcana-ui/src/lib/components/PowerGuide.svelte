@@ -13,7 +13,7 @@
         {
             power: Power.Cup,
             name: 'Cups: grow or clone',
-            text: 'Replace a pyramid with the next larger size, or duplicate it.'
+            text: 'Replace a pyramid with the next larger size you have left, or duplicate it.'
         },
         {
             power: Power.Rod,
@@ -28,7 +28,7 @@
         {
             power: Power.Sword,
             name: 'Swords: attack',
-            text: 'Shrink or destroy the targeted pyramid, or remove an empty territory.'
+            text: 'Shrink the targeted pyramid to the next smaller size its owner has left, or destroy it if there is none. Or remove an empty territory.'
         }
     ]
     const MAJORS: Entry[] = [

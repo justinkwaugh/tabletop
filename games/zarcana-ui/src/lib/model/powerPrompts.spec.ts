@@ -41,8 +41,7 @@ describe("what Zarcana's powers ask", () => {
 describe('what to do to a target', () => {
     const asks = promptsFor(Power.Tower, false)
 
-    it('is how far to shrink it, or which of two things to strike', () => {
-        expect(howPrompt(asks, [attack, attack])).toBe('choose how far to shrink it')
+    it('is which of two things to strike', () => {
         expect(howPrompt(asks, [attack, attackCard])).toBe('choose what to do')
     })
 

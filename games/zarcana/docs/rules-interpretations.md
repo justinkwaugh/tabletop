@@ -1,6 +1,6 @@
 # Zarcana rules interpretations
 
-Rules base: Looney Labs' 6e _Zarcana_ rulebook by John Cooper (`ZarcanaRules.6.pdf`), whose card table gives each power its restriction icons. The deck drawn here is the tarot, its Wands and Pentacles named Rods and Coins as the rulebook names them. Where it is silent, Andrew Plotkin's 1999 _Zarcana Rules Summary_ (eblong.com/zarf) is followed. The rule choices were settled with the user on 2026-12-23. Each reading has a test in `src/definition/rules.spec.ts`.
+Rules base: Looney Labs' 6e _Zarcana_ rulebook by John Cooper (`ZarcanaRules.6a.pdf`, 2027-01-02), whose card table gives each power its restriction icons. The deck drawn here is the tarot, its Wands and Pentacles named Rods and Coins as the rulebook names them. Where it is silent, Andrew Plotkin's 1999 _Zarcana Rules Summary_ (eblong.com/zarf) is followed. The rule choices were settled with the user on 2026-12-23. Each reading has a test in `src/definition/rules.spec.ts`.
 
 ## Table
 
@@ -39,10 +39,10 @@ The rulebook's icons, per card: upright only, lying only, on a card only, the li
 
 ## Suit powers
 
-- **Cups** (upright, on a card, limit three): grow any of your pyramids in the targeted space a size (the current printed rule; the 1999 summary grew only the minion), or clone a new pyramid there, upright, no larger than one of yours already there. Either needs the size in the stash.
+- **Cups** (upright, on a card, limit three): grow any of your pyramids in the targeted space to the next larger size in your stash (the current printed rule; the 1999 summary grew only the minion), so a small grows straight to large with no medium left; or clone a new pyramid there, upright, of a size in your stash no larger than one of yours already there.
 - **Rods** (lying, limit three): the minion moves to the space it points at and stands up. Not into the void.
 - **Coins** (on a card): the top card of the draw pile is laid face up on the targeted wasteland or territory, covering what is there; only the top card of a space counts. Not where another colour stands; your own pyramids stay on top.
-- **Swords:** attack a pyramid in the targeted space other than the minion, of any colour. A larger target shrinks a size; one the attacker's size or smaller is destroyed. A pyramid that cannot shrink, its owner having no smaller size left, cannot be attacked. If no pyramid stands on the targeted card, the card itself may be attacked: its top card is discarded.
+- **Swords:** attack a pyramid in the targeted space other than the minion, of any colour. Whatever the attacker's size, the target shrinks a size, and a small one is destroyed. A size its owner has none left of is passed over, so a large one shrinks straight to small with no medium left. With no smaller size left at all it is destroyed (confirmed by Andrew Looney, 2027-01-02; the rulebook does not say so outright). If no pyramid stands on the targeted card, the card itself may be attacked: its top card is discarded.
 
 ## Major arcana
 
@@ -51,7 +51,7 @@ The rulebook's icons, per card: upright only, lying only, on a card only, the li
 - **High Priestess** (hand limit): draw up to two, then take another whole turn. The card that gave it cannot be used again in that turn (Zarf): not activated, nor played again should it be shuffled back in and drawn. Should the Fool turn it over in that turn, it is discarded unused, as one of his two cards (our reading). It may still be one of a pair discarded for a wild power, which does not use it (the user's choice). The sixth edition does not print this limit; the user keeps it for now (2026-12-31) and is to ask Andrew Looney. Should she be reusable, she would be refused with a full hand, so she cannot be repeated without end.
 - **Empress** (upright): a cup ignoring the limit of three, usable from the wasteland.
 - **Emperor** (hand limit): a sword attack; when it attacks another colour's pyramid, the attacker may demand up to three cards, no more than their hand has room for. The player attacked chooses which (the user's choice), and hands over as many as they hold up to the demand.
-- **Hierophant** (stands up): targets as a sword does, and replaces the pyramid of another colour it targets with one of yours, upright. The target may be any size, larger than the minion or unable to shrink; the one replacing it is its size or smaller (Zarf). It cannot attack a card.
+- **Hierophant** (stands up): targets as a sword does, and replaces the pyramid of another colour it targets with one of yours, upright. The target may be any size; the one replacing it is its size or smaller (Zarf). It cannot attack a card.
 - **Lovers** (stands up): a pyramid of any size from your stash, upright, on any empty wasteland.
 - **Chariot** (limit three, stands up): the minion moves one space in any direction, once or twice.
 - **Strength** (upright, on a card, limit three): a cup, once or twice, by the same minion.
@@ -59,7 +59,7 @@ The rulebook's icons, per card: upright only, lying only, on a card only, the li
 - **Wheel of Fortune** (on a card): builds as a coin, the card face down. Only its builder may look at it; minions on it cannot use it; it scores nothing until the end turns it up (the rulebook; Zarf's summary lets nobody look).
 - **Justice:** trade hands with another player.
 - **Hanged Man:** every pyramid in the minion's own space, the minion too, is destroyed, and the top card there is discarded.
-- **Death:** one attack that destroys the targeted pyramid whatever its size, one that cannot shrink among them. It cannot attack a card, as its text names only a piece (our reading).
+- **Death:** one attack that destroys the targeted pyramid whatever its size. It cannot attack a card (the user's choice, 2027-01-02): the sixth edition said "Targeted piece is removed", and though 6a says only "Target is removed", it still adds "regardless of its size", which a card does not have.
 - **Temperance:** a coin usable from the wasteland and under other colours' pyramids.
 - **Devil:** turn any pyramids, of any colour, in the minion's space or the four beside it. Each must end up pointing another way, as with turning one's own (our reading).
 - **Tower:** a sword attack, or the targeted card discarded whoever stands on it.

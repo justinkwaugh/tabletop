@@ -9,8 +9,8 @@ import {
     isSpace,
     neighbours,
     type OrientedPyramid,
+    PYRAMID_SIZES,
     PyramidSize,
-    resized,
     sameSpace,
     type Space,
     SpaceKind,
@@ -367,14 +367,32 @@ export function revealsCards(state: HydratedZarcanaGameState, use: PowerUse): bo
     }
 }
 
+// The pyramid of the same colour the next size up (or down) from one, passing over a size with none
+// left in the stash.
+function nextSizeFree(
+    state: HydratedZarcanaGameState,
+    pieceId: number,
+    direction: 'larger' | 'smaller'
+): number | undefined {
+    const size = STOCK.sizeOf(pieceId)
+    const sizes =
+        direction === 'larger'
+            ? PYRAMID_SIZES.filter((other) => other > size)
+            : PYRAMID_SIZES.filter((other) => other < size).reverse()
+    return sizes
+        .map((other) => state.board.freePiece(STOCK.factionOf(pieceId), other))
+        .find((free) => free !== undefined)
+}
+
+export function grownPiece(state: HydratedZarcanaGameState, pieceId: number): number | undefined {
+    return nextSizeFree(state, pieceId, 'larger')
+}
+
 function checkGrow(state: HydratedZarcanaGameState, use: UseOf<UseKind.Grow>): Check {
     if (!ownPiece(state, use.pieceId)) return 'Grow one of your own pyramids'
     if (!inTarget(state, use.minionId, use.pieceId)) return 'That pyramid is not targeted'
-    const larger = resized(STOCK.sizeOf(use.pieceId), 1)
-    if (larger === undefined) return 'A large pyramid cannot grow'
-    if (state.board.freePiece(turnFactionId(state), larger) === undefined) {
-        return 'You have no larger pyramid left'
-    }
+    if (STOCK.sizeOf(use.pieceId) === PyramidSize.Large) return 'A large pyramid cannot grow'
+    if (grownPiece(state, use.pieceId) === undefined) return 'You have no larger pyramid left'
     return undefined
 }
 
@@ -433,32 +451,22 @@ function checkBuild(state: HydratedZarcanaGameState, use: UseOf<UseKind.Build>):
     return undefined
 }
 
-// A pyramid shrinks under an attack by a smaller one, and is destroyed by one its size or
-// larger. One that cannot shrink, its owner having no smaller pyramid left, cannot be attacked.
-// Death destroys any.
+// Whatever attacks it, a pyramid shrinks to the next smaller size its owner has left, and is
+// destroyed when there is none. Death destroys any.
 export function attackOutcome(
     state: HydratedZarcanaGameState,
     attacking: Power,
-    attackerId: number,
     victimId: number
-): { destroyed: true } | { destroyed: false; to: number } | undefined {
-    const victimSize = STOCK.sizeOf(victimId)
-    if (attacking === Power.Death || victimSize <= STOCK.sizeOf(attackerId)) {
-        return { destroyed: true }
-    }
-    const smaller = resized(victimSize, -1)
-    assertExists(smaller, 'A larger pyramid has a smaller size')
-    const to = state.board.freePiece(STOCK.factionOf(victimId), smaller)
-    return to === undefined ? undefined : { destroyed: false, to }
+): { destroyed: true } | { destroyed: false; to: number } {
+    if (attacking === Power.Death) return { destroyed: true }
+    const to = nextSizeFree(state, victimId, 'smaller')
+    return to === undefined ? { destroyed: true } : { destroyed: false, to }
 }
 
 function checkAttack(state: HydratedZarcanaGameState, use: UseOf<UseKind.Attack>): Check {
     if (use.pieceId === use.minionId) return 'A pyramid cannot attack itself'
     if (!inTarget(state, use.minionId, use.pieceId)) return 'That pyramid is not targeted'
     const attacking = usedPower(power(state), UseKind.Attack)
-    if (attackOutcome(state, attacking, use.minionId, use.pieceId) === undefined) {
-        return 'That pyramid cannot shrink, so it cannot be attacked'
-    }
     if (use.demand !== undefined) {
         if (attacking !== Power.Emperor) return 'Only the Emperor demands cards'
         const victimFaction = STOCK.factionOf(use.pieceId)
@@ -658,9 +666,7 @@ function applyEffect(
     switch (use.kind) {
         case UseKind.Grow: {
             const piece = state.board.requirePyramid(use.pieceId)
-            const larger = resized(STOCK.sizeOf(use.pieceId), 1)
-            assertExists(larger, 'A pyramid that grows has a larger size')
-            const to = state.board.freePiece(factionId, larger)
+            const to = grownPiece(state, use.pieceId)
             assertExists(to, 'A larger pyramid is in the stash')
             state.board.swapPyramid(use.pieceId, { ...piece, id: to })
             result.swapped = { from: use.pieceId, to }
@@ -784,8 +790,7 @@ function applyAttack(
 ): UseResult {
     const victim = state.board.requirePyramid(use.pieceId)
     nameCard(state, victim, result)
-    const outcome = attackOutcome(state, result.power, use.minionId, use.pieceId)
-    assertExists(outcome, 'A pyramid that can be attacked')
+    const outcome = attackOutcome(state, result.power, use.pieceId)
     if (outcome.destroyed) {
         result.removed.push(state.board.removePyramid(use.pieceId))
     } else {
