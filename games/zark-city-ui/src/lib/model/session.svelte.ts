@@ -65,7 +65,7 @@ import { powerShowOf } from '$lib/board/powerShow.js'
 import { marqueeAtRest } from '$lib/board/flavours/marquee.js'
 import { nearWinFrames } from '$lib/board/flavours/nearWin.js'
 import { wonIn } from '$lib/board/flavours/won.js'
-import { bidsShownBy, describeAction, describeMove } from '$lib/history/describe.js'
+import { bidsShownBy, describeAction, describeMove, describeStep } from '$lib/history/describe.js'
 import { zarkCityHistory } from '$lib/history/historyEntries.js'
 
 // What the player is part way through choosing: cards picked from the hand, a pyramid of theirs,
@@ -125,6 +125,10 @@ export class ZarkCityGameSession extends CardTableSession<
         return describeAction(action, this.describer)
     }
 
+    protected describeTurnStep(action: GameAction) {
+        return describeStep(action, this.describer)
+    }
+
     get historyRules(): HistoryRules {
         return zarkCityHistory(this.gameState.turnFactionId, (action) =>
             this.actionFactionOf(action)
@@ -137,6 +141,13 @@ export class ZarkCityGameSession extends CardTableSession<
 
     canBid = $derived(this.canAct(ActionType.Bid))
     canPlaceStarter = $derived(this.canAct(ActionType.PlaceStarter))
+    // A bid is the colour's starting card too, held out until it is laid.
+    override heldOutOf(state: HydratedZarkCityGameState, factionId: number): number | undefined {
+        return super.heldOutOf(state, factionId) ?? state.faction(factionId).starter
+    }
+    override get layingHeldOut(): boolean {
+        return this.canPlaceStarter
+    }
     canDrawCard = $derived(this.canAct(ActionType.DrawCard))
     canDrawMore = $derived(this.canAct(ActionType.DrawMore))
     canDiscard = $derived(this.canAct(ActionType.Discard))

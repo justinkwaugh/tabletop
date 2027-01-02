@@ -41,7 +41,9 @@ import { boardView, type BoardView } from '../board/view.js'
 import { coinLook } from '../board/coinLook.svelte.js'
 import { minimalLook } from '../board/minimalLook.svelte.js'
 import type { HistoryRules } from '../history/historyEntries.js'
+import { lastTold, type TurnTold } from '../history/lastTold.js'
 import { type TurnRestart, turnRestart } from '../history/turnRestart.js'
+import type { Phrase } from '../words/phrase.js'
 import { arranged, loadHandOrder, saveHandOrder } from './handOrder.js'
 import { placeBoard } from '../board/boardPlacement.js'
 import {
@@ -447,10 +449,20 @@ export abstract class CardTableSession<
     })
 
     // What the panel says while the viewer waits: their own sealed bid, or what last happened.
-    waitingLine: string = $derived.by(() => {
+    waitingLine: string | TurnTold = $derived.by(() => {
         const ownBid = this.bidding ? ownBidWords(this.myFactions) : undefined
         return ownBid ?? this.lastLine ?? 'Bidding for turn order'
     })
+
+    // The card a colour holds out over its hand, as one played is: its bid, until the bids are
+    // shown. None where the viewer may not see it, which would tell a bid from holding back.
+    heldOutOf(state: U, factionId: number): number | undefined {
+        return state.faction(factionId).bid
+    }
+    // Whether the viewer is now to lay the card held out.
+    get layingHeldOut(): boolean {
+        return false
+    }
 
     // Whether a colour is still in the game; the hand shown between turns is the first such.
     protected inGame(_faction: FactionOf<U>): boolean {
@@ -677,16 +689,21 @@ export abstract class CardTableSession<
     )
     // What an action did, in a line, or nothing for one not worth a line of its own.
     protected abstract describeAction(action: GameAction): string | undefined
+    // A line of a turn in the history, after who takes it, with the turn's actions about it.
+    protected abstract describeTurnStep(
+        action: GameAction,
+        turn: readonly GameAction[]
+    ): Phrase | undefined
     // The actions behind the state shown.
     private shownActions: GameAction[] = $derived(this.actions.slice(0, this.gameState.actionCount))
-    // While waiting: the last thing that happened, as shown.
-    lastLine: string | undefined = $derived.by(() => {
-        for (const action of this.shownActions.toReversed()) {
-            const line = this.describeAction(action)
-            if (line) return line
-        }
-        return undefined
-    })
+    // While waiting: the last thing that happened, as shown, a turn by all it did so far.
+    lastLine: string | TurnTold | undefined = $derived.by(() =>
+        lastTold(this.shownActions, this.historyRules, {
+            action: (action) => this.describeAction(action),
+            step: (action, turn) => this.describeTurnStep(action, turn),
+            coins: (action) => this.moveCoins(action)
+        })
+    )
 
     // Cards in play over the hand, as a state with the actions behind it shows them.
     abstract inPlayOf(state: U, actions: readonly GameAction[]): InPlay

@@ -301,6 +301,7 @@ test('royalty is wild on the board, and Death destroys a larger pyramid at once'
 
     await openScenario(page, 'Major 13 death')
     await page.locator('[aria-label="Space 0, 0"]').click({ force: true })
+    await expect(panel).toContainText('choose a minion')
     await page.locator('[aria-label="Pyramid 5"]').dispatchEvent('click')
     await panel.getByRole('button', { name: 'Destroy it' }).click()
     await page.getByText('History', { exact: true }).click()
@@ -441,6 +442,48 @@ test.describe('with motion', () => {
         const { all, packed } = await flights
         expect(all).toBeGreaterThan(0)
         expect(packed).toBe(0)
+    })
+
+    test('a card put back in the hand, or given up for another, comes without a shuffle', async ({
+        page
+    }) => {
+        await openScenario(page, 'Middle game')
+        const panel = page.locator('.panel')
+        // The most cards in the air at once as `change` shows, and of those, the most shuffled.
+        const flown = async (change: () => Promise<void>) => {
+            const most = page.evaluate(
+                () =>
+                    new Promise<{ all: number; packed: number }>((resolve) => {
+                        const seen = { all: 0, packed: 0 }
+                        const start = performance.now()
+                        const look = () => {
+                            const count = (which: string) => document.querySelectorAll(which).length
+                            seen.all = Math.max(seen.all, count('.flyer'))
+                            seen.packed = Math.max(seen.packed, count('.flyer.packed'))
+                            if (performance.now() - start > 1500) resolve(seen)
+                            else requestAnimationFrame(look)
+                        }
+                        look()
+                    })
+            )
+            await change()
+            return most
+        }
+        const deck = await page.locator('.pile .count').first().textContent()
+        await page.locator('.fan .hit[aria-label="The Emperor"]').click()
+        await expect(panel).toContainText('The Emperor')
+        await expect(page.locator('.flyer')).toHaveCount(0)
+        const swapped = await flown(() =>
+            page.locator('.fan .hit[aria-label="Knight of Swords"]').click()
+        )
+        await expect(panel).toContainText('Knight of Swords')
+        expect(swapped.packed).toBe(0)
+        const back = await flown(() =>
+            page.getByRole('button', { name: 'Undo', exact: true }).click()
+        )
+        await expect(panel).toContainText('Play or activate a card')
+        expect(back.packed).toBe(0)
+        await expect(page.locator('.pile .count').first()).toHaveText(deck ?? '')
     })
 
     test('a first pyramid placed replays from the history', async ({ page }) => {
@@ -909,4 +952,88 @@ test('on a phone a hand past six rises no higher, and its piles stay on screen',
     const ten = await reach(10)
     expect(ten.rise).toBeLessThan(six.rise + 2)
     expect(ten.spill).toBeLessThanOrEqual(0)
+})
+
+test('while waiting, the panel tells all the last turn did', async ({ page }) => {
+    await openScenario(page, 'Major 08 strength')
+    const panel = page.locator('.panel')
+    const offered = (what: string) =>
+        page.locator(`[aria-label^="${what} "][aria-disabled="false"]`).first()
+    await page.locator('[aria-label="Space 0, 0"]').dispatchEvent('click')
+    for (let add = 0; add < 2; add++) {
+        await expect(panel).toContainText('choose a minion')
+        await offered('Pyramid').dispatchEvent('click')
+        await expect(panel).toContainText('or add one')
+        await offered('Space').dispatchEvent('click')
+        await panel.getByRole('button', { name: /small/i }).dispatchEvent('click')
+    }
+    await expect(panel).toContainText('Play or activate a card')
+    await page.getByRole('button', { name: 'Options', exact: true }).click()
+    await page.getByText('Protected mode').click()
+    await page.getByLabel('Protected view').selectOption({ index: 0 })
+    await expect(panel).toContainText(/Alice\s*activated Strength, then added/)
+    await expect(panel.getByRole('img', { name: 'a small pyramid' })).toHaveCount(2)
+})
+
+test('a card of the hand held is drawn large, and the tap that puts it away plays nothing', async ({
+    page
+}) => {
+    await openScenario(page, 'Middle game')
+    const panel = page.locator('.panel')
+    const large = page.locator('.close-look')
+    const card = page.locator('.fan .slot').nth(1)
+    const box = await card.boundingBox()
+    if (!box) throw Error('The hand is shown')
+    const at = { x: box.x + 12, y: box.y + box.height * 0.6 }
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+    await expect(large).toBeVisible()
+    // A slip of the finger as it is read is no drag, and letting go is no tap.
+    await page.mouse.move(at.x + 14, at.y, { steps: 4 })
+    await expect(page.locator('.slot.dragged')).toHaveCount(0)
+    await page.mouse.up()
+    await expect(large).toBeVisible()
+    await expect(panel).toContainText('Play or activate a card')
+    await page.mouse.click(at.x, at.y)
+    await expect(large).toBeHidden()
+    await expect(panel).toContainText('Play or activate a card')
+    await page.mouse.click(at.x, at.y)
+    await expect(panel).not.toContainText('Play or activate a card')
+})
+
+test('a drag begun before the hold is up draws no card large', async ({ page }) => {
+    await openScenario(page, 'Middle game')
+    const box = await page.locator('.fan .slot').nth(1).boundingBox()
+    if (!box) throw Error('The hand is shown')
+    const at = { x: box.x + 12, y: box.y + box.height * 0.6 }
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+    // Just past where a drag begins, then held still for longer than a hold takes.
+    await page.mouse.move(at.x + 9, at.y)
+    await expect(page.locator('.slot.dragged')).toHaveCount(1)
+    await page.waitForTimeout(600)
+    await expect(page.locator('.close-look')).toHaveCount(0)
+    await page.mouse.up()
+})
+
+test('a card read large that leaves the hand takes no tap with it', async ({ page }) => {
+    await openScenario(page, 'Major 01 magician')
+    const panel = page.locator('.panel')
+    const large = page.locator('.close-look')
+    const hand = page.locator('.hand .fan .hit')
+    await page.locator('[aria-label="Space 0, 0"]').click({ force: true })
+    await panel.getByRole('button', { name: 'Draw', exact: true }).click()
+    await expect(hand).toHaveCount(3)
+    const box = await hand.last().boundingBox()
+    if (!box) throw Error('The hand is shown')
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.6)
+    await page.mouse.down()
+    await expect(large).toBeVisible()
+    await page.mouse.up()
+    // Back to before it was drawn.
+    await page.keyboard.press('ArrowLeft')
+    await expect(hand).toHaveCount(2)
+    await expect(large).toHaveCount(0)
+    await page.getByRole('tab', { name: 'History' }).click()
+    await expect(page.locator('.history')).toBeVisible()
 })

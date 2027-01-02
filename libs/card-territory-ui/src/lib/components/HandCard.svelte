@@ -100,7 +100,7 @@
                 />
             </svg>{/if}
         <!-- A lettered card's frame is drawn with its tab, as one shape (SpaceLetter.svelte). -->
-        {#if choosable && !letter}<CardRing />{/if}
+        {#if (choosable || chosen) && !letter}<CardRing />{/if}
         {#if letter}
             <svg class="over letter" viewBox="-70 {-long / 2} 140 {long}">
                 <SpaceLetter {letter} width={140} height={long} edge="left" r={24} />

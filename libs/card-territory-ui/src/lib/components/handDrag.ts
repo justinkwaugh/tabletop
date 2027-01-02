@@ -6,6 +6,8 @@ const DRAG_THRESHOLD = 8
 export type HandDrag = {
     // Whether a press on the card may drag it, asked as it is pressed.
     may: () => boolean
+    // Whether the press has become something else before it travelled, and drags nothing.
+    taken: () => boolean
     // The drag has begun, the pointer `DRAG_THRESHOLD` from where it was pressed.
     start: () => void
     // The pointer's travel from where it was pressed, on screen.
@@ -76,6 +78,10 @@ function moved(event: PointerEvent) {
     const { element, drag } = press
     if (!press.dragging) {
         if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return
+        if (drag.taken()) {
+            letGo(true)
+            return
+        }
         press.dragging = true
         if (element.isConnected) element.setPointerCapture(event.pointerId)
         drag.start()

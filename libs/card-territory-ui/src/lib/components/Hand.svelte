@@ -52,6 +52,8 @@
     const faction = $derived(session.shownHandFaction)
     // A spectator's is of cards they may not see (model/hiddenHand).
     const hand = $derived(faction ? heldCards(game.faction(faction.id)) : [])
+    // The card held out over it, as one bid is.
+    const heldOut = $derived(faction ? session.heldOutOf(game, faction.id) : undefined)
     // Nothing by the hand eases by a transition of its own while a change is shown or put on
     // screen: the change's own motion has moved it, or nothing should.
     const instant = $derived(session.handMotion.presenting || session.publishing)
@@ -99,6 +101,12 @@
         (cardId) =>
             choosableInView(cardId) || takeBacks.some((takeBack) => takeBack.cardId === cardId)
     )
+    // A card of the hand held is drawn large to read, a tap on it still its own.
+    const handLook = new CloseLook(
+        () => true,
+        true,
+        (cardId) => hand.includes(cardId)
+    )
     function orderPile(inOrder: boolean) {
         closeLook.close()
         session.showDiscardsInOrder(inOrder)
@@ -141,7 +149,7 @@
     // Each card's place is its place in the fan as drawn, the card out included, so a card staged
     // in place of another takes its own place rather than one beside it.
     const slots = $derived.by(() => {
-        const held = order.map((cardId) => ({ cardId, out: false, away: false }))
+        const held = order.map((cardId) => ({ cardId, out: cardId === heldOut, away: false }))
         const { played, joined, cards } = shownInPlay
         const ours = game.turnFactionId === faction?.id
         const gone = (joined ? cards : played === undefined ? [] : [played])
@@ -175,7 +183,7 @@
     // apart; with no card out of the hand, as when the Fool is activated on the board, they show
     // centred over the hand.
     const SPLAY = 12
-    const lifted = $derived(slots.some((slot) => slot.out))
+    const lifted = $derived(slots.some((slot) => slot.out && slot.cardId !== heldOut))
     const extras = $derived(
         shownInPlay.cards.filter(
             (cardId) => !slots.some((slot) => slot.out && slot.cardId === cardId)
@@ -225,7 +233,10 @@
             may: () =>
                 !session.isViewingHistory &&
                 (lifted ? acting && session.canTakeBackPlay : extras.length === 0),
+            taken: () => handLook.shown !== undefined,
             start: () => {
+                // The press is a drag now, and no hold.
+                handLook.close()
                 const fan = slot.parentElement!
                 const placed = [...fan.children].filter(
                     (node): node is HTMLElement =>
@@ -519,6 +530,8 @@
         layout: session.layout,
         view: session.view,
         offering: handOffering,
+        // A card held out keeps its place in the hand, which may be rearranged under it.
+        outAt: slots.findIndex((slot) => slot.out),
         settled: session.handMotion.settled
     })
     function remeasure(place: () => void, ...observed: (Element | null | undefined)[]) {
@@ -699,7 +712,14 @@
                         {/each}
                     </div>
                 {/if}
-                <div class="cards fan" style:--gaps={Math.max(slots.length - 1, 1)}>
+                <div
+                    class="cards fan"
+                    class:holding-out={heldOut !== undefined}
+                    style:--gaps={Math.max(slots.length - 1, 1)}
+                    role="presentation"
+                    {...handLook.handlers}
+                    {@attach handLook.panel}
+                >
                     {#each slots as { cardId, out, away }, index (cardId)}
                         {@const offset = index - (slots.length - 1) / 2}
                         {@const spread =
@@ -715,6 +735,7 @@
                             class:parted={spread !== 0}
                             class:over={drawOver && session.offeredHand.has(cardId)}
                             class:dragged={dragged?.cardId === cardId}
+                            data-card={out || isHiddenCard(cardId) ? undefined : cardId}
                             data-offered={!out && session.offeredHand.has(cardId) ? '' : undefined}
                             style:translate={spread === 0 ? undefined : `${spread}px 0`}
                             style:--tilt="{out
@@ -755,14 +776,15 @@
                                         choosable={out
                                             ? offeredInPlay(cardId)
                                             : acting && session.playableCards.has(cardId)}
-                                        chosen={!out &&
-                                            ((acting &&
-                                                (session.picks.includes(cardId) ||
-                                                    session.liftedBid === cardId ||
-                                                    session.pickedCard === cardId)) ||
-                                                (dragged?.cardId === cardId &&
-                                                    dragged.up &&
-                                                    playsOnDrop(cardId)))}
+                                        chosen={out
+                                            ? acting && cardId === heldOut && session.layingHeldOut
+                                            : (acting &&
+                                                  (session.picks.includes(cardId) ||
+                                                      session.liftedBid === cardId ||
+                                                      session.pickedCard === cardId)) ||
+                                              (dragged?.cardId === cardId &&
+                                                  dragged.up &&
+                                                  playsOnDrop(cardId))}
                                         offered={out
                                             ? offeredInPlay(cardId)
                                             : acting && session.offeredHand.has(cardId)}
@@ -941,6 +963,7 @@
 </div>
 
 {#if closeLook.shown}<CardCloseUp at={closeLook.shown} onclose={closeLook.close} />{/if}
+{#if handLook.shown}<CardCloseUp at={handLook.shown} onclose={handLook.close} />{/if}
 
 {#snippet newest()}<span class="newest">Newest</span>{/snippet}
 {#snippet top()}<span class="newest">Top of the pile</span>{/snippet}
@@ -1158,6 +1181,7 @@
     }
 
     .out :global(.offered .face),
+    .out :global(.chosen .face),
     .played :global(.offered .face) {
         transform: translateY(var(--drop, 0px)) rotate(var(--tilt, 0deg));
     }
@@ -1195,6 +1219,11 @@
         }
 
         .fan .slot.parted:not(.out, .over):has(:global(.offered.liftable .hit:hover)) {
+            z-index: 21;
+        }
+
+        /* A card of the hand looked at while another is held out comes over it to be read. */
+        .fan.holding-out :global(.liftable:has(.hit:hover) .face) {
             z-index: 21;
         }
     }

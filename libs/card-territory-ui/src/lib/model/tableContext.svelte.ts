@@ -64,6 +64,8 @@ type TableMembers =
     | 'isMyTurn'
     | 'isViewingHistory'
     | 'lastTurns'
+    | 'heldOutOf'
+    | 'layingHeldOut'
     | 'layout'
     | 'layouts'
     | 'lookedThrough'
@@ -151,6 +153,7 @@ type TableMembers =
     | 'undoableTargets'
     | 'updatingVisibleState'
     | 'view'
+    | 'waitingLine'
     | 'watching'
     | 'wonSpaces'
 
