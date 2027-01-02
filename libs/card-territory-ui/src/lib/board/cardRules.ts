@@ -4,6 +4,7 @@ import type { CoinFace } from './icons.js'
 import type { BackDesign } from './cardBacks.js'
 import type { DodgeCircle } from './dodgeZones.js'
 import type { Emblem } from './emblems.js'
+import type { PrintedNumeral } from './centreNumeral.js'
 import type { PileGroup } from '../model/pileGroups.js'
 
 // A title's own drawing of a card's face, upright and centred on 0,0, `width` by `height`, light
@@ -28,6 +29,8 @@ export type TitleBack = {
 export type ExtraCard = {
     // What stands for its numeral.
     mark: string
+    // That as its art prints it (board/centreNumeral.ts).
+    printed: PrintedNumeral
     // Its minimal face's emblem, and how much larger than drawn it is shown (MAJOR_SCALE).
     emblem: Emblem
     emblemScale?: number
@@ -60,6 +63,9 @@ export type CardRules = {
     extraCard: (cardId: number) => ExtraCard | undefined
     // A card on the board laid face down, drawn by its back.
     faceDown: (cardId: number) => boolean
+    // What an ace or royalty is worth, for a title that scores by its cards: numbered with the rest
+    // where the player has the art's numbers drawn, as their art names them alone.
+    namedValue?: (cardId: number) => number
     // The title's emblem, drawn on its cards' backs with the minimal faces, on a white back or a
     // black one as the faces are light or dark; without it the backs keep the tarot's.
     backEmblem?: string

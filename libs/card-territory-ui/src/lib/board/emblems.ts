@@ -577,9 +577,17 @@ export function emblemKeyBoxes(width: number, height: number, cardId: number): F
 // much it tells the card: what tells the emblem apart (KeyBox) and royalty's crown most, then the
 // number (a major's over its emblem, a minor's in its corners), then the rest of the emblem's
 // middle.
+// The numbers' parts grow with them (`numberSize`).
 // `keys` false leaves out what tells the emblem apart, for the circles placed on the /dodge page
 // (board/dodge.ts) to stand in for.
-export function emblemBoxes(width: number, height: number, cardId: number, keys = true): FaceBox[] {
+export function emblemBoxes(
+    width: number,
+    height: number,
+    cardId: number,
+    keys = true,
+    numberSize = 1
+): FaceBox[] {
+    const grown = (numberSize - 1) * 14
     const { y, size } = emblemPlace(width, height)
     const middle = size * 0.36
     const boxes: FaceBox[] = [
@@ -589,26 +597,26 @@ export function emblemBoxes(width: number, height: number, cardId: number, keys 
     if (!drawnAsMajor(cardId)) {
         boxes.push(
             {
-                left: width / 2 - 34,
+                left: width / 2 - 34 - grown,
                 right: width / 2,
                 top: -height / 2,
-                bottom: -height / 2 + 36,
+                bottom: -height / 2 + 36 + grown,
                 weight: 1.5
             },
             {
                 left: -width / 2,
-                right: -width / 2 + 34,
-                top: height / 2 - 36,
+                right: -width / 2 + 34 + grown,
+                top: height / 2 - 36 - grown,
                 bottom: height / 2,
                 weight: 1.5
             }
         )
     } else {
         boxes.push({
-            left: -width * 0.15,
-            right: width * 0.15,
+            left: -width * 0.15 * numberSize,
+            right: width * 0.15 * numberSize,
             top: -height / 2,
-            bottom: -height / 2 + 30,
+            bottom: -height / 2 + 30 + grown,
             weight: 1.5
         })
     }

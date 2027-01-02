@@ -135,6 +135,23 @@ test('the cards turn dark and light from the view menu, and stay as left', async
     await expect(stock('#1d2029')).toHaveCount(0)
 })
 
+test('the corner numbers are drawn larger and upright, if asked for', async ({ page }) => {
+    await openScenario(page, 'Near a win')
+    const figure = page.locator('.fan .index path:last-child').first()
+    const turned = page.locator('.index[transform*="rotate(180)"]')
+    const scale = async () =>
+        Number(/scale\(([\d.]+)\)/.exec((await figure.getAttribute('transform')) ?? '')?.[1])
+    const settled = await scale()
+    await expect(turned).not.toHaveCount(0)
+    await page.getByRole('button', { name: 'View options' }).click()
+    await page.getByRole('menuitemcheckbox', { name: 'Upright bottom numbers' }).click()
+    await expect(turned).toHaveCount(0)
+    await page.getByRole('menuitem', { name: /^Number size/ }).click()
+    await page.getByRole('slider', { name: 'Number size' }).fill('1.5')
+    await expect.poll(scale).toBeCloseTo(settled * 1.5, 2)
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Large numerals' })).toBeHidden()
+})
+
 test('the last turn is marked in its player’s color, in the colorblind palette too', async ({
     page
 }) => {

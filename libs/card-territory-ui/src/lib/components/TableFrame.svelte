@@ -11,7 +11,7 @@
         HistoryControls,
         ScalingWrapper
     } from '@tabletop/frontend-components'
-    import { COIN_SIZE_RANGE } from '@tabletop/card-territory'
+    import { COIN_SIZE_RANGE, NUMBER_SIZE_RANGE } from '@tabletop/card-territory'
     import Board from './Board.svelte'
     import Hand from './Hand.svelte'
     import CardFlights from './CardFlights.svelte'
@@ -20,6 +20,7 @@
     import TurnPanel from './TurnPanel.svelte'
     import { cardRules } from '../board/cardRules.js'
     import { coinLook } from '../board/coinLook.svelte.js'
+    import { numberLook } from '../board/numberLook.svelte.js'
     import { fetchDeckArt, readyArt } from '../board/artImages.js'
     import { fetchAllLooks } from '../board/lookImages.js'
     import { asPyramidColor } from '../board/placement.js'
@@ -95,14 +96,15 @@
 
     // The menu's rows: its toggles; the cards' faces, the minimal faces turned on and off as the
     // toggles are, light or dark as last shown, or picked light or dark, either picked again going
-    // back to the tarot art; the corner numbers likewise, figures or numerals; and the coins'
-    // size, which opens a slider beside it.
-    type MenuItem = ViewToggle | 'faces' | 'cornerNumbers' | 'coinSize'
+    // back to the tarot art; the corner numbers likewise, figures or numerals; and the numbers'
+    // and the coins' sizes, each of which opens a slider beside it.
+    type MenuItem = ViewToggle | 'faces' | 'cornerNumbers' | SizeKind
     // What each of a row's kinds is drawn as.
     type PickGlyph = 'light' | 'dark' | 'figures' | 'numerals'
     // A deck drawn by its title (cardRules.face) has light and dark cards, and neither minimal
     // faces, the tarot art's names and corner numbers, nor the powers' coins.
     const ownDeck = cardRules.face !== undefined
+    const onArt = $derived(!ownDeck && !session.plainFaces)
     const viewToggles: MenuItem[] = $derived([
         {
             label: 'Top-down view',
@@ -146,7 +148,41 @@
             onToggle: () => session.togglePipNames(),
             hidden: () => ownDeck || session.plainFaces
         },
-        'cornerNumbers',
+        {
+            // A square tile's banner has them as it is, its art's own cut off.
+            label: 'Numerals in major banners',
+            icon: 'bannerNumerals',
+            pressed: () => session.bannerNumerals,
+            onToggle: () => session.toggleBannerNumerals(),
+            hidden: () => !onArt
+        },
+        {
+            // Minimal faces have their majors' numerals over them, and every number in a corner.
+            label: 'Large numerals',
+            icon: 'largeNumerals',
+            pressed: () => session.largeNumerals,
+            onToggle: () => session.toggleLargeNumerals(),
+            hidden: () => !onArt
+        },
+        {
+            label: 'Aces and royalty too',
+            icon: 'under',
+            pressed: () => session.namedNumerals,
+            onToggle: () => session.toggleNamedNumerals(),
+            hidden: () => !onArt || !session.largeNumerals || cardRules.namedValue === undefined
+        },
+        ...(onArt ? ['cornerNumbers' as const] : []),
+        {
+            // A pip named along its foot has no number there.
+            label: 'Upright bottom numbers',
+            icon: onArt ? 'under' : 'upright',
+            pressed: () => session.uprightNumbers,
+            onToggle: () => session.toggleUprightNumbers(),
+            hidden: () => onArt && (!session.cornerIndices || session.pipNames)
+        },
+        ...(onArt && !session.cornerIndices && !session.largeNumerals
+            ? []
+            : ['numberSize' as const]),
         ...(ownDeck ? [] : ['coinSize' as const]),
         {
             label: 'Mark recent turns',
@@ -161,12 +197,55 @@
     // As 1.3, never 1.30000001.
     const sizeLabel = (size: number) => `×${Number(size.toFixed(2))}`
 
-    // The coin size row opens a slider beside the menu, level with the row, or, where the board
-    // has no room for it there (a phone), in the menu itself, a row of its own under the coin size
-    // row: never over the list, which WebKit on iOS draws on a layer of its own above anything
-    // standing over it. While it is dragged the coins follow it a frame at a time; once it is let
-    // go the size is kept and the pyramids take their places clear of the coins at it.
-    let sizeOpen = $state(false)
+    // A size row opens a slider beside the menu, level with the row, or, where the board has no
+    // room for it there (a phone), in the menu itself, a row of its own under the size's row:
+    // never over the list, which WebKit on iOS draws on a layer of its own above anything standing
+    // over it. While it is dragged the cards follow it a frame at a time; once it is let go the
+    // size is kept and the pyramids take their places clear of the coins at it.
+    type SizeKind = 'numberSize' | 'coinSize'
+    type SizeSetting = {
+        label: string
+        min: number
+        max: number
+        step: number
+        // As the cards show it, and as kept.
+        shown: () => number
+        kept: () => number
+        preview: (size: number) => void
+        keep: (size: number) => void
+    }
+    const SIZES: Record<SizeKind, SizeSetting> = {
+        numberSize: {
+            label: 'Number size',
+            ...NUMBER_SIZE_RANGE,
+            shown: () => numberLook.size,
+            kept: () => session.numberSize,
+            preview: (size) => (numberLook.size = size),
+            keep: (size) => {
+                numberLook.size = size
+                if (size !== session.numberSize) session.setNumberSize(size)
+            }
+        },
+        coinSize: {
+            label: 'Coin size',
+            ...COIN_SIZE_RANGE,
+            // The title's own largest if it gives one.
+            max: cardRules.coinSizeMax ?? COIN_SIZE_RANGE.max,
+            shown: () => coinLook.size,
+            kept: () => session.coinSize,
+            preview: (size) => (coinLook.size = size),
+            keep: (size) => {
+                coinLook.size = size
+                coinLook.placedSize = size
+                if (size !== session.coinSize) session.setCoinSize(size)
+            }
+        }
+    }
+    let sizePicked: SizeKind | undefined = $state()
+    // Only while its row is in the menu, as another setting may take the row away.
+    const sizeOpen = $derived(
+        sizePicked !== undefined && viewToggles.includes(sizePicked) ? sizePicked : undefined
+    )
     let sizeAt = $state({ right: 0, top: 0, inline: false })
     let sizeRow: HTMLElement | undefined
     // The slider's width beside the menu: its track, its value, and its padding and border.
@@ -185,33 +264,23 @@
             inline: beside.left - 4 - SIZE_WIDTH < board.getBoundingClientRect().left + 4
         }
     }
-    const trackSizeRow: Attachment<HTMLElement> = (row) => {
-        sizeRow = row
-        return () => {
-            if (sizeRow === row) sizeRow = undefined
-        }
-    }
     // The slider opened in the list scrolls into view there.
     const reveal: Attachment<HTMLElement> = (node) => {
         node.scrollIntoView({ block: 'nearest' })
     }
     let pendingSize: number | undefined
-    const previewSize = (size: number) => {
+    const previewSize = (setting: SizeSetting, size: number) => {
         if (pendingSize === undefined) {
             requestAnimationFrame(() => {
-                if (pendingSize !== undefined) coinLook.size = pendingSize
+                if (pendingSize !== undefined) setting.preview(pendingSize)
                 pendingSize = undefined
             })
         }
         pendingSize = size
     }
-    // The coins' largest size, the title's own if it gives one.
-    const coinSizeMax = cardRules.coinSizeMax ?? COIN_SIZE_RANGE.max
-    const keepSize = (size: number) => {
+    const keepSize = (setting: SizeSetting, size: number) => {
         pendingSize = undefined
-        coinLook.size = size
-        coinLook.placedSize = size
-        if (size !== session.coinSize) session.setCoinSize(size)
+        setting.keep(size)
     }
 
     // Full screen leaves the page behind it out of reach, so while it is open the action panel and
@@ -257,7 +326,7 @@
     let menuOpen = $state(false)
     function closeMenu() {
         menuOpen = false
-        sizeOpen = false
+        sizePicked = undefined
     }
     const closeOnTapOff: Attachment<HTMLElement> = (node) => {
         const away = (event: PointerEvent) => {
@@ -273,7 +342,7 @@
             window.removeEventListener('keydown', escape)
         }
     }
-    // The open menu's list and the coin size slider keep their touches from the board's pan and
+    // The open menu's list and the size sliders keep their touches from the board's pan and
     // zoom, which would otherwise take a swipe on the list and stop it scrolling. Listened for
     // once, on the menu, as adding or removing a touch or wheel listener restyles the whole page
     // in WebKit (docs/phone-rendering.md).
@@ -322,22 +391,20 @@
     }
 </script>
 
-<!-- The coin size slider, its value beside it where the menu's row is not beside it. -->
-{#snippet sizeSlider(labelled: boolean)}
+<!-- A size's slider, its value beside it where the menu's row is not beside it. -->
+{#snippet sizeSlider(setting: SizeSetting, labelled: boolean)}
     <input
         type="range"
-        aria-label="Coin size"
-        min={COIN_SIZE_RANGE.min}
-        max={coinSizeMax}
-        step={COIN_SIZE_RANGE.step}
-        value={session.coinSize}
-        style:--fill="{((coinLook.size - COIN_SIZE_RANGE.min) /
-            (coinSizeMax - COIN_SIZE_RANGE.min)) *
-            100}%"
-        oninput={(event) => previewSize(Number(event.currentTarget.value))}
-        onchange={(event) => keepSize(Number(event.currentTarget.value))}
+        aria-label={setting.label}
+        min={setting.min}
+        max={setting.max}
+        step={setting.step}
+        value={setting.kept()}
+        style:--fill="{((setting.shown() - setting.min) / (setting.max - setting.min)) * 100}%"
+        oninput={(event) => previewSize(setting, Number(event.currentTarget.value))}
+        onchange={(event) => keepSize(setting, Number(event.currentTarget.value))}
     />
-    {#if labelled}<span class="value">{sizeLabel(coinLook.size)}</span>{/if}
+    {#if labelled}<span class="value">{sizeLabel(setting.shown())}</span>{/if}
 {/snippet}
 
 <!-- A row turning a setting on and off as the toggles do, with its kinds beside it in place of
@@ -481,6 +548,22 @@
             <!-- A card with a number in its top right corner and again in its bottom left. -->
             <rect x="3.5" y="1.5" width="9" height="13" rx="1.5"></rect>
             <path d="M9.6 3.6 L10.4 3.2 V6.2 M5.6 12.4 L6.4 12.8 V9.8"></path>
+        {:else if icon === 'upright'}
+            <!-- A card with its bottom number the right way up, an arrow up beside it. -->
+            <rect x="3.5" y="1.5" width="9" height="13" rx="1.5"></rect>
+            <path d="M5.6 9.9 L6.4 9.5 V12.5 M9.9 12.4 V7 M8.3 8.6 L9.9 7 L11.5 8.6"></path>
+        {:else if icon === 'bannerNumerals'}
+            <!-- A card with a name banner across its foot, a numeral before the name. -->
+            <rect x="3.5" y="1.5" width="9" height="13" rx="1.5"></rect>
+            <path d="M3.5 9.5 H12.5 M5.6 11 V13.2 M7.8 12.1 H10.6"></path>
+        {:else if icon === 'largeNumerals'}
+            <!-- A card with a large numeral at its top. -->
+            <rect x="3.5" y="1.5" width="9" height="13" rx="1.5"></rect>
+            <path d="M6.4 3.8 V8 M9.6 3.8 V8 M5.6 3.8 H10.4 M5.6 8 H10.4"></path>
+        {:else if icon === 'numberSize'}
+            <!-- A small 1 and a large one. -->
+            <path d="M2.6 8.6 L4.2 7.4 V13.5" stroke-width="1.3"></path>
+            <path d="M8.2 5 L11.4 2.5 V13.5" stroke-width="1.8"></path>
         {:else if icon === 'names'}
             <!-- A card with a name banner across its foot. -->
             <rect x="3.5" y="1.5" width="9" height="13" rx="1.5"></rect>
@@ -650,72 +733,72 @@
                                                 ]
                                             )}
                                         {:else if item === 'cornerNumbers'}
-                                            {#if !ownDeck && !session.plainFaces}
-                                                <!-- Minimal faces always have their numbers in
-                                                     the corners. -->
-                                                {@render pickRow(
-                                                    'Corner numbers',
-                                                    'index',
-                                                    session.cornerIndices,
-                                                    () => session.toggleCornerIndices(),
-                                                    [
-                                                        {
-                                                            glyph: 'figures',
-                                                            label: 'Figures',
-                                                            picked:
-                                                                session.cornerNumbers === 'figures',
-                                                            onPick: () =>
-                                                                session.pickCornerNumbers('figures')
-                                                        },
-                                                        {
-                                                            glyph: 'numerals',
-                                                            label: 'Roman numerals',
-                                                            picked:
-                                                                session.cornerNumbers ===
-                                                                'numerals',
-                                                            onPick: () =>
-                                                                session.pickCornerNumbers(
-                                                                    'numerals'
-                                                                )
-                                                        }
-                                                    ]
-                                                )}
-                                            {/if}
-                                        {:else if item === 'coinSize'}
+                                            {@render pickRow(
+                                                'Corner numbers',
+                                                'index',
+                                                session.cornerIndices,
+                                                () => session.toggleCornerIndices(),
+                                                [
+                                                    {
+                                                        glyph: 'figures',
+                                                        label: 'Figures',
+                                                        picked: session.cornerNumbers === 'figures',
+                                                        onPick: () =>
+                                                            session.pickCornerNumbers('figures')
+                                                    },
+                                                    {
+                                                        glyph: 'numerals',
+                                                        label: 'Roman numerals',
+                                                        picked:
+                                                            session.cornerNumbers === 'numerals',
+                                                        onPick: () =>
+                                                            session.pickCornerNumbers('numerals')
+                                                    }
+                                                ]
+                                            )}
+                                        {:else if item === 'numberSize' || item === 'coinSize'}
+                                            {@const setting = SIZES[item]}
                                             <button
                                                 type="button"
                                                 role="menuitem"
                                                 aria-haspopup="dialog"
-                                                aria-expanded={sizeOpen}
-                                                onclick={() => {
-                                                    sizeOpen = !sizeOpen
-                                                    if (sizeOpen) placeSize()
+                                                aria-expanded={sizeOpen === item}
+                                                onclick={(event) => {
+                                                    sizeRow = event.currentTarget
+                                                    sizePicked =
+                                                        sizeOpen === item ? undefined : item
+                                                    placeSize()
                                                 }}
-                                                {@attach trackSizeRow}
                                             >
-                                                {@render toggleIcon('coinSize')}
-                                                <span>Coin size</span>
-                                                <span class="value">{sizeLabel(coinLook.size)}</span
+                                                {@render toggleIcon(item)}
+                                                <span>{setting.label}</span>
+                                                <span class="value"
+                                                    >{sizeLabel(setting.shown())}</span
                                                 >
                                             </button>
-                                            {#if sizeOpen && sizeAt.inline}
+                                            {#if sizeOpen === item && sizeAt.inline}
                                                 <div
                                                     class="size inline"
                                                     role="group"
-                                                    aria-label="Coin size"
+                                                    aria-label={setting.label}
                                                     {@attach reveal}
                                                 >
-                                                    {@render sizeSlider(false)}
+                                                    {@render sizeSlider(setting, false)}
                                                 </div>
                                             {/if}
                                         {:else}
                                             <button
                                                 type="button"
                                                 role="menuitemcheckbox"
+                                                class:under={item.icon === 'under'}
                                                 aria-checked={item.pressed()}
                                                 onclick={item.onToggle}
                                             >
-                                                {@render toggleIcon(item.icon)}
+                                                {#if item.icon === 'under'}
+                                                    <span class="branch" aria-hidden="true"></span>
+                                                {:else}
+                                                    {@render toggleIcon(item.icon)}
+                                                {/if}
                                                 <span>{item.label}</span>
                                                 <span class="dot"></span>
                                             </button>
@@ -735,11 +818,11 @@
                                     <div
                                         class="size beside"
                                         role="group"
-                                        aria-label="Coin size"
+                                        aria-label={SIZES[sizeOpen].label}
                                         style:right="{sizeAt.right}px"
                                         style:top="{sizeAt.top}px"
                                     >
-                                        {@render sizeSlider(true)}
+                                        {@render sizeSlider(SIZES[sizeOpen], true)}
                                     </div>
                                 {/if}
                             {/if}
@@ -943,6 +1026,24 @@
         }
     }
 
+    /* A row that belongs to the one above it: inset under its name, a line down from its icon
+       turning in to it. */
+    .view-menu .list button.under {
+        position: relative;
+        padding: 3px 8px 6px 32px;
+        font-size: 12px;
+    }
+    .view-menu .branch {
+        position: absolute;
+        left: 15.5px;
+        top: -6px;
+        width: 10px;
+        height: 17px;
+        border: solid rgb(107 114 128);
+        border-width: 0 0 1.4px 1.4px;
+        border-bottom-left-radius: 4px;
+    }
+
     .view-menu .dot {
         width: 8px;
         height: 8px;
@@ -966,7 +1067,7 @@
         background: rgb(255 255 255 / 0.08);
     }
 
-    /* The coin size slider, beside the menu and level with its row, or a row of the list. */
+    /* A size's slider, beside the menu and level with its row, or a row of the list. */
     .view-menu .size {
         display: flex;
         align-items: center;
@@ -985,7 +1086,7 @@
         background: rgb(0 0 0 / 0.85);
     }
 
-    /* Under the coin size row, its track starting under the row's name. */
+    /* Under the size's row, its track starting under the row's name. */
     .view-menu .size.inline {
         flex-shrink: 0;
         padding: 0 8px 6px 32px;

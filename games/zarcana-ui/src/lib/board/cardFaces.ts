@@ -10,7 +10,7 @@ import {
 import { BLACK_LOOKS } from '@tabletop/card-territory-ui/black'
 import { LYING_LOOKS } from '@tabletop/card-territory-ui/lying'
 import { CARD_URLS, TAROT_ART } from '@tabletop/card-territory-ui/tarot'
-import { cardName, cardPower, Power } from '@tabletop/zarcana'
+import { cardName, cardPower, Power, printedValue } from '@tabletop/zarcana'
 import { ZARCANA_COINS } from './coins.js'
 import { extraArtUrl, extraCard } from './extraCards.js'
 
@@ -113,6 +113,7 @@ export function useZarcanaCards() {
         cardName: (cardId) => (isFaceDownKey(cardId) ? 'Face down' : cardName(cardId)),
         artUrl: (cardId) => extraArtUrl(cardId) ?? CARD_URLS[cardId],
         extraCard,
+        namedValue: printedValue,
         faceDown: isFaceDownKey,
         backEmblem,
         backDesign: LIGHTNING_BACK,

@@ -2,7 +2,7 @@ import type { PyramidSize } from '@tabletop/card-territory'
 import { coinEdge, coinSlots, coinZone } from './coins.js'
 import { cardRules, drawnAsMajor } from './cardRules.js'
 import { coinLook } from './coinLook.svelte.js'
-import { faceDodgeBoxes } from './dodge.js'
+import { faceDodgeBoxes, type FaceLook } from './dodge.js'
 import type { DodgeCircle } from './dodgeZones.js'
 import type { CardLayout } from './geometry.js'
 import { placeOnBoard, type PlacedPiece, type Remembered } from './placement.js'
@@ -47,7 +47,7 @@ export function placeBoard(
                         : {}),
                     ...(layout.dodge
                         ? {
-                              dodge: dodgeZones(card, territory.cardId, layout.plain ?? false),
+                              dodge: dodgeZones(card, territory.cardId, layout),
                               reach: layout.dodge
                           }
                         : {})
@@ -65,14 +65,14 @@ export function placeBoard(
 export function dodgeZones(
     card: Footprint,
     cardId: number,
-    plain: boolean,
+    face: FaceLook,
     circles?: readonly DodgeCircle[]
 ) {
     const upright =
         card.across > card.deep
             ? { width: card.deep, height: card.across }
             : { width: card.across, height: card.deep }
-    return faceDodgeBoxes(cardId, upright.width, upright.height, plain, circles).map(
+    return faceDodgeBoxes(cardId, upright.width, upright.height, face, circles).map(
         ({ weight, ...box }) => ({ ...faceZone(card, box), weight })
     )
 }

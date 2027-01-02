@@ -1,6 +1,7 @@
 import { isMajor, minorCard, rankOf, Suit, SUITS } from '@tabletop/card-territory'
+import { cardRules } from './cardRules.js'
 
-// The corner numbers on the tarot art's pips: lettered as the banners are, in IM Fell English SC,
+// The corner numbers on the tarot art's minor cards: lettered as the banners are, in IM Fell English SC,
 // and placed by their ink, not their type, as the minimal faces' (MinimalFace) bold sans figures
 // are set. Each figure's ink is as far in from the card's side as the sans figure's, and centred
 // on it up and down, so the old-style figures, some short, some rising or falling from the line,
@@ -10,15 +11,26 @@ import { isMajor, minorCard, rankOf, Suit, SUITS } from '@tabletop/card-territor
 // majors.
 export type CornerNumbers = 'figures' | 'numerals'
 
-const NUMERALS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']
 
-// A pip's number, two to ten: the ace, the royalty and the majors have their names printed in
-// a banner on the art.
+export function roman(value: number): string {
+    return value === 0 ? '0' : ['', 'X', 'XX'][Math.floor(value / 10)] + (ROMAN[value % 10] ?? '')
+}
+
+// Whether the art numbers a minor card, two to ten, rather than naming it.
+export function isPip(cardId: number): boolean {
+    const rank = rankOf(cardId) ?? 0
+    return rank >= 2 && rank <= 10
+}
+
+// A minor card's number: a pip's, two to ten, or what an ace or royalty is worth where its title
+// says (namedValue). The majors have their names and numerals printed on the art.
 export function indexMark(cardId: number, numbers: CornerNumbers = 'figures'): string | undefined {
-    if (isMajor(cardId)) return undefined
     const rank = rankOf(cardId)
-    if (rank === undefined || rank < 2 || rank > 10) return undefined
-    return numbers === 'numerals' ? NUMERALS[rank] : String(rank)
+    if (isMajor(cardId) || rank === undefined) return undefined
+    const value = isPip(cardId) ? rank : cardRules.namedValue?.(cardId)
+    if (value === undefined) return undefined
+    return numbers === 'numerals' ? roman(value) : String(value)
 }
 
 // The figures are black with a thin paper edge; white with a black edge in a corner whose art is
@@ -32,13 +44,13 @@ const cardsOf = (pips: Pips) =>
     new Set(SUITS.flatMap((suit) => (pips[suit] ?? []).map((rank) => minorCard(suit, rank))))
 const NIGHT: Record<'tarot' | 'square', Record<IndexCorner, ReadonlySet<number>>> = {
     tarot: {
-        top: cardsOf({ [Suit.Cups]: [4], [Suit.Coins]: [5], [Suit.Swords]: [9, 10] }),
+        top: cardsOf({ [Suit.Cups]: [4], [Suit.Coins]: [5, 13], [Suit.Swords]: [9, 10] }),
         foot: cardsOf({ [Suit.Cups]: [4, 7], [Suit.Coins]: [3, 10], [Suit.Swords]: [6, 8, 9, 10] })
     },
     square: {
         top: cardsOf({
-            [Suit.Cups]: [2, 8],
-            [Suit.Coins]: [5, 9],
+            [Suit.Cups]: [2, 8, 13],
+            [Suit.Coins]: [5, 9, 13],
             [Suit.Swords]: [6, 9, 10],
             [Suit.Rods]: [5]
         }),
@@ -52,20 +64,25 @@ const NIGHT: Record<'tarot' | 'square', Record<IndexCorner, ReadonlySet<number>>
 }
 const BUSY: typeof NIGHT = {
     tarot: {
-        top: cardsOf({ [Suit.Cups]: [7], [Suit.Coins]: [8], [Suit.Rods]: [10] }),
+        top: cardsOf({
+            [Suit.Cups]: [7],
+            [Suit.Coins]: [8, 13],
+            [Suit.Swords]: [11, 12],
+            [Suit.Rods]: [10, 14]
+        }),
         foot: cardsOf({
             [Suit.Cups]: [4, 5, 6, 7, 8],
-            [Suit.Coins]: [3, 7, 8, 9],
+            [Suit.Coins]: [3, 6, 7, 8, 9],
             [Suit.Swords]: [4, 5],
-            [Suit.Rods]: [2, 3, 7, 8, 10]
+            [Suit.Rods]: [2, 3, 5, 6, 7, 8, 10]
         })
     },
     square: {
         top: cardsOf({
-            [Suit.Cups]: [2, 6, 7],
-            [Suit.Coins]: [3, 6, 8, 10],
-            [Suit.Swords]: [4, 6, 10],
-            [Suit.Rods]: [4, 6, 8, 10]
+            [Suit.Cups]: [2, 6, 7, 13],
+            [Suit.Coins]: [3, 6, 8, 10, 13],
+            [Suit.Swords]: [4, 6, 10, 11, 12],
+            [Suit.Rods]: [4, 6, 8, 10, 14]
         }),
         foot: cardsOf({
             [Suit.Cups]: [2, 5, 6, 7],
@@ -112,6 +129,10 @@ const FELL: Record<string, readonly [left: number, right: number, top: number, b
     '8': [0.056, 0.338, 0.591, 0.004],
     '9': [-0.012, 0.387, 0.432, 0.118],
     '10': [0.043, 0.802, 0.417, 0.005],
+    '1': [0.043, 0.325, 0.417, 0.005],
+    '11': [0.043, 0.693, 0.417, 0.005],
+    I: [0.033, 0.401, 0.686, 0],
+    XI: [0.018, 1.21, 0.686, 0.015],
     II: [0.033, 0.831, 0.686, 0],
     III: [0.033, 1.261, 0.686, 0],
     IV: [0.033, 1.112, 0.711, 0.028],
@@ -131,10 +152,26 @@ const SANS: Record<string, readonly [short: number, top: number, bottom: number]
     '7': [0.044, 0.688, 0],
     '8': [0.031, 0.698, 0.01],
     '9': [0.037, 0.698, 0.01],
-    '10': [0.041, 0.698, 0.01]
+    '10': [0.041, 0.698, 0.01],
+    '1': [0.041, 0.698, 0.01],
+    '11': [0.041, 0.698, 0.01]
 }
 // Where the minimal faces' text puts its baseline, below the point it is set at, per em.
 const SANS_DROP = 0.36
+// How tall they stand.
+const SANS_TOP = 0.698
+
+// The size the minimal faces' numbers are set at, which every face's are measured by, on a tarot
+// card and on a square tile, and between on a card changing shape (`shape`, squareness).
+export function settledIndexSize(shape: number): number {
+    return 19.5 + (17 - 19.5) * shape
+}
+
+// How far below the card's top the number's middle stands, `settled` at its settled size `size`,
+// drawn `scale` larger: its top stays where it is, and it grows down.
+export function grownMiddle(settled: number, size: number, scale: number): number {
+    return settled + (scale - 1) * size * (SANS_TOP - SANS_DROP)
+}
 
 export type IndexPlace = {
     // The middle of the figure's ink in the top right corner; the bottom left's is across the

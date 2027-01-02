@@ -172,6 +172,58 @@ async function pickMinionsForMe(page: Page) {
     await page.keyboard.press('Escape')
 }
 
+test('the numbers are drawn larger and upright, where the settings show', async ({ page }) => {
+    await openScenario(page, 'Middle game')
+    await page.getByRole('button', { name: 'View options' }).click()
+    const row = (name: string) => page.getByRole('menuitemcheckbox', { name, exact: true })
+    const size = page.getByRole('menuitem', { name: /^Number size/ })
+    const numerals = page.locator('.centre-numeral')
+    const chariot = numerals
+        .filter({ hasText: /^\s*VII\s*VII\s*$/ })
+        .locator('text')
+        .last()
+    const fontSize = async () => Number(await chariot.getAttribute('font-size'))
+
+    await expect(size).toBeHidden()
+    await expect(numerals).toHaveCount(0)
+    await row('Large numerals').click()
+    await expect(chariot).toBeVisible()
+    // The pips' too: the Nine of Coins on the board.
+    await expect(numerals.filter({ hasText: /^\s*IX\s*IX\s*$/ })).not.toHaveCount(0)
+    // The Page of Cups' with them, unless turned off, which is remembered.
+    const named = row('Aces and royalty too')
+    const eleven = numerals.filter({ hasText: /^\s*XI\s*XI\s*$/ })
+    await expect(eleven).not.toHaveCount(0)
+    await named.click()
+    await expect(eleven).toHaveCount(0)
+    await row('Large numerals').click()
+    await expect(named).toBeHidden()
+    await row('Large numerals').click()
+    await expect(named).not.toBeChecked()
+    await expect(eleven).toHaveCount(0)
+    const settled = await fontSize()
+    await size.click()
+    await page.getByRole('slider', { name: 'Number size' }).fill('1.5')
+    await expect(size).toContainText('×1.5')
+    expect(await fontSize()).toBeCloseTo(settled * 1.5, 1)
+
+    await expect(row('Upright bottom numbers')).toBeHidden()
+    await row('Corner numbers').click()
+    const turned = page.locator('.index[transform*="rotate(180)"]')
+    await expect(turned).not.toHaveCount(0)
+    await row('Upright bottom numbers').click()
+    await expect(turned).toHaveCount(0)
+
+    await row('Corner numbers').click()
+    await row('Large numerals').click()
+    await expect(size).toBeHidden()
+    await expect(named).toBeHidden()
+    await expect(page.getByRole('slider')).toHaveCount(0)
+    await row('Minimal faces').click()
+    await expect(size).toBeVisible()
+    await expect(row('Upright bottom numbers')).toBeVisible()
+})
+
 // The middle game with any card in the hand of the colour to play, and the pyramids given.
 async function dealt(page: Page, cardId: number, pyramids: object[]) {
     const file = new URL('../src/scenarios/middle-game.json', import.meta.url)
